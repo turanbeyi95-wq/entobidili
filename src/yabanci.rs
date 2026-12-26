@@ -23,6 +23,19 @@ pub fn ternary(next: &Tok, sp: Span) -> Option<Diagnostic> {
     )
 }
 
+pub const PRINT: &str = "yaz(...)";
+const INPUT: &str = "oku() — soruyu ondan önce yazBitişik(\"Adınız: \") yazar";
+
+/// `print` ve `input` yerine akla gelen Türkçe sözcükler: yalnız çağrılıyorsa (`baskı("Merhaba")`), çünkü sık ad olurlar.
+pub fn call_hint(name: &str) -> Option<&'static str> {
+    Some(match crate::turkce::to_lower(name).as_str() {
+        "baskı" | "baskıla" | "bas" | "bastır" | "söyle" | "göster" | "ekrana" | "ekranayaz" | "ekranayazdır" | "yazı" | "yazdir"
+        | "baski" | "soyle" | "goster" => PRINT,
+        "girdi" | "girdial" | "giriş" | "giris" | "gir" | "al" | "sor" | "iste" => INPUT,
+        _ => return None,
+    })
+}
+
 /// Tanımlı olmayan ad, tip ya da yöntem için karşılık.
 pub fn hint(name: &str) -> Option<&'static str> {
     Some(match name {
@@ -50,8 +63,8 @@ pub fn hint(name: &str) -> Option<&'static str> {
         "try" => "dene",
         "catch" | "except" => "yakala",
         "throw" | "raise" => "fırlat",
-        "print" | "println" | "printf" | "puts" | "echo" | "console" | "yazdır" => "yaz(...)",
-        "input" | "readline" | "scanf" => "oku()",
+        "print" | "println" | "printf" | "puts" | "echo" | "console" | "yazdır" => PRINT,
+        "input" | "readline" | "scanf" => INPUT,
         "true" | "True" => "doğru",
         "false" | "False" => "yanlış",
         "null" | "nil" | "None" | "undefined" | "NULL" | "boş" => "yok",
@@ -72,6 +85,49 @@ pub fn hint(name: &str) -> Option<&'static str> {
         "random" | "rand" => "rastgele(alt, üst)",
         _ => return None,
     })
+}
+
+/// Başka dillerin yöntem adları (`d.push(x)`): aynı işi, aynı argümanlarla yapan yerleşikler. Çağıran, tipte var mı diye bakar.
+pub fn method_hints(name: &str) -> &'static [&'static str] {
+    match name {
+        "push" | "append" | "push_back" | "add" => &["ekle"],
+        "extend" | "addAll" => &["ekleHepsi"],
+        "pop" => &["çıkar"],
+        "insert" => &["araya"],
+        "remove" | "delete" => &["sil"],
+        "contains" | "includes" | "has" | "containsKey" => &["içerir"],
+        "indexOf" | "find" | "index" => &["bul"],
+        "filter" => &["süz"],
+        "map" | "select" => &["dönüştür"],
+        "reduce" | "fold" => &["indirge"],
+        "forEach" | "foreach" => &["herBiri"],
+        "any" | "some" | "exists" | "herhangi" | "herhangiBiri" => &["varMı"],
+        "all" | "every" | "hepsi" | "tümü" => &["hepsiMi"],
+        "sort" | "sorted" => &["sırala"],
+        "reverse" | "reversed" => &["ters"],
+        "join" => &["birleştir"],
+        "sum" => &["toplam"],
+        "first" => &["ilk"],
+        "last" => &["sonuncu"],
+        "isEmpty" | "is_empty" | "empty" => &["boşMu"],
+        "clear" => &["temizle"],
+        "copy" | "clone" => &["kopya"],
+        "slice" | "substring" | "substr" => &["dilim", "parça"],
+        "keys" => &["anahtarlar"],
+        "values" => &["değerler"],
+        "get" => &["al"],
+        "split" => &["böl"],
+        "trim" | "strip" => &["kırp"],
+        "replace" | "replaceAll" => &["değiştir"],
+        "upper" | "toUpperCase" | "to_uppercase" => &["büyükHarf"],
+        "lower" | "toLowerCase" | "to_lowercase" => &["küçükHarf"],
+        "startsWith" | "startswith" | "starts_with" => &["ileBaşlar"],
+        "endsWith" | "endswith" | "ends_with" => &["ileBiter"],
+        "repeat" => &["tekrarla"],
+        "lines" | "splitlines" => &["satırlar"],
+        "toString" | "to_string" => &["metin"],
+        _ => &[],
+    }
 }
 
 /// Başka dillerin ve benzer adların tam sayı tipi karşılığı (öneri 009, 4.1).

@@ -19,8 +19,23 @@ enum Socket {
 #[derive(Default)]
 pub struct Sockets(Vec<Option<Socket>>);
 
+/// Windows'un soket hataları, Linux numaralarıyla.
+const WINDOWS_CODES: [(i32, i64); 10] = [
+    (10013, 13),
+    (10035, 11),
+    (10050, 100),
+    (10051, 101),
+    (10053, 104),
+    (10054, 104),
+    (10060, TIMED_OUT),
+    (10061, 111),
+    (10065, 113),
+    (10058, 32),
+];
+
 fn code(r: Result<i64>) -> i64 {
     r.unwrap_or_else(|e| match e.raw_os_error() {
+        Some(c) if cfg!(windows) => -WINDOWS_CODES.iter().find(|x| x.0 == c).map_or(c as i64, |x| x.1),
         Some(c) => -(c as i64),
         None if e.kind() == ErrorKind::TimedOut => -TIMED_OUT,
         None if e.kind() == ErrorKind::Unsupported => -NO_NETWORK,

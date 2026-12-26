@@ -1,0 +1,7 @@
+// Kısa fonksiyonun tipi çağrıdan çıkmıyor: tek hata (tip hatası varken bu hata yinelenmez, o yüzden ayrı dosya).
+fonksiyon g<T, U>(f: fonksiyon(T) -> U) -> metin
+    döndür "g"
+son
+yaz(g((x) => x))
+//! hata sayısı: 1
+//! hata: 'x' parametresinin tipi belli değil

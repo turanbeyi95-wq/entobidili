@@ -113,6 +113,8 @@ fn bytes_of(vm: &Vm, a: Val) -> Vec<u8> {
 }
 
 fn file_error(vm: &mut Vm, path: &str, e: &std::io::Error) -> Result<Val, Fault> {
+    #[cfg(windows)]
+    let e = &crate::windows::clearer(path, e);
     let y = vm.new_str(path.to_string());
     match e.kind() {
         std::io::ErrorKind::NotFound => fail(vm, "DosyaHatası", "Bulunamadı", vec![y]),
@@ -317,14 +319,14 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
         }
         DosyaOku => {
             let p = vm.heap.str(arg(vm, 0)).to_string();
-            match std::fs::read_to_string(&p) {
+            match crate::ortam::read_file(&p).and_then(|b| String::from_utf8(b).map_err(|_| std::io::ErrorKind::InvalidData.into())) {
                 Ok(s) => vm.new_str(s),
                 Err(e) => return file_error(vm, &p, &e),
             }
         }
         DosyaBaytOku => {
             let p = vm.heap.str(arg(vm, 0)).to_string();
-            match std::fs::read(&p) {
+            match crate::ortam::read_file(&p) {
                 Ok(b) => vm.heap.alloc(Obj::Array(b.into_iter().map(|x| i2v(x as i64)).collect())),
                 Err(e) => return file_error(vm, &p, &e),
             }
@@ -450,6 +452,11 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
         UcIsi => {
             let [no, what, x] = [0, 1, 2].map(|i| v2i(arg(vm, i)));
             i2v(vm.sockets.act(no, what, x))
+        }
+        UcKokIste => {
+            vm.flush();
+            let chain: Vec<u8> = vm.heap.array(arg(vm, 0)).iter().map(|x| v2i(*x) as u8).collect();
+            i2v(crate::ortam::ask_root(&chain, v2i(arg(vm, 1))) as i64)
         }
         Tasi => unreachable!("sahiplik işareti koda ulaşmaz"),
         DosyaKapat => {
@@ -863,6 +870,24 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             vm.temp_roots.truncate(roots);
             res?;
             if n == DiziHerBiri { 0 } else { out }
+        }
+        // Sonuç belli olunca durur: kalan öğeler için fonksiyon çağrılmaz.
+        DiziVarMi | DiziHepsiMi => {
+            let (h, f) = (arg(vm, 0), arg(vm, 1));
+            let roots = vm.temp_roots.len();
+            let mut i = 0;
+            let res = loop {
+                let Some(x) = vm.heap.array(h).get(i).copied() else { break Ok(n == DiziHepsiMi) };
+                vm.temp_roots.push(x);
+                let r = vm.call_value(f, &[x]);
+                vm.temp_roots.truncate(roots);
+                match r {
+                    Ok(r) if (r != 0) == (n == DiziVarMi) => break Ok(r != 0),
+                    Ok(_) => i += 1,
+                    Err(e) => break Err(e),
+                }
+            };
+            res? as Val
         }
         DiziIndirge => {
             let (h, mut acc, f) = (arg(vm, 0), arg(vm, 1), arg(vm, 2));

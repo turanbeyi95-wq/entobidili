@@ -7,7 +7,7 @@ derleyiciyi (`entobi`) çağıran küçük bir `extension.js` içerir.
 
 - **Anlık Türkçe hata gösterimi**: yazarken (300 ms sonra) ve kaydederken `entobi denetle --json --stdin` çağrılır;
   tip, ad ve sözdizimi hataları kodun altında çizilir, not ve öneriler fareyle üstüne gelince görünür.
-- **Biçimlendirme**: "Belgeyi Biçimlendir" (Shift+Alt+F) `entobi biçimle --stdin` kullanır.
+- **Biçimlendirme**: "Belgeyi Biçimlendir" (Shift+Alt+F) `entobi biçimle --stdin` kullanır: girintiyi ve satır içi boşlukları düzeltir. Her kaydedişte kendiliğinden olması için VS Code ayarlarında `editor.formatOnSave` açılır.
 - **Komut**: "Entobi: Dosyayı çalıştır" dosyayı kaydedip terminalde çalıştırır.
 - **Ayarlar**: `entobi.yol` (derleyici PATH'te değilse tam yolu, örn. `…/entobi/target/release/entobi`),
   `entobi.anlıkDenetim` (kapalıysa yalnız kaydederken denetler).
@@ -28,12 +28,12 @@ derleyiciyi (`entobi`) çağıran küçük bir `extension.js` içerir.
   - Yorumlar: `// …` ve iç içe olabilen `/* … */`.
 - **Düzenleyici kuralları** (`language-configuration.json`): yorum kısayolu (Ctrl+/), parantez eşleme, otomatik
   kapanan `() [] {} ""`, Türkçe harfleri kapsayan sözcük seçimi (çift tıklama), blok açan satırdan sonra girinti
-  (`eğer … ise`, `yoksa`, `döngü`, `her … içinde`, `fonksiyon`, `yapı`, `çeşit`, `arayüz`, `eşle`, `dene`, `yakala`
-  ve `=>` ile biten `eşle` kolları), `son` / `yoksa` / `yakala` yazınca girintiyi geri alma. Varsayılan girinti
+  (`eğer … ise`, `yoksa`, `döngü`, `her … içinde`, `fonksiyon`, `yapı`, `çeşit`, `arayüz`, `eşle`
+  ve `=>` ile biten `eşle` kolları), `son` / `yoksa` yazınca girintiyi geri alma. Varsayılan girinti
   4 boşluktur.
 - **Kod parçacıkları** (`snippets/entobi.json`): `eğer`, `eğer-yoksa`, `eğer-yoksa-eğer`, `her`, `her-aralık`,
-  `her-sıra`, `döngü`, `döngü-iken`, `fonksiyon`, `fonksiyon-isimsiz`, `yapı`, `çeşit`, `eşle`, `dene`, `arayüz`,
-  `uygula`, `değişken`, `yaz`. Önekin ilk harflerini yazıp listeden seçin, Tab ile alanlar arasında gezin.
+  `her-sıra`, `döngü`, `döngü-iken`, `fonksiyon`, `fonksiyon-isimsiz`, `yapı`, `çeşit`, `eşle`, `yakala`, `dene`,
+  `arayüz`, `uygula`, `değişken`, `yaz`. Önekin ilk harflerini yazıp listeden seçin, Tab ile alanlar arasında gezin.
 
 ## Kurulum (yerel, internet gerekmez)
 

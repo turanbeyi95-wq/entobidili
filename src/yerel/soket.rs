@@ -54,6 +54,13 @@ impl Lower<'_> {
                 let xs: Vec<V> = args.iter().map(|a| self.expr(a)).collect();
                 self.rt(Rt::SockAct, xs)
             }
+            // Linux'ta kök listesi baştan tamdır; istenecek yer yoktur.
+            Native::UcKokIste => {
+                args.iter().for_each(|a| {
+                    self.read(a);
+                });
+                V::K(0)
+            }
             _ => return None,
         })
     }

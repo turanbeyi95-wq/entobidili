@@ -266,6 +266,8 @@ açık yapı Tls
     açık gelen: dizi<bayt> = []
     // Sunucu "başka verim yok" dedi.
     açık bitti: mantık = yanlış
+    // Kökü bilinmeyen zincir (her sertifika: 3 bayt boy, içerik).
+    açık tanınmayan: dizi<bayt> = []
     giriş: dizi<bayt> = []
     ileti: dizi<bayt> = []
     okuma: Yön = Yön()
@@ -560,7 +562,14 @@ açık yapı Tls
         son
         eşle sertifika.zinciriDenetle(zincir, öz.kökler, öz.ad, öz.sayısal, öz.şimdi)
             Tamam(a) => öz.anahtar = a
-            Hatalı(h) => fırlat TlsHatası(42, h.mesaj())
+            Hatalı(h) =>
+                eğer h.kökYok ise
+                    her s zincir içinde
+                        öz.tanınmayan.ekleHepsi([(s.uzunluk() >> 16).bayt(), ((s.uzunluk() >> 8) & 255).bayt(), (s.uzunluk() & 255).bayt()])
+                        öz.tanınmayan.ekleHepsi(s)
+                    son
+                son
+                fırlat TlsHatası(42, h.mesaj())
         son
         öz.durum = Durum.Kanıt
     son

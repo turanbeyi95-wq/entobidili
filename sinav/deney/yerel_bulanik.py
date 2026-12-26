@@ -536,6 +536,9 @@ class Deger:
             s.y(f"değişken {q}: {AD[h]} = {s.ifade(v, h, 1)}")
             s.y(f"değişken {b} = {a}.indirge({q}, {s.isimsiz(v, [(s.ad('t'), h), (e, o)], h, '', int(yaz))})")
             v += [(q, h, True), (b, h, True)]
+        elif x < 0.92:
+            # Kaç öğede durduğu görünsün: her çağrı `km`ye yazar.
+            return s.y(f"yaz({a}.{r.choice(['varMı', 'hepsiMi'])}({s.isimsiz(v, [(e, o)], 'mantık', 'km += "v"')}))")
         elif x < 0.94:
             H = 'km += "h"'
             return s.y(f"{a}.herBiri({s.isimsiz(v, [(e, o)], r.choice(['S', 'D', 'T', 'N', None]), H)})")

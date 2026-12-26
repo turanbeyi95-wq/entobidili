@@ -57,7 +57,7 @@ fn needs_os(n: Native) -> bool {
     matches!(n, Oku | Rastgele | RastgeleOndalik | GercekRastgele | Simdi | Sayac | Uyu | Argumanlar | GorevBaslat)
         || matches!(n, DosyaOku | DosyaYaz | DosyaBaytOku | DosyaBaytYaz | DosyaEkle | DosyaYazGuvenli | DosyaVarMi | DosyaEsle)
         || matches!(n, DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi)
-        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi)
+        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste)
         || matches!(n, DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat)
         || matches!(n, AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy)
 }

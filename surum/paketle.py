@@ -2,11 +2,12 @@
 """İndirilebilir paketi kurar ve yalnız paketin olduğu boş bir ortamda dener.
 
 python3 surum/paketle.py [--deneme] [ikili]     ikili: surum/derle.sh çıktısı (varsayılan target/surum/entobi)
+python3 surum/paketle.py --windows              surum/windows/derle.sh çıktısından .zip; gerçek Windows ortamında dener (sinav/deney/windows_sina.py)
 
 Lisans dosyalarından biri eksikse paket kurulmaz; --deneme bunu yalnız iç deneme için geçer ve dosyanın adına yazar.
 Aynı kaynak ve aynı ikili her zaman aynı paketi verir (dosya tarihi: son kayıt).
 """
-import gzip, hashlib, io, re, subprocess, sys, tarfile, tempfile
+import gzip, hashlib, io, re, subprocess, sys, tarfile, tempfile, time, zipfile
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent
@@ -96,8 +97,50 @@ def dene(paket, ad):
         return surum
 
 
+def windows():
+    """Metin dosyaları Windows'un satır sonuyla ve çift tıklanınca açılan adlarla girer."""
+    ikili = KOK / "target/surum/entobi.exe"
+    if not ikili.exists():
+        dur(f"{ikili} yok; önce surum/windows/derle.sh")
+    no = re.search(r'^version = "(.+)"', (KOK / "Cargo.toml").read_text(), re.M)[1]
+    ad = f"entobi-{no}-windows-x86_64"
+    hepsi = {y: k for y, k in dosyalar() if y not in ("OKU.md", "kur.sh") and not y.startswith("ornekler/cekirdek/")}
+    hepsi |= {f"{x}.txt": KOK / x for x in ("LICENSE", "LISANS", "NOTICE")}
+    hepsi |= {"entobi.exe": ikili, "OKU.txt": KOK / "surum/windows/OKU.md", **{x: KOK / "surum/windows" / x for x in ("kur.cmd", "kaldir.cmd")}}
+    tarih = time.gmtime(int(cikti("git", "log", "-1", "--format=%ct", cwd=KOK)))[:6]
+    icerik = {}
+    for yol, kaynak in sorted(hepsi.items()):
+        v = kaynak.read_bytes()
+        if re.search(rb"/home/(?!ad/)", v):
+            dur(f"{yol} içinde ev klasörü yolu var")
+        if yol.endswith((".txt", ".cmd", ".md", ".ent")):
+            v = v.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        icerik[yol] = v
+    paket = KOK / f"target/surum/{ad}.zip"
+    with zipfile.ZipFile(paket, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for yol, v in icerik.items():
+            z.writestr(zipfile.ZipInfo(f"{ad}/{yol}", tarih), v, zipfile.ZIP_DEFLATED)
+    sys.path.insert(0, str(KOK / "sinav/deney"))
+    import windows_sina
+
+    komutlar = ["sürüm", "ornekler/merhaba.ent", "ornekler/siparis.ent", "ornekler/siparis_rapor.ent", "sına ornekler/sinama.ent", "derle ornekler/merhaba.ent -o m"]
+    r = windows_sina.windowsta([*komutlar, "KUR"], icerik, exe=ikili)
+    for k in komutlar:
+        if k not in r or r[k][0] != 0:
+            dur(f"Windows'ta entobi {k}: {r.get(k)}")
+    if no not in r["sürüm"][1] or "Merhaba" not in r["ornekler/merhaba.ent"][1]:
+        dur(f"Windows'ta beklenmeyen çıktı: {r}")
+    if f"entobi {no}" not in r["KUR"][1]:
+        dur(f"kur.cmd: {r['KUR']}")
+    ozet = hashlib.sha256(paket.read_bytes()).hexdigest()
+    paket.with_name(paket.name + ".sha256").write_text(f"{ozet}  {paket.name}\n")
+    print(f"{paket.relative_to(KOK)}  {paket.stat().st_size / 1e6:.1f} MB\nsha256 {ozet}\nWindows ortamında denendi: {r['sürüm'][1].strip()}\n{r['KUR'][1].strip()}")
+
+
 def main():
     arg = sys.argv[1:]
+    if arg == ["--windows"]:
+        return windows()
     deneme = "--deneme" in arg
     arg = [a for a in arg if a != "--deneme"]
     ikili = Path(arg[0] if arg else KOK / "target/surum/entobi")

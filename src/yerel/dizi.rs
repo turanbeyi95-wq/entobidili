@@ -105,7 +105,7 @@ impl Lower<'_> {
                 self.insert(&x, args, e);
                 V::K(0)
             }
-            Native::DiziHerBiri | Native::DiziSiralaFn => self.callback_value(n, args, e),
+            Native::DiziHerBiri | Native::DiziVarMi | Native::DiziHepsiMi | Native::DiziSiralaFn => self.callback_value(n, args, e),
             Native::DiziIndirge if self.plain(&e.ty) => self.callback_value(n, args, e),
             Native::DiziSil if self.plain(&e.ty) => {
                 let (h, at) = self.removed(args, e);

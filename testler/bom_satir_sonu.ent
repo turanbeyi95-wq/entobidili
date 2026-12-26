@@ -1,0 +1,9 @@
+﻿// Dosya başında görünmez işaret (BOM), satır sonunda "\r\n": Windows düzenleyicilerinin yazdığı biçim.
+değişken a = 2
+eğer a > 1 ise
+    yaz("iki",
+        a)
+son
+yaz("uzunluk", "ç".uzunluk())
+//> iki 2
+//> uzunluk 1

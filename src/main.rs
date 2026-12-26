@@ -18,7 +18,7 @@ Kullanım:
                                        (--güvensiz: ham bellek gerekçelerini yerleriyle listeler)
   entobi sök <dosya.ent>               üretilen bayt kodunu gösterir
   entobi sına <dosya.ent | klasör>     'sına' ile başlayan fonksiyonları test olarak çalıştırır
-  entobi biçimle <dosya.ent> [--yaz]   girintiyi düzenler (--yaz: dosyaya yazar,
+  entobi biçimle <dosya.ent> [--yaz]   girintiyi ve boşlukları düzenler (--yaz: dosyaya yazar,
                                        --denetle: biçimsizse hata kodu döner)
   entobi düzelt <dosya.ent>            tanıların makine düzeltmelerini dosyalara uygular
                                        (dosya ve kullandığı proje dosyaları)
@@ -55,6 +55,8 @@ fn real_main() -> i32 {
     let raw: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let args: Vec<String> = raw.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     let color = std::io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+    #[cfg(windows)]
+    let color = color && entobi::windows::enable_color();
     let code = match args.first().map(|s| s.as_str()) {
         None => repl(color),
         Some("çalıştır" | "calistir") => match args.get(1) {

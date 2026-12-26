@@ -30,6 +30,13 @@ KUMELER = {
         ["cekirdek*.ent"],
         ["cekirdek_sina.py --ekran {n}", "cekirdek_sina.py testler/cekirdek", "cekirdek_sina.py testler/m"],
     ),
+    "bicim": ([("src/bicimleyici.rs", None)], [], ["birim bicimleyici", "bicim_bulanik.py 400 {n}"]),
+    "kisa": (
+        [("src/cozumleyici.rs", "fn at_short_fn("), ("src/cozumleyici.rs", "fn short_fn("), ("src/bicimleyici.rs", "ExprKind::Lambda(d) if d.short")]
+        + [("src/denetci.rs", f"fn {f}(") for f in "late_short_fns bind_short short_fn short_ret mentions".split()],
+        ["kisa_fonksiyon*.ent"],
+        ["kisa_bulanik.py 300 {n}", "birim bicimleyici"],
+    ),
     "kosul": (
         [("src/cozumleyici.rs", f"fn {f}(") for f in "choice_if choice_end skip_choice after_newlines if_give choice_next give match_give".split()]
         + [("src/denetci.rs", "fn choice("), ("src/denetci.rs", "fn gives_mut"), ("src/denetci.rs", "} else if def.is_none() && !bad_pattern && !sty")],

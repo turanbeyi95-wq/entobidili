@@ -1,0 +1,13 @@
+// Başka dillerin yöntem adları: tipte karşılığı varsa o önerilir.
+değişken d = [1, 2]
+d.push(3)
+yaz(d.filter(1))
+yaz(d.any(1), d.hepsi(1))
+yaz("a,b".split(","), "abc".push("d"))
+//! hata sayısı: 6
+//! hata: Entobi'de bunun karşılığı: .ekle(...)
+//! hata: Entobi'de bunun karşılığı: .süz(...)
+//! hata: Entobi'de bunun karşılığı: .varMı(...)
+//! hata: Entobi'de bunun karşılığı: .hepsiMi(...)
+//! hata: Entobi'de bunun karşılığı: .böl(...)
+//! hata: 'metin' tipinin 'push' yöntemi yok

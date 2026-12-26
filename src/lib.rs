@@ -41,6 +41,8 @@ pub mod uretici;
 pub mod vm;
 
 pub const SURUM: &str = env!("CARGO_PKG_VERSION");
+#[cfg(windows)]
+pub mod windows;
 pub mod yabanci;
 pub mod yerel;
 pub mod yerlesim;

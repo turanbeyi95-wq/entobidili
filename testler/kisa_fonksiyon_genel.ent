@@ -1,0 +1,82 @@
+yapı Kap<T>
+    x: T
+son
+yapı İşlem<T, U>
+    x: T
+    f: fonksiyon(T) -> U
+son
+çeşit Ç<T>
+    A(x: T, f: fonksiyon(T) -> mantık)
+    B
+son
+fonksiyon ara<T, U>(d: dizi<T>, f: fonksiyon(T) -> U?) -> dizi<U?>
+    döndür d.dönüştür(f)
+son
+fonksiyon kapla<T, U>(f: fonksiyon(Kap<T>) -> Kap<U>, x: T) -> U
+    döndür f(Kap(x)).x
+son
+fonksiyon bul<T>(d: dizi<T>, f: fonksiyon(T) -> mantık) -> tam
+    döndür d.süz(f).uzunluk()
+son
+yapı Düğme
+    ad: metin
+    tık: fonksiyon(metin) = fonksiyon(m: metin) yaz("boş", m) son
+    fonksiyon bas(öz, son_: fonksiyon(tam) -> tam) -> tam
+        döndür son_(5)
+    son
+son
+değişken i = İşlem(3, (x) => "{x}")
+yaz(i.f(i.x), (i.f)(4))
+değişken a = Ç.A(3, (x) => x > 2)
+eşle a
+    A(x, f) => yaz(f(x))
+    B => yaz("b")
+son
+yaz(ara([1, 2], (x) => x), kapla((k) => Kap("<{k.x}>"), 7), bul([1, 2], f: (x) => x > 1))
+değişken d = Düğme("a", tık: (m) => yaz(m, m))
+d.tık("tık")
+yaz(d.bas((x) => x * x))
+değişken h = ["a": 1, "b": 2]
+["a", "c"].herBiri((x) => h.sil(x))
+yaz(h)
+değişken f = fonksiyon(g: fonksiyon(ondalık) -> tam8) -> tam döndür g(2.5) son
+yaz(f((x) => 100))
+değişken t = 0
+[1, 2].herBiri((x) => [3, 4].herBiri((y) => yaz(x * y)))
+değişken hs: dizi<tam8> = [1, 2]
+yaz(hs.dönüştür((x) => x), hs.indirge(0, (t, x) => t + x), hs.dönüştür((x) => 5))
+// Tipi yazılmış genel çağrı; argümanın içinde fonksiyon tipi.
+yaz(ara<tam, metin>([1, 2], (x) => eğer x > 1 ise "{x}" yoksa yok son))
+fonksiyon kimlik<T>(x: T) -> T
+    döndür x
+son
+yaz(kimlik<fonksiyon(dizi<tam>) -> tam>((d) => d.uzunluk())([4, 5]))
+fonksiyon haritala<T, U>(x: T, f: fonksiyon(T) -> harita<metin, U>) -> harita<metin, U>
+    döndür f(x)
+son
+yaz(haritala(4, (x) => ["a": x * 0.5]))
+fonksiyon katla<T, U>(x: T, f: fonksiyon(fonksiyon(T) -> T) -> U, g: fonksiyon(metin, T) -> U) -> dizi<U>
+    döndür [f(fonksiyon(y: T) -> T döndür y son), g("g", x)]
+son
+yaz(katla(7, (k) => "{k(3)}", (a, x) => "{a}{x}"))
+// Değer vermeyen ve hiç dönmeyen ifade.
+yaz([1, 2].dönüştür((x) => yaz("yan", x)).uzunluk())
+//> 3 4
+//> doğru
+//> [1, 2] <7> 1
+//> tık tık
+//> 25
+//> ["b": 2]
+//> 100
+//> 3
+//> 4
+//> 6
+//> 8
+//> [1, 2] 3 [5, 5]
+//> [yok, "2"]
+//> 2
+//> ["a": 2.0]
+//> ["3", "g7"]
+//> yan 1
+//> yan 2
+//> 2

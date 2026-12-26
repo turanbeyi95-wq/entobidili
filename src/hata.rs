@@ -44,7 +44,8 @@ pub struct Source {
 impl Source {
     pub fn new(name: impl Into<String>, text: impl Into<String>) -> Arc<Source> {
         let text = text.into();
-        let mut line_starts = vec![0u32];
+        // Dosya başındaki görünmez işaret (BOM) ilk satırdan sayılmaz: sütunu kaydırmaz, iletide görünmez.
+        let mut line_starts = vec![if text.starts_with('\u{feff}') { 3u32 } else { 0 }];
         for (i, b) in text.bytes().enumerate() {
             if b == b'\n' {
                 line_starts.push(i as u32 + 1);
@@ -58,10 +59,10 @@ impl Source {
     pub fn line_col(&self, pos: u32) -> (usize, usize) {
         let line = match self.line_starts.binary_search(&pos) {
             Ok(i) => i,
-            Err(i) => i - 1,
+            Err(i) => i.saturating_sub(1),
         };
         let start = self.line_starts[line] as usize;
-        let mut pos = (pos as usize).min(self.text.len());
+        let mut pos = (pos as usize).clamp(start, self.text.len());
         // Konum çok baytlı bir harfin ortasındaysa harf başına çek.
         while pos > start && !self.text.is_char_boundary(pos) {
             pos -= 1;
@@ -293,6 +294,9 @@ mod tests {
         assert_eq!(s.line_col(0), (1, 1));
         let p = s.text.find('x').unwrap() as u32;
         assert_eq!(s.line_col(p), (2, 5));
+        let s = Source::new("t", "\u{feff}yaz(x)\n");
+        assert_eq!((s.line_col(0), s.line_col(3), s.line_col(7)), ((1, 1), (1, 1), (1, 5)));
+        assert_eq!(s.line_text(1), "yaz(x)");
     }
 }
 

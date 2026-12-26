@@ -6,7 +6,9 @@
 //! iptal), Ctrl+D (boş satırda çıkış). Terminal değilse ya da başka bir işletim
 //! sisteminde düz satır okumaya düşülür.
 
-use std::io::{BufRead, Read, Write};
+#[cfg(target_os = "linux")]
+use std::io::Read;
+use std::io::{BufRead, Write};
 
 pub enum Line {
     Text(String),
@@ -23,7 +25,8 @@ pub struct Editor {
 
 impl Editor {
     pub fn new() -> Editor {
-        let history_path = std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".entobi_gecmisi"));
+        let history_path = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+            .map(|h| std::path::PathBuf::from(h).join(".entobi_gecmisi"));
         let history = history_path
             .as_ref()
             .and_then(|p| std::fs::read_to_string(p).ok())

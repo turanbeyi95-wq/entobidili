@@ -1,0 +1,32 @@
+// Kısa isimsiz fonksiyonun tipleri çağrılan yerden gelir; gelmiyorsa ya da uymuyorsa her biri tek hata verir.
+fonksiyon ver(f: fonksiyon(tam))
+    f(1)
+son
+fonksiyon üç(f: fonksiyon(tam, tam, tam) -> tam) -> tam
+    döndür f(1, 2, 3)
+son
+değişken s = [1, 2]
+değişken m = ["1"]
+yaz((x) => x)
+yaz(s.süz((a, b) => a > b))
+yaz(s.süz((x) => x))
+yaz(s.toplam((x) => x))
+yaz([1.5].indirge(0, (t, x) => t + x))
+yaz(m.dönüştür((x) => x.tam()))
+yaz(m.dönüştür((x) => dene x.tam()))
+yaz(m.dönüştür((x) => x.tam() yakala _ => döndür 1))
+ver((x) => "a".tam())
+yaz(üç((x) => x))
+yaz(s.indirge([0], (t, x) => t.ekle(x)))
+yaz(s.dönüştür((x) => x.ekle(1)))
+//! hata sayısı: 13
+//! hata: bu yer bir fonksiyon tipi beklemiyor
+//! hata: buraya 1 parametreli fonksiyon verilir, 2 yazıldı
+//! hata: 'mantık' bekleniyordu, 'tam' bulundu
+//! hata: 'toplam' 0 argüman alır, 1 verildi
+//! hata: ondalık toplamak için 0.0 ile başlayın
+//! hata: (x) => f(x) yakala _ => 0
+//! hata: 'dene' yalnız hata döndürebilen fonksiyonda kullanılabilir
+//! hata: kısa fonksiyonda 'döndür' yazılmaz
+//! hata: (a, b, c) => ...
+//! hata: 't' biriktiricisi okunur; yerinde büyütmek için 'değiştir t' yazın

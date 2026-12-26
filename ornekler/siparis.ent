@@ -95,12 +95,6 @@ eşle sipariş.durum
 son
 
 // Stok raporu: azalan ürünler, Türk alfabesine göre sıralı
-değişken azalan = katalog.değerler().süz(fonksiyon(ü: Ürün) -> mantık
-    döndür ü.stok < 50
-son)
-azalan.sırala(fonksiyon(a: Ürün, b: Ürün) -> mantık
-    döndür a.ad < b.ad
-son)
-yaz("Azalan stok: " + azalan.dönüştür(fonksiyon(ü: Ürün) -> metin
-    döndür "{ü.ad} ({ü.stok})"
-son).birleştir(", "))
+değişken azalan = katalog.değerler().süz((ü) => ü.stok < 50)
+azalan.sırala((a, b) => a.ad < b.ad)
+yaz("Azalan stok: " + azalan.dönüştür((ü) => "{ü.ad} ({ü.stok})").birleştir(", "))

@@ -78,6 +78,7 @@ yaz("")
 | `sorted(d)`, `d[::-1]` | `değişken s = d`, sonra `s.sırala()` / `s.ters()`; ikisi de yerinde çalışır, değer döndürmez |
 | `d.sort(key=…)` | `d.sırala(fonksiyon(a: T, b: T) -> mantık` … `döndür a.puan > b.puan` … `son)`: `a` önce gelecekse `doğru` |
 | `[f(x) for x in d if p(x)]` | `her` ile `ekle`, ya da `d.süz(p).dönüştür(f)` |
+| `any(p(x) for x in d)`, `all(...)` | `d.varMı(p)`, `d.hepsiMi(p)`: `d.varMı(fonksiyon(x: tam) -> mantık döndür x > 5 son)` |
 | `",".join(d)`, `s.split(",")` | `d.birleştir(",")` (öğeler metin olmasa da olur), `s.böl(",")` |
 | `s[a:b]`, `d[a:b]`, `s[-1]` | `s.parça(a, b)`, `d.dilim(a, b)`, `s[-1]` |
 | `d.pop()`, `d.pop(0)`, `del h[k]` | `d.çıkar()`, `d.sil(0)`, `h.sil(k)` |
@@ -109,13 +110,19 @@ ikiyeKatla(değiştir s, kat: 10)
 yaz(s, s.toplam())
 //> [60, 20, 40] 120
 
-değişken kareler = s.süz(fonksiyon(x: tam) -> mantık
-    döndür x > 20
-son).dönüştür(fonksiyon(x: tam) -> tam
-    döndür x * x
-son)
-yaz(kareler)
+// Argümanda tek ifadelik fonksiyon: (x) => ifade. Tip ve 'döndür' yazılmaz, ayraç şart; yalnız argümanda olur.
+yaz(s.süz((x) => x > 20).dönüştür((x) => x * x))
 //> [3600, 1600]
+s.sırala((a, b) => a > b)
+yaz(s, s.indirge(0.0, (toplam, x) => toplam + x * 0.5))
+//> [60, 40, 20] 60.0
+
+// Birden çok adım varsa uzun biçim, tipleriyle:
+yaz(s.dönüştür(fonksiyon(x: tam) -> metin
+    değişken yarı = x / 2
+    döndür "{x}:{yarı}"
+son))
+//> ["60:30", "40:20", "20:10"]
 
 // Girdinin bütün satırları
 değişken satırlar: dizi<metin> = []
@@ -263,7 +270,7 @@ son
 Büyük/küçük harf Türkçe kuralladır: `"I".küçükHarf()` → `ı`, `"i".büyükHarf()` → `İ`. İngilizce metinde (e-posta, kod) önce `değiştir("I", "i")` ya da `değiştir("i", "I")` yazılır.
 
 **dizi:** `uzunluk()`, `ekle(x)`, `ekleHepsi(d)`, `araya(i, x)`, `çıkar()` (son), `sil(i)`, `al(i)` (`T?`), `ilk()`, `sonuncu()`, `içerir(x)`, `bul(x)` (`tam?`), `sırala()`, `sırala(f)`,
-`ters()` (yerinde), `dilim(baş, son)`, `birleştir(ayraç)`, `dönüştür(f)`, `süz(f)`, `toplam()`, `boşMu()`, `temizle()`; `a + b` birleştirir, `[0; n]` n tane 0.
+`ters()` (yerinde), `dilim(baş, son)`, `birleştir(ayraç)`, `dönüştür(f)`, `süz(f)`, `varMı(f)`, `hepsiMi(f)`, `toplam()`, `boşMu()`, `temizle()`; `a + b` birleştirir, `[0; n]` n tane 0.
 
 **harita** (ekleme sırasını korur): `h[k] = v`, `h[k]`, `al(k)` (`D?`), `içerir(k)`, `sil(k)`, `anahtarlar()`, `değerler()`, `uzunluk()`, `boşMu()`, `temizle()`.
 

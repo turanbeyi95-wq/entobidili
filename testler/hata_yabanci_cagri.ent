@@ -1,0 +1,14 @@
+// Çağrılan bilinmeyen ad: değişken değil fonksiyon önerilir; 'print' ve 'input' yerine akla gelen Türkçe sözcükler tanınır.
+baskı("Merhaba")
+Söyle("Merhaba")
+değişken a = giriş("Ad: ")
+değişken b = oku("Ad: ")
+topla(1, 2)
+yaz(baskı)
+//! hata sayısı: 6
+//! hata: Entobi'de bunun karşılığı: yaz(...)
+//! hata: Entobi'de bunun karşılığı: yaz(...)
+//! hata: Entobi'de bunun karşılığı: oku()
+//! hata: soruyu ondan önce yazın: yazBitişik("Adınız: ")
+//! hata: bu adda bir fonksiyon yok; kendiniz yazabilirsiniz: fonksiyon topla(...) ... son
+//! hata: kullanmadan önce tanımlayın: değişken baskı = ...

@@ -75,7 +75,7 @@ fn is_ident(s: &str) -> bool {
 /// Proje kökü: `start`tan yukarı doğru `entobi.paket` bulunan ilk klasör, yoksa `start`.
 fn find_root(start: &Path) -> PathBuf {
     let start = if start.as_os_str().is_empty() { Path::new(".") } else { start };
-    let abs = start.canonicalize().unwrap_or_else(|_| start.to_path_buf());
+    let abs = crate::ortam::real_path(start).unwrap_or_else(|_| start.to_path_buf());
     for a in abs.ancestors() {
         if a.join("entobi.paket").is_file() {
             return a.to_path_buf();
@@ -206,7 +206,13 @@ impl Session {
 
     /// Bir dosyayı ve `kullan` ile aldığı dosyaları derler.
     pub fn compile_file(&mut self, path: &Path) -> CompileResult {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("'{}' okunamadı: {}\n", path.display(), crate::hata::io_hata(&e)))?;
+        let text = std::fs::read_to_string(path).map_err(|e| {
+            let hint = match e.kind() {
+                std::io::ErrorKind::InvalidData => "\n  = öneri: düzenleyicinizde \"Farklı kaydet\" deyip kodlamayı UTF-8 seçin",
+                _ => "",
+            };
+            format!("'{}' okunamadı: {}{hint}\n", path.display(), crate::hata::io_hata(&e))
+        })?;
         self.compile_main(&path.display().to_string(), path, &text)
     }
 
@@ -216,7 +222,7 @@ impl Session {
         let mut mains = Vec::new();
         let dir = path.parent().map(|d| if d.as_os_str().is_empty() { Path::new(".") } else { d });
         self.root = find_root(dir.unwrap_or(Path::new(".")));
-        let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let canon = crate::ortam::real_path(path).unwrap_or_else(|_| path.to_path_buf());
         let short = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
         let display = path.display().to_string();
         self.loading.push((canon.clone(), display.clone()));
@@ -316,7 +322,7 @@ impl Session {
                     // Eski kural (kullanan dosyanın klasörüne göre) ile bulunuyorsa kökten yazımı öner.
                     let old = dir.map(|d| d.join(&file_rel));
                     let from_root = old.filter(|o| o.is_file()).and_then(|o| {
-                        let c = o.canonicalize().ok()?;
+                        let c = crate::ortam::real_path(&o).ok()?;
                         Some(c.strip_prefix(&self.root).ok()?.with_extension("").to_string_lossy().replace('\\', "/"))
                     });
                     if let Some(rr) = from_root {
@@ -331,7 +337,7 @@ impl Session {
                     }
                     return Err(d);
                 }
-                let canon = p.canonicalize().unwrap_or_else(|_| p.clone());
+                let canon = crate::ortam::real_path(&p).unwrap_or_else(|_| p.clone());
                 // Sembolik bağ kök dışını göstermesin.
                 let Ok(inside) = canon.strip_prefix(&self.root) else {
                     return Err(Diagnostic::error("D004", "modül proje kökünün dışını gösteriyor (sembolik bağ)", path_span)

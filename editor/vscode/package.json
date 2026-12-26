@@ -2,7 +2,7 @@
   "name": "entobi",
   "displayName": "Entobi",
   "description": "Türkçe anahtar kelimeli Entobi programlama dili: anlık Türkçe hata gösterimi, biçimlendirme, sözdizimi renklendirme, girinti kuralları ve kod parçacıkları.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "entobi",
   "license": "Apache-2.0",
   "engines": {

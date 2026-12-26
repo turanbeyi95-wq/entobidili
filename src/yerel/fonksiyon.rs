@@ -333,7 +333,7 @@ impl Lower<'_> {
         self.loan_end(&open);
     }
 
-    /// Sonucu tek sözcüklü ve sahipliksiz olanlar: `herBiri`, ölçütlü `sırala`, `indirge`.
+    /// Sonucu tek sözcüklü ve sahipliksiz olanlar: `herBiri`, `varMı`, `hepsiMi`, ölçütlü `sırala`, `indirge`.
     pub fn callback_value(&mut self, n: Native, args: &[E], e: &E) -> V {
         let Some(x) = self.callback_item(args) else { return V::K(0) };
         match n {
@@ -361,6 +361,26 @@ impl Lower<'_> {
                     }
                 });
                 self.loan_end(&open);
+            }
+            Native::DiziVarMi | Native::DiziHepsiMi => {
+                let l = self.source(args, e);
+                let c = self.callee(&args[1], &[]);
+                let (p, len, line) = (self.load(l), self.load(l.at(1)), self.line(e.span));
+                let (any, out, end) = (n == Native::DiziVarMi, self.tmp(), self.label());
+                self.put(Op::Mov(out, V::K(!any as i64)));
+                let open = self.loan_begin(e.span);
+                self.each(&x, len, |g, o| {
+                    let at = g.cell_at(&x, p, o);
+                    let a = g.as_arg(&x, at);
+                    let (r, next) = (g.invoke(&c, vec![a], None, line), g.label());
+                    g.put(Op::Br(if any { Cc::E } else { Cc::Ne }, r, V::K(0), next));
+                    g.put(Op::Mov(out, V::K(any as i64)));
+                    g.put(Op::Jmp(end));
+                    g.put(Op::Label(next));
+                });
+                self.put(Op::Label(end));
+                self.loan_end(&open);
+                return V::R(out);
             }
             _ => self.sort_by(&x, args, e),
         }

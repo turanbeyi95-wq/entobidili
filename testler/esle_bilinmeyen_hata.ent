@@ -1,0 +1,8 @@
+// Eşlenen değer hatalıysa kolun adları ayrıca "tanımlı değil" denmez.
+eşle yokk(3)
+    Var(a, b) => yaz(a, b)
+    0..3 => yaz(1)
+    yoksa => yaz(2)
+son
+//! hata sayısı: 1
+//! hata: 'yokk' tanımlı değil

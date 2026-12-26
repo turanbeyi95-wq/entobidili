@@ -40,7 +40,7 @@ Entobi ücretsizdir ve **Apache Lisansı 2.0** ile dağıtılır: her amaçla ku
 
 ## Entobi'yi kurmak
 
-Hazır paket (`entobi-…-linux-x86_64.tar.gz`) 64 bit Intel/AMD işlemcili Linux içindir ve başka bir şey kurmanızı istemez. Paketi açıp içindeki kurma betiğini çalıştırın; yönetici parolası gerekmez:
+**Linux.** Hazır paket (`entobi-…-linux-x86_64.tar.gz`) 64 bit Intel/AMD işlemcili bilgisayar içindir ve başka bir şey kurmanızı istemez. Paketi açıp içindeki kurma betiğini çalıştırın; yönetici parolası gerekmez:
 
 ```kalıp
 tar xzf entobi-…-linux-x86_64.tar.gz
@@ -49,6 +49,14 @@ cd entobi-…-linux-x86_64
 ```
 
 `entobi` komutu `~/.local/bin` klasörüne kopyalanır. Kurmadan denemek için paketin klasöründe `./entobi ornekler/merhaba.ent` yazmak yeter.
+
+**Windows.** Hazır paket (`entobi-…-windows-x86_64.zip`) 64 bit Windows 10 ve 11 içindir. Zip dosyasına sağ tıklayıp **Tümünü ayıkla** deyin, çıkan klasördeki `kur.cmd` dosyasına çift tıklayın; yönetici parolası gerekmez. Sonra yeni bir Komut İstemi penceresi açıp `entobi` yazın. Program imzalı olmadığı için Windows bir uyarı gösterebilir; paketteki `OKU.txt` bunu anlatır.
+
+Windows'ta bilinmesi gerekenler:
+
+- `entobi derle` şimdilik yalnız Linux programı üretir; programlar `entobi program.ent` ile çalışır.
+- Programda yolları `/` ile yazın: `"C:/Belgeler/liste.txt"`. `standart/dosya`nın yol işlevleri `\` ile ayrılmış yolu bölmez.
+- Güvenli bağlantıda Windows'un güvendiği kurumlar kullanılır; Windows listesini ilk gerektiğinde internetten tamamlar.
 
 ## Kaynak koddan derlemek
 
@@ -106,7 +114,7 @@ yaz("1'den 100'e kadar toplam: {toplam}")
 
 - Her **deyim** (tek bir komut) ayrı satıra yazılır. Aynı satıra iki deyim yazmak isterseniz araya `;` koyarsınız.
 - `eğer`, `her`, `fonksiyon` gibi sözcüklerle açılan her **blok** `son` ile kapanır.
-- Bloğun içini 4 boşluk içeri yazmak gelenektir. Girinti zorunlu değildir ama okumayı kolaylaştırır; `entobi biçimle` girintiyi kendisi düzeltir (2. bölüm).
+- Bloğun içini 4 boşluk içeri yazmak gelenektir. Girinti zorunlu değildir ama okumayı kolaylaştırır; `entobi biçimle` girintiyi ve boşlukları kendisi düzeltir (2. bölüm).
 - Bir satır işleçle (`+`, `ve`, `=` gibi), virgülle ya da açık parantezle bitiyorsa komut sonraki satırda sürer. `.` ile başlayan satır da bir önceki satırın devamıdır.
 - `//` satırın kalanını, `/* … */` aradaki her şeyi yorum yapar. `/* */` yorumları iç içe olabilir.
 - Büyük ve küçük harf farklıdır: `Ad` ile `ad` iki ayrı addır. Adlarda Türkçe harfler kullanılabilir.
@@ -138,7 +146,7 @@ Bu bölüm `entobi` aracının bütün komutlarını ve bayraklarını anlatır.
 | `entobi denetle dosya.ent` | yalnız hataları denetler, programı çalıştırmaz |
 | `entobi denetle --güvensiz dosya.ent` | `güvensiz` gerekçelerini yerleriyle listeler |
 | `entobi denetle --json [--stdin] dosya.ent` | tanıları editörlerin okuyacağı JSON satırları olarak verir |
-| `entobi biçimle dosya.ent` | girintisi düzenlenmiş metni ekrana yazar |
+| `entobi biçimle dosya.ent` | girintisi ve boşlukları düzenlenmiş metni ekrana yazar |
 | `entobi biçimle dosya.ent --yaz` | düzenlenmiş metni dosyaya yazar |
 | `entobi biçimle dosya.ent --denetle` | dosya düzenli değilse 1 ile biter, dosyaya dokunmaz |
 | `entobi biçimle --stdin` | standart girdiyi düzenleyip ekrana yazar |
@@ -322,20 +330,25 @@ Kayıttaki alanlar: `dosya`, `satir`, `sutun`, `bitis_satir`, `bitis_sutun` (kon
 $ cat hatali.ent | entobi denetle --json --stdin hatali.ent  #! çıkış=1
 ```
 
-## biçimle: girintiyi düzenlemek
+## biçimle: girintiyi ve boşlukları düzenlemek
 
-`entobi biçimle` kodun girintisini bloklara göre düzenler. Yalnız satır başı boşlukları ve satır sonundaki gereksiz boşluklar değişir, art arda gelen boş satırlar teke iner; yorumlara ve satır içindeki yazıma dokunulmaz.
+`entobi biçimle` kodun yalnız boşluklarını değiştirir; programın yaptığı iş aynı kalır:
+
+- Satır başı girintisi bloklara göre düzenlenir, satır sonundaki boşluklar silinir, art arda gelen boş satırlar teke iner.
+- İşleçlerin iki yanına birer boşluk konur (`x=a*2` yerine `x = a * 2`), virgülün ve iki noktanın ardına bir boşluk, parantezlerin içine boşluk konmaz.
+- Tırnak içindeki metinlere, yorumlara ve satırların nereden bölündüğüne dokunulmaz.
+- Alt alta satırlarda elle hizaladığınız sütunlar korunur.
 
 ```entobi-dosya daginik.ent
-fonksiyon not_hesapla(puan: tam) -> metin
-eğer puan >= 50 ise
+fonksiyon not_hesapla( puan:tam )->metin
+eğer puan>=50 ise
             döndür "geçti"
   son
       döndür "kaldı"
 son
 
 
-yaz(not_hesapla(70))
+yaz (not_hesapla( 70 ))
 ```
 
 Bayraksız kullanımda düzenlenmiş metin ekrana yazılır, dosya değişmez:
@@ -389,8 +402,6 @@ $ entobi ortalama.ent
 `düzelt` iki düzeltme yaptı: kullanılmayan `kullan` satırını sildi ve bölmenin bir tarafını `.ondalık()` ile çevirdi. Program artık 3.5 yazıyor.
 
 Düzeltme yoksa `uygulanacak düzeltme yok` yazılır. `düzelt` yalnız makineyle uygulanabilir düzeltme taşıyan tanıları değiştirir; örneğin `eger` yerine `eğer` (S024), `if` yerine `eğer` (S031) yazar; satırın biçimi değişecekse (`for`, `try`) yalnız doğru biçimi gösterir.
-
-> **Bilinen sınır (0.2.0):** Ana dosya başka bir modülün genel (`<T>` alan) fonksiyonunu kullanıyorsa, o modüldeki bir tanının düzeltmesi yanlışlıkla ana dosyaya uygulanabiliyor; ana dosyada ilgisiz bir satır bozulabilir ve `düzelt` iç hatayla durabilir. Bu düzeltilene kadar `düzelt`ten önce dosyalarınızın yedeğini alın (ya da git ile kaydedin) ve önce `entobi denetle` ile hangi tanıların çıktığına bakın.
 
 ## sına: testleri çalıştırmak
 
@@ -1081,9 +1092,7 @@ fonksiyon zamYap(değiştir fiyatlar: dizi<ondalık>, oran: ondalık)
 son
 değişken liste = [100.0, 250.0]
 zamYap(değiştir liste, 10.0)
-yaz(liste.dönüştür(fonksiyon(f: ondalık) -> metin
-    döndür f.biçimle(2)
-son))
+yaz(liste.dönüştür((f) => f.biçimle(2)))
 ```
 
 Çağrıdaki `değiştir`, o satırı okuyan herkese değişkenin değişeceğini söyler. Argüman bir yer olmalıdır: değişken, alan (`k.öğeler`) ya da öğe (`h["a"]`).
@@ -1125,6 +1134,38 @@ yaz(onEkle(5), toplayıcı(100)(1))
 ```
 
 İsimsiz fonksiyon, dıştaki yerel değişkenlerin o anki değerinin **kopyasını** yakalar (**kapanış**); yakalanan değişkene içeriden atama yapılamaz, içi de değiştirilemez. Değişen bir durum gerekiyorsa dosyanın en dış düzeyinde bir değişken ya da `değiştir öz` yöntemli bir yapı kullanın. Dosyanın en dış düzeyindeki değişkenler her yerden doğrudan okunur ve değiştirilebilir.
+
+### İsimsiz fonksiyonun kısa yazımı
+
+Bir fonksiyona ya da yönteme verilen isimsiz fonksiyon çoğu zaman tek bir hesaptır. O zaman kısa yazılır: ayraç içinde parametreler, `=>`, sonra hesap. `(x) => x > 5`, "x'i al, 5'ten büyük mü söyle" demektir.
+
+```entobi
+değişken sayılar = [3, 8, 5, 12]
+yaz(sayılar.süz((x) => x > 5))
+yaz(sayılar.dönüştür((x) => "{x}. sıra"))
+sayılar.sırala((a, b) => a > b)
+yaz(sayılar)
+
+fonksiyon ikiKez(iş: fonksiyon())
+    iş()
+    iş()
+son
+ikiKez(() => yaz("merhaba"))
+
+// Aynı işin uzun biçimi
+yaz(sayılar.süz(fonksiyon(x: tam) -> mantık
+    döndür x > 5
+son))
+```
+
+- Tip yazılmaz: `sayılar` tam sayı dizisi olduğu için `x` de tam sayıdır. `döndür` de yazılmaz, hesabın sonucu kendiliğinden döner.
+- Parametre tek de olsa ayraç yazılır; parametre yoksa `() => …`.
+- Kısa yazım yalnız bir çağrının argümanında olur. Fonksiyonu değişkene koyarken, döndürürken ya da birkaç adım gerekirken uzun biçim yazılır.
+
+```entobi-hata
+değişken kare = (x) => x * x
+yaz(kare(3))
+```
 
 ## Diziler
 
@@ -2391,6 +2432,7 @@ Yalnız `standart/bağlantı` modülünün içinde görünür. Sonuç eksiyse i�
 | `uçOku` | `uçOku(değiştir tampon: dilim<bayt>, no: tam) -> tam` | gelmiş olanı okur |
 | `uçYaz` | `uçYaz(veri: dilim<bayt>, no: tam) -> tam` | hepsini yazar |
 | `uçİşi` | `uçİşi(no: tam, ne: tam, değer: tam) -> tam` | bekleme süresi, yazmayı bitirme, kapatma |
+| `uçKökİste` | `uçKökİste(zincir: dizi<bayt>, süre: tam) -> tam` | Windows'ta eksik kök sertifikayı işletim sisteminden ister; Linux'ta 0 |
 
 <!-- kapsam-son -->
 
@@ -2554,6 +2596,8 @@ yaz("çay".baytlar(), "çay".uzunluk())
 | `toplam` | `d.toplam() -> T` | öğelerin toplamı; yalnız tam ve ondalık dizilerinde |
 | `dönüştür` | `d.dönüştür(f: fonksiyon(T) -> U) -> dizi<U>` | her öğeye f'yi uygular, sonuçlardan yeni dizi yapar |
 | `süz` | `d.süz(f: fonksiyon(T) -> mantık) -> dizi<T>` | f'nin `doğru` dediği öğelerden yeni dizi |
+| `varMı` | `d.varMı(f: fonksiyon(T) -> mantık) -> mantık` | f en az bir öğeye `doğru` diyor mu; ilk uyanda durur, boş dizide `yanlış` |
+| `hepsiMi` | `d.hepsiMi(f: fonksiyon(T) -> mantık) -> mantık` | f her öğeye `doğru` diyor mu; ilk uymayanda durur, boş dizide `doğru` |
 | `indirge` | `d.indirge(başlangıç: U, f: fonksiyon(U, T) -> U) -> U` | öğeleri tek değere indirir: her adımda f(birikmiş, öğe) |
 | `herBiri` | `d.herBiri(f: fonksiyon(T))` | her öğe için f'yi çalıştırır |
 | `+` | `d1 + d2 -> dizi<T>` | iki diziyi birleştirip yeni dizi verir |
@@ -2580,25 +2624,14 @@ Fonksiyon alan yöntemlere isimsiz fonksiyon verilir:
 
 ```entobi
 değişken fiyatlar = [120, 45, 300, 80]
-değişken kdvli = fiyatlar.dönüştür(fonksiyon(x: tam) -> ondalık
-    döndür x * 1.2
-son)
-yaz(kdvli)
-değişken pahalılar = fiyatlar.süz(fonksiyon(x: tam) -> mantık
-    döndür x >= 100
-son)
-yaz(pahalılar)
-değişken toplam = fiyatlar.indirge(0, fonksiyon(t: tam, x: tam) -> tam
-    döndür t + x
-son)
-yaz(toplam)
-fiyatlar.sırala(fonksiyon(a: tam, b: tam) -> mantık
-    döndür a > b                     // büyükten küçüğe
-son)
+yaz(fiyatlar.dönüştür((x) => x * 1.2))
+yaz(fiyatlar.süz((x) => x >= 100))
+yaz(fiyatlar.varMı((x) => x > 250))
+yaz(fiyatlar.hepsiMi((x) => x > 50))
+yaz(fiyatlar.indirge(0, (toplam, x) => toplam + x))
+fiyatlar.sırala((a, b) => a > b)     // büyükten küçüğe
 yaz(fiyatlar)
-fiyatlar.herBiri(fonksiyon(x: tam)
-    yazBitişik("[{x}]")
-son)
+fiyatlar.herBiri((x) => yazBitişik("[{x}]"))
 yaz()
 ```
 
@@ -3313,9 +3346,7 @@ değişken not_ = "Teslim 25.12.2026, iade 8.1.2027 gününe dek."
 her e tarih.hepsi(not_) içinde
     yaz(e.metin, "yılı:", e.al("yıl") ?? "?")
 son
-yaz(tarih.dönüştür(not_, fonksiyon(e: desen.Eşleşme) -> metin
-    döndür "{e.al("yıl") ?? ""}/{e.al("ay") ?? ""}/{e.al("gün") ?? ""}"
-son))
+yaz(tarih.dönüştür(not_, (e) => "{e.al("yıl") ?? ""}/{e.al("ay") ?? ""}/{e.al("gün") ?? ""}"))
 
 // Bir girdinin bütünü doğru yazılmış mı?
 değişken plaka = dene desen.yeni("rakam 2 boşluk? büyükHarf 1..=3 boşluk? rakam 2..=4")
@@ -4118,7 +4149,7 @@ yaz(s.artır())
 | donanım kaydı | `değişken k = güvensiz "gerekçe" aygıt<SeriKapı>(adres)` · `k.durum.boş` · `k.veri = 65` |
 | giriş/çıkış kapısı | `güvensiz "gerekçe" kapıOku8(0x71)` · `kapıYaz8(kapı, değer)` · yalnız `derle --çekirdek` |
 | yerinde değiştirme | `fonksiyon f(değiştir d: dizi<tam>)` · `f(değiştir a)` · `fonksiyon y(değiştir öz)` · `her değiştir x d içinde` · `değiştir m = h["a"]` |
-| isimsiz fonksiyon | `fonksiyon(x: tam) -> tam döndür x * 2 son` · tipi `fonksiyon(tam) -> tam` |
+| isimsiz fonksiyon | argümanda `d.süz((x) => x > 5)` · uzunu `fonksiyon(x: tam) -> tam döndür x * 2 son` · tipi `fonksiyon(tam) -> tam` |
 | dizi | `[1, 2]` · `d[0]` · `d[-1]` · `d.ekle(x)` · `d.uzunluk()` · boş: `değişken d: dizi<metin> = []` |
 | harita | `["a": 1]` · `h["b"] = 2` · `h.al("c") ?? 0` · boş: `[:]` |
 | yok | `x: metin? = yok` · `eğer x != yok ise` · `x ?? "yedek"` · `m?.alan` |
@@ -4179,12 +4210,10 @@ Editör desteği: depodaki `editor/vscode/` klasöründe VS Code eklentisi vard�
 
 <!-- kapsam-son -->
 
-# Ek C. Bilinen sınırlar (0.2.0)
+# Ek C. Bilinen sınırlar (0.3.0)
 
 Entobi gelişmekte olan bir dil. Bu sürümde bilinen ve dikkat edilmesi gereken noktalar:
 
-- **Tam sayı bölmesi her yerde uyarılmıyor**: U012 uyarısı yalnız bölümün doğrudan ondalık bir yere girdiği durumda çıkar. `t / n * 100` ya da `b + t / n` gibi karışık işlemlerde kesir uyarısız atılır. Kesirli sonuç istiyorsanız bölmenin bir tarafını her zaman `.ondalık()` ile çevirin.
-- **`//` uyarısı her durumda çıkmıyor**: çok satıra yayılmış bir çağrının içindeki `a // 2` için U013 verilmiyor.
 - **Metinden sayıya çevirme gevşek**: `"1_000".tam()` 1000, `"+5".tam()` 5 verir. Girdiyi sıkı denetlemeniz gerekiyorsa çevirmeden önce kendiniz denetleyin.
 - **`uzunluk()` harf değil kod noktası sayar**: renk değiştiricili bir emoji (`"👍🏽"`) 2 sayılır.
 - **Çok büyük tam sayılar ondalığa çevrilirken** (2⁵³'ten büyükler) son basamaklar kaybolabilir.

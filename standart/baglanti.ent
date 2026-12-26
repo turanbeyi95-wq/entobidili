@@ -283,9 +283,17 @@ açık fonksiyon güvenliBağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> 
     son
     b.kanal = [tls.başla(kimlik, sayısal, güvenilen, şimdi().tam(), şifre.rastgeleBaytlar(96))]
     döngü değil b.kanal[0].kuruldu() iken
-        dene b.ilerlet(bitiş)
-        eğer b.kanal[0].bitti ise
-            fırlat BağlantıHatası.Koptu(b.yer, "karşı taraf bağlantıyı kurmadan kapattı")
+        eşle b.ilerlet(bitiş)
+            Tamam(_t) =>
+                eğer b.kanal[0].bitti ise
+                    fırlat BağlantıHatası.Koptu(b.yer, "karşı taraf bağlantıyı kurmadan kapattı")
+                son
+            Hatalı(h) =>
+                // Windows kök sertifikaları ilk gerektiğinde indirir: kök gelirse baştan bağlanılır (aynı kök ikinci kez gelmez).
+                eğer b.kanal[0].tanınmayan.boşMu() veya uçKökİste(b.kanal[0].tanınmayan, kalanMs(bitiş)) == 0 ise
+                    fırlat h
+                son
+                döndür dene güvenliBağlan(ad, kapı, enBüyük(kalanMs(bitiş), 1))
         son
     son
     dene b.boşalt(bitiş)

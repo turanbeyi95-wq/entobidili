@@ -329,6 +329,20 @@ son
 içine yazmak da (`d.ekle(x)`, `s.alan = 1`) yasaktır. Değişen durum için en dış düzeydeki bir değişkeni
 kullanın ya da sonucu döndürün: en dış düzeydeki değişkenler her yerden doğrudan erişilir ve değiştirilebilir.
 
+Çağrının argümanında tek ifadelik fonksiyon **kısa** yazılır: `(x) => ifade`.
+```entobi
+değişken sayılar = [3, 8, 5, 12]
+yaz(sayılar.süz((x) => x > 5))                    // [8, 12]
+yaz(sayılar.indirge(0, (toplam, x) => toplam + x)) // 28
+sayılar.sırala((a, b) => a > b)
+```
+- Parametreye tip yazılmaz, tipler çağrılan fonksiyondan gelir; ayraç hep yazılır (`() => …`, `(x) => …`). Belli olmayan tip hatadır (T130).
+- Sağdaki tek ifadenin değeri döner, `döndür` yazılmaz; `eğer … son` ve `eşle … son` ifade olarak olabilir. Değer vermeyen iş de olur: `d.herBiri((x) => yaz(x))`.
+- Yalnız çağrının argümanında yazılır (S034): değişkende, `döndür`de ve birden çok adımda uzun biçim gerekir.
+- Genel fonksiyonda `T` öteki argümanlardan, `U` ifadeden çıkar: `f([1, 2], (x) => "{x}")`; çıkmıyorsa `f<tam, metin>(…)`.
+- `indirge`de birikimin tipi başlangıç değerininkidir: ondalık toplamak için `0.0` ile başlanır.
+- Yakalama kuralları uzun biçimdekiyle aynıdır.
+
 ---
 
 ## 6. Diziler ve haritalar
@@ -338,9 +352,7 @@ değişken d = [5, 3, 8]
 d.ekle(1)
 yaz(d[0], d[-1], d.uzunluk())      // 5 1 4   (negatif sıra sondan sayar)
 d.sırala()
-yaz(d.dönüştür(fonksiyon(x: tam) -> tam
-    döndür x * x
-son))
+yaz(d.dönüştür((x) => x * x))       // [1, 9, 25, 64]
 
 değişken boşDizi: dizi<metin> = []  // boş dizinin tipi yazılmalı
 
@@ -1095,11 +1107,11 @@ Her tam sayı tipinde (genişlik alıcının tipidir):
 `dizi<T, N>`de yalnız `uzunluk`, `içerir`, `bul`, `kopya`, `metin` ve `dizi() -> dizi<T>` (öğelerin olağan diziye kopyası) vardır.
 
 `uzunluk()`, `al(i) -> T?` (sınır dışında `yok`), `ekle(x)`, `çıkar() -> T` (son öğe), `sil(i) -> T`, `araya(i, x)` (eksi `i` sondan sayar), `içerir(x)`, `bul(x) -> tam?`,
-`sırala()` (tam/ondalık/metin), `sırala(fonksiyon(a, b) -> mantık)`, `ters()`, `birleştir(ayraç) -> metin`,
-`dönüştür(f)`, `süz(f)`, `indirge(başlangıç, f)` (kap biriktirirken ilk parametre `değiştir`: dönüş tipi ve
+`sırala()` (tam/ondalık/metin), `sırala((a, b) => a > b)`, `ters()`, `birleştir(ayraç) -> metin`,
+`dönüştür(f)`, `süz(f)`, `varMı(f) -> mantık` (biri bile uyuyor mu), `hepsiMi(f) -> mantık` (ikisi de sonuç belli olunca durur), `indirge(başlangıç, f)` (kap biriktirirken ilk parametre `değiştir`: dönüş tipi ve
 `döndür` yazılmaz, `fonksiyon(değiştir t: dizi<tam>, x: tam)` … `t.ekle(x)` … `son`), `herBiri(f)`, `boşMu()`, `ilk()`, `sonuncu()`,
 `dilim(baş, son)`, `temizle()`, `kopya()`, `toplam()`, `ekleHepsi(d)`; `dizi<bayt>`ta `metneÇevir() -> metin` (geçersiz UTF-8: `fırlatır MetinHatası`, `GeçersizBayt(sıra)`); iki dizi `+` ile birleşir.
-Verilen fonksiyonun öğe parametresi öğenin tipiyle birebir aynı yazılır (`dizi<tam>` için `x: tam`; `ondalık` ya da `tam?` olmaz).
+Uzun biçimde yazılan fonksiyonun öğe parametresi öğenin tipiyle birebir aynı yazılır (`dizi<tam>` için `x: tam`; `ondalık` ya da `tam?` olmaz).
 
 ### `harita<A, D>`
 `uzunluk()`, `içerir(a)`, `al(a) -> D?`, `sil(a) -> mantık`, `anahtarlar()`, `değerler()`, `boşMu()`, `temizle()`, `kopya()`
@@ -1565,7 +1577,7 @@ test `fırlatır Hata` ile bildirilir.
 | `entobi denetle --güvensiz dosya.ent` | `güvensiz` gerekçelerini yerleriyle listeler |
 | `entobi sök dosya.ent` | üretilen bayt kodunu gösterir |
 | `entobi sına dosya.ent` ya da `klasör/` | adı `sına` ile başlayan parametresiz fonksiyonları test olarak çalıştırır |
-| `entobi biçimle dosya.ent [--yaz]` | girintiyi düzenler (`--yaz` dosyaya yazar, `--denetle` biçimsizse hata kodu verir) |
+| `entobi biçimle dosya.ent [--yaz]` | girintiyi ve satır içi boşlukları düzenler; metinlerin içine, yorumlara ve elle hizalanmış sütunlara dokunmaz (`--yaz` dosyaya yazar, `--denetle` biçimsizse hata kodu verir) |
 | `entobi düzelt dosya.ent` | hataların ve uyarıların makine düzeltmelerini dosyaya (ve kullandığı proje dosyalarına) uygular |
 | `entobi` | etkileşimli kabuk (son ifadenin değerini yazar) |
 | `entobi sürüm`, `entobi yardım` | |

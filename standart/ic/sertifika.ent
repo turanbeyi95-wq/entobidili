@@ -7,6 +7,8 @@ kullan standart/özet
 
 açık yapı SertifikaHatası uygula HataTürü
     açıklama: metin
+    // Zincirin sonunda bilinen bir kök yok.
+    açık kökYok: mantık = yanlış
 
     açık fonksiyon mesaj(öz) -> metin
         döndür öz.açıklama
@@ -733,7 +735,10 @@ açık fonksiyon zinciriDenetle(zincir: dizi<dizi<bayt>>, kökler: metin, ad: me
     son
     eğer değil a.ulaşır([c]) ise
         sabit veren = görünenAd(c.veren)
-        fırlat SertifikaHatası(eğer a.neden.boşMu() ise "sertifikayı veren tanınmıyor ({veren})" yoksa a.neden son)
+        eğer a.neden.boşMu() ise
+            fırlat SertifikaHatası("sertifikayı veren tanınmıyor ({veren})", doğru)
+        son
+        fırlat SertifikaHatası(a.neden)
     son
     döndür c.anahtar
 son

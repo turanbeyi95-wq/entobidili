@@ -35,9 +35,9 @@ yaz("10! = {faktöriyel(10)}")
 
 ## Durumu
 
-Sürüm 0.2, **deneme sürümü**: öğrenmek, küçük ve orta boy programlar yazmak için uygun. 1.0'a kadar söz dizimi değişebilir.
+Sürüm 0.3, **deneme sürümü**: öğrenmek, küçük ve orta boy programlar yazmak için uygun. 1.0'a kadar söz dizimi değişebilir.
 
-- Yalnız 64 bit Intel/AMD işlemcili Linux'ta çalışır. Windows sürümü hazırlanıyor.
+- 64 bit Intel/AMD işlemcili Linux'ta ve Windows 10/11'de çalışır; Mac sürümü yok. `entobi derle` şimdilik yalnız Linux programı üretir.
 - Şifreleme ve güvenli bağlantı kodu bağımsız bir uzmanca incelenmedi; sızması ağır sonuç doğuracak gizli verilerde kullanmayın.
 - Pencereli arayüz, paket yöneticisi ve dışarıya açık web sunucusu yok.
 - Geri kalan sınırlar kılavuzun sonunda, "Ek C"dedir.
@@ -47,7 +47,12 @@ karşı sınanır; sınamalar `testler/`, `tests/` ve `sinav/deney/` altındadı
 
 ## Kurulum
 
-Hazır paketi (`entobi-…-linux-x86_64.tar.gz`) bu deponun **Releases** sayfasından indirip açın ve içindeki `./kur.sh` betiğini çalıştırın; yönetici parolası gerekmez.
+Hazır paketler bu deponun **Releases** sayfasındadır; ikisi de yönetici parolası istemez:
+
+- **Linux:** `entobi-…-linux-x86_64.tar.gz` dosyasını açın, içindeki `./kur.sh` betiğini çalıştırın.
+- **Windows 10/11:** `entobi-…-windows-x86_64.zip` dosyasına sağ tıklayıp **Tümünü ayıkla** deyin, çıkan klasördeki `kur.cmd` dosyasına çift tıklayın.
+
+Sürümlerde değişenler: [SURUMLER.md](SURUMLER.md).
 
 Kaynaktan derlemek için Rust yeter:
 
@@ -64,7 +69,7 @@ entobi derle program.ent            # tek başına çalışan program üret (x86
 entobi derle --çekirdek ornekler/cekirdek/merhaba.ent -o cekirdek  # işletim sistemi olmadan açılan program (QEMU)
 entobi denetle program.ent          # yalnız hata denetimi
 entobi sına testlerim/              # 'sına…' fonksiyonlarını test olarak çalıştır
-entobi biçimle program.ent --yaz    # girintiyi düzenle
+entobi biçimle program.ent --yaz    # girintiyi ve boşlukları düzenle
 entobi                              # etkileşimli kabuk
 ```
 

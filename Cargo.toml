@@ -1,6 +1,6 @@
 [package]
 name = "entobi"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Entobi: tamamen Türkçe, statik tipli, hızlı bir programlama dili"
 license = "Apache-2.0" # ek izinle: LICENSE dosyasının sonu, Türkçe özeti LISANS

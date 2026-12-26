@@ -1,0 +1,38 @@
+# Entobi (Windows)
+
+Tamamen Türkçe, statik tipli programlama dili. Bu paket 64 bit Windows 10 ve Windows 11 içindir; başka bir şey kurmanız gerekmez.
+
+## Kurmak
+
+1. Zip dosyasına sağ tıklayıp **Tümünü ayıkla** deyin. Zip'in içinden çalıştırmayın.
+2. Çıkan klasördeki `kur.cmd` dosyasına çift tıklayın. Yönetici parolası istemez.
+3. Yeni bir **Komut İstemi** penceresi açın ve `entobi` yazın.
+
+`kur.cmd` dosyasını açınca Windows "Yayımcı doğrulanamadı" ya da "Windows kişisel bilgisayarınızı korudu" diye sorabilir: program imzalı değildir, çünkü imza belgesi ücretlidir. Paketi Entobi'nin kendi sayfasından indirdiyseniz ilkinde **Çalıştır**, ikincisinde **Ek bilgi**, sonra **Yine de çalıştır** deyin.
+
+## İlk program
+
+Not Defteri'nde `selam.ent` adlı bir dosyaya şunu yazın (kaydederken **Kayıt türü: Tüm dosyalar**, **Kodlama: UTF-8** seçin):
+
+    yaz("Merhaba dünya!")
+
+Dosyanın olduğu klasörde Komut İstemi'ni açıp `entobi selam.ent` ile çalıştırın.
+
+## Bilinmesi gerekenler
+
+- `entobi derle` şimdilik yalnız Linux programı üretir; Windows'ta programlar `entobi program.ent` ile çalışır.
+- Programda yolları `/` ile yazın: `"C:/Belgeler/liste.txt"`. Böyle yazılan program Linux'ta da çalışır.
+
+## Pakettekiler
+
+- `entobi.exe`: dilin kendisi (tek dosya)
+- `Entobi-Kullanim-Kilavuzu.pdf`: baştan sona kılavuz
+- `Entobi-Yapay-Zeka-Rehberi.md`: yapay zekâ yardımcınıza verirseniz Entobi yazabilir
+- `ornekler/`: örnek programlar
+- `editor/vscode/`: Visual Studio Code eklentisi, kurulumu oradaki BENIOKU.md dosyasında
+
+## Lisans
+
+Entobi ücretsizdir ve Apache Lisansı 2.0 ile dağıtılır: Türkçe özeti `LISANS.txt`, bağlayıcı metni `LICENSE.txt` dosyasında. Entobi ile yazdığınız program sizindir, bu lisansı eklemeniz gerekmez. `entobi.exe` içinde Rust standart kütüphanesi de vardır (Apache 2.0 ya da MIT; telif hakkı The Rust Project Developers).
+
+Kaldırmak için: `kaldir.cmd`

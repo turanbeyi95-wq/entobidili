@@ -1,0 +1,28 @@
+// Ayraçsız çağrı: "ayrı satıra yazın" değil, eksik ayraç söylenir; satırın kalanı ve blok yine okunur.
+fonksiyon topla(a: tam, b: tam) -> tam
+    döndür a + b
+son
+değişken d = [1]
+değişken puan = 40
+eğer puan < 50 ise
+    yaz "Kaldı"
+yoksa yaz "Geçti" son
+yaz puan
+yaz "Puan: {puan}", puan + 1
+baskı "Merhaba"
+d.ekle 5
+topla 1, 2
+değişken ad = oku "Adınız: "
+yaz "a" "b"
+puan d
+//! hata sayısı: 10
+//! hata: ayraç eksik
+//! hata: yaz("Kaldı")
+//! hata: yaz("Geçti")
+//! hata: yaz(puan)
+//! hata: yaz(...)
+//! hata: yaz("Merhaba")
+//! hata: ekle(5)
+//! hata: topla(...)
+//! hata: oku() — soruyu ondan önce
+//! hata: deyim burada bitmeliydi, 'd' bulundu

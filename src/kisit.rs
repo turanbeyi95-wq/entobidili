@@ -221,6 +221,24 @@ impl Checker {
         out
     }
 
+    /// Tip başka modülün: `uygula` onun tanımına yazılır, standart kütüphaneninkine yazılamaz.
+    pub(crate) fn foreign_hint(&self, t: &Ty, d: &Diagnostic) -> Option<Diagnostic> {
+        let m = match t {
+            Ty::Struct(i) => self.structs[*i as usize].module,
+            Ty::Enum(i) => self.enums[*i as usize].module,
+            _ => return None,
+        };
+        if m == self.cur() {
+            return None;
+        }
+        let (tn, name) = (self.tn(t), &self.modules[m as usize].name);
+        Some(d.clone().note(if m == crate::denetci::PRELUDE || name.starts_with("standart/") {
+            format!("'{tn}' standart kütüphanenin tipi, tanımı değiştirilemez; gereken bilgiyi kendi tipinize aktarın")
+        } else {
+            format!("'{tn}' tipi '{name}' modülünde tanımlı; 'uygula' o tanıma yazılır")
+        }))
+    }
+
     /// Örneğin tipleri şablonun kısıtlarına uyuyor mu; uymuyorsa hata kullanım yerindedir (T124).
     pub(crate) fn check_bounds(&mut self, g: u32, args: &[Ty], sp: Span) -> bool {
         if !self.bounds_ready {
@@ -241,7 +259,9 @@ impl Checker {
                         let tp = self.generics[g as usize].type_params()[i].text.clone();
                         let d = Diagnostic::error("T124", format!("'{gname}' için '{tn}' tipi uygun değil"), sp)
                             .label(format!("'{tp}: {nn}' isteniyor"));
+                        let foreign = matches!(n, Need::Iface(_)).then(|| self.foreign_hint(t, &d)).flatten();
                         let d = match (n, t) {
+                            _ if foreign.is_some() => foreign.unwrap(),
                             (Need::Iface(_), Ty::Struct(_)) => d.suggest(format!("yapı {tn} uygula {nn}")),
                             (Need::Iface(_), Ty::Enum(_)) => d.suggest(format!("çeşit {tn} uygula {nn}")),
                             (Need::Iface(_), _) => d.note(format!("'{nn}' arayüzünü yalnız yapı ve çeşit uygular")),

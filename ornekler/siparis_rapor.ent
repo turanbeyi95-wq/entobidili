@@ -202,9 +202,7 @@ son
 
 // Stok durumu: Türk alfabesine göre sıralı, 20'nin altı kırmızı.
 değişken ürünler = katalog.değerler()
-ürünler.sırala(fonksiyon(a: Ürün, b: Ürün) -> mantık
-    döndür a.ad < b.ad
-son)
+ürünler.sırala((a, b) => a.ad < b.ad)
 h += "<section class=\"stok\">\n<div class=\"bas\"><h2>Kalan stok</h2></div>\n<table>\n"
 h += "<tr><th>Kod</th><th>Ürün</th><th class=\"s\">Kalan</th></tr>\n"
 her ü ürünler içinde

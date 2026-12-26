@@ -312,6 +312,8 @@ pub(crate) struct FnCtx {
     gives: Vec<(LocalId, Option<Ty>)>,
     /// `değiştir` biriktiricili isimsiz fonksiyon: değersiz `döndür` biriktiriciyi döndürür.
     acc_ret: Option<LocalId>,
+    /// Kısa fonksiyonun ifadesi (öneri 024): içindeki `döndür` yasaktır, dönüş tipi ondan çıkmaz.
+    short: Option<Span>,
     /// Dilim parametresi → gizli başlangıç ve uzunluk.
     slices: HashMap<LocalId, (LocalId, LocalId)>,
     /// Yerellerin adları (`sahiplik.rs` tanıları).
@@ -343,6 +345,7 @@ impl FnCtx {
             catch_arms: false,
             gives: Vec::new(),
             acc_ret: None,
+            short: None,
             slices: HashMap::new(),
             names: HashMap::new(),
         }
@@ -378,6 +381,8 @@ pub(crate) struct Pending {
 #[derive(Clone)]
 pub struct Checker {
     pub errors: Vec<Diagnostic>,
+    /// Çağrılan ad: bilinmiyorsa değişken değil fonksiyon önerilir.
+    called: Span,
     pub warnings: Vec<Diagnostic>,
     pub structs: Vec<StructInfo>,
     pub enums: Vec<EnumInfo>,
@@ -520,6 +525,7 @@ impl Checker {
     pub fn new() -> Checker {
         let mut c = Checker {
             errors: Vec::new(),
+            called: Span::default(),
             warnings: Vec::new(),
             structs: Vec::new(),
             enums: Vec::new(),
@@ -1938,6 +1944,7 @@ impl Checker {
         has_default: &[bool],
         slices: &mut [Option<(Ty, crate::dilim::Part)>],
         wants: &[Ty],
+        generic: Option<u32>,
         args: &'a [Arg],
         sp: Span,
     ) -> Option<Vec<Option<(E, &'a Arg)>>> {
@@ -1960,6 +1967,8 @@ impl Checker {
                 }
             };
             let e = match slices.get_mut(idx) {
+                // Kısa fonksiyonun parametre tipleri öteki argümanlardan çıkar: en son denetlenir (aşağıda).
+                _ if generic.is_some() && wants.is_empty() && is_short(&a.value) => Self::mk(EK::Nil, Ty::Unknown, a.value.span),
                 Some(Some(at)) => {
                     let elem = if let Some(Ty::Array(t, _)) = wants.get(idx) { Some(&**t) } else { None };
                     let (e, part) = self.slice_source(&a.value, elem);
@@ -1997,7 +2006,46 @@ impl Checker {
         if !ok {
             return None;
         }
+        if let Some(g) = generic.filter(|_| wants.is_empty()) {
+            self.late_short_fns(g, &mut slots);
+        }
         Some(slots)
+    }
+
+    /// Genel çağrıda kısa fonksiyon argümanları (öneri 024): `T` öteki argümanlardan, `U` ifadeden bağlanır.
+    fn late_short_fns(&mut self, g: u32, slots: &mut [Option<(E, &Arg)>]) {
+        if !slots.iter().flatten().any(|(_, a)| is_short(&a.value)) {
+            return;
+        }
+        let GKind::Fn(d) = self.generics[g as usize].kind.clone() else { return };
+        let src = self.generics[g as usize].source;
+        let mut b = vec![None; d.type_params.len()];
+        let items: Vec<_> = d.params.iter().zip(slots.iter()).filter_map(|(p, s)| Some((&p.ty, s.as_ref()?))).collect();
+        let items: Vec<_> = items.into_iter().filter(|(_, s)| !is_short(&s.1.value)).map(|(p, s)| (p, &s.0)).collect();
+        self.infer_args(&d.type_params, &items, &mut b);
+        for (p, s) in d.params.iter().zip(slots.iter_mut()) {
+            if let Some((e, a)) = s.as_mut().filter(|s| is_short(&s.1.value)) {
+                *e = self.bind_short(&d.type_params, src, &p.ty, a, &mut b);
+            }
+        }
+    }
+
+    /// `at` kalıbındaki yere verilen kısa fonksiyon: belli tip parametreleriyle denetlenir, ötekiler ondan bağlanır.
+    fn bind_short(&mut self, tps: &[Name], src: u32, at: &TypeExpr, a: &Arg, b: &mut [Option<Ty>]) -> E {
+        let open: Vec<&str> = tps.iter().zip(b.iter()).filter(|(_, t)| t.is_none()).map(|(n, _)| n.text.as_str()).collect();
+        let env = tps.iter().zip(b.iter()).filter_map(|(n, t)| Some((n.text.clone(), t.clone()?))).collect();
+        let saved = (std::mem::replace(&mut self.type_env, env), std::mem::replace(&mut self.source, src));
+        let mut ty = |t: &TypeExpr| if mentions(t, &open) { Ty::Unknown } else { self.resolve_type(t) };
+        let want = if let TypeExpr::Func(ps, r, _) = at {
+            let params = ps.iter().map(&mut ty).collect();
+            Ty::func(params, r.as_ref().map_or(Ty::Nil, |t| ty(t)))
+        } else {
+            ty(at)
+        };
+        (self.type_env, self.source) = saved;
+        let e = self.expr(&a.value, Some(&want));
+        self.infer_bind(tps, at, &e.ty, b);
+        e
     }
 
     /// Tip parametresi adları: yinelenemez, yerleşik tip adı olamaz (`f<tam>` yerleşik tipi gölgelerdi).
@@ -2142,7 +2190,7 @@ impl Checker {
             }
         }
         let wants = found.map_or(Vec::new(), |f| self.sigs[f as usize].params.clone());
-        let Some(es) = self.slot_args(&d.name.text, &names, &has_default, &mut cuts, &wants, args, sp) else {
+        let Some(es) = self.slot_args(&d.name.text, &names, &has_default, &mut cuts, &wants, Some(g), args, sp) else {
             return Self::mk(EK::Nil, Ty::Unknown, sp);
         };
         let fid = match found {
@@ -2158,6 +2206,8 @@ impl Checker {
         for (i, (e, t)) in es.into_iter().zip(&sig.params).enumerate() {
             match (e, &sig.defaults.get(i).cloned().flatten()) {
                 (Some((e, a)), _) => {
+                    // `fonksiyon(T) -> U?`: ifadeden `U` bağlandı, asıl dönüş tipi şimdi belli.
+                    let e = if is_short(&a.value) && !e.ty.is_unknown() && e.ty != *t { self.expr(&a.value, Some(t)) } else { e };
                     let want = sig.inout.get(i).copied().unwrap_or(false);
                     let whole = if let (Ty::Array(x, _), true) = (t, is_slice(t)) { Some(Ty::array((**x).clone())) } else { None };
                     let e = if whole.is_some() { Self::slice_view(&e) } else { e };
@@ -2192,7 +2242,7 @@ impl Checker {
         let GKind::Struct(d) = self.generics[g as usize].kind.clone() else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
         // Varsayılanı olmayan alanlar zorunlu; tip çıkarımı verilen alanlardan.
         let mut b = vec![None; d.type_params.len()];
-        let mut seen = Vec::new();
+        let (mut seen, mut late) = (Vec::new(), Vec::new());
         let mut pos = 0;
         for a in args {
             let idx = match &a.name {
@@ -2202,12 +2252,19 @@ impl Checker {
                     Some(pos - 1)
                 }
             };
-            if let Some(f) = idx.and_then(|i| d.fields.get(i)) {
-                let e = self.expr(&a.value, None);
-                seen.push((&f.ty, e));
+            match idx.and_then(|i| d.fields.get(i)) {
+                Some(f) if is_short(&a.value) => late.push((&f.ty, a)),
+                Some(f) => seen.push((&f.ty, self.expr(&a.value, None))),
+                None => {}
             }
         }
         self.infer_args(&d.type_params, &seen.iter().map(|(t, e)| (*t, e)).collect::<Vec<_>>(), &mut b);
+        let src = self.generics[g as usize].source;
+        // Argümandaki hata söylendi: tipin çıkarılamaması onun sonucudur.
+        let failed = !self.errors.is_empty() && seen.iter().any(|(_, e)| e.ty.is_unknown());
+        if failed || late.into_iter().any(|(t, a)| self.bind_short(&d.type_params, src, t, a, &mut b).ty.is_unknown()) {
+            return Self::mk(EK::Nil, Ty::Unknown, sp);
+        }
         let Some(targs) = self.finish_bindings(g, b, sp) else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
         let Ty::Struct(id) = self.instantiate_struct(g, targs, sp) else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
         self.construct(id, args, sp)
@@ -2229,20 +2286,27 @@ impl Checker {
                 let GKind::Enum(d) = self.generics[g as usize].kind.clone() else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
                 let v = &d.variants[tag as usize];
                 let mut b = vec![None; d.type_params.len()];
-                let mut seen = Vec::new();
+                let (mut seen, mut late) = (Vec::new(), Vec::new());
                 if let Some(args) = args {
                     for (i, a) in args.iter().enumerate() {
                         let idx = match &a.name {
                             Some(n) => v.fields.iter().position(|f| f.name.text == n.text),
                             None => Some(i),
                         };
-                        if let Some(f) = idx.and_then(|i| v.fields.get(i)) {
-                            let e = self.expr(&a.value, None);
-                            seen.push((&f.ty, e));
+                        match idx.and_then(|i| v.fields.get(i)) {
+                            Some(f) if is_short(&a.value) => late.push((&f.ty, a)),
+                            Some(f) => seen.push((&f.ty, self.expr(&a.value, None))),
+                            None => {}
                         }
                     }
                 }
                 self.infer_args(&d.type_params, &seen.iter().map(|(t, e)| (*t, e)).collect::<Vec<_>>(), &mut b);
+                let src = self.generics[g as usize].source;
+                // Argümandaki hata söylendi: tipin çıkarılamaması onun sonucudur.
+                let failed = !self.errors.is_empty() && seen.iter().any(|(_, e)| e.ty.is_unknown());
+                if failed || late.into_iter().any(|(t, a)| self.bind_short(&d.type_params, src, t, a, &mut b).ty.is_unknown()) {
+                    return Self::mk(EK::Nil, Ty::Unknown, sp);
+                }
                 let Some(targs) = self.finish_bindings(g, b, sp) else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
                 match self.instantiate_enum(g, targs, sp) {
                     Ty::Enum(id) => id,
@@ -4084,8 +4148,12 @@ impl Checker {
             self.err(d.note("başka modülün adları modül adıyla yazılır (öneri 002)").suggest(q.clone()).fix(span, q));
             return;
         }
-        if let Some(h) = crate::yabanci::hint(name) {
+        let called = self.called == span;
+        if let Some(h) = crate::yabanci::hint(name).or_else(|| crate::yabanci::call_hint(name).filter(|_| called)) {
             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}"));
+            if called && h == crate::yabanci::PRINT && !matches!(name, "printf" | "console") {
+                d = d.fix(span, "yaz");
+            }
         } else {
             let names = self.all_names_in_scope();
             if let Some(c) = closest(name, names.iter().map(|s| s.as_str())) {
@@ -4096,6 +4164,8 @@ impl Checker {
                 }
             } else if assigned {
                 d = d.suggest(define);
+            } else if called {
+                d = d.note(format!("bu adda bir fonksiyon yok; kendiniz yazabilirsiniz: fonksiyon {name}(...) ... son"));
             } else {
                 d = d.note(format!("kullanmadan önce tanımlayın: değişken {name} = ..."));
             }
@@ -4658,6 +4728,14 @@ impl Checker {
                     self.err(
                         Diagnostic::error("T021", "'döndür' yalnızca fonksiyon içinde kullanılabilir", *sp)
                             .suggest("programı sonlandırmak için çık(0) kullanın"),
+                    );
+                    return;
+                }
+                if self.ctx.last().unwrap().short.is_some_and(|at| at != *sp) {
+                    self.err(
+                        Diagnostic::error("S034", "kısa fonksiyonda 'döndür' yazılmaz", *sp)
+                            .note("gövde tek ifadedir, değeri kendiliğinden döner")
+                            .suggest("değeri yazın: f(x) yakala _ => 0 — erken çıkmak gerekiyorsa uzun biçim: fonksiyon(...) -> ... son"),
                     );
                     return;
                 }
@@ -6019,6 +6097,7 @@ impl Checker {
                 let h = self.expr(hi, Some(&Ty::Int));
                 match (&l.kind, &h.kind, sty) {
                     (EK::Int(a), EK::Int(b), t) if t.is_integer() => Some(IrPat::Range(*a, if *incl { *b } else { b - 1 })),
+                    (.., Ty::Unknown) => None,
                     _ => {
                         self.err(Diagnostic::error(
                             "T042",
@@ -6042,9 +6121,6 @@ impl Checker {
                         let d = Diagnostic::error("T041", format!("'{}' kalıbı '{st}' değerine uymuyor", name.text), *span);
                         let (d, _) = self.result_case_notes(d, &st, opened);
                         self.err(d);
-                        for b in bindings.iter().filter(|b| b.text != "_") {
-                            self.declare_binding(b, Ty::Unknown);
-                        }
                     } else if !sty.is_unknown() {
                         // Ad bir sabit değişkene işaret ediyor olabilir; desteklenmez.
                         let st = self.tn(sty);
@@ -6052,6 +6128,10 @@ impl Checker {
                             Diagnostic::error("T041", format!("'{}' bir çeşit durumu değil", name.text), *span)
                                 .note(format!("eşlenen değer '{st}' tipinde; kalıplarda yalnız sabit değerler yazılabilir")),
                         );
+                    }
+                    // Hata söylendi: kolun gövdesi bu adları "tanımlı değil" diye yinelemesin.
+                    for b in bindings.iter().filter(|b| b.text != "_") {
+                        self.declare_binding(b, Ty::Unknown);
                     }
                     return None;
                 };
@@ -6482,6 +6562,7 @@ impl Checker {
             ExprKind::Field(obj, name) => self.field_expr(obj, name, sp, expect),
             ExprKind::Call(callee, args) => self.call(callee, args, sp, expect),
             ExprKind::TypeArgs(..) => unreachable!("yalnız çağrılanda bulunur"),
+            ExprKind::Lambda(d) if d.short => self.short_fn(d, sp, expect),
             ExprKind::Lambda(d) => self.lambda(d, sp),
             ExprKind::OptChain(obj, name, args) => self.opt_chain(obj, name, args.as_deref(), sp),
         }
@@ -6948,6 +7029,128 @@ impl Checker {
         Self::mk(EK::Closure(fid, ctx.capture_exprs), Ty::func(params, ret), sp)
     }
 
+    /// `(x) => ifade` (öneri 024): parametre tipleri beklenen tipten, dönüş tipi (beklenen belli değilse) ifadeden.
+    fn short_fn(&mut self, d: &FnDecl, sp: Span, expect: Option<&Ty>) -> E {
+        let bad = Self::mk(EK::Nil, Ty::Unknown, sp);
+        let long = "uzun biçimde tipler yazılır: fonksiyon(x: tam) -> tam döndür x + 1 son";
+        let want = match expect {
+            Some(Ty::Func(f)) => f.clone(),
+            Some(Ty::Optional(t)) if matches!(&**t, Ty::Func(_)) => {
+                let Ty::Func(f) = &**t else { unreachable!() };
+                f.clone()
+            }
+            // Çağrının kendisi hatalıysa beklenen tip o yüzden belli değildir.
+            None | Some(Ty::Unknown) if !self.errors.is_empty() => return bad,
+            None | Some(Ty::Unknown) => {
+                let d = Diagnostic::error("T130", "kısa fonksiyonun tipi belli değil", sp).label("bu yer bir fonksiyon tipi beklemiyor");
+                self.err(d.suggest(long));
+                return bad;
+            }
+            Some(t) => {
+                let t = self.tn(t);
+                self.err(Diagnostic::error("T002", "tip uyuşmazlığı", sp).label(format!("'{t}' bekleniyordu, fonksiyon bulundu")));
+                return bad;
+            }
+        };
+        let n = want.params.len();
+        if d.params.len() != n {
+            let names = if n <= 3 { ["a", "b", "c"][..n].join(", ") } else { "...".into() };
+            let msg = format!("buraya {n} parametreli fonksiyon verilir, {} yazıldı", d.params.len());
+            self.err(Diagnostic::error("T068", msg, d.name.span).suggest(format!("({names}) => ...")));
+            return bad;
+        }
+        if let Some((p, _)) = d.params.iter().zip(&want.params).find(|(_, t)| contains_unknown(t)) {
+            if self.errors.is_empty() {
+                let msg = format!("'{}' parametresinin tipi belli değil", p.name.text);
+                self.err(
+                    Diagnostic::error("T130", msg, p.name.span)
+                        .note("boş dizinin öğe tipi, genel fonksiyonun tip parametresi gibi: çağrıdan çıkmıyor")
+                        .suggest(long),
+                );
+            }
+            return bad;
+        }
+        let known = !contains_unknown(&want.ret);
+        let fid = self.funcs.len() as FuncId;
+        self.funcs.push(None);
+        self.sigs.push(FnSig {
+            name: d.name.text.clone(),
+            param_names: d.params.iter().map(|p| p.name.text.clone()).collect(),
+            params: want.params.clone(),
+            ret: want.ret.clone(),
+            defaults: vec![None; n],
+            throws: None,
+            two_channel: false,
+            module: self.cur(),
+            public: false,
+            inout: vec![false; n],
+            unsafe_: false,
+        });
+        let acc_ok = std::mem::take(&mut self.acc_lambda_ok);
+        self.ctx.push(FnCtx::new(want.ret.clone(), false, true));
+        self.cx().short = d.body.first().map(|s| s.span());
+        for (i, (p, t)) in d.params.iter().zip(&want.params).enumerate() {
+            self.alias_shadow(&p.name);
+            self.declare_local_ro(&p.name, t.clone(), if acc_ok && i == 0 { Ro::AccParam } else { Ro::LambdaParam });
+        }
+        let mut body = Vec::new();
+        let [Stmt::Return(Some(v), _)] = &d.body[..] else { unreachable!("çözümleyici tek 'döndür' üretir") };
+        let ret = if want.ret == Ty::Nil {
+            // Değer beklenmiyor: `(x) => h.sil(x)` olağan deyim gibidir.
+            self.block_in_scope(&vec![Stmt::Expr(v.clone())], &mut body, false);
+            Ty::Nil
+        } else if known {
+            self.block_in_scope(&d.body, &mut body, false);
+            want.ret.clone()
+        } else {
+            let e = self.expr_void_ok(v, None);
+            self.close_scope_borrows(&mut body);
+            let ret = self.short_ret(v, &e);
+            body.push(if ret == Ty::Nil { S::Expr(e) } else { S::Return(Some(self.move_here(e))) });
+            self.sigs[fid as usize].ret = ret.clone();
+            ret
+        };
+        let ctx = self.ctx.pop().unwrap();
+        self.local_names.insert(fid, ctx.names);
+        self.funcs[fid as usize] = Some(IrFunc {
+            name: d.name.text.clone(),
+            num_params: n as u32,
+            num_locals: ctx.next_local,
+            captures: ctx.capture_locals,
+            body,
+            ret: ret.clone(),
+            span: d.span,
+            source: self.source,
+        });
+        Self::mk(EK::Closure(fid, ctx.capture_exprs), Ty::func(want.params.clone(), ret), sp)
+    }
+
+    /// Kısa fonksiyonun ifadesinden çıkan dönüş tipi; değer vermeyen ifadede `yok`.
+    fn short_ret(&mut self, v: &Expr, e: &E) -> Ty {
+        if self.result_parts(&e.ty).is_some() {
+            self.err(
+                Diagnostic::error("T084", "hata yok sayılamaz", v.span)
+                    .label("bu işlem hata döndürebilir")
+                    .suggest("hatayı kısa fonksiyonun içinde ele alın: (x) => f(x) yakala _ => 0"),
+            );
+            return Ty::Unknown;
+        }
+        let literal = matches!(strip_paren(v).kind, ExprKind::Nil);
+        if e.ty == Ty::Never || e.ty == Ty::Nil && !literal {
+            return Ty::Nil;
+        }
+        if literal || contains_unknown(&e.ty) {
+            if self.errors.is_empty() {
+                self.err(
+                    Diagnostic::error("T130", "kısa fonksiyonun sonucunun tipi belli değil", v.span)
+                        .suggest("uzun biçimde dönüş tipini yazın: fonksiyon(x: tam) -> tam? döndür yok son"),
+                );
+            }
+            return Ty::Unknown;
+        }
+        e.ty.clone()
+    }
+
     fn big_int(&mut self, sp: Span) -> E {
         self.err(
             Diagnostic::error("S006", "tam sayı çok büyük", sp)
@@ -7300,7 +7503,10 @@ impl Checker {
                 }
             };
             if idx >= params.len() {
-                let _ = self.expr(&a.value, None);
+                // Yeri olmayan kısa fonksiyonun tipi de olmaz: yalnız argüman sayısı söylenir.
+                if !is_short(&a.value) {
+                    let _ = self.expr(&a.value, None);
+                }
                 continue;
             }
             if slots[idx].is_some() {
@@ -7327,10 +7533,12 @@ impl Checker {
         self.check_inout_overlap(&refs);
         let given = args.len();
         if given > params.len() {
-            self.err(
-                Diagnostic::error("T064", format!("'{fname}' {} argüman alır, {given} verildi", params.len()), sp)
-                    .note(format!("imza: {fname}({})", self.param_list(names, params))),
-            );
+            let mut d = Diagnostic::error("T064", format!("'{fname}' {} argüman alır, {given} verildi", params.len()), sp)
+                .note(format!("imza: {fname}({})", self.param_list(names, params)));
+            if fname == "oku" && params.is_empty() {
+                d = d.suggest("soruyu ondan önce yazın: yazBitişik(\"Adınız: \")");
+            }
+            self.err(d);
         }
         let mut out = Vec::new();
         let mut missing = Vec::new();
@@ -7535,6 +7743,7 @@ impl Checker {
             _ => {}
         }
         // Fonksiyon değeri çağrısı
+        self.called = callee.span;
         let f = self.expr(callee, None);
         match f.ty.clone() {
             Ty::Func(ft) => {
@@ -8226,6 +8435,8 @@ impl Checker {
             d = d
                 .note("bu değer hata döndürebilen bir işlemin sonucu (Sonuç); önce açılmalı")
                 .suggest(format!("dene f(...).{}(...) — ya da: (f(...) yakala h => ...).{}(...)", mname.text, mname.text));
+        } else if let Some(h) = crate::yabanci::method_hints(&mname.text).iter().find(|h| cands.iter().any(|c| c == *h)) {
+            d = d.suggest(format!("Entobi'de bunun karşılığı: .{h}(...)")).fix(mname.span, *h);
         } else if let Some(h) = crate::yabanci::hint(&mname.text) {
             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}"));
         } else if let Some(c) = closest(&mname.text, cands.iter().map(|s| s.as_str())) {
@@ -8262,7 +8473,7 @@ impl Checker {
         (o, sig, args)
     }
 
-    /// dönüştür, süz, indirge, herBiri, sırala(fonksiyon)
+    /// dönüştür, süz, varMı, hepsiMi, indirge, herBiri, sırala(fonksiyon)
     fn array_hof(&mut self, o: &E, t: &Ty, mname: &Name, args: &[Arg], sp: Span) -> Option<E> {
         let m = mname.text.as_str();
         // Alıcının öğe tipi eksikse (`[].süz(...)`, `[[]].dönüştür(...)`) geri çağrının parametresi tamamlar.
@@ -8282,7 +8493,7 @@ impl Checker {
                 c.err(Diagnostic::error("T064", format!("'{m}' 1 argüman (fonksiyon) alır, {} verildi", args.len()), sp));
                 return None;
             }
-            let hint = ret_hint.map(|r| expect_fn(want_params.clone(), r));
+            let hint = ret_hint.or(is_short(&args[0].value).then_some(Ty::Unknown)).map(|r| expect_fn(want_params.clone(), r));
             let f = c.expr(&args[0].value, hint.as_ref());
             match &f.ty {
                 Ty::Func(ft) if ft.params.len() == want_params.len() && ft.params.iter().zip(&want_params).all(|(a, b)| fits(a, b)) => {
@@ -8308,18 +8519,23 @@ impl Checker {
                 let Ty::Func(ft) = f.ty.clone() else { return None };
                 Self::mk(EK::Native(Native::DiziDonustur as u16, vec![filled(self, &f, 0).0, f]), Ty::array(ft.ret.clone()), sp)
             }
-            "süz" => {
+            "süz" | "varMı" | "hepsiMi" => {
                 let Some(f) = one_fn_arg(self, vec![t.clone()], Some(Ty::Bool)) else { return bad };
                 if let Ty::Func(ft) = &f.ty {
                     if ft.ret != Ty::Bool {
-                        self.err(Diagnostic::error("T068", "'süz' için fonksiyon mantık döndürmeli", args[0].value.span));
+                        self.err(Diagnostic::error("T068", format!("'{m}' için fonksiyon mantık döndürmeli"), args[0].value.span));
                     }
                 }
                 let (o, t) = filled(self, &f, 0);
-                Self::mk(EK::Native(Native::DiziSuz as u16, vec![o, f]), Ty::array(t), sp)
+                let (n, ty) = match m {
+                    "varMı" => (Native::DiziVarMi, Ty::Bool),
+                    "hepsiMi" => (Native::DiziHepsiMi, Ty::Bool),
+                    _ => (Native::DiziSuz, Ty::array(t)),
+                };
+                Self::mk(EK::Native(n as u16, vec![o, f]), ty, sp)
             }
             "herBiri" => {
-                let Some(f) = one_fn_arg(self, vec![t.clone()], None) else { return bad };
+                let Some(f) = one_fn_arg(self, vec![t.clone()], is_short(&args[0].value).then_some(Ty::Nil)) else { return bad };
                 Self::mk(EK::Native(Native::DiziHerBiri as u16, vec![filled(self, &f, 0).0, f]), Ty::Nil, sp)
             }
             "sırala" if args.len() == 1 => {
@@ -8338,14 +8554,29 @@ impl Checker {
                 if args.len() != 2 {
                     self.err(
                         Diagnostic::error("T064", format!("'indirge' 2 argüman alır (başlangıç, fonksiyon), {} verildi", args.len()), sp)
-                            .suggest("örnek: d.indirge(0, fonksiyon(t: tam, x: tam) -> tam döndür t + x son)"),
+                            .suggest("örnek: d.indirge(0, (t, x) => t + x)"),
                     );
                     return Some(Self::mk(EK::Nil, Ty::Unknown, sp));
                 }
                 let init = self.expr(&args[0].value, None);
                 let acc = init.ty.clone();
                 self.acc_lambda_ok = matches!(args[1].value.kind, ExprKind::Lambda(_));
-                let f = self.expr(&args[1].value, None);
+                // `yok` ile başlayan birikimin tipi belli değildir.
+                let start = if acc == Ty::Nil { Ty::Unknown } else { acc.clone() };
+                let short = is_short(&args[1].value).then(|| expect_fn(vec![start.clone(), t.clone()], start));
+                let errors = self.errors.len();
+                let f = self.expr(&args[1].value, short.as_ref());
+                if short.is_some()
+                    && self.errors.len() > errors
+                    && let Some(e) = self.errors.last_mut().filter(|e| e.code == "T002")
+                {
+                    e.suggestion = Some(if acc == Ty::Int && *t == Ty::Float {
+                        "birikimin tipi başlangıç değerininkidir; ondalık toplamak için 0.0 ile başlayın".into()
+                    } else {
+                        "birikimin tipi başlangıç değerininkidir; başka tip gerekiyorsa uzun biçimi yazın: fonksiyon(t: ..., x: ...) -> ..."
+                            .into()
+                    });
+                }
                 self.acc_lambda_ok = false;
                 match &f.ty {
                     // Öğe geri çağrıya çevrilmeden gider ve her sonuç bir sonraki biriktiricidir: tipler birebir aynı olmalı.
@@ -8381,6 +8612,26 @@ impl Default for Checker {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn strip_paren(e: &Expr) -> &Expr {
+    if let ExprKind::Paren(x) = &e.kind { strip_paren(x) } else { e }
+}
+
+/// Tip yazımında bu adlardan biri geçiyor mu?
+fn mentions(t: &TypeExpr, names: &[&str]) -> bool {
+    match t {
+        TypeExpr::Bits(..) | TypeExpr::Len(..) => false,
+        TypeExpr::Named(n) => names.contains(&n.text.as_str()),
+        TypeExpr::Generic(_, xs, _) => xs.iter().any(|x| mentions(x, names)),
+        TypeExpr::Func(ps, r, _) => ps.iter().any(|x| mentions(x, names)) || r.as_ref().is_some_and(|x| mentions(x, names)),
+        TypeExpr::Big(x, _) | TypeExpr::Optional(x, _) => mentions(x, names),
+    }
+}
+
+/// `(x) => ifade` mi?
+fn is_short(e: &Expr) -> bool {
+    matches!(&e.kind, ExprKind::Lambda(d) if d.short)
 }
 
 fn op_is_compare(op: BinOp) -> bool {

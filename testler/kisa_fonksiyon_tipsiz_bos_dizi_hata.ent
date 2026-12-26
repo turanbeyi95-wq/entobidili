@@ -1,0 +1,4 @@
+// Kısa fonksiyonun tipi çağrıdan çıkmıyor: tek hata (tip hatası varken bu hata yinelenmez, o yüzden ayrı dosya).
+yaz([].dönüştür((x) => 1))
+//! hata sayısı: 1
+//! hata: 'x' parametresinin tipi belli değil

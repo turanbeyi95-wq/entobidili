@@ -1,0 +1,21 @@
+// Kısa isimsiz fonksiyonun yanlış yazımları: her biri tek hata verir ve doğru biçimi gösterir.
+değişken s = [1, 2]
+değişken f = (x) => x + 1
+yaz(s.süz(x => x > 1))
+yaz(s.süz((x: tam) => x > 1))
+yaz(s.süz(|x| x > 1))
+yaz(s.süz(fonksiyon(x: tam) => x > 1))
+yaz(s.süz((x) => döndür x > 1))
+s.herBiri((x) => s = [x])
+yaz(s.süz((değiştir x) => x > 1))
+yaz(s.dönüştür((x) => (y) => x))
+//! hata sayısı: 9
+//! hata: kısa fonksiyon yalnız bir çağrının argümanında yazılır
+//! hata: kısa fonksiyonun parametreleri ayraç içinde yazılır
+//! hata: (x) => ...
+//! hata: tip çağrılan yerden gelir
+//! hata: kısa fonksiyonda 'fonksiyon' sözcüğü ve tip yazılmaz
+//! hata: '=>' işaretinden sonraki değer kendiliğinden döner
+//! hata: gövdesi tek ifadedir, atama yazılmaz
+//! hata: parametresinde yalnız ad yazılır
+//! hata: hata.ent:4:11

@@ -490,6 +490,7 @@ class U:
                 lambda: f"({a(r.choice(['tam', *DAR]))} {r.choice(['<', '<=', '>', '>=', '==', '!='])} {a(r.choice(['tam', *DAR]))})",
                 lambda: f"({a('metin')} < {a('metin')})",
                 lambda: (lambda u: f"{a(('dizi', u))}.içerir({a(u)})")(esitlenen()),
+                lambda: (lambda u: f"{a(('dizi', u))}.{r.choice(['varMı', 'hepsiMi'])}({s.isimsiz([('x', u)], 'mantık', d)})")(herhangi()),
                 lambda: f"{a(('harita', 'tam', herhangi()))}.içerir({a('tam')})",
                 lambda: f"({a(('?', herhangi()))} == yok)",
                 lambda: f"{a(('dizi', herhangi()))}.boşMu()",

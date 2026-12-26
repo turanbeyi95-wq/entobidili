@@ -1,0 +1,19 @@
+// 'uygula' yalnız kendi tipine önerilir: standart kütüphanenin tipi değiştirilemez.
+kullan standart/json
+yapı K uygula Kaydedilebilir
+    t: json.Değer
+son
+arayüz Konuşan
+    fonksiyon ses(öz) -> metin
+son
+fonksiyon f<T: Kaydedilebilir>(a: T)
+son
+fonksiyon g<T: Konuşan>(a: T)
+son
+f(json.Değer.Yok)
+g(json.Değer.Yok)
+//! hata sayısı: 3
+//! hata: 'json.Değer' standart kütüphanenin tipi, tanımı değiştirilemez
+//! hata: 'json.Değer' standart kütüphanenin tipi, tanımı değiştirilemez
+//! hata: 'json.Değer' standart kütüphanenin tipi, tanımı değiştirilemez
+//! hata: JSON metnini saklayın: json.metni(değer)

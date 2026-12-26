@@ -1,0 +1,3 @@
+// Dönmeyen ifade de kısa fonksiyonun gövdesi olabilir.
+yaz([1, 2].dönüştür((x) => panik("dur {x}")).uzunluk())
+//! hata: panik: dur 1

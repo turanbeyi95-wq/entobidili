@@ -523,6 +523,13 @@ impl Checker {
     /// Kaydedilemeyen tip için ne yapılacağı.
     pub(crate) fn save_hint(&self, b: &Ty, d: Diagnostic) -> Diagnostic {
         let tn = self.tn(b);
+        if let Some(d) = self.foreign_hint(b, &d) {
+            return if matches!(b, Ty::Enum(_)) && tn == "json.Değer" {
+                d.suggest("JSON metnini saklayın: json.metni(değer)")
+            } else {
+                d
+            };
+        }
         match b {
             Ty::Struct(i) if !self.structs[*i as usize].unique => d.suggest(format!("yapı {tn} uygula {MARK}")),
             Ty::Enum(_) => d.suggest(format!("çeşit {tn} uygula {MARK}")),

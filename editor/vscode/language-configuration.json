@@ -28,11 +28,11 @@
   },
   "indentationRules": {
     "increaseIndentPattern": {
-      "pattern": "^\\s*(?!.*(?<![\\p{L}\\p{N}_.])son\\s*(?:\\/\\/.*)?$)(?:(?:yoksa\\s+)?eğer(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])ise|yoksa|döngü(?:(?![\\p{L}\\p{N}_]).*)?|her(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])içinde|(?:açık\\s+)?bitler\\s+[\\p{L}_][\\p{L}\\p{N}_]*\\s*:.*|(?:yapı|çeşit|arayüz|eşle|dene|yakala)(?:(?![\\p{L}\\p{N}_]).*)?|(?:.*[^\\p{L}\\p{N}_.])?fonksiyon(?:\\s+[\\p{L}_][\\p{L}\\p{N}_]*)?\\s*(?:<[^>]*>)?\\s*\\(.*\\)(?:\\s*->\\s*[^=]*)?|.*=>)\\s*(?:\\/\\/.*)?$",
+      "pattern": "^\\s*(?!.*(?<![\\p{L}\\p{N}_.])son\\s*(?:\\/\\/.*)?$)(?:(?:yoksa\\s+)?eğer(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])ise|yoksa|döngü(?:(?![\\p{L}\\p{N}_]).*)?|her(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])içinde|(?:açık\\s+)?bitler\\s+[\\p{L}_][\\p{L}\\p{N}_]*\\s*:.*|(?:yapı|çeşit|arayüz|eşle)(?:(?![\\p{L}\\p{N}_]).*)?|(?:.*[^\\p{L}\\p{N}_.])?fonksiyon(?:\\s+[\\p{L}_][\\p{L}\\p{N}_]*)?\\s*(?:<[^>]*>)?\\s*\\(.*\\)(?:\\s*->\\s*[^=]*)?|.*=>)\\s*(?:\\/\\/.*)?$",
       "flags": "u"
     },
     "decreaseIndentPattern": {
-      "pattern": "^\\s*(?:son|yoksa(?!\\s*=>)|yakala)(?![\\p{L}\\p{N}_])",
+      "pattern": "^\\s*(?:son|yoksa(?!\\s*=>))(?![\\p{L}\\p{N}_])",
       "flags": "u"
     }
   },

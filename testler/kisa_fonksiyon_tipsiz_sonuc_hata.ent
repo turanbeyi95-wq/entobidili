@@ -1,0 +1,4 @@
+// Kısa fonksiyonun tipi çağrıdan çıkmıyor: tek hata (tip hatası varken bu hata yinelenmez, o yüzden ayrı dosya).
+yaz([1].dönüştür((x) => yok))
+//! hata sayısı: 1
+//! hata: kısa fonksiyonun sonucunun tipi belli değil

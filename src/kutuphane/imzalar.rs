@@ -133,6 +133,8 @@ natives! {
     DiziSuz = "süz",
     DiziIndirge = "indirge",
     DiziHerBiri = "herBiri",
+    DiziVarMi = "varMı",
+    DiziHepsiMi = "hepsiMi",
     DiziBosMu = "boşMu",
     DiziIlk = "ilk",
     DiziAl = "al",
@@ -199,6 +201,7 @@ natives! {
     UcOku = "uçOku",
     UcYaz = "uçYaz",
     UcIsi = "uçİşi",
+    UcKokIste = "uçKökİste",
     // Sahiplik işareti: `taşı x` (öneri 006); `sahiplik.rs` siler, koda ulaşmaz.
     Tasi = "<taşı>",
 }
@@ -234,7 +237,7 @@ pub fn owner(n: Native) -> Option<&'static str> {
         DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi => Some("standart/dosya"),
         DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat => Some("standart/dosya"),
         GercekRastgele => Some("standart/şifre"),
-        UcBaglan | UcOku | UcYaz | UcIsi => Some("standart/bağlantı"),
+        UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste => Some("standart/bağlantı"),
         _ => None,
     }
 }
@@ -298,6 +301,7 @@ pub fn global(name: &str) -> Option<Sig> {
         "uçOku" => sig(UcOku, vec![bytes_slice(), Int, Int, Int], Int),
         "uçYaz" => sig(UcYaz, vec![bytes_slice(), Int, Int, Int], Int),
         "uçİşi" => sig(UcIsi, vec![Int, Int, Int], Int),
+        "uçKökİste" => sig(UcKokIste, vec![Ty::array(Num(crate::tip::Num::U8)), Int], Int),
         "gerçekRastgele" => sig(GercekRastgele, vec![], Num(crate::tip::Num::U64)),
         "dosyaEkle" => sig(DosyaEkle, vec![Str, Str], Nil),
         "dosyaYazGüvenli" => sig(DosyaYazGuvenli, vec![Str, Str], Nil),
@@ -527,6 +531,8 @@ const ARRAY_METHODS: &[&str] = &[
     "süz",
     "indirge",
     "herBiri",
+    "varMı",
+    "hepsiMi",
     "boşMu",
     "ilk",
     "al",

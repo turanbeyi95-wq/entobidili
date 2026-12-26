@@ -260,6 +260,9 @@ impl Parser {
             Tok::Eof => Ok(()),
             Tok::Kw(Kw::Son | Kw::Yoksa | Kw::Yakala) => Ok(()),
             _ => {
+                if self.bare_call() {
+                    return self.end_of_stmt();
+                }
                 let found = self.peek().describe();
                 let d = self.error_here(format!("deyim burada bitmeliydi, {found} bulundu"));
                 let d = d.note("her deyim ayrı satıra yazılır (aynı satırda ayırmak için ';')");
@@ -267,6 +270,66 @@ impl Parser {
                 Err(Bail)
             }
         }
+    }
+
+    /// `yaz "Kaldı"`: bilinen fonksiyonun ya da yöntemin ardından ayraçsız değer. Hata yazılır, değerler okunup geçilir.
+    fn bare_call(&mut self) -> bool {
+        let value = match self.peek() {
+            Tok::Str(_) | Tok::StrBegin(_) | Tok::Int(_) | Tok::Float(_) | Tok::Ident(_) => true,
+            Tok::Kw(k) => matches!(k, Kw::Dogru | Kw::Yanlis | Kw::Yok | Kw::Degil),
+            _ => false,
+        };
+        let before = |i: usize| self.pos.checked_sub(i).map(|p| &self.tokens[p].tok);
+        let Some(Tok::Ident(name)) = before(1) else { return false };
+        if !value {
+            return false;
+        }
+        let name = name.clone();
+        // `oku` değer almaz: `oku "Ad: "` ayraçla da düzelmez, sorunun nereye yazılacağı söylenir.
+        let hint = crate::yabanci::call_hint(if name == "oku" { "girdi" } else { &name });
+        let known = matches!(before(2), Some(Tok::Dot))
+            || crate::kutuphane::imzalar::GLOBAL_NAMES.contains(&name.as_str())
+            || hint.is_some()
+            || self.tokens.windows(2).any(|w| w[0].tok == Tok::Kw(Kw::Fonksiyon) && w[1].tok == Tok::Ident(name.clone()));
+        if !known {
+            return false;
+        }
+        let (at, start) = (self.prev_span(), self.span());
+        let print = hint == Some(crate::yabanci::PRINT);
+        let right = if print { "yaz" } else { &name };
+        let plain = match self.peek() {
+            Tok::Str(s) if !s.contains(['"', '\\', '\n', '{']) => Some(format!("\"{s}\"")),
+            Tok::Int(n) => Some(n.to_string()),
+            Tok::Ident(w) => Some(w.clone()),
+            _ => None,
+        };
+        let n = self.errors.len();
+        let mut count = 0;
+        let mut read = self.expr().is_ok();
+        while read && self.eat(&Tok::Comma) {
+            count += 1;
+            read = self.expr().is_ok();
+        }
+        self.errors.truncate(n);
+        let end = self.prev_span();
+        let whole = read && matches!(self.peek(), Tok::Newline | Tok::Semi | Tok::Eof | Tok::Kw(Kw::Son | Kw::Yoksa | Kw::Yakala));
+        let shown = plain.filter(|_| whole && count == 0 && end == start).unwrap_or("...".into());
+        let mut d =
+            Diagnostic::error("S035", format!("'{name}' çağrılırken değer ayraç içinde yazılır"), at.to(if whole { end } else { start }))
+                .label("ayraç eksik")
+                .suggest(match hint {
+                    Some(h) if !print => h.to_string(),
+                    _ => format!("{right}({shown})"),
+                });
+        if whole && (hint.is_none() || print) {
+            d = d.fix(Span { start: at.start, end: start.start }, format!("{right}("));
+            d = d.fix(Span { start: end.end, end: end.end }, ")");
+        }
+        self.errors.push(d);
+        if !whole {
+            self.synchronize();
+        }
+        true
     }
 
     // ---- deyimler ----
@@ -913,6 +976,7 @@ impl Parser {
         let body = self.block(BLOCK_END);
         let end = self.close_block("fonksiyon", start)?;
         Ok(FnDecl {
+            short: false,
             name,
             type_params,
             bounds,
@@ -2264,25 +2328,29 @@ impl Parser {
     /// `f<T>(`: tip argümanı mı, karşılaştırma mı? `a < b > (c)` zincirdir, karşılaştırma olarak zaten geçersizdir. Tek belirsiz
     /// yazım argüman listesindeki `x < a, b > (c)`dir: adların hepsi tip adı gibi yazılmışsa (yerleşik ya da büyük harfle) tiptir.
     fn at_type_args(&self) -> bool {
-        let (mut angle, mut paren, mut comma, mut typeish) = (0, 0, false, true);
+        let (mut angle, mut comma, mut typeish) = (0, false, true);
+        // Açık `fonksiyon(`lardaki `<` derinliği: `f<fonksiyon(dizi<tam>) -> tam>(…)`.
+        let mut parens = Vec::new();
         for i in 0..200 {
             match self.peek_at(i) {
                 Tok::Lt => angle += 1,
-                Tok::Gt if paren > 0 => return false,
+                Tok::Gt if parens.last() == Some(&angle) => return false,
                 Tok::Gt => {
                     angle -= 1;
                     if angle == 0 {
                         return *self.peek_at(i + 1) == Tok::LParen && (typeish || !comma);
                     }
                 }
-                Tok::Comma => comma |= angle == 1 && paren == 0,
+                Tok::Comma => comma |= angle == 1 && parens.is_empty(),
                 Tok::Ident(w) if *self.peek_at(i + 1) != Tok::Dot => {
                     typeish &= BUILTIN_TYPES.contains(&w.as_str()) || w.starts_with(char::is_uppercase);
                 }
                 Tok::Ident(_) | Tok::Dot | Tok::Question | Tok::Arrow | Tok::Kw(Kw::Fonksiyon | Kw::Yok | Kw::Firlatir) => {}
                 Tok::Int(_) if angle > 1 => {}
-                Tok::LParen if matches!(self.peek_at(i - 1), Tok::Kw(Kw::Fonksiyon)) => paren += 1,
-                Tok::RParen if paren > 0 => paren -= 1,
+                Tok::LParen if matches!(self.peek_at(i - 1), Tok::Kw(Kw::Fonksiyon)) => parens.push(angle),
+                Tok::RParen if parens.last() == Some(&angle) => {
+                    parens.pop();
+                }
                 _ => return false,
             }
         }
@@ -2309,7 +2377,7 @@ impl Parser {
             } else {
                 None
             };
-            let value = self.expr()?;
+            let value = if self.at_short_fn() { self.short_fn()? } else { self.expr()? };
             args.push(Arg { name, value, inout });
             self.nl();
             if !self.eat(&Tok::Comma) {
@@ -2322,6 +2390,114 @@ impl Parser {
         let span = e.span.to(end);
         e = Expr { kind: ExprKind::Call(Box::new(e), args), span };
         Ok(e)
+    }
+
+    /// `(a, b) =>` (öneri 024); yanlış yazılmışları da (`x =>`, `(x: tam) =>`, `|x|`) alır ki doğrusu söylensin.
+    fn at_short_fn(&self) -> bool {
+        match self.peek() {
+            Tok::Ident(_) => *self.peek_at(1) == Tok::FatArrow,
+            Tok::Pipe => matches!(self.peek_at(1), Tok::Ident(_)),
+            Tok::LParen if matches!(self.peek_at(1), Tok::Ident(_) | Tok::RParen | Tok::Kw(_)) => {
+                let mut depth = 0;
+                for (i, t) in self.tokens[self.pos..].iter().enumerate() {
+                    match t.tok {
+                        Tok::LParen => depth += 1,
+                        Tok::RParen => depth -= 1,
+                        Tok::Newline | Tok::Eof => return false,
+                        _ => {}
+                    }
+                    if depth == 0 {
+                        return *self.peek_at(i + 1) == Tok::FatArrow;
+                    }
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// `(a, b) => ifade`: çağrının argümanında kısa isimsiz fonksiyon (öneri 024).
+    fn short_fn(&mut self) -> PResult<Expr> {
+        let start = self.span();
+        let mut params = Vec::new();
+        let mut typed = false;
+        let bar = self.at(&Tok::Pipe);
+        let bare = !bar && !self.at(&Tok::LParen);
+        if !bare {
+            self.advance();
+        }
+        while let Tok::Ident(_) = self.peek() {
+            let name = self.ident("parametre adı")?;
+            if self.eat(&Tok::Colon) {
+                typed = true;
+                self.type_expr()?;
+            }
+            params.push(Param { ty: TypeExpr::Named(name.clone()), name, default: None, inout: false, moved: false, outer: None });
+            if bare || !self.eat(&Tok::Comma) {
+                break;
+            }
+        }
+        if !bare && !self.eat(if bar { &Tok::Pipe } else { &Tok::RParen }) {
+            let d = self.error_here(format!("kısa fonksiyonun parametresinde yalnız ad yazılır, {} bulundu", self.peek().describe()));
+            self.errors.push(
+                Diagnostic { code: "S034", ..d }
+                    .note("'değiştir', 'taşı' ve varsayılan değer yalnız uzun biçimde olur: fonksiyon(...) ... son"),
+            );
+            return Err(Bail);
+        }
+        let head = start.to(self.prev_span());
+        let names: Vec<_> = params.iter().map(|p| p.name.text.as_str()).collect();
+        let right = format!("({})", names.join(", "));
+        if bar || bare || typed {
+            let say = if typed {
+                "kısa fonksiyonun parametresine tip yazılmaz; tip çağrılan yerden gelir"
+            } else {
+                "kısa fonksiyonun parametreleri ayraç içinde yazılır"
+            };
+            let d = Diagnostic::error("S034", say, head).suggest(format!("{right} => ..."));
+            // `|x| x > 5`te ok da yok.
+            let arrow = if self.at(&Tok::FatArrow) { "" } else { " =>" };
+            self.errors.push(d.fix(head, format!("{right}{arrow}")));
+        }
+        if !self.eat(&Tok::FatArrow) && !bar {
+            unreachable!("at_short_fn '=>' gördü");
+        }
+        self.nl();
+        let long = format!(
+            "birden çok adım için: fonksiyon({}) -> ... döndür ... son",
+            names.iter().map(|n| format!("{n}: ...")).collect::<Vec<_>>().join(", ")
+        );
+        if self.at_kw(Kw::Dondur) {
+            let sp = self.advance().span;
+            let cut = Span { start: sp.start, end: self.span().start };
+            let d = Diagnostic::error("S034", "kısa fonksiyonda 'döndür' yazılmaz; '=>' işaretinden sonraki değer kendiliğinden döner", sp);
+            self.errors.push(d.note(long.clone()).fix(cut, ""));
+        }
+        let body = self.expr()?;
+        if self.peek().assigns() {
+            let d = self.error_here("kısa fonksiyonun gövdesi tek ifadedir, atama yazılmaz").suggest(long);
+            self.errors.push(Diagnostic { code: "S034", ..d });
+            return Err(Bail);
+        }
+        let (span, at) = (start.to(body.span), body.span);
+        let f = FnDecl {
+            short: true,
+            name: Name { text: "<isimsiz>".into(), span: head },
+            type_params: Vec::new(),
+            bounds: Vec::new(),
+            has_self: false,
+            self_inout: false,
+            self_moved: false,
+            self_span: Span::default(),
+            params,
+            ret: None,
+            throws: None,
+            body: vec![Stmt::Return(Some(body), at)],
+            span,
+            public: false,
+            unsafe_: false,
+        };
+        Ok(Expr { kind: ExprKind::Lambda(Box::new(f)), span })
     }
 
     fn primary(&mut self) -> PResult<Expr> {
@@ -2375,6 +2551,17 @@ impl Parser {
             Tok::Ident(name) => {
                 self.advance();
                 ExprKind::Ident(name)
+            }
+            Tok::LParen if self.at_short_fn() => {
+                let d = Diagnostic::error("S034", "kısa fonksiyon yalnız bir çağrının argümanında yazılır", start)
+                    .note("parametrelerin tipi çağrılan fonksiyondan gelir: sayılar.süz((x) => x > 5)")
+                    .suggest("burada uzun biçimi yazın: fonksiyon(x: tam) -> tam döndür x + 1 son");
+                self.errors.push(d);
+                // Kalanı okunur ki ardından ilgisiz hata çıkmasın.
+                let n = self.errors.len();
+                let r = self.short_fn();
+                self.errors.truncate(n);
+                return r;
             }
             Tok::LParen => {
                 self.advance();
@@ -2445,12 +2632,22 @@ impl Parser {
                 let fstart = self.advance().span;
                 let (_, _, _, _, params) = self.params(false)?;
                 let ret = if self.eat(&Tok::Arrow) { Some(self.type_expr()?) } else { None };
+                if self.at(&Tok::FatArrow) {
+                    let cut = fstart.to(self.span());
+                    let names: Vec<_> = params.iter().map(|p: &Param| p.name.text.as_str()).collect();
+                    let short = format!("({}) =>", names.join(", "));
+                    let d = Diagnostic::error("S034", "kısa fonksiyonda 'fonksiyon' sözcüğü ve tip yazılmaz", cut)
+                        .suggest(format!("{short} ..."));
+                    self.errors.push(d.fix(cut, short));
+                    return Err(Bail);
+                }
                 let throws = self.throws_clause()?;
                 let body = self.block(BLOCK_END);
                 let end = self.close_block("fonksiyon", fstart)?;
                 let span = fstart.to(end);
                 let name = Name { text: "<isimsiz>".into(), span: fstart };
                 let f = FnDecl {
+                    short: false,
                     name,
                     type_params: Vec::new(),
                     bounds: Vec::new(),

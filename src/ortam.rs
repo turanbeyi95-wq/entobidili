@@ -1,6 +1,36 @@
 //! İşletim sisteminden istenenler: saat, girdi, uyku, görev iş parçacığı. Tarayıcıda (wasm32) bunların yerini sayfa tutar
 //! (`tarayici.rs`); öbür hedeflerde standart kütüphanenin kendisidir.
 
+use std::path::{Path, PathBuf};
+
+/// Yolun bağlantıları çözülmüş, tam hâli.
+pub fn real_path(p: &Path) -> std::io::Result<PathBuf> {
+    let r = p.canonicalize()?;
+    #[cfg(windows)]
+    let r = crate::windows::plain_path(r);
+    Ok(r)
+}
+
+/// Zincirin (her sertifika: 3 bayt boy, DER) kökünü işletim sisteminden iste. Doğru: yeni bir kök geldi, liste yeniden okunmalı.
+pub fn ask_root(chain: &[u8], ms: i64) -> bool {
+    #[cfg(windows)]
+    return crate::windows::ask_root(chain, ms as u32);
+    #[cfg(not(windows))]
+    {
+        let _ = (chain, ms);
+        false
+    }
+}
+
+/// Bütün dosya.
+pub fn read_file(p: &str) -> std::io::Result<Vec<u8>> {
+    #[cfg(windows)]
+    if let Some(r) = crate::windows::network_file(p) {
+        return r;
+    }
+    std::fs::read(p)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 mod burada {
     pub use std::thread::sleep;
@@ -24,7 +54,11 @@ mod burada {
         std::process::id()
     }
 
+    #[cfg(windows)]
+    pub use crate::windows::random;
+
     /// İşletim sisteminin rastgele 64 biti; kaynak yoksa `None`.
+    #[cfg(not(windows))]
     pub fn random() -> Option<u64> {
         use std::io::Read;
         thread_local!(static KAYNAK: Option<std::fs::File> = std::fs::File::open("/dev/urandom").ok());

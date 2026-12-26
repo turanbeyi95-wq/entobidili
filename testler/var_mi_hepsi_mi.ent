@@ -1,0 +1,37 @@
+// d.varMı(f), d.hepsiMi(f): sonuç belli olunca durur; boş dizide varMı yanlış, hepsiMi doğru.
+değişken d = [3, 8, 5, 12]
+değişken bakılan: dizi<tam> = []
+yaz(d.varMı(fonksiyon(x: tam) -> mantık
+    bakılan.ekle(x)
+    döndür x > 4
+son), bakılan)
+bakılan.temizle()
+yaz(d.hepsiMi(fonksiyon(x: tam) -> mantık
+    bakılan.ekle(x)
+    döndür x < 6
+son), bakılan)
+yaz(d.varMı(fonksiyon(x: tam) -> mantık döndür x > 99 son), d.hepsiMi(fonksiyon(x: tam) -> mantık döndür x > 0 son))
+değişken boş_: dizi<metin> = []
+yaz(boş_.varMı(fonksiyon(m: metin) -> mantık döndür doğru son), boş_.hepsiMi(fonksiyon(m: metin) -> mantık döndür yanlış son))
+yapı Birlik
+    ad: metin
+    can: tam
+son
+fonksiyon sağ(b: Birlik) -> mantık
+    döndür b.can > 0
+son
+değişken ordu = [Birlik("okçu", 0), Birlik("atlı", 7)]
+yaz(ordu.varMı(sağ), ordu.hepsiMi(sağ), değil ordu.varMı(fonksiyon(b: Birlik) -> mantık döndür b.ad == "top" son))
+// İç içe ve geri çağrı içinde diziye yazarak: gezilen, çağrının başındaki dizidir.
+yaz([[1, 2], [3, 4]].hepsiMi(fonksiyon(s: dizi<tam>) -> mantık döndür s.varMı(fonksiyon(x: tam) -> mantık döndür x % 2 == 0 son) son))
+yaz(d.varMı(fonksiyon(x: tam) -> mantık
+    d.ekle(x)
+    döndür x == 100
+son), d.uzunluk())
+//> doğru [3, 8]
+//> yanlış [3, 8]
+//> yanlış doğru
+//> yanlış doğru
+//> doğru yanlış doğru
+//> doğru
+//> yanlış 8

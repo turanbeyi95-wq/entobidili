@@ -1,0 +1,49 @@
+yapı Ürün
+    ad: metin
+    fiyat: ondalık
+son
+fonksiyon her_birine<T, U>(d: dizi<T>, f: fonksiyon(T) -> U) -> dizi<U>
+    döndür d.dönüştür(f)
+son
+fonksiyon tersten<T, U>(f: fonksiyon(T) -> U, d: dizi<T>) -> dizi<U>
+    döndür d.dönüştür(f)
+son
+fonksiyon iki(f: fonksiyon(tam, tam) -> ondalık) -> ondalık
+    döndür f(3, 4)
+son
+fonksiyon çalıştır(f: fonksiyon())
+    f()
+son
+değişken s = [3, 8, 5, 12]
+değişken sınır = 4
+yaz(s.süz((x) => x > sınır), s.varMı((x) => x == 5), s.hepsiMi((x) => x > 4))
+yaz(s.dönüştür((x) => "{x}!"), s.dönüştür((x) => x * 1.5), s.indirge(0, (t, x) => t + x))
+değişken ü = [Ürün("b", 2.5), Ürün("a", 1.0)]
+ü.sırala((a, b) => a.fiyat < b.fiyat)
+yaz(ü.dönüştür((u) => u.ad))
+s.herBiri((x) => yazBitişik("[{x}]"))
+yaz()
+yaz(her_birine(s, (x) => x % 2 == 0), tersten((x) => [x, x], [1, 2]), iki((a, b) => a + b))
+çalıştır(() => yaz("oldu"))
+yaz(["1", "x"].dönüştür((m) => m.tam() yakala _ => 0), s.dönüştür((x) => eğer x > 5 ise "büyük" yoksa "küçük" son))
+yaz([[1, 2], [3]].dönüştür((d) => d.dönüştür((x) => x + d.uzunluk())))
+yaz(s.dönüştür((x) =>
+    x + 1))
+yaz(s.dönüştür((x) => 0..x % 3))
+// Dıştaki adlar uzun biçimdeki gibi yakalanır; parametre dıştaki adı gölgeler.
+değişken toplam = 0
+s.herBiri((x) => s.ekle(x))
+yaz(s.uzunluk(), s.dönüştür((s) => s + 1).toplam())
+yaz([1, 2].dönüştür((x) => [10, 20].dönüştür((y) => x * y)))
+//> [8, 5, 12] doğru yanlış
+//> ["3!", "8!", "5!", "12!"] [4.5, 12.0, 7.5, 18.0] 28
+//> ["a", "b"]
+//> [3][8][5][12]
+//> [yanlış, doğru, yanlış, doğru] [[1, 1], [2, 2]] 7.0
+//> oldu
+//> [1, 0] ["küçük", "büyük", "küçük", "büyük"]
+//> [[3, 4], [4]]
+//> [4, 9, 6, 13]
+//> [[], [0, 1], [0, 1], []]
+//> 8 64
+//> [[10, 20], [20, 40]]

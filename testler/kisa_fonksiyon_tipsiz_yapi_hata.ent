@@ -1,0 +1,8 @@
+// Kısa fonksiyonun tipi çağrıdan çıkmıyor: tek hata (tip hatası varken bu hata yinelenmez, o yüzden ayrı dosya).
+yapı Çift<A, B>
+    a: A
+    b: B
+son
+yaz(Çift((x) => x, 1))
+//! hata sayısı: 1
+//! hata: bu yer bir fonksiyon tipi beklemiyor

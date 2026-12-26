@@ -1024,7 +1024,9 @@ impl Lower<'_> {
                 self.sys(super::dosya::CLOSE, vec![fd]);
             }
             Native::GorevSonuc | Native::GorevKapat => return self.task_native(n, args, e).unwrap(),
-            Native::UcBaglan | Native::UcOku | Native::UcYaz | Native::UcIsi => return self.socket_native(n, args).unwrap(),
+            Native::UcBaglan | Native::UcOku | Native::UcYaz | Native::UcIsi | Native::UcKokIste => {
+                return self.socket_native(n, args).unwrap();
+            }
             _ if args.first().is_some_and(|a| matches!(a.ty, Ty::Array(..))) => return self.array_native(n, args, e),
             _ if args.first().is_some_and(|a| matches!(a.ty, Ty::Map(..))) => return self.map_native(n, args, e),
             _ => match self

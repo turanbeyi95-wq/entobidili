@@ -204,6 +204,8 @@ pub struct Param {
 
 #[derive(Clone, Debug)]
 pub struct FnDecl {
+    /// `(x) => ifade` (öneri 024): tipler beklenen yerden gelir (`params[_].ty` okunmaz), gövde tek `döndür`dür.
+    pub short: bool,
     pub name: Name,
     /// Genel tip parametreleri: `fonksiyon f<T, U>(...)`
     pub type_params: Vec<Name>,

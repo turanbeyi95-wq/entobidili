@@ -1,6 +1,6 @@
 //! `standart/dosya`nın alt katmanı, sanal makine yolu (öneri 010). Yerel karşılığı: `yerel/klasor.rs`.
 
-use std::io::{Error, Result};
+use std::io::{ErrorKind, Result};
 use std::path::Path;
 
 /// Linux'un klasör kaydındaki tür numaraları.
@@ -8,7 +8,6 @@ const PIPE: u8 = 1;
 const DIR: u8 = 4;
 const FILE: u8 = 8;
 const LINK: u8 = 10;
-const NOT_A_DIRECTORY: i32 = 20;
 
 fn kind(t: std::fs::FileType) -> u8 {
     match (t.is_dir(), t.is_file(), t.is_symlink()) {
@@ -56,7 +55,7 @@ pub fn list(p: &Path) -> Result<Vec<u8>> {
 pub fn remove_tree(dir: &str, name: &str) -> Result<()> {
     let p = std::fs::canonicalize(if dir.is_empty() { "." } else { dir })?.join(name);
     if !p.symlink_metadata()?.is_dir() {
-        return Err(Error::from_raw_os_error(NOT_A_DIRECTORY));
+        return Err(ErrorKind::NotADirectory.into());
     }
     std::fs::remove_dir_all(&p)
 }
@@ -69,22 +68,26 @@ pub fn rename(old: &Path, new: &Path, replace: bool) -> Result<()> {
 #[cfg(target_os = "linux")]
 fn rename_new(old: &Path, new: &Path) -> Result<()> {
     use std::ffi::{CString, c_char};
+    use std::io::Error;
     use std::os::unix::ffi::OsStrExt;
     unsafe extern "C" {
         fn renameat2(olddir: i32, old: *const c_char, newdir: i32, new: *const c_char, flags: u32) -> i32;
     }
     const HERE: i32 = -100;
     const NO_REPLACE: u32 = 1;
-    let text = |p: &Path| CString::new(p.as_os_str().as_bytes()).map_err(|_| Error::from(std::io::ErrorKind::InvalidInput));
+    let text = |p: &Path| CString::new(p.as_os_str().as_bytes()).map_err(|_| Error::from(ErrorKind::InvalidInput));
     let (old, new) = (text(old)?, text(new)?);
     // SAFETY: iki işaretçi de çağrı boyunca yaşayan, sıfırla biten metinlerdir; çağrı yalnız okur.
     if unsafe { renameat2(HERE, old.as_ptr(), HERE, new.as_ptr(), NO_REPLACE) } == 0 { Ok(()) } else { Err(Error::last_os_error()) }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+use crate::windows::rename_new;
+
+#[cfg(not(any(target_os = "linux", windows)))]
 fn rename_new(old: &Path, new: &Path) -> Result<()> {
     if new.symlink_metadata().is_ok() {
-        return Err(std::io::ErrorKind::AlreadyExists.into());
+        return Err(ErrorKind::AlreadyExists.into());
     }
     std::fs::rename(old, new)
 }

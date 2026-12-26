@@ -316,7 +316,8 @@ fn lex_with(src: &str, scan_floor: bool) -> (Vec<Token>, Vec<Diagnostic>) {
     let mut lx = Lexer {
         src,
         bytes: src.as_bytes(),
-        pos: 0,
+        // Kimi düzenleyicilerin dosya başına koyduğu görünmez işaret (BOM) atlanır.
+        pos: if src.starts_with('\u{feff}') { 3 } else { 0 },
         tokens: Vec::with_capacity(src.len() / 4),
         errors: Vec::new(),
         modes: Vec::new(),

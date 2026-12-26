@@ -1,0 +1,50 @@
+// windows_sina.py: dosya işlemlerinin sonucu ve hataları iki sistemde aynı. Yalnız kapalı kutuda (bwrap) ya da Windows sınamasında koşulur.
+kullan standart/dosya
+
+fonksiyon söyle(ad: metin, r: metin)
+    yaz("{ad}: {r}")
+son
+
+söyle("klasörü oku", dosyaOku("k") yakala h => h.mesaj())
+dene dosyaYaz("a.txt", "çığ\r\nş\n")
+söyle("yazılan", "{(dene dosyaOku("a.txt")).uzunluk()} {(dene dosyaBaytOku("a.txt")).uzunluk()}")
+dene dosya.taşı("a.txt", "Çığ ş.txt")
+dene dosyaYaz("a.txt", "2")
+dosya.taşı("a.txt", "Çığ ş.txt") yakala h => söyle("taşı", h.mesaj())
+söyle("ezilmedi", "{(dene dosyaOku("Çığ ş.txt")).uzunluk()}")
+dene dosya.taşı("a.txt", "Çığ ş.txt", üzerineYaz: doğru)
+söyle("ezildi", dene dosyaOku("Çığ ş.txt"))
+dosya.sil("yok.txt") yakala h => söyle("sil", h.mesaj())
+dene dosya.klasörOluştur("k/ç/ş")
+dene dosyaYazGüvenli("k/ç/x.txt", "1")
+dene dosyaYazGüvenli("k/ç/x.txt", "güvenli")
+söyle("güvenli", dene dosyaOku("k/ç/x.txt"))
+dene dosya.kopyala("k/ç/x.txt", "k/y.txt")
+yaz(dene dosya.gez("k"))
+her g dene dosya.listele("k") içinde
+    yaz(g.ad, g.tür)
+son
+söyle("klasörü oku", dosyaOku("k") yakala h => h.mesaj())
+dosyaYaz("k", "x") yakala h => söyle("klasöre yaz", h.mesaj())
+dosya.boşKlasörüSil("k") yakala h => söyle("dolu", h.mesaj())
+dosya.boşKlasörüSil("k/y.txt") yakala h => söyle("dosyayı klasör gibi sil", h.mesaj())
+dosya.sil("k") yakala h => söyle("klasörü dosya gibi sil", h.mesaj())
+dosya.aç("k") yakala h => söyle("klasörü aç", h.mesaj())
+fonksiyon açık_() fırlatır DosyaHatası
+    değişken f = dene dosya.açYazılır("k/f", yoksaOluştur: doğru)
+    dene f.kesinleştir()
+    dosyaYaz("k/f", "başka tutamaç") yakala h => söyle("açıkken yaz", h.mesaj())
+    dosya.taşı("k/f", "k/g") yakala h => söyle("açıkken taşı", h.mesaj())
+    dosya.sil("k/g") yakala h => söyle("açıkken sil", h.mesaj())
+son
+dene açık_()
+fonksiyon okunur() fırlatır DosyaHatası
+    değişken f = dene dosya.aç("k/y.txt")
+    f.kesinleştir() yakala h => söyle("okunur kesinleştir", h.mesaj())
+son
+dene okunur()
+dene dosya.klasörüKesinleştir("k")
+dene dosya.ağacıSil("k")
+söyle("silindi", dosyaOku("k/y.txt") yakala h => h.mesaj())
+dene dosya.sil("Çığ ş.txt")
+yaz((dene dosya.listele(".")).uzunluk())

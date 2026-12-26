@@ -61,13 +61,18 @@
   },
   "eşle": {
     "prefix": "eşle",
-    "body": ["eşle ${1:değer}", "\t${2:kalıp} => ${3}", "\tyoksa => ${0}", "son"],
+    "body": ["eşle ${1:değer}", "\t${2:0} => ${3}", "\tyoksa => ${0}", "son"],
     "description": "Kalıp eşleme"
+  },
+  "yakala": {
+    "prefix": "yakala",
+    "body": ["değişken ${1:sonuç} = ${2:işlem()} yakala _ => ${0:yedek}"],
+    "description": "Hata olursa yerine geçecek değer: işlem() yakala _ => yedek"
   },
   "dene": {
     "prefix": "dene",
-    "body": ["dene", "\t$1", "yakala ${2:hata}", "\tyaz(\"Hata: \" + ${2:hata}.mesaj)$0", "son"],
-    "description": "Hata yakalama: dene … yakala … son"
+    "body": ["eşle ${1:işlem()}", "\tTamam(${2:sonuç}) => ${3:yaz(${2:sonuç})}", "\tHatalı(${4:hata}) => ${0:yaz(${4:hata})}", "son"],
+    "description": "Başarı ve hata için ayrı iş: eşle işlem() … Tamam … Hatalı … son"
   },
   "arayüz": {
     "prefix": "arayüz",

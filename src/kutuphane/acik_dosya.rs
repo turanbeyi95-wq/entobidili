@@ -4,14 +4,14 @@ use std::fs::{File, OpenOptions};
 use std::io::{Error, ErrorKind, Result};
 use std::path::Path;
 
-const IS_A_DIRECTORY: i32 = 21;
-const IO: i32 = 5;
+/// Linux'ta EIO, Windows'ta ERROR_IO_DEVICE.
+const IO: i32 = if cfg!(windows) { 1117 } else { 5 };
 /// Geçersiz dosya numarası: kesinleştirmesi başarısız olmuş dosyada her işlem bunu verir (iletisi `io_hata`da).
 const BROKEN: i32 = 9;
 
-/// Numara → dosya; `None`: kapanmış ya da artık güvenilmeyen.
+/// Numara → dosya; `None`: kapanmış ya da artık güvenilmeyen. Yanında kilitli olanların numaraları.
 #[derive(Default)]
-pub struct Files(Vec<Option<File>>);
+pub struct Files(Vec<Option<File>>, std::collections::HashSet<i64>);
 
 impl Files {
     /// `mode`: 0 okunur, 1 okunur ve yazılır, 2 yoksa oluşturulur da, 3 yeni oluşturulur (varsa hata) ve yalnız sahibine açıktır,
@@ -23,9 +23,14 @@ impl Files {
         if mode == 3 {
             std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
         }
+        #[cfg(windows)]
+        if mode == 4 {
+            // FILE_FLAG_BACKUP_SEMANTICS: klasör ancak bununla açılır.
+            std::os::windows::fs::OpenOptionsExt::custom_flags(&mut o, 0x0200_0000);
+        }
         let f = o.open(p)?;
         if mode != 4 && f.metadata()?.is_dir() {
-            return Err(Error::from_raw_os_error(IS_A_DIRECTORY));
+            return Err(ErrorKind::IsADirectory.into());
         }
         let at = self.0.iter().position(|x| x.is_none()).unwrap_or(self.0.len());
         if at == self.0.len() {
@@ -36,6 +41,7 @@ impl Files {
     }
 
     pub fn close(&mut self, no: i64) {
+        self.1.remove(&no);
         self.0[no as usize] = None;
     }
 
@@ -64,17 +70,20 @@ impl Files {
             0 => return Ok(f.metadata()?.len() as i64),
             1 => f.set_len(x as u64)?,
             4 => {
-                return match f.try_lock() {
-                    Ok(()) => Ok(1),
-                    Err(std::fs::TryLockError::WouldBlock) => Ok(0),
-                    Err(std::fs::TryLockError::Error(e)) => Err(e),
-                };
+                // Kilidi zaten tutana Linux yine verir, Windows vermez.
+                let got = self.1.contains(&no) || try_lock(f)?;
+                if got {
+                    self.1.insert(no);
+                }
+                return Ok(got as i64);
             }
             3 => f.set_permissions(plain_mode(self.get(x)?.metadata()?.permissions()))?,
+            // Windows'ta klasörü kesinleştirme çağrısı yoktur; adları NTFS kendi günlüğünde tutar.
+            _ if cfg!(windows) && f.metadata()?.is_dir() => {}
             _ => {
-                if let Err(e) = f.sync_all() {
+                if let Err(e) = sync(f) {
                     // Sonraki kesinleştirme, kaybolan veriye karşın başarılı dönebilir (PostgreSQL, "Fsync Errors"): dosya bırakılır.
-                    self.0[no as usize] = None;
+                    self.close(no);
                     return Err(e);
                 }
             }
@@ -93,6 +102,23 @@ fn whole(len: usize, mut step: impl FnMut(usize) -> Result<usize>) -> Result<usi
             Err(e) if e.kind() == ErrorKind::Interrupted => {}
             Err(e) => return Err(e),
         }
+    }
+}
+
+#[cfg(windows)]
+use crate::windows::{sync, try_lock};
+
+#[cfg(not(windows))]
+fn sync(f: &File) -> Result<()> {
+    f.sync_all()
+}
+
+#[cfg(not(windows))]
+fn try_lock(f: &File) -> Result<bool> {
+    match f.try_lock() {
+        Ok(()) => Ok(true),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(false),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
     }
 }
 

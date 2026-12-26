@@ -1,0 +1,12 @@
+// windows_sina.py --ağ: Windows'un ad sunucusu ve kök sertifikalarıyla dışarıya bağlanma. Çıktı gözle okunur.
+kullan standart/istek
+yaz("hosts boyu", (dosyaOku("/etc/hosts") yakala h => h.mesaj()).uzunluk())
+yaz(dosyaOku("/etc/resolv.conf") yakala h => h.mesaj())
+yaz("kök sertifika", (dosyaOku("/etc/ssl/certs/ca-certificates.crt") yakala h => h.mesaj()).böl("BEGIN").uzunluk() - 1)
+her a ["https://entobi.com/", "https://example.com/", "http://127.0.0.1:9/", "https://yok.entobi.invalid/"] içinde
+    sabit r = istek.al(a)
+    eşle r
+        Tamam(y) => yaz(a, y.durum, y.gövde.uzunluk())
+        Hatalı(h) => yaz(a, h.mesaj())
+    son
+son
