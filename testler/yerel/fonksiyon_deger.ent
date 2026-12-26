@@ -1,0 +1,217 @@
+// Fonksiyon değerleri: yakalama, saklama, kopya, çağrı, yazdırma.
+yapı Kutu
+    ad: metin
+    iş: fonksiyon(tam) -> tam
+son
+
+yapı Nokta
+    x: tam
+    y: ondalık
+    ad: metin
+son
+
+fonksiyon ikiKat(x: tam) -> tam
+    döndür x * 2
+son
+
+fonksiyon toplayıcı(n: tam) -> fonksiyon(tam) -> tam
+    döndür fonksiyon(x: tam) -> tam
+        döndür x + n
+    son
+son
+
+fonksiyon işlet(f: fonksiyon(tam) -> tam, kez: tam, x: tam) -> tam
+    değişken s = x
+    her i 0..kez içinde
+        s = f(s)
+    son
+    döndür s
+son
+
+fonksiyon birleştir(f: fonksiyon(tam) -> tam, g: fonksiyon(tam) -> tam) -> fonksiyon(tam) -> tam
+    döndür fonksiyon(x: tam) -> tam
+        döndür g(f(x))
+    son
+son
+
+fonksiyon anlat(önek: metin, d: dizi<metin>, o: ondalık, n: Nokta) -> fonksiyon(metin) -> metin
+    döndür fonksiyon(s: metin) -> metin
+        döndür önek + s + " {d} {o} {n.ad} {n.x} {n}"
+    son
+son
+
+yaz(ikiKat)
+değişken f = ikiKat
+yaz(f(21), f)
+f = toplayıcı(5)
+yaz(f(1), f)
+değişken g = f
+f = toplayıcı(100)
+yaz(f(1), g(1))
+yaz(işlet(f, 3, 0), işlet(ikiKat, 10, 1), işlet(birleştir(f, g), 2, 1))
+yaz(işlet(fonksiyon(x: tam) -> tam
+    döndür x - 1
+son, 4, 0))
+
+değişken a = anlat("[" + "ö", ["a", "b" + "c"], 2.5, Nokta(x: 3, y: 1.5, ad: "n" + "k"))
+yaz(a("x" + "y"))
+değişken b = a
+yaz(b("z"))
+
+değişken işler = [f, g, ikiKat, birleştir(f, g)]
+her iş işler içinde
+    yaz(iş(10))
+son
+yaz(işler)
+işler[0] = toplayıcı(-1)
+işler.ekle(işler[0])
+yaz(işler[0](0), işler[4](0), işler.uzunluk())
+değişken kopya = işler
+kopya[1] = ikiKat
+yaz(işler[1](7), kopya[1](7))
+
+değişken h = ["art": toplayıcı(1), "kat": ikiKat]
+h["üç"] = toplayıcı(3)
+yaz(h["üç"](1), h["kat"](4))
+h["üç"] = h["kat"]
+yaz(h["üç"](1), h)
+
+değişken k = Kutu(ad: "k", iş: toplayıcı(9))
+değişken k2 = k
+k2.iş = ikiKat
+yaz(k.iş(1), k2.iş(1), k)
+
+değişken belki = h.al("hiç")
+yaz(belki == yok)
+belki = h.al("art")
+eğer belki != yok ise
+    yaz(belki(40), belki)
+son
+yaz((işler.al(99) ?? ikiKat)(8), (işler.al(0) ?? ikiKat)(8))
+
+// Çok sözcüklü değer alan ve döndüren
+değişken yap = fonksiyon(i: tam, ad: metin) -> Nokta
+    döndür Nokta(x: i, y: i.ondalık(), ad: ad + "!")
+son
+yaz(yap(3, "p"), yap(4, "q").ad)
+değişken dizile = fonksiyon(d: dizi<Nokta>) -> dizi<Nokta>
+    döndür d + d
+son
+yaz(dizile([yap(1, "r")]))
+değişken böl = fonksiyon(x: ondalık) -> ondalık?
+    eğer x == 0.0 ise
+        döndür yok
+    son
+    döndür 1.0 / x
+son
+yaz(böl(0.0), böl(4.0))
+değişken sessiz = fonksiyon()
+    yaz("sessiz")
+son
+sessiz()
+// Aynı satırda okunan yer çağrı sırasında değişir
+değişken sayı = 1
+değişken söz = "a"
+değişken artır = fonksiyon(n: tam) -> tam
+    sayı = sayı + n
+    söz = söz + "{sayı}"
+    döndür sayı
+son
+yaz(sayı, artır(2), sayı, artır(3), söz)
+// Argüman olarak verilen küresel, çağrı sürerken değişir
+değişken liste = ["b" + "1", "b2"]
+değişken boz = fonksiyon(d: dizi<metin>, s: metin) -> metin
+    liste.ekle("yeni")
+    liste[0] = "başka"
+    söz = "silindi"
+    döndür "{d} {s}"
+son
+yaz(boz(liste, söz), liste, söz)
+// Çağrılan değer çalışırken yerine başkası konur
+değişken kendi = fonksiyon(s: metin) -> metin
+    döndür s
+son
+değişken sabitMetin = "yaka" + "lanan"
+fonksiyon değişen(m: metin) -> fonksiyon(metin) -> metin
+    döndür fonksiyon(s: metin) -> metin
+        kendi = fonksiyon(t: metin) -> metin
+            döndür t + t
+        son
+        döndür m + s
+    son
+son
+kendi = değişen("m" + "1")
+yaz(kendi("x"), kendi("y"))
+
+// Yakalananı döndürmek onu tüketmez
+çeşit Biçim
+    Boş
+    Dolu(içerik: dizi<metin>, sıra: tam)
+son
+fonksiyon sakla(d: dizi<metin>, m: harita<metin, tam>, b: Biçim, s: metin, y: tam?) -> fonksiyon(tam) -> dizi<metin>
+    değişken metni = fonksiyon() -> metin
+        döndür s
+    son
+    değişken biçimi = fonksiyon() -> Biçim
+        döndür b
+    son
+    değişken haritası = fonksiyon() -> harita<metin, tam>
+        döndür m
+    son
+    değişken belkisi = fonksiyon() -> tam?
+        döndür y
+    son
+    döndür fonksiyon(n: tam) -> dizi<metin>
+        eğer n == 0 ise
+            döndür d
+        son
+        döndür [metni(), "{biçimi()}", "{haritası()}", "{belkisi()}"] + d
+    son
+son
+değişken saklı = sakla(["d" + "1", "d2"], ["m" + "1": 1], Dolu(["i" + "ç"], 4), "s" + "s", 6)
+yaz(saklı(0), saklı(0), saklı(1), saklı(1))
+yaz(sakla([], [:], Boş, "", yok)(1))
+
+// Hata fırlatan fonksiyonun değeri: Sonuç döner
+çeşit Sorun uygula HataTürü
+    Küçük(ne: metin)
+    fonksiyon mesaj(öz) -> metin
+        döndür "küçük"
+    son
+son
+fonksiyon dar(x: tam) -> tam fırlatır Sorun
+    eğer x < 0 ise
+        fırlat Sorun.Küçük("eksi " + "{x}")
+    son
+    döndür x * 3
+son
+değişken darı = dar
+yaz(darı(4), darı(-4))
+yaz([1, -1, 2].dönüştür(dar))
+yaz([1, -1, 2].dönüştür(fonksiyon(x: tam) -> tam
+    döndür dar(x) yakala _ => 0
+son))
+
+// Kendini kuran zincir: iç içe yakalama
+değişken zincir = fonksiyon(x: tam) -> tam
+    döndür x
+son
+her i 0..50 içinde
+    zincir = birleştir(zincir, toplayıcı(i))
+son
+yaz(zincir(0))
+
+fonksiyon seç(n: tam) -> fonksiyon(tam) -> tam
+    eğer n % 2 == 0 ise
+        döndür ikiKat
+    son
+    değişken yerel = toplayıcı(n)
+    döndür yerel
+son
+yaz(seç(2)(5), seç(3)(5), [seç(1), seç(4)][1](6))
+
+// Genel yapı tip argümansız yazılır
+yapı Yığın<T>
+    öğeler: dizi<T>
+son
+yaz(Yığın(öğeler: ["a"]))

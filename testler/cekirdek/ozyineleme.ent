@@ -1,0 +1,6 @@
+//! çıkış: 101
+fonksiyon f(n: tam) -> tam
+    döndür f(n + 1) + 1
+son
+yaz(f(0))
+//> panik: yığın taşması: çok derin özyineleme (sonlanmayan bir özyineleme olabilir)

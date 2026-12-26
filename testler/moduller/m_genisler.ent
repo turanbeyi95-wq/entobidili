@@ -1,0 +1,38 @@
+// Öneri 015: `genişler` çeşitler. Kendi modülünde `eşle` eksiksiz olunca `yoksa` gerekmez.
+açık çeşit Olay genişler
+    Başladı
+    Bitti(süre: tam)
+    açık fonksiyon ad(öz) -> metin
+        eşle öz
+            Başladı => döndür "başladı"
+            Bitti(s) => döndür "bitti {s}"
+        son
+    son
+son
+açık çeşit Kutu<T> genişler
+    Dolu(x: T)
+    Boş
+son
+açık çeşit İşHatası genişler uygula HataTürü
+    Yoruldu(kaç: tam)
+    Sıkıldı
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Yoruldu(n) => döndür "yoruldu {n}"
+            Sıkıldı => döndür "sıkıldı"
+        son
+    son
+son
+açık çeşit Yön
+    Sağ
+    Sol
+son
+açık fonksiyon çalış(n: tam) -> tam fırlatır İşHatası
+    eğer n > 9 ise
+        fırlat Yoruldu(n)
+    son
+    eğer n < 0 ise
+        fırlat Sıkıldı
+    son
+    döndür n
+son

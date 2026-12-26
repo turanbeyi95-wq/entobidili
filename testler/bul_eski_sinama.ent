@@ -1,0 +1,28 @@
+// -1 anlamıyla yazılmış sınamalar hatadır; düzeltmeyi `entobi düzelt` uygular. Yan hata verilmez.
+değişken s = "a=b"
+değişken i = s.bul("=")
+eğer i < 0 ise
+//! hata: 'bul' bulamayınca -1 değil yok verir
+    yaz("yok")
+yoksa
+    yaz(s.parça(0, i), i + 1)
+son
+yaz(s.bul("b") == -1, -1 != s.bul("b"), [1].bul(2) >= 0, 0 <= s.bul("a"))
+//! hata: 'bul' bulamayınca -1 değil yok verir
+//! hata: 'bul' bulamayınca -1 değil yok verir
+//! hata: 'bul' bulamayınca -1 değil yok verir
+//! hata: 'bul' bulamayınca -1 değil yok verir
+fonksiyon f(m: metin) -> tam
+    değişken k = m.bul("x")
+    eğer k > -1 ise
+    //! hata: 'bul' bulamayınca -1 değil yok verir
+        döndür k
+    son
+    döndür 0
+son
+// Öneri hangi yönün yazılacağını söyler; ters yazılışta da.
+yaz(0 > s.bul("c"))
+//! hata: bulunamadı mı: ... == yok
+yaz(0 <= s.bul("c"))
+//! hata: bulundu mu: ... != yok
+//! hata sayısı: 8

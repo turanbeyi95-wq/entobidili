@@ -1,0 +1,41 @@
+{
+  "kimlik": "metin_04_sozcuk_sikligi",
+  "kategori": "metin",
+  "baslik": "Sözcük sıklığı",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "harita",
+    "sirala_karsilastirici",
+    "turkce_sira",
+    "turkce_harf",
+    "metin_yontemleri",
+    "fonksiyon_degeri",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_sira",
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Eşit sayılar Türk alfabesine göre sıralanır; Python sorted() kod noktası sırası verir (ç, ı, ö, ş, ü z'den sonra gelir; vaka 2, 6). str.lower() 'ILIK'i 'ilik' yapar, 'İ'yi iki karakterlik 'i̇' yapar (vaka 3). Counter.most_common eşitlikte ilk görülme sırasını korur (vaka 2, 6). Önek sırası: kar < kara < karar (vaka 6).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde sorun yok. Not: Entobi çözümü (başvuru da kör çözüm de) metin karşılaştırmasının q, w, x'i görevdeki sıraya koymasına dayanıyor (p<q<r, v<w<x<y; ölçtüm, doğru). Ancak rehber bu sırayı ve sırala(f) karşılaştırıcısının anlamını söylemiyor; bulgulara yazdım.",
+    "degisiklik": "",
+    "son_dogrulama": "✓ metin_04_sozcuk_sikligi (8 vaka), uyarısız. 4 mutant (kod noktası sırası, ilk görülme sırası, str.lower, q/w/x sonda) hepsi yakalanıyor.",
+    "icerik_sha": "52dd38825df7"
+  }
+}

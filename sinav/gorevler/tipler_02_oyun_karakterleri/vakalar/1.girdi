@@ -1,0 +1,10 @@
+yarat Ayşe
+yarat Mert güç=60 zırh=5
+yarat Ayşe
+saldır Ayşe Mert
+saldır Mert Ayşe
+yarat Ece can=30 hız=3
+saldır Mert Mert
+saldır Mert Ayşe
+saldır Ayşe Mert
+göster Mert

@@ -1,0 +1,12 @@
+Karakter(ad: "A", can: 1, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "B", can: 1, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "C", can: 100, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "D", can: 5, güç: 10, zırh: 0, galibiyet: 0)
+C → A: 10 hasar, kalan can 0
+A yenildi
+D → B: 10 hasar, kalan can 0
+B yenildi
+hata: 'A' savaş dışı
+hata: 'B' savaş dışı
+ayakta: C, D
+en çok galibiyet: C (1)

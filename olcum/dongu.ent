@@ -1,0 +1,7 @@
+değişken t = 0
+değişken i = 0
+döngü i < 30000000 iken
+    t += i
+    i += 1
+son
+yaz(t)

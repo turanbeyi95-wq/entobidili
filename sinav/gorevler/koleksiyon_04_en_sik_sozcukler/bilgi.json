@@ -1,0 +1,46 @@
+{
+  "kimlik": "koleksiyon_04_en_sik_sozcukler",
+  "kategori": "koleksiyon",
+  "baslik": "En sık sözcükler",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "harita",
+    "yapi",
+    "sirala_karsilastirici",
+    "suz_donustur_indirge",
+    "fonksiyon_degeri",
+    "turkce_harf",
+    "turkce_sira",
+    "metin_yontemleri",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "turkce_sira",
+    "harita_sira"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Harita ile sayma + çok anahtarlı karşılaştırıcı. Entobi'de küçükHarf ve metin karşılaştırması Türkçe kurallıdır; Python'da str.lower ('I' → 'i', 'İ' → 'i̇') ve kod noktası sırası (ç > z) yanlış verir. Yakalanan yanlışlar: yalnız adede göre kararlı sıralama (eşitlikte ilk görülme sırası kalır), böl(\" \") parçalarındaki boş metinleri sözcük saymak, Python alışkanlığıyla ASCII küçük harf. Gizli vakalarda boş metin, k > farklı sayısı, q/w/x, ğ/ö/ş/ü, önek sözcükler (ev/evet), 50 000 sözcük.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "✓ koleksiyon_04_en_sik_sozcukler (7 vaka), uyarısız; --incelenmis ile de ✓",
+    "icerik_sha": "3174d1c71690",
+    "gorev_md_sha256": "d955e222299f",
+    "ozet": "Sorun bulunmadı; makul yanlışlar (str.lower, kod noktası sırası, yalnız adede göre sıralama, boş parçaları saymak, q/w/x'i sona atan alfabe) gizli vakalarla yakalanıyor."
+  }
+}

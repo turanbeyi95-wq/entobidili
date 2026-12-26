@@ -1,0 +1,2 @@
+//! panik: dosyaEşle: boy sıfırdan büyük olmalı: 0
+yaz(dosyaEşle("veri.bin", 0, 0) yakala _ => 0)

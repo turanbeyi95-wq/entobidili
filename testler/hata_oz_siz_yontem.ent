@@ -1,0 +1,47 @@
+// A8: ilk parametresi 'öz' olmayan yöntem çağrılınca denetçi çöküyordu (iç hata, çıkış 134) ve asıl
+// tanı T012 hiç görünmüyordu. Çağrı biçimleri: nesne, öz, ?., dene, genel yapı, arayüz uygulaması.
+// 'öz'süz yöntemin ilk parametresi 'öz' sayılıp düşülmez: çağrı ve arayüz imzası yazılana göre denetlenir.
+yapı Kare
+    a: ondalık
+    fonksiyon alan() -> ondalık
+        döndür 1.0
+    son
+    fonksiyon kenar(x: tam) -> tam
+        döndür x
+    son
+    fonksiyon çevre(öz) -> ondalık
+        döndür öz.alan() + 1.0
+    son
+    fonksiyon oku() -> tam fırlatır Hata
+        fırlat "yok"
+    son
+son
+değişken k: Kare? = Kare(1.0)
+yaz(Kare(2.0).alan(), k?.alan())
+yaz(Kare(2.0).kenar())
+fonksiyon f() -> tam fırlatır Hata
+    döndür dene Kare(1.0).oku()
+son
+yapı Kutu<T>
+    d: T
+    fonksiyon boşMu() -> mantık
+        döndür doğru
+    son
+son
+yaz(Kutu(1).boşMu())
+arayüz Konuşan
+    fonksiyon ses(öz, yüksek: mantık) -> metin
+son
+yapı Kedi uygula Konuşan
+    fonksiyon ses(kez: tam) -> metin
+        döndür "miyav"
+    son
+son
+yaz(Kedi().ses(2))
+//! hata: hata[T012]: 'alan' yönteminin ilk parametresi 'öz' olmalı
+//! hata: hata[T012]: 'kenar' yönteminin ilk parametresi 'öz' olmalı
+//! hata: hata[T065]: 'kenar' çağrısında eksik argüman: x
+//! hata: hata[T012]: 'oku' yönteminin ilk parametresi 'öz' olmalı
+//! hata: hata[T012]: 'boşMu' yönteminin ilk parametresi 'öz' olmalı
+//! hata: hata[T012]: 'ses' yönteminin ilk parametresi 'öz' olmalı
+//! hata: fonksiyon(tam) -> metin

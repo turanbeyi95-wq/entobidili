@@ -1,0 +1,34 @@
+// fırlat / yakala temel kullanım: hata değer olarak döner, çağıran ele alır.
+fonksiyon böl(a: tam, b: tam) -> tam fırlatır Hata
+    eğer b == 0 ise
+        fırlat "sıfıra bölünemez"
+    son
+    döndür a / b
+son
+fonksiyon hesapla() -> tam fırlatır Hata
+    yaz(dene böl(10, 2))
+    yaz(dene böl(1, 0))
+    yaz("buraya gelmez")
+    döndür 0
+son
+hesapla() yakala h => yaz("hata: " + h.mesaj())
+
+fonksiyon derin(n: tam) -> tam fırlatır Hata
+    eğer n == 0 ise
+        fırlat Hata("dipte")
+    son
+    döndür dene derin(n - 1)
+son
+derin(50) yakala h => yaz(h)
+// Döngüde: hata olunca 'dur' ile çık
+her i 0..5 içinde
+    değişken x = böl(10, 2 - i) yakala _ => dur
+    yaz(x)
+son
+yaz("son")
+//> 5
+//> hata: sıfıra bölünemez
+//> Hata(mesaj: "dipte")
+//> 5
+//> 10
+//> son

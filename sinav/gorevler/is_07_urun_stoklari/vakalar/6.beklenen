@@ -1,0 +1,431 @@
+--- rapor
+K2 silgi 0 x 264 = 0
+K1 defter 0 x 245 = 0
+toplam 0
+--- rapor
+K2 silgi 84 x 264 = 22176
+K1 defter 0 x 343 = 0
+K4 silgi 78 x 330 = 25740
+toplam 47916
+--- rapor
+K2 silgi 84 x 264 = 22176
+K1 defter 33 x 343 = 11319
+K4 silgi 78 x 455 = 35490
+toplam 68985
+zaten var K4
+--- rapor
+K2 silgi 92 x 264 = 24288
+K1 defter 33 x 343 = 11319
+K4 silgi 78 x 455 = 35490
+K3 silgi 0 x 354 = 0
+K6 zımba 0 x 125 = 0
+toplam 71097
+--- rapor
+K2 silgi 92 x 264 = 24288
+K1 defter 33 x 343 = 11319
+K4 silgi 124 x 668 = 82832
+K3 silgi 0 x 392 = 0
+K6 zımba 43 x 125 = 5375
+toplam 123814
+--- rapor
+K2 silgi 92 x 264 = 24288
+K1 defter 33 x 343 = 11319
+K4 silgi 124 x 668 = 82832
+K3 silgi 0 x 392 = 0
+K6 zımba 43 x 125 = 5375
+toplam 123814
+zaten var K6
+zaten var K6
+--- rapor
+K2 silgi 92 x 264 = 24288
+K1 defter 33 x 343 = 11319
+K4 silgi 96 x 668 = 64128
+K3 silgi 0 x 392 = 0
+K6 zımba 13 x 125 = 1625
+toplam 101360
+zaten var K2
+zaten var K1
+zaten var K3
+zaten var K2
+yetersiz K6: istenen 9, var 3
+zaten var K1
+yetersiz K6: istenen 17, var 5
+zaten var K4
+zaten var K2
+zaten var K4
+--- rapor
+K2 silgi 80 x 469 = 37520
+K1 defter 4 x 301 = 1204
+K4 silgi 224 x 668 = 149632
+K3 silgi 0 x 392 = 0
+K6 zımba 5 x 125 = 625
+toplam 188981
+zaten var K4
+--- rapor
+K2 silgi 61 x 351 = 21411
+K1 defter 4 x 301 = 1204
+K4 silgi 228 x 460 = 104880
+K3 silgi 0 x 392 = 0
+K6 zımba 5 x 125 = 625
+toplam 128120
+--- rapor
+K2 silgi 61 x 351 = 21411
+K1 defter 4 x 301 = 1204
+K4 silgi 228 x 460 = 104880
+K3 silgi 0 x 392 = 0
+K6 zımba 5 x 125 = 625
+toplam 128120
+zaten var K2
+--- rapor
+K2 silgi 61 x 351 = 21411
+K1 defter 4 x 301 = 1204
+K4 silgi 317 x 460 = 145820
+K3 silgi 0 x 211 = 0
+K6 zımba 32 x 146 = 4672
+toplam 173107
+zaten var K2
+yetersiz K6: istenen 37, var 32
+--- rapor
+K2 silgi 95 x 351 = 33345
+K1 defter 4 x 481 = 1924
+K4 silgi 234 x 460 = 107640
+K3 silgi 0 x 211 = 0
+K6 zımba 40 x 214 = 8560
+K5 kalem 0 x 134 = 0
+toplam 151469
+zaten var K6
+zaten var K1
+--- rapor
+K2 silgi 95 x 351 = 33345
+K1 defter 4 x 481 = 1924
+K4 silgi 234 x 460 = 107640
+K3 silgi 1 x 211 = 211
+K6 zımba 40 x 214 = 8560
+K5 kalem 0 x 134 = 0
+toplam 151680
+zaten var K6
+--- rapor
+K2 silgi 95 x 351 = 33345
+K1 defter 4 x 481 = 1924
+K4 silgi 234 x 460 = 107640
+K3 silgi 1 x 211 = 211
+K6 zımba 40 x 214 = 8560
+K5 kalem 0 x 134 = 0
+toplam 151680
+--- rapor
+K2 silgi 76 x 200 = 15200
+K1 defter 4 x 630 = 2520
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 40 x 214 = 8560
+K5 kalem 29 x 134 = 3886
+toplam 146441
+zaten var K6
+--- rapor
+K2 silgi 76 x 200 = 15200
+K1 defter 4 x 630 = 2520
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 40 x 214 = 8560
+K5 kalem 29 x 134 = 3886
+toplam 146441
+--- rapor
+K2 silgi 76 x 200 = 15200
+K1 defter 4 x 630 = 2520
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 40 x 214 = 8560
+K5 kalem 29 x 134 = 3886
+toplam 146441
+yetersiz K3: istenen 11, var 1
+--- rapor
+K2 silgi 85 x 200 = 17000
+K1 defter 29 x 630 = 18270
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 67 x 321 = 21507
+K5 kalem 29 x 134 = 3886
+toplam 176938
+zaten var K5
+--- rapor
+K2 silgi 85 x 200 = 17000
+K1 defter 29 x 630 = 18270
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 67 x 321 = 21507
+K5 kalem 29 x 134 = 3886
+toplam 176938
+--- rapor
+K2 silgi 85 x 200 = 17000
+K1 defter 29 x 630 = 18270
+K4 silgi 234 x 496 = 116064
+K3 silgi 1 x 211 = 211
+K6 zımba 67 x 321 = 21507
+K5 kalem 29 x 134 = 3886
+toplam 176938
+zaten var K6
+zaten var K2
+--- rapor
+K2 silgi 56 x 200 = 11200
+K1 defter 29 x 630 = 18270
+K4 silgi 259 x 704 = 182336
+K3 silgi 1 x 211 = 211
+K6 zımba 48 x 375 = 18000
+K5 kalem 29 x 134 = 3886
+toplam 233903
+--- rapor
+K2 silgi 56 x 200 = 11200
+K1 defter 21 x 630 = 13230
+K4 silgi 259 x 704 = 182336
+K3 silgi 5 x 211 = 1055
+K6 zımba 97 x 375 = 36375
+K5 kalem 29 x 134 = 3886
+toplam 248082
+zaten var K6
+--- rapor
+K2 silgi 69 x 200 = 13800
+K1 defter 21 x 630 = 13230
+K4 silgi 259 x 704 = 182336
+K3 silgi 53 x 211 = 11183
+K6 zımba 97 x 375 = 36375
+K5 kalem 29 x 134 = 3886
+toplam 260810
+zaten var K5
+zaten var K4
+--- rapor
+K2 silgi 44 x 200 = 8800
+K1 defter 21 x 630 = 13230
+K4 silgi 303 x 704 = 213312
+K3 silgi 58 x 211 = 12238
+K6 zımba 68 x 375 = 25500
+K5 kalem 29 x 134 = 3886
+toplam 276966
+zaten var K2
+--- rapor
+K2 silgi 44 x 200 = 8800
+K1 defter 21 x 630 = 13230
+K4 silgi 303 x 704 = 213312
+K3 silgi 58 x 211 = 12238
+K6 zımba 45 x 375 = 16875
+K5 kalem 29 x 134 = 3886
+toplam 268341
+zaten var K5
+--- rapor
+K2 silgi 44 x 200 = 8800
+K1 defter 21 x 333 = 6993
+K4 silgi 303 x 704 = 213312
+K3 silgi 58 x 211 = 12238
+K6 zımba 45 x 375 = 16875
+K5 kalem 29 x 134 = 3886
+toplam 262104
+--- rapor
+K2 silgi 44 x 200 = 8800
+K1 defter 21 x 333 = 6993
+K4 silgi 298 x 704 = 209792
+K3 silgi 58 x 211 = 12238
+K6 zımba 45 x 375 = 16875
+K5 kalem 29 x 134 = 3886
+toplam 258584
+zaten var K4
+zaten var K4
+zaten var K5
+zaten var K4
+--- rapor
+K2 silgi 44 x 200 = 8800
+K1 defter 21 x 216 = 4536
+K4 silgi 281 x 704 = 197824
+K3 silgi 90 x 211 = 18990
+K6 zımba 45 x 1057 = 47565
+K5 kalem 59 x 159 = 9381
+toplam 287096
+zaten var K1
+zaten var K6
+zaten var K3
+--- rapor
+K2 silgi 90 x 200 = 18000
+K1 defter 21 x 216 = 4536
+K4 silgi 281 x 704 = 197824
+K3 silgi 116 x 211 = 24476
+K6 zımba 45 x 1057 = 47565
+K5 kalem 59 x 159 = 9381
+toplam 301782
+--- rapor
+K2 silgi 90 x 200 = 18000
+K1 defter 21 x 216 = 4536
+K4 silgi 281 x 704 = 197824
+K3 silgi 116 x 211 = 24476
+K6 zımba 45 x 1057 = 47565
+K5 kalem 59 x 159 = 9381
+toplam 301782
+yetersiz K1: istenen 32, var 1
+zaten var K3
+--- rapor
+K2 silgi 72 x 316 = 22752
+K1 defter 1 x 216 = 216
+K4 silgi 343 x 704 = 241472
+K3 silgi 95 x 211 = 20045
+K6 zımba 45 x 1057 = 47565
+K5 kalem 59 x 159 = 9381
+toplam 341431
+zaten var K3
+yetersiz K1: istenen 33, var 1
+zaten var K5
+zaten var K2
+zaten var K5
+zaten var K2
+--- rapor
+K2 silgi 72 x 379 = 27288
+K1 defter 1 x 216 = 216
+K4 silgi 356 x 704 = 250624
+K3 silgi 95 x 211 = 20045
+K6 zımba 45 x 1057 = 47565
+K5 kalem 89 x 159 = 14151
+toplam 359889
+zaten var K3
+--- rapor
+K2 silgi 72 x 379 = 27288
+K1 defter 1 x 216 = 216
+K4 silgi 397 x 704 = 279488
+K3 silgi 120 x 251 = 30120
+K6 zımba 69 x 1057 = 72933
+K5 kalem 89 x 159 = 14151
+toplam 424196
+--- rapor
+K2 silgi 72 x 379 = 27288
+K1 defter 1 x 216 = 216
+K4 silgi 397 x 704 = 279488
+K3 silgi 120 x 251 = 30120
+K6 zımba 69 x 1057 = 72933
+K5 kalem 89 x 159 = 14151
+toplam 424196
+zaten var K5
+zaten var K3
+--- rapor
+K2 silgi 136 x 379 = 51544
+K1 defter 27 x 216 = 5832
+K4 silgi 449 x 704 = 316096
+K3 silgi 194 x 175 = 33950
+K6 zımba 111 x 1057 = 117327
+K5 kalem 82 x 159 = 13038
+toplam 537787
+zaten var K3
+zaten var K1
+zaten var K3
+--- rapor
+K2 silgi 78 x 379 = 29562
+K1 defter 27 x 216 = 5832
+K4 silgi 516 x 704 = 363264
+K3 silgi 158 x 175 = 27650
+K6 zımba 111 x 1057 = 117327
+K5 kalem 82 x 159 = 13038
+toplam 556673
+zaten var K3
+zaten var K4
+zaten var K4
+zaten var K5
+zaten var K4
+zaten var K6
+--- rapor
+K2 silgi 85 x 500 = 42500
+K1 defter 27 x 274 = 7398
+K4 silgi 516 x 704 = 363264
+K3 silgi 196 x 175 = 34300
+K6 zımba 111 x 1057 = 117327
+K5 kalem 84 x 159 = 13356
+toplam 578145
+--- rapor
+K2 silgi 85 x 500 = 42500
+K1 defter 27 x 274 = 7398
+K4 silgi 516 x 704 = 363264
+K3 silgi 196 x 175 = 34300
+K6 zımba 111 x 697 = 77367
+K5 kalem 84 x 159 = 13356
+toplam 538185
+--- rapor
+K2 silgi 85 x 500 = 42500
+K1 defter 27 x 274 = 7398
+K4 silgi 516 x 704 = 363264
+K3 silgi 196 x 175 = 34300
+K6 zımba 111 x 697 = 77367
+K5 kalem 84 x 159 = 13356
+toplam 538185
+zaten var K1
+--- rapor
+K2 silgi 85 x 500 = 42500
+K1 defter 27 x 274 = 7398
+K4 silgi 465 x 704 = 327360
+K3 silgi 196 x 175 = 34300
+K6 zımba 111 x 697 = 77367
+K5 kalem 111 x 159 = 17649
+toplam 506574
+zaten var K4
+zaten var K5
+zaten var K4
+zaten var K1
+--- rapor
+K2 silgi 85 x 500 = 42500
+K1 defter 27 x 274 = 7398
+K4 silgi 465 x 704 = 327360
+K3 silgi 194 x 98 = 19012
+K6 zımba 111 x 697 = 77367
+K5 kalem 30 x 159 = 4770
+toplam 478407
+yetersiz K1: istenen 32, var 27
+zaten var K3
+zaten var K5
+zaten var K1
+zaten var K1
+--- rapor
+K2 silgi 97 x 500 = 48500
+K1 defter 27 x 274 = 7398
+K4 silgi 482 x 704 = 339328
+K3 silgi 194 x 98 = 19012
+K6 zımba 69 x 714 = 49266
+K5 kalem 93 x 101 = 9393
+toplam 472897
+yetersiz K1: istenen 32, var 27
+--- rapor
+K2 silgi 97 x 500 = 48500
+K1 defter 27 x 274 = 7398
+K4 silgi 482 x 704 = 339328
+K3 silgi 194 x 98 = 19012
+K6 zımba 69 x 714 = 49266
+K5 kalem 91 x 101 = 9191
+toplam 472695
+zaten var K3
+--- rapor
+K2 silgi 97 x 500 = 48500
+K1 defter 53 x 274 = 14522
+K4 silgi 482 x 626 = 301732
+K3 silgi 194 x 98 = 19012
+K6 zımba 69 x 714 = 49266
+K5 kalem 91 x 101 = 9191
+toplam 442223
+zaten var K5
+zaten var K1
+zaten var K2
+zaten var K3
+--- rapor
+K2 silgi 82 x 765 = 62730
+K1 defter 53 x 274 = 14522
+K4 silgi 467 x 626 = 292342
+K3 silgi 194 x 98 = 19012
+K6 zımba 47 x 714 = 33558
+K5 kalem 91 x 156 = 14196
+toplam 436360
+--- rapor
+K2 silgi 122 x 765 = 93330
+K1 defter 18 x 274 = 4932
+K4 silgi 467 x 626 = 292342
+K3 silgi 247 x 98 = 24206
+K6 zımba 47 x 714 = 33558
+K5 kalem 91 x 156 = 14196
+toplam 462564
+--- rapor
+K2 silgi 122 x 765 = 93330
+K1 defter 18 x 274 = 4932
+K4 silgi 467 x 626 = 292342
+K3 silgi 247 x 98 = 24206
+K6 zımba 47 x 714 = 33558
+K5 kalem 106 x 156 = 16536
+toplam 464904

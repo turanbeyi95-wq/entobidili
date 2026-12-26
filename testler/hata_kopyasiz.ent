@@ -1,0 +1,149 @@
+// Kopyasız tiplerin reddettikleri (öneri 006; denetimin bulduğu yollar dahil).
+kopyasız yapı K
+    no: tam
+    fonksiyon boy(öz) -> tam
+        döndür öz.no
+    son
+    fonksiyon bitir(taşı öz)
+        yaz(öz.no)
+    son
+    fonksiyon kapanırken(değiştir öz)
+        yaz(öz.no)
+    son
+son
+kopyasız yapı İki
+    a: K
+    b: K
+son
+yapı Kutu
+    k: K
+son
+kopyasız yapı Yanlış
+    fonksiyon kapanırken(değiştir öz, n: tam)
+        yaz(n)
+    son
+    fonksiyon varsayılan(öz, taşı k: K = K(1), n: tam = 2)
+        yaz(k.no + n)
+    son
+son
+kopyasız yapı Yanlış2
+    fonksiyon kapanırken(öz)
+        yaz(1)
+    son
+son
+kopyasız yapı Yanlış3
+    fonksiyon kapanırken(değiştir öz) -> tam
+        döndür 1
+    son
+son
+kopyasız yapı Genel<T>
+    x: T
+son
+fonksiyon aç(n: tam) -> K
+    döndür K(n)
+son
+fonksiyon kapat(taşı k: K) -> tam
+    döndür k.no
+son
+fonksiyon al(k: K, n: tam) -> tam
+    döndür k.no + n
+son
+fonksiyon boz(değiştir k: K) -> tam
+    k = aç(1)
+    döndür 1
+son
+fonksiyon aynı(k: K) -> K
+    döndür k
+son
+fonksiyon alan(i: İki) -> K
+    döndür i.a
+son
+fonksiyon gereksiz(taşı n: tam) -> tam
+    döndür n
+son
+fonksiyon genel<T>(x: T) -> T
+    döndür x
+son
+fonksiyon belki() -> K?
+    döndür yok
+son
+fonksiyon f(n: tam) -> tam
+    değişken d = aç(1)
+    değişken b = d
+    yaz(al(d, kapat(taşı d)))
+    değişken k = aç(2)
+    yaz(al(k, boz(değiştir k)))
+    değişken m = aç(3)
+    yaz(kapat(taşı m) + m.boy())
+    değişken e = aç(4)
+    eğer n > 0 ve kapat(taşı e) > 0 ise
+        yaz(1)
+    son
+    döngü doğru iken
+        döngü doğru iken
+            yaz(kapat(taşı e))
+            dur
+        son
+    son
+    değişken g = aç(5)
+    eğer n > 1 ise
+        g.bitir()
+    son
+    yaz(g.no)
+    değişken i = İki(aç(6), aç(7))
+    değişken j = taşı i.a
+    yaz(al(taşı e, 1))
+    kapat(e)
+    yaz(taşı n)
+    aç(8)
+    yaz(aç(9).boy())
+    e.kapanırken()
+    yaz(genel(e))
+    değişken dizi_ = [e]
+    yaz(e == e)
+    yaz("{e}")
+    değişken h = kapat
+    değişken q = fonksiyon(x: tam) -> tam
+        döndür x + e.no
+    son
+    döndür 1
+son
+fonksiyon yersiz()
+    değişken h = ["a": K(1)]
+    değişken e = K(2)
+    yaz(taşı e)
+son
+//! hata sayısı: 33
+//! hata: 'Kutu' kopyasız bir alan taşıyor; kendisi de 'kopyasız' olmalı
+//! hata: 'kapanırken' yönteminin biçimi bellidir
+//! hata: kopyasız parametrenin varsayılan değeri olamaz
+//! hata: 'kapanırken' yönteminin biçimi bellidir
+//! hata: 'kapanırken' yönteminin biçimi bellidir
+//! hata: kopyasız yapı tip parametresi alamaz
+//! hata: 'taşı' gereksiz: 'tam' kopyalanan bir tip
+//! hata: kopyasız 'K' tipi burada yazılamaz
+//! hata: 'taşı' gereksiz: 'tam' kopyalanan bir tip
+//! hata: kopyasız 'K' genel tip parametresi olamaz
+//! hata: 'kapat' 'taşı' parametresi aldığı için değer olarak kullanılamaz
+//! hata: kopyasız 'e' isimsiz fonksiyonun içinden kullanılamaz
+//! hata: 'k' bu fonksiyonun değil; taşınamaz ve döndürülemez
+//! hata: kopyasız alan yapının dışına alınamaz
+//! hata: kopyasız 'd' kopyalanamaz
+//! hata: 'd' aynı çağrıda hem kullanılıyor hem değişiyor ya da taşınıyor
+//! hata: 'k' aynı çağrıda hem kullanılıyor hem değişiyor ya da taşınıyor
+//! hata: 'm' taşındı; artık kullanılamaz
+//! hata: koşullu çalışan yerde 'taşı' yazılamaz
+//! hata: 'e' döngünün dışında tanımlı; içinde taşınamaz
+//! hata: 'g' taşındı; artık kullanılamaz
+//! hata: kopyasız alan yapının dışına alınamaz
+//! hata: bu parametre sahipliği almıyor; 'taşı' yazılmaz
+//! hata: kopyasız 'e' kopyalanamaz
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: 'kapanırken' elle çağrılamaz
+//! hata: kopyasız 'e' değer olarak kullanılamaz
+//! hata: kopyasız 'e' değer olarak kullanılamaz
+//! hata: kopyasız 'e' değer olarak kullanılamaz
+//! hata: kopyasız 'e' değer olarak kullanılamaz
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: 'taşı' burada yazılamaz

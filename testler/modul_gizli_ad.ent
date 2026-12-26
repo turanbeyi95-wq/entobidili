@@ -1,0 +1,4 @@
+// Öneri 002: başka modülün gizli adı
+kullan "moduller/m_a"
+yaz(m_a.gizliYardımcı())
+//! hata: 'gizliYardımcı' moduller/m_a modülünde gizli

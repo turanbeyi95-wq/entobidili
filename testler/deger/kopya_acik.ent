@@ -1,0 +1,32 @@
+// Öneri 005 D4: değer kipinde kopya() bağımsız bir değerdir (yazınca kopyalanır); kullanıcının kendi kopya yöntemi önce gelir.
+yapı N
+    x: tam
+    d: dizi<tam> = []
+son
+
+yapı Kendi
+    a: tam
+    fonksiyon kopya(öz) -> tam
+        döndür öz.a * 10
+    son
+son
+
+fonksiyon kopyaDene()
+    değişken a = N(1)
+    değişken b = a.kopya()
+    b.x = 2
+    b.d.ekle(5)
+    yaz(a, b)
+    değişken h = ["k": [1]]
+    değişken g = h.kopya()
+    g["k"] = [9]
+    g["y"] = [2]
+    değişken g2 = h.kopya()
+    g2["k"].ekle(3)
+    yaz(h, g)
+    yaz(Kendi(4).kopya())
+son
+kopyaDene()
+//> N(x: 1, d: []) N(x: 2, d: [5])
+//> ["k": [1]] ["k": [9], "y": [2]]
+//> 40

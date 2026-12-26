@@ -1,0 +1,90 @@
+// Sözcükleri en çok w harflik satırlara böler (aralarında tek boşlukla).
+fonksiyon satırlaraBöl(sözcükler: dizi<metin>, w: tam) -> dizi<dizi<metin>>
+    değişken satırlar: dizi<dizi<metin>> = []
+    değişken şimdiki: dizi<metin> = []
+    değişken uzunluk = 0
+    her s sözcükler içinde
+        eğer şimdiki.boşMu() ise
+            şimdiki.ekle(s)
+            uzunluk = s.uzunluk()
+        yoksa eğer uzunluk + 1 + s.uzunluk() <= w ise
+            şimdiki.ekle(s)
+            uzunluk += 1 + s.uzunluk()
+        yoksa
+            satırlar.ekle(şimdiki)
+            şimdiki = [s]
+            uzunluk = s.uzunluk()
+        son
+    son
+    eğer değil şimdiki.boşMu() ise
+        satırlar.ekle(şimdiki)
+    son
+    döndür satırlar
+son
+
+fonksiyon yasla(s: dizi<metin>, boşluk: tam) -> metin
+    değişken aralık = s.uzunluk() - 1
+    değişken toplam = boşluk + aralık
+    değişken sonuç = s[0]
+    her i 1..s.uzunluk() içinde
+        değişken n = toplam / aralık
+        eğer i <= toplam % aralık ise
+            n += 1
+        son
+        sonuç += " ".tekrarla(n) + s[i]
+    son
+    döndür sonuç
+son
+
+fonksiyon hizala(s: dizi<metin>, w: tam, kip: metin, sonSatır: mantık) -> metin
+    değişken düz = s.birleştir(" ")
+    değişken boşluk = w - düz.uzunluk()
+    eşle kip
+        "sağ" => döndür " ".tekrarla(boşluk) + düz
+        "orta" => döndür " ".tekrarla(boşluk / 2) + düz + " ".tekrarla(boşluk - boşluk / 2)
+        "yasla" =>
+            eğer değil sonSatır ve s.uzunluk() > 1 ise
+                döndür yasla(s, boşluk)
+            son
+            döndür düz + " ".tekrarla(boşluk)
+        yoksa => döndür düz + " ".tekrarla(boşluk)
+    son
+son
+
+değişken başlık = (oku() ?? "").kırp().böl(" ")
+değişken w = dene başlık[0].tam()
+değişken kip = başlık[1]
+
+değişken paragraflar: dizi<dizi<metin>> = []
+değişken şimdiki: dizi<metin> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken sözcükler = satır.böl(" ").süz(fonksiyon(s: metin) -> mantık
+        döndür değil s.boşMu()
+    son)
+    eğer değil sözcükler.boşMu() ise
+        şimdiki.ekleHepsi(sözcükler)
+    yoksa eğer değil şimdiki.boşMu() ise
+        paragraflar.ekle(şimdiki)
+        şimdiki = []
+    son
+son
+eğer değil şimdiki.boşMu() ise
+    paragraflar.ekle(şimdiki)
+son
+
+değişken kenar = "+" + "-".tekrarla(w) + "+"
+yaz(kenar)
+her p, paragraf paragraflar içinde
+    eğer p > 0 ise
+        yaz("|" + " ".tekrarla(w) + "|")
+    son
+    değişken satırlar = satırlaraBöl(paragraf, w)
+    her i, s satırlar içinde
+        yaz("|" + hizala(s, w, kip, i == satırlar.uzunluk() - 1) + "|")
+    son
+son
+yaz(kenar)

@@ -1,0 +1,62 @@
+yapı Müşteri
+    ad: metin? = yok
+    şehir: metin? = yok
+    telefon: metin? = yok
+son
+
+// Başındaki ve sonundaki boşluklar atıldıktan sonra boş kalan alan eksiktir.
+fonksiyon alanDeğeri(m: metin) -> metin?
+    değişken s = m.kırp()
+    eğer s.boşMu() ise
+        döndür yok
+    son
+    döndür s
+son
+
+// Yeni değer varsa o, yoksa eski değer geçerlidir.
+fonksiyon yeğle(yeni: metin?, eski: metin?) -> metin?
+    eğer yeni != yok ise
+        döndür yeni
+    son
+    döndür eski
+son
+
+değişken alanKodları: harita<metin, metin> = [:]
+değişken müşteriler: harita<metin, Müşteri> = [:]
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.ileBaşlar("alan ") ise
+        değişken p = satır.böl(" ")
+        alanKodları[p[1]] = p[2]
+        devam
+    son
+    değişken p = satır.böl(";")
+    değişken kod = p[0].kırp()
+    eğer değil müşteriler.içerir(kod) ise
+        müşteriler[kod] = Müşteri()
+    son
+    değiştir m = müşteriler[kod]
+    m.ad = yeğle(alanDeğeri(p[1]), m.ad)
+    m.şehir = yeğle(alanDeğeri(p[2]), m.şehir)
+    m.telefon = yeğle(alanDeğeri(p[3]), m.telefon)
+son
+
+değişken eksik = 0
+her kod, değiştir m müşteriler içinde
+    değişken tel = m.telefon
+    eğer m.şehir == yok ve tel != yok ve tel.uzunluk() >= 4 ise
+        değişken şehir = alanKodları.al(tel.parça(0, 4))
+        eğer şehir != yok ise
+            m.şehir = şehir + "*"
+        son
+    son
+    eğer m.ad == yok veya m.şehir == yok veya m.telefon == yok ise
+        eksik += 1
+    son
+    yaz("{kod}: {m.ad ?? "?"} | {m.şehir ?? "?"} | {m.telefon ?? "?"}")
+son
+yaz("eksik kayıt: {eksik}")

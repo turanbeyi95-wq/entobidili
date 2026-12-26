@@ -1,0 +1,5 @@
+// Öneri 002: aynı modül bir dosyada bir kez kullanılır
+kullan "moduller/m_b"
+kullan "moduller/m_b"
+yaz(m_b.biçimle(1))
+//! hata: modülü bu dosyada zaten kullanılıyor

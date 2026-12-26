@@ -1,0 +1,18 @@
+// B3 devamı: ondalıklı işleme giren (karışık aritmetik, karşılaştırma) ya da ondalık yere giden tam işlem zincirinin
+// içindeki 'tam / tam' de U012. Eskiden uyarısızdı: b + t / n → 3.5 (Python 4.0), t / n * 100 → 300.0 (Python 350.0).
+// Anlam değişmez; beklenenler Python ile (// ve float) üretildi. Tam kalan işlem ve '%' içi uyarmaz.
+değişken t = 7
+değişken n = 2
+değişken b = 0.5
+b = b + t / n
+değişken y: ondalık = t / n * 100
+değişken k = t / n > 3.2
+değişken m = 1.5 * (t / n + 1)
+değişken orta = (t + n) / 2 * 3
+değişken kalan: ondalık = (t / n) % 2
+yaz(b, y, k, m, orta, kalan)
+//> 3.5 300.0 yanlış 6.0 12 1.0
+//! uyarı: "satir":7,"sutun":9,
+//! uyarı: "satir":8,"sutun":23,
+//! uyarı: "satir":9,"sutun":14,
+//! uyarı: "satir":10,"sutun":21,

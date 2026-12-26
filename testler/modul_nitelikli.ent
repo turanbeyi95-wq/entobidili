@@ -1,0 +1,29 @@
+// Öneri 002: ad alanlı modüller. İki modülde aynı ad, nitelikli tip ve durum, takma ad, hijyen.
+kullan "moduller/m_a"
+kullan "moduller/m_b" olarak bb
+
+fonksiyon göster(f: m_a.Fatura) -> metin
+    döndür f.özet()
+son
+
+yaz(m_a.biçimle(1), bb.biçimle(2), m_a.ORAN)
+değişken f = m_a.yeniFatura("F1", 12.5)
+yaz(göster(f), f.no)
+değişken renkler: dizi<m_a.Renk> = [m_a.Renk.Mavi(3), m_a.Renk.Kırmızı]
+her r renkler içinde
+    eşle r
+        m_a.Renk.Mavi(t) => yaz("mavi", t)
+        m_a.Renk.Kırmızı => yaz("kırmızı")
+    son
+son
+yaz(m_a.kdvli(100.0))
+yaz(m_a.ilk([5, 6]) ?? 0, m_a.ilk([0]) ?? -1)
+değişken biçimci = m_a.biçimle
+yaz(biçimci(7))
+//> a1 b2 20
+//> F1:12.5 F1
+//> mavi 3
+//> kırmızı
+//> 120.0
+//> 5 0
+//> a7

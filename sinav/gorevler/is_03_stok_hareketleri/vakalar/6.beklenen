@@ -1,0 +1,10 @@
+uyarı: D-1 kritik seviyede (kalan 5, kritik 5)
+uyarı: D-1 kritik seviyede (kalan 5, kritik 5)
+uyarı: D-2 kritik seviyede (kalan 0, kritik 0)
+satır 11: D-2 için yetersiz stok (istenen 1, mevcut 0)
+uyarı: D-2 kritik seviyede (kalan 0, kritik 0)
+satır 14: geçersiz adet '0'
+stok durumu:
+D-1 Defter: 0 (kritik)
+D-2 Dosya: 0 (kritik)
+hatalı satır: 2

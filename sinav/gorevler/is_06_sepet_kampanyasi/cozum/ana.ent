@@ -1,0 +1,127 @@
+// Sepet kampanyaları: önce ürün kampanyaları (x al y öde, sonra en yüksek yüzde), en son tek bir sepet indirimi.
+// Tutarlar kuruş cinsinden tam sayıdır.
+
+çeşit Kampanya
+    Çoklu(ürün: metin, al: tam, öde: tam)
+    Yüzde(kategori: metin, oran: tam)
+    Sepet(eşik: tam, indirim: tam)
+son
+
+yapı Kalem
+    ad: metin
+    kategori: metin
+    adet: tam
+    fiyat: tam
+son
+
+değişken kalemler: dizi<Kalem> = []
+değişken kampanyalar: dizi<Kampanya> = []
+
+fonksiyon tl(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+fonksiyon kuruş(m: metin) -> tam fırlatır SayıHatası
+    değişken değer = dene m.ondalık()
+    döndür (değer * 100).yuvarla()
+son
+
+// Ürüne tanımlı x al y öde kampanyası: [al, öde]; yoksa yok.
+fonksiyon çokluKampanya(ad: metin) -> dizi<tam>?
+    her k kampanyalar içinde
+        eşle k
+            Çoklu(ürün, al, öde) =>
+                eğer ürün == ad ise
+                    döndür [al, öde]
+                son
+            yoksa => devam
+        son
+    son
+    döndür yok
+son
+
+// Kategoriye tanımlı yüzde kampanyalarının en yüksek oranı; kampanya yoksa 0.
+fonksiyon yüzdeOranı(kategori: metin) -> tam
+    değişken en = 0
+    her k kampanyalar içinde
+        eşle k
+            Yüzde(kat, oran) =>
+                eğer kat == kategori ise
+                    en = enBüyük(en, oran)
+                son
+            yoksa => devam
+        son
+    son
+    döndür en
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken p = satır.böl(";").dönüştür(fonksiyon(x: metin) -> metin
+        döndür x.kırp()
+    son)
+    eğer p[0] == "ÜRÜN" ise
+        kalemler.ekle(Kalem(p[1], p[2], dene p[3].tam(), dene kuruş(p[4])))
+        devam
+    son
+    eşle p[1]
+        "ÇOKLU" => kampanyalar.ekle(Çoklu(p[2], dene p[3].tam(), dene p[4].tam()))
+        "YÜZDE" => kampanyalar.ekle(Yüzde(p[2], dene p[3].tam()))
+        yoksa => kampanyalar.ekle(Sepet(dene kuruş(p[2]), dene kuruş(p[3])))
+    son
+son
+
+değişken ara = 0
+değişken toplamİndirim = 0
+her k kalemler içinde
+    değişken tutar = k.adet * k.fiyat
+    değişken satır = "{k.ad} x{k.adet}: {tl(tutar)} TL"
+    değişken kalan = tutar
+    değişken çoklu = çokluKampanya(k.ad)
+    eğer çoklu != yok ise
+        değişken indirim = k.adet / çoklu[0] * (çoklu[0] - çoklu[1]) * k.fiyat
+        eğer indirim > 0 ise
+            satır += " | {çoklu[0]} al {çoklu[1]} öde -{tl(indirim)} TL"
+            kalan -= indirim
+        son
+    son
+    değişken oran = yüzdeOranı(k.kategori)
+    eğer oran > 0 ise
+        değişken indirim = (kalan * oran / 100.0).yuvarla() // yarım kuruş yukarı
+        eğer indirim > 0 ise
+            satır += " | %{oran} indirim -{tl(indirim)} TL"
+            kalan -= indirim
+        son
+    son
+    toplamİndirim += tutar - kalan
+    ara += kalan
+    yaz(satır + " | net {tl(kalan)} TL")
+son
+yaz("ara toplam: {tl(ara)} TL")
+
+// Eşiği aşılan sepet kampanyalarından indirimi en büyük olan; eşitlikte önce tanımlanan.
+değişken sepetEşik = 0
+değişken sepetİndirim = 0
+her k kampanyalar içinde
+    eşle k
+        Sepet(eşik, indirim) =>
+            eğer eşik <= ara ve indirim > sepetİndirim ise
+                sepetEşik = eşik
+                sepetİndirim = indirim
+            son
+        yoksa => devam
+    son
+son
+sepetİndirim = enKüçük(sepetİndirim, ara)
+eğer sepetİndirim > 0 ise
+    yaz("sepet indirimi ({tl(sepetEşik)} TL ve üzeri): -{tl(sepetİndirim)} TL")
+    toplamİndirim += sepetİndirim
+son
+yaz("ödenecek: {tl(ara - sepetİndirim)} TL")
+yaz("toplam indirim: {tl(toplamİndirim)} TL")

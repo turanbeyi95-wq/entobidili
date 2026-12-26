@@ -1,0 +1,7 @@
+// Öneri 002: açık imzada gizli tip (T091)
+yapı Gizli
+    a: tam
+son
+açık fonksiyon ver() -> dizi<Gizli>
+    döndür []
+son

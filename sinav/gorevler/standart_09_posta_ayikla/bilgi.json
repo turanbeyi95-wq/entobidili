@@ -1,0 +1,34 @@
+{
+  "kimlik": "standart_09_posta_ayikla",
+  "kategori": "standart",
+  "baslik": "Metindeki e-posta adresleri",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "desen",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_kucuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Türkçe küçük harf: I → ı olur, adreste i istenir (vaka 3). ayşe@: ş adı keser, kalan e@ornek.com. b@c.com1: com alınır. x@y@z.com: x@y'den sonra nokta gelmez, y@z.com alınır.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet kör inceleme ajanı",
+    "kaynak": "desen görevleri, tek ajan",
+    "tarih": "2026-12-25",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yakalanmayan yanlış çözümler ve metinde eksik cümleler bildirildi.",
+    "degisiklik": "Metne 'sola ve sağa bakılmaz' cümlesi; vaka 7.",
+    "son_dogrulama": "Kör Python ve Entobi çözümleri değişiklikten sonraki bütün vakalarda yeniden koşuldu: doğru.",
+    "icerik_sha": "eb7e2aca6c6f"
+  }
+}

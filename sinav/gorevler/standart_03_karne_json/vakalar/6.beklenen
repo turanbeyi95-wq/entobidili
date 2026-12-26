@@ -1,0 +1,50 @@
+{
+  "öğrenciler": [
+    {
+      "ad": "İlkay",
+      "notlar": [
+        50
+      ],
+      "ortalama": 50,
+      "durum": "geçti"
+    },
+    {
+      "ad": "Ilgın",
+      "notlar": [
+        49,
+        50
+      ],
+      "ortalama": 49.5,
+      "durum": "kaldı"
+    },
+    {
+      "ad": "Ömür",
+      "notlar": [
+        1,
+        2
+      ],
+      "ortalama": 1.5,
+      "durum": "kaldı"
+    },
+    {
+      "ad": "Üner",
+      "notlar": [
+        33,
+        33,
+        34
+      ],
+      "ortalama": 33.33,
+      "durum": "kaldı"
+    },
+    {
+      "ad": "Ümit",
+      "notlar": [
+        1
+      ],
+      "ortalama": 1,
+      "durum": "kaldı"
+    }
+  ],
+  "sınıfOrtalaması": 28.11,
+  "hatalıSatır": 0
+}

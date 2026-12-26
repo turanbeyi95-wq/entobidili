@@ -1,0 +1,6 @@
+// Sözleşme denetimi: okuma modülü satırÇöz(satır: metin) -> mac.Maç fırlatır OkumaHatası fonksiyonunu dışa açmalı.
+// Fonksiyon hata döndürebilen bir Maç verirse, sonucu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/okuma"
+
+değişken m: tam = okuma.satırÇöz(satır: "Altay;Göztepe;1-2") yakala _ => 0
+yaz(m)

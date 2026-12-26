@@ -1,0 +1,274 @@
+// Öneri 005, D0: çoğaltma tablosunun her satırı için "kopya alındıktan sonra kopyaya yazmak
+// kaynağı değiştirmez" (ve tersi). Değer kipinde (ENTOBI_DEGER=1) tests/deger.rs koşar.
+yapı Nokta
+    x: tam
+    y: tam
+son
+
+yapı Kutu
+    n: Nokta
+    d: dizi<Nokta>
+son
+
+fonksiyon yerel_atama()
+    değişken a = Nokta(1, 2)
+    değişken b = a
+    b.x = 10
+    a.y = 20
+    yaz("atama", a.x, a.y, b.x, b.y)
+son
+
+fonksiyon okumalar()
+    değişken d = [Nokta(1, 1), Nokta(2, 2)]
+    değişken p = d[0]
+    p.x = 9
+    değişken h = ["a": Nokta(3, 3)]
+    değişken q = h["a"]
+    q.x = 9
+    değişken k = Kutu(Nokta(4, 4), [])
+    değişken r = k.n
+    r.x = 9
+    değişken s = d.ilk()
+    s.x = 9
+    değişken t = d.al(1) ?? Nokta(0, 0)
+    t.x = 9
+    yaz("okuma", d[0].x, d[1].x, h["a"].x, k.n.x, p.x, q.x, r.x, s.x, t.x)
+son
+
+fonksiyon yazmalar()
+    değişken p = Nokta(1, 1)
+    değişken d: dizi<Nokta> = [Nokta(0, 0)]
+    d[0] = p
+    d.ekle(p)
+    d.araya(0, p)
+    değişken h: harita<metin, Nokta> = [:]
+    h["a"] = p
+    değişken k = Kutu(Nokta(0, 0), [])
+    k.n = p
+    p.x = 7
+    yaz("yazma", d[0].x, d[1].x, d[2].x, h["a"].x, k.n.x, p.x)
+    d[1].x = 5
+    yaz("yazma2", d[0].x, d[1].x, d[2].x)
+son
+
+fonksiyon kurucular()
+    değişken s = [0, 0]
+    değişken m = [s, s]
+    m[0][0] = 9
+    değişken p = Nokta(1, 1)
+    değişken k = Kutu(p, [p, p])
+    k.d[0].x = 5
+    k.n.y = 6
+    değişken h = ["a": s]
+    h["a"][1] = 4
+    yaz("kurucu", m, s, k.d[0].x, k.d[1].x, k.n.y, p.x, p.y, h["a"], s)
+son
+
+fonksiyon döngüler()
+    değişken d = [Nokta(1, 1), Nokta(2, 2)]
+    her q d içinde
+        değişken q2 = q
+        q2.x = 100
+    son
+    değişken h = ["a": [1]]
+    her k, v h içinde
+        değişken v2 = v
+        v2.ekle(2)
+    son
+    yaz("döngü", d[0].x, d[1].x, h["a"])
+son
+
+fonksiyon harita_listeleri()
+    değişken h = ["a": [1], "b": [2]]
+    değişken vs = h.değerler()
+    vs[0].ekle(9)
+    h["b"].ekle(8)
+    yaz("değerler", h, vs)
+son
+
+fonksiyon yakalama()
+    değişken p = Nokta(1, 1)
+    değişken f = fonksiyon() -> tam
+        döndür p.x
+    son
+    p.x = 50
+    yaz("yakalama", f(), p.x)
+son
+
+fonksiyon değiştir_param(p: Nokta, d: dizi<tam>)
+    değişken p2 = p
+    p2.x = 99
+    değişken d2 = d
+    d2.ekle(99)
+son
+
+fonksiyon argümanlar()
+    değişken p = Nokta(1, 1)
+    değişken d = [1]
+    değiştir_param(p, d)
+    yaz("argüman", p.x, d)
+son
+
+yapı Hesap
+    bakiye: tam
+    fonksiyon yatır(değiştir öz, t: tam)
+        öz.bakiye += t
+    son
+son
+
+yapı Banka
+    h: Hesap
+    hs: dizi<Hesap>
+son
+
+fonksiyon yöntemler()
+    değişken a = Hesap(10)
+    değişken eski = a
+    a.yatır(5)
+    değişken b = Banka(Hesap(0), [Hesap(1), Hesap(2)])
+    değişken eskiB = b
+    b.h.yatır(3)
+    b.hs[1].yatır(4)
+    yaz("yöntem", a.bakiye, eski.bakiye, b.h.bakiye, b.hs[1].bakiye, eskiB.h.bakiye, eskiB.hs[1].bakiye)
+son
+
+fonksiyon alan_ver(k: Kutu) -> Nokta
+    döndür k.n
+son
+
+fonksiyon aynen(p: Nokta) -> Nokta
+    döndür p
+son
+
+fonksiyon dönüşler()
+    değişken k = Kutu(Nokta(1, 1), [])
+    değişken n = alan_ver(k)
+    n.x = 9
+    değişken p = Nokta(2, 2)
+    değişken q = aynen(p)
+    q.x = 9
+    yaz("dönüş", k.n.x, n.x, p.x, q.x)
+son
+
+fonksiyon geri_çağrılar()
+    değişken d = [Nokta(1, 1), Nokta(2, 2)]
+    değişken e = d.dönüştür(fonksiyon(p: Nokta) -> Nokta
+        döndür p
+    son)
+    e[0].x = 9
+    değişken s = d.süz(fonksiyon(p: Nokta) -> mantık
+        döndür p.x > 1
+    son)
+    s[0].x = 8
+    d.herBiri(fonksiyon(p: Nokta)
+        değişken p2 = p
+        p2.x = 77
+    son)
+    değişken başlangıç = Nokta(0, 0)
+    değişken t = d.indirge(başlangıç, fonksiyon(a: Nokta, p: Nokta) -> Nokta
+        değişken a2 = a
+        a2.x += p.x
+        döndür a2
+    son)
+    yaz("geri", d[0].x, d[1].x, e[0].x, s[0].x, t.x, başlangıç.x)
+son
+
+fonksiyon dizi_yerleşikleri()
+    değişken d = [[1], [2], [3]]
+    değişken a = d.dilim(0, 2)
+    a[0].ekle(9)
+    değişken b = d.kopya()
+    b[1].ekle(9)
+    değişken c = d + [[4]]
+    c[2].ekle(9)
+    değişken e: dizi<dizi<tam>> = []
+    e.ekleHepsi(d)
+    e[0].ekle(8)
+    d[0].ekle(7)
+    yaz("yerleşik", d, a, b, c, e)
+son
+
+fonksiyon zincir()
+    değişken b = Banka(Hesap(0), [Hesap(1), Hesap(2)])
+    değişken eski = b
+    b.hs[1].bakiye = 50
+    değişken eski2 = b
+    b.hs[1].bakiye = 60
+    b.hs.ekle(Hesap(3))
+    yaz("zincir", b.hs[1].bakiye, eski.hs[1].bakiye, eski2.hs[1].bakiye, b.hs.uzunluk(), eski2.hs.uzunluk())
+son
+
+fonksiyon seçenek()
+    değişken p = Nokta(1, 1)
+    değişken o: Nokta? = p
+    p.x = 5
+    yaz("seçenek", o?.x ?? 0, p.x)
+son
+
+çeşit Kap
+    Dolu(d: dizi<tam>)
+    Boş
+son
+
+fonksiyon çeşitler()
+    değişken d = [1]
+    değişken k = Dolu(d)
+    d.ekle(2)
+    eşle k
+        Dolu(x) =>
+            değişken x2 = x
+            x2.ekle(3)
+            yaz("çeşit", x2, d)
+        Boş => yaz("boş")
+    son
+    eşle k
+        Dolu(x) => yaz("çeşit2", x)
+        Boş => yaz("boş")
+    son
+son
+
+yerel_atama()
+okumalar()
+yazmalar()
+kurucular()
+döngüler()
+harita_listeleri()
+yakalama()
+argümanlar()
+yöntemler()
+dönüşler()
+geri_çağrılar()
+dizi_yerleşikleri()
+zincir()
+seçenek()
+çeşitler()
+
+// En dış düzey (küresel) değişkenler
+değişken ga = Nokta(1, 2)
+değişken gb = ga
+gb.x = 10
+fonksiyon küresel_yaz()
+    ga.y = 30
+son
+küresel_yaz()
+değişken gd = [ga]
+ga.x = 3
+yaz("küresel", ga.x, ga.y, gb.x, gb.y, gd[0].x, gd[0].y)
+//> atama 1 20 10 2
+//> okuma 1 2 3 4 9 9 9 9 9
+//> yazma 1 1 1 1 1 7
+//> yazma2 1 5 1
+//> kurucu [[9, 0], [0, 0]] [0, 0] 5 1 6 1 1 [0, 4] [0, 0]
+//> döngü 1 2 [1]
+//> değerler ["a": [1], "b": [2, 8]] [[1, 9], [2]]
+//> yakalama 1 50
+//> argüman 1 [1]
+//> yöntem 15 10 3 6 0 2
+//> dönüş 1 9 2 9
+//> geri 1 2 9 8 3 0
+//> yerleşik [[1, 7], [2], [3]] [[1, 9], [2]] [[1], [2, 9], [3]] [[1], [2], [3, 9], [4]] [[1, 8], [2], [3]]
+//> zincir 60 2 50 3 2
+//> seçenek 1 5
+//> çeşit [1, 3] [1, 2]
+//> çeşit2 [1]
+//> küresel 3 30 10 2 1 30

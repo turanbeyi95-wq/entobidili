@@ -1,0 +1,128 @@
+// Lokanta menüsü: JSON metnini çözümler ve denetler; menüyü yeniden JSON olarak yazar.
+kullan standart/json
+
+açık çeşit MenüHatası uygula HataTürü
+    sarar Biçim(hata: json.ÇözümlemeHatası)
+    Yapı(yol: metin, beklenen: metin)
+    Değer(yol: metin, açıklama: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Biçim(h) => döndür "geçersiz JSON: " + h.mesaj()
+            Yapı(y, b) => döndür "'{y}' {b} olmalı"
+            Değer(y, a) => döndür "'{y}' {a}"
+        son
+    son
+son
+
+açık yapı Yemek
+    açık ad: metin
+    açık fiyat: ondalık
+    açık etiketler: dizi<metin>
+son
+
+açık yapı Menü
+    açık lokanta: metin
+    açık yemekler: dizi<Yemek>
+
+    açık fonksiyon etiketli(öz, etiket: metin) -> dizi<metin>
+        değişken adlar: dizi<metin> = []
+        her y öz.yemekler içinde
+            eğer y.etiketler.içerir(etiket) ise
+                adlar.ekle(y.ad)
+            son
+        son
+        döndür adlar
+    son
+
+    açık fonksiyon enUcuz(öz) -> Yemek?
+        değişken en: Yemek? = yok
+        her y öz.yemekler içinde
+            eğer en == yok veya y.fiyat < en.fiyat ise
+                en = y
+            son
+        son
+        döndür en
+    son
+
+    açık fonksiyon jsonMetni(öz) -> metin
+        değişken yemekler: dizi<json.Değer> = []
+        her y öz.yemekler içinde
+            değişken etiketler: dizi<json.Değer> = []
+            her e y.etiketler içinde
+                etiketler.ekle(json.Değer.Metin(e))
+            son
+            değişken alanlar: harita<metin, json.Değer> = [:]
+            alanlar["ad"] = json.Değer.Metin(y.ad)
+            alanlar["fiyat"] = json.Değer.Sayı(y.fiyat)
+            alanlar["etiketler"] = json.Değer.Dizi(etiketler)
+            yemekler.ekle(json.Değer.Nesne(alanlar))
+        son
+        değişken kök: harita<metin, json.Değer> = [:]
+        kök["lokanta"] = json.Değer.Metin(öz.lokanta)
+        kök["yemekler"] = json.Değer.Dizi(yemekler)
+        döndür json.metni(json.Değer.Nesne(kök))
+    son
+son
+
+// yol'daki değer boş olmayan bir metin olmalı.
+fonksiyon doluMetin(d: json.Değer, yol: metin) -> metin fırlatır MenüHatası
+    değişken m = d.metinDeğeri()
+    eğer m == yok ise
+        fırlat Yapı(yol, "metin")
+    son
+    eğer m.boşMu() ise
+        fırlat Değer(yol, "boş olamaz")
+    son
+    döndür m
+son
+
+fonksiyon yemekÇöz(d: json.Değer, yol: metin, önceki: dizi<Yemek>) -> Yemek fırlatır MenüHatası
+    eğer d.nesneDeğeri() == yok ise
+        fırlat Yapı(yol, "nesne")
+    son
+    değişken ad = dene doluMetin(d.al("ad"), yol + ".ad")
+    her y önceki içinde
+        eğer y.ad == ad ise
+            fırlat Değer(yol + ".ad", "tekrar ediyor")
+        son
+    son
+    değişken fiyat = d.al("fiyat").sayıDeğeri()
+    eğer fiyat == yok ise
+        fırlat Yapı(yol + ".fiyat", "sayı")
+    son
+    eğer değil (fiyat > 0) ise
+        fırlat Değer(yol + ".fiyat", "sıfırdan büyük olmalı")
+    son
+    değişken etiketler: dizi<metin> = []
+    eşle d.al("etiketler")
+        json.Değer.Yok => etiketler = []
+        json.Değer.Dizi(öğeler) =>
+            her j, ö öğeler içinde
+                değişken m = ö.metinDeğeri()
+                eğer m == yok ise
+                    fırlat Yapı("{yol}.etiketler[{j}]", "metin")
+                son
+                etiketler.ekle(m)
+            son
+        yoksa => fırlat Yapı(yol + ".etiketler", "dizi")
+    son
+    döndür Yemek(ad, fiyat, etiketler)
+son
+
+açık fonksiyon çözümle(m: metin) -> Menü fırlatır MenüHatası
+    değişken j = dene json.çözümle(m)
+    eğer j.nesneDeğeri() == yok ise
+        fırlat Yapı("kök", "nesne")
+    son
+    değişken lokanta = dene doluMetin(j.al("lokanta"), "lokanta")
+    değişken liste = j.al("yemekler").diziDeğeri()
+    eğer liste == yok ise
+        fırlat Yapı("yemekler", "dizi")
+    son
+    değişken yemekler: dizi<Yemek> = []
+    her i, d liste içinde
+        yemekler.ekle(dene yemekÇöz(d, "yemekler[{i}]", yemekler))
+    son
+    döndür Menü(lokanta, yemekler)
+son

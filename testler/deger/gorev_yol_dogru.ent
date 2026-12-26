@@ -1,0 +1,73 @@
+// Öneri 007: her yolda okunan ya da bloktan erken çıkan yollar hata almaz.
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon f(x: tam) -> tam fırlatır E
+    eğer x < 0 ise
+        fırlat E.A
+    son
+    döndür x
+son
+fonksiyon ikiDal(k: mantık) -> tam
+    değişken g = başlat f(1)
+    eğer k ise
+        döndür g.sonuç() yakala _ => 0
+    yoksa
+        yaz(g.sonuç() yakala _ => 0)
+    son
+    döndür 2
+son
+fonksiyon erken(k: tam) -> tam fırlatır E
+    değişken g = başlat f(k)
+    eğer k == 5 ise
+        döndür (g.sonuç() yakala _ => 0) * 1
+    son
+    eğer k == 6 ise
+        fırlat E.A
+    son
+    döndür dene g.sonuç()
+son
+fonksiyon kollar(k: tam)
+    değişken g = başlat f(k)
+    eşle k
+        1 => yaz("bir", g.sonuç() yakala _ => 0)
+        yoksa => yaz("öteki", g.sonuç() yakala _ => 0)
+    son
+son
+fonksiyon sonsuz(k: tam)
+    değişken g = başlat f(k)
+    döngü
+        eğer (g.sonuç() yakala _ => 0) == k ise
+            dur
+        son
+    son
+son
+yaz(ikiDal(doğru), ikiDal(yanlış))
+her k [5, 6, 7, -1] içinde
+    yaz(erken(k) yakala _ => 0)
+son
+kollar(1)
+kollar(2)
+sonsuz(3)
+her i 0..3 içinde
+    değişken g = başlat f(i)
+    eğer i == 1 ise
+        yaz("atla", g.sonuç() yakala _ => 0)
+        devam
+    son
+    yaz(g.sonuç() yakala _ => 0)
+son
+//> 1
+//> 1 2
+//> 5
+//> 0
+//> 7
+//> 0
+//> bir 1
+//> öteki 2
+//> 0
+//> atla 1
+//> 2

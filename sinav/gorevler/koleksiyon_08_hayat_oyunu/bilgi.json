@@ -1,0 +1,47 @@
+{
+  "kimlik": "koleksiyon_08_hayat_oyunu",
+  "kategori": "koleksiyon",
+  "baslik": "Hayat oyunu: döngü bulma",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "iki_boyutlu_dizi",
+    "dizi",
+    "harita",
+    "yok_guvenligi",
+    "daraltma",
+    "fonksiyon",
+    "fonksiyon_degeri",
+    "suz_donustur_indirge",
+    "dongu_iken",
+    "dongu_her_aralik",
+    "dur_devam",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "dizi<dizi<mantık>> ızgara, al() ile güvenli komşu okuma (al(-1) yok döner), harita<metin, tam> ile durum → adım, döngü atlatma (n = 10⁹). Yakalanan yanlışlar: ızgarayı yerinde güncellemek (aynı anda kuralı), kenarları sarmak (d[-1] son öğeyi verir), döngünün durum 0'dan başladığını sanmak (geçişli desenler: s = 2, 38, 183; periyot 15, 3, 6), n'ye kadar düz benzetim (süre sınırı), n = 0 ve n < t için 'döngü yok'. Kör inceleme: süre cümlesi koşucunun 10 sn sınırına bağlandı (düz benzetim 10⁹ adımda yine aşar); başvurunun dayandığı al(-1) → yok davranışı rehberde açık yazmıyor (d[-1] sondan sayar), açık sınır denetimiyle de çözülür.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin; kör çözümler bütün vakalarda aynı. Metindeki 'her girdi bir saniyenin altında bitmelidir' şartı sınanmıyordu (koşucu 10 sn). Başvuru, ızgara sınırlarını al(-1)'in yok dönmesine dayandırıyor; rehber bunu açıkça yazmıyor (bulgu olarak bildirildi). Görev açık sınır denetimiyle de çözülür, rehber_disi gerekmiyor. Makul yanlışların hepsi yakalanıyor: yerinde güncelleme, sarmal kenar, eksi sıranın sarması, döngüyü hep durum 0'da aramak, s'yi eklememek, n'den sonra bulunan döngüyü bildirmek, canlıyı yanlış durumda saymak.",
+    "degisiklik": "gorev.md: süre cümlesi 'Her vaka 10 saniye sınırıyla çalıştırılır; n çok büyük (10⁹) olduğunda da bu sürede bitmelidir.' oldu (10⁹ adımlık düz benzetim bu sınırı da aşar). bilgi.json notu güncellendi, inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ koleksiyon_08_hayat_oyunu (7 vaka), uyarısız (süre uyarısı giderildi); --incelenmis ile de ✓",
+    "icerik_sha": "f27a8de4786d",
+    "gorev_md_sha256": "f949d62af057",
+    "ozet": "Sorun: metindeki '1 saniye' şartı sınanmıyordu. Değişiklik: süre cümlesi 10 sn sınırına bağlandı (10⁹ adımlık düz benzetim yine aşar)."
+  }
+}

@@ -1,0 +1,9 @@
+// b09: karşılıklı varsayılan döngüsü (f → g → f) ve yöntemde döngü
+fonksiyon f(a: tam = g()) -> tam
+    döndür a
+son
+fonksiyon g(b: tam = f()) -> tam
+    döndür b
+son
+yaz(f())
+//! hata: T076

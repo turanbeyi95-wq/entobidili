@@ -1,0 +1,11 @@
+1: A, 25 yaş, Bursa, standart, 0 puan, toplam 0
+2: B, 18 yaş, Bursa, standart, 2 puan, toplam 6
+3: hata: puanlar: 1 ile 5 arasında değil: 0
+4: hata: yaş: 18 ile 120 arasında değil: 121
+5: hata: yaş: 18 ile 120 arasında değil: -5
+6: hata: yaş: sayı değil: '12.5'
+7: hata: yaş: sayı değil: ''; puanlar: sayı değil: ''
+8: hata: puanlar: sayı değil: ''
+9: hata: puanlar: 1 ile 5 arasında değil: 9
+10: hata: puanlar: sayı değil: 'x'
+geçerli: 2/10

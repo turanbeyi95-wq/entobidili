@@ -1,0 +1,90 @@
+// Çağrıda yazılmış tip: `f<T>(…)`; beklenen tipin `dene` ve `yakala`dan geçmesi (öneri 022).
+yapı Yığın<T>
+    öğeler: dizi<T> = []
+
+    fonksiyon koy(değiştir öz, x: T)
+        öz.öğeler.ekle(x)
+    son
+son
+
+yapı Çift<A, B>
+    a: A
+    b: B
+son
+
+fonksiyon boş<T>(n: tam = 3, x: dizi<T> = []) -> tam
+    döndür n + x.uzunluk()
+son
+
+fonksiyon çift<A, B>(a: A, b: B) -> Çift<A, B>
+    döndür Çift<A, B>(a, b)
+son
+
+fonksiyon ilk<T>(v: dilim<T>, f: fonksiyon(T) -> tam) -> tam
+    döndür f(v[0])
+son
+
+fonksiyon koy<T>(değiştir d: dizi<T>, x: T)
+    d.ekle(x)
+son
+
+fonksiyon oku<T>(m: metin, çevir: fonksiyon(metin) -> T?) -> dizi<T> fırlatır SayıHatası
+    sabit _n = dene m.tam()
+    sabit x = çevir(m)
+    döndür eğer x == yok ise [] yoksa [x] son
+son
+
+fonksiyon boşOku<T>(m: metin) -> dizi<T> fırlatır SayıHatası
+    sabit _n = dene m.tam()
+    döndür []
+son
+
+fonksiyon art(x: tam) -> tam
+    döndür x + 1
+son
+
+değişken y = Yığın<metin>()
+y.koy("a")
+yaz(y)
+//> Yığın(öğeler: ["a"])
+yaz(boş<tam>(), boş<tam>(x: [1, 2]), boş<dizi<harita<metin, tam?>>>(1, [[]]))
+//> 3 5 2
+yaz(çift<tam, ondalık>(1, 2), Çift<ondalık, metin>(1, "x"))
+//> Çift(a: 1, b: 2.0) Çift(a: 1.0, b: "x")
+yaz(ilk<tam>([5, 6][0..2], art), ilk<bayt>([7], fonksiyon(x: bayt) -> tam
+    döndür x.tam()
+son))
+//> 6 7
+yaz(Çift<fonksiyon(tam) -> tam, tam?>(art, yok).b)
+//> yok
+değişken d: dizi<ondalık> = []
+koy<ondalık>(değiştir d, 1)
+yaz(d)
+//> [1.0]
+
+// Karşılaştırma olarak kalan yazımlar.
+sabit a = 1
+sabit b = 2
+sabit c = 3
+yaz(a < b, b > (c))
+//> doğru yanlış
+yaz([a < b, c > (b)], a < b ve b > (a))
+//> [doğru, doğru] doğru
+
+fonksiyon ana_() -> tam fırlatır SayıHatası
+    sabit p: dizi<tam> = dene boşOku("1")
+    sabit q: dizi<ondalık> = (dene boşOku("1"))
+    sabit r = (dene boşOku<metin>("2")).uzunluk()
+    sabit s: dizi<bayt> = boşOku("x") yakala _ => [9]
+    sabit t: dizi<metin>? = boşOku("x") yakala _ => yok
+    sabit u = boşOku<tam>("x") yakala _ => [4]
+    yaz(p, q, r, s, t, u)
+    // Değer veren koşulun `dene`si eskisi gibi.
+    sabit v: ondalık = dene (eğer a < b ise "3".tam() yoksa "4".tam() son)
+    yaz(v)
+    döndür 0
+son
+yaz(dene ana_())
+//> [] [] 0 [9] yok [4]
+//> 3.0
+//> 0

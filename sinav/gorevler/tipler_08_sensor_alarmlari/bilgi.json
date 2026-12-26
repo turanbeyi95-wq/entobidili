@@ -1,0 +1,53 @@
+{
+  "kimlik": "tipler_08_sensor_alarmlari",
+  "kategori": "tipler",
+  "baslik": "Sensör alarmları",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "arayuz",
+    "cesit_arayuz",
+    "cesit",
+    "esle",
+    "esle_metin",
+    "yapi",
+    "yontem",
+    "dizi",
+    "yok_guvenligi",
+    "daraltma",
+    "yakala",
+    "ondalik",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Aynı arayüzü (Kural) uygulayan bir çeşit (Sınır: Üst/Alt, durumsuz) ve iki durumlu yapı (Sıçrama: önceki ölçüm T?, KayanOrtalama: pencere dizisi) aynı dizi<Kural> içinde. Yapı başvuru tipidir: arayüz üzerinden çağrılan yöntemin öz değişikliği dizideki kuralda kalır. Alan daraltılmaz (öz.önceki != yok sonrası öz.önceki hâlâ T?), yerel kopya gerekir. Vaka 2: sonradan tanımlanan sıçrama kuralı yalnız sonraki ölçümleri görür, fark tam E iken alarm yok, ilk alarmda durup sonraki kuralları atlayan çözüm durumu bozar. Vaka 3: N=1, ortalama tam S iken alarm yok, pencere kayar. Test değerleri 0.5'in katı (toplamlar kesin; formül sırası sonucu değiştirmez).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (tipler kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:tipler",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "Görev metninde belirsizlik bulunmadı. 12 makul yanlış çözümün hepsi yakalanıyor: ilk alarmda durmak, genel önceki ölçüm, eşitlikte alarm, geçersiz ölçümü numaralamak, toplam alarm sayısı, bütün geçmişin ortalaması, eksik pencerede alarm, yeni kurala geçmişi vermek, ham kural adı, N=0 kabulü, 'Kural' satırını kural saymak. Kör Entobi'nin 1. denemesi T002'ye takıldı: 'döndür m.ondalık() yakala _ => yok'. Tanının önerisi zaten yazılmış tipi gösteriyor (bkz. bulgu). Not: Python float() ile Entobi ondalık() farklı girdileri kabul ediyor ('3,5'); vakalarda böyle girdi yok.",
+    "degisiklik": "Yalnız inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ (7 vaka), uyarısız; --incelenmis ile de geçti",
+    "icerik_sha": "124c62f09d02",
+    "gorev_md_sha256": "b74ec322c055",
+    "tanilar": "1. deneme T002: '-> ondalık?' fonksiyonunda 'döndür m.ondalık() yakala _ => yok' reddedildi ('ondalık' bekleniyordu, 'yok' bulundu; öneri 'tipi ondalık? yazın' — dönüş tipi zaten ondalık?). 'yakala _ => döndür yok' ile 2. denemede geçti."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "bd772dbdd26f"
+  }
+}

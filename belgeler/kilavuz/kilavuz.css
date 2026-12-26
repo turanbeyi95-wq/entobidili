@@ -1,0 +1,188 @@
+/* Entobi Kullanım Kılavuzu: baskı (A4) biçemi. uret.py bu dosyayı HTML'in içine gömer. */
+
+@page {
+  size: A4;
+  margin: 17mm 16mm 19mm 16mm;
+  @bottom-left {
+    content: "Entobi Kullanım Kılavuzu";
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #7b8794;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #7b8794;
+  }
+}
+
+@page kapak {
+  margin: 0;
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+html {
+  font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.45;
+  color: #1d2433;
+  font-variant-ligatures: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body { margin: 0; }
+
+/* ---- kapak ---- */
+.kapak {
+  page: kapak;
+  height: 297mm;
+  box-sizing: border-box;
+  padding: 58mm 24mm 22mm 24mm;
+  background: linear-gradient(160deg, #16324f 0%, #1f4a73 55%, #2d6496 100%);
+  color: #fff;
+  position: relative;
+  break-after: page;
+}
+.kapak-ust { font-size: 11pt; letter-spacing: 0.08em; opacity: 0.85; }
+.kapak-baslik { font-size: 40pt; line-height: 1.12; margin: 10mm 0 8mm 0; font-weight: 700; }
+.kapak-alt { font-size: 13pt; line-height: 1.5; opacity: 0.92; margin: 0; }
+.kapak-alt-blok { position: absolute; left: 24mm; right: 24mm; bottom: 24mm; font-size: 10.5pt; }
+.kapak-alt-blok p { margin: 0 0 3mm 0; }
+.kapak-not { font-size: 9pt; opacity: 0.85; max-width: 140mm; }
+
+/* ---- içindekiler ---- */
+.icindekiler { break-after: page; }
+.ic-baslik { font-size: 20pt; font-weight: 700; margin: 0 0 6mm 0; padding-bottom: 2mm; border-bottom: 2px solid #1f4a73; color: #16324f; }
+.icindekiler ul { list-style: none; margin: 0; padding: 0; }
+.icindekiler li { margin: 0; break-inside: avoid; }
+.icindekiler li a { display: flex; align-items: baseline; color: inherit; text-decoration: none; }
+.icindekiler li.d1 { font-weight: 700; margin-top: 3.2mm; font-size: 10.4pt; color: #16324f; }
+.icindekiler li.d2 { padding-left: 9mm; font-size: 9.3pt; margin-top: 0.4mm; }
+.icindekiler .no { min-width: 11mm; display: inline-block; }
+.icindekiler li.d1 .no { min-width: 9mm; }
+.icindekiler .nokta { flex: 1; border-bottom: 1px dotted #9aa5b4; margin: 0 2mm; transform: translateY(-1.2mm); }
+.icindekiler .sayfa { min-width: 7mm; text-align: right; }
+
+/* ---- başlıklar ---- */
+h1 {
+  break-before: page;
+  margin: 0 0 6mm 0;
+  padding-bottom: 3mm;
+  border-bottom: 2px solid #1f4a73;
+  color: #16324f;
+}
+h1 .bolum-no { display: block; font-size: 10pt; font-weight: 600; color: #3b73b9; letter-spacing: 0.04em; }
+h1 .bolum-ad { display: block; font-size: 21pt; line-height: 1.2; }
+h2 {
+  font-size: 13.4pt;
+  color: #16324f;
+  margin: 7mm 0 2.4mm 0;
+  padding-bottom: 1mm;
+  border-bottom: 1px solid #d5dde8;
+  break-after: avoid-page;
+}
+h2 .no { color: #3b73b9; margin-right: 1.5mm; }
+h3 { font-size: 10.8pt; margin: 5mm 0 1.6mm 0; color: #1d2f45; break-after: avoid-page; }
+.tutucu { break-inside: avoid-page; }
+h1 + .tutucu h2, h1 + h2 { margin-top: 0; }
+
+p { margin: 0 0 2.2mm 0; orphans: 3; widows: 3; text-align: left; }
+ul, ol { margin: 0 0 2.4mm 0; padding-left: 6mm; }
+li { margin: 0 0 0.8mm 0; }
+strong { font-weight: 700; }
+a { color: #1f4a73; text-decoration: none; }
+
+code {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 0.86em;
+  background: #eef1f5;
+  border-radius: 2px;
+  padding: 0 0.25em;
+  overflow-wrap: anywhere;
+}
+
+/* ---- not kutusu ---- */
+.not {
+  background: #eef4fb;
+  border-left: 3px solid #3b73b9;
+  padding: 2mm 3mm;
+  margin: 2.4mm 0 3mm 0;
+  break-inside: avoid;
+}
+
+/* ---- örnek kutuları ---- */
+.ornek { margin: 2mm 0 3.4mm 0; break-inside: avoid; }
+.ornek.uzun { break-inside: auto; }
+.ornek.uzun .kutu { break-inside: auto; }
+.kutu { break-inside: avoid; }
+.kutu { border-left: 3px solid #8c9db5; background: #f6f8fa; margin: 0 0 1.2mm 0; }
+.kutu .etiket {
+  font-size: 7.2pt;
+  font-weight: 600;
+  color: #56637a;
+  padding: 1.2mm 2.6mm 0 2.6mm;
+  letter-spacing: 0.02em;
+}
+.kutu .etiket:empty { display: none; }
+.kutu pre {
+  margin: 0;
+  padding: 0.8mm 2.6mm 1.8mm 2.6mm;
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 7.9pt;
+  line-height: 1.38;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-ligatures: none;
+}
+.kutu pre .sat { display: block; min-height: 1.38em; padding-left: 2.2em; text-indent: -2.2em; }
+.kutu.cikti { border-left-color: #4f9a5f; background: #f0f7f1; }
+.kutu.cikti .etiket { color: #2f6b3c; }
+.kutu.tani { border-left-color: #c4524a; background: #fdf2f1; }
+.kutu.tani .etiket { color: #9b3029; }
+.kutu.uyari { border-left-color: #c99a2e; background: #fdf8ea; }
+.kutu.uyari .etiket { color: #85651a; }
+.kutu.terminal { border-left-color: #6b5fa8; background: #f4f3f9; }
+.kutu.terminal .etiket { color: #4a3f86; }
+.kutu.kalip { border-left: 3px dashed #9aa5b4; background: #fbfbfc; }
+.kutu.duz pre { color: #2a3342; }
+.istem { color: #6b5fa8; }
+.komut { font-weight: 700; color: #1d2433; }
+.soluk { color: #7b8794; font-style: italic; }
+
+/* Entobi vurgulama */
+.a { color: #0b4f9c; font-weight: 700; }
+.t { color: #7a3e9d; }
+.m { color: #2b7a3d; }
+.s { color: #a0522d; }
+.y { color: #7b8794; font-style: italic; }
+
+/* ---- tablolar ---- */
+table.tablo {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.6mm 0 3.4mm 0;
+  font-size: 8.6pt;
+  line-height: 1.35;
+}
+table.tablo thead { display: table-header-group; }
+table.tablo tr { break-inside: avoid; }
+table.tablo th {
+  background: #e7edf5;
+  color: #16324f;
+  text-align: left;
+  font-weight: 700;
+  padding: 1.2mm 1.8mm;
+  border: 1px solid #cdd6e2;
+}
+table.tablo td { padding: 1mm 1.8mm; border: 1px solid #d8dfe8; vertical-align: top; }
+table.tablo tbody tr:nth-child(even) td { background: #f8fafc; }
+table.tablo code { font-size: 0.92em; background: transparent; padding: 0; color: #12345a; }
+table.tablo td:first-child code { white-space: nowrap; overflow-wrap: normal; }
+table.tablo td code { overflow-wrap: break-word; }
+table.tablo.genis { font-size: 8.2pt; }
+
+.sayfa-sonu { break-after: page; }

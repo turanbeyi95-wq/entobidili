@@ -1,0 +1,4 @@
+// Öneri 002: gizli alanlı yapı başka dosyada oluşturulamaz
+kullan "moduller/m_a"
+değişken f = m_a.Fatura(no: "x")
+//! hata: gizli alanları var; başka dosyada oluşturulamaz

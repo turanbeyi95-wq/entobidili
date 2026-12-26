@@ -1,0 +1,1042 @@
+// Entobi standart kütüphanesi: metinde kalıpla arama (öneri 011)
+//
+// Kullanım:
+//   kullan standart/desen
+//   değişken tarih = dene desen.yeni("gün: (rakam 1..=2) '.' ay: (rakam 1..=2) '.' yıl: (rakam 4)")
+//   değişken e = tarih.bul("bugün 25.12.2026")
+//   eğer e != yok ise
+//       yaz(e.metin, e.al("yıl"))
+//   son
+//
+// Desen küçük bir komut dizisine çevrilir. Arama metni bir kez, soldan sağa okur ve olası bütün durumları birlikte
+// ilerletir (Thompson, Pike); geri dönmez. Bir durum aynı harfte listeye bir kez girdiğinden adım sayısı en çok
+// komut sayısı × harf sayısıdır.
+
+// ---------------------------------------------------------------------------
+// Harfler
+// ---------------------------------------------------------------------------
+
+// ASCII dışındaki Unicode harfleri (genel sınıfı L ile başlayanlar): "atlanan,uzunluk" çiftleri, 128'den başlayarak.
+// Üretici: sinav/deney/desen_harfleri.py; elle değiştirilmez.
+sabit HARF_ARALIKLARI = "42,1,10,1,4,1,5,23,1,31,1,458,4,12,14,5,7,1,1,1,129,5,1,2,2,4,1,1,6,1,1,3,1,1,1,20,1,83,1,139,8,166,1,38,2,1,6,41,71,27,4,4,45,43,35,2,1,99,1,1,15,2,7,2,10,3,2,1,16,1,1,30,29,89,11,1,24,33,9,2,4,1,5,22,4,1,9,1,3,1,23,25,7,11,5,24,1,6,17,42,58,54,3,1,18,1,7,10,15,16,4,8,2,2,2,22,1,7,1,1,3,4,3,1,16,1,13,2,1,3,14,2,10,1,8,6,4,2,2,22,1,7,1,2,1,2,1,2,31,4,1,1,19,3,16,9,1,3,1,22,1,7,1,2,1,5,3,1,18,1,15,2,23,1,11,8,2,2,2,22,1,7,1,2,1,5,3,1,30,2,1,3,15,1,17,1,1,6,3,3,1,4,3,2,1,1,1,2,3,2,3,3,3,12,22,1,52,8,1,3,1,23,1,16,3,1,26,3,2,1,2,2,30,1,4,8,1,3,1,23,1,10,1,5,3,1,31,2,1,2,15,2,17,9,1,3,1,41,2,1,16,1,5,3,8,3,24,6,5,18,3,24,1,9,1,1,2,7,58,48,1,2,12,7,58,2,1,1,1,5,1,24,1,1,1,10,1,2,9,1,2,5,1,1,21,4,32,1,63,8,1,36,27,5,115,43,20,1,16,6,4,4,3,1,3,2,7,3,4,13,12,1,17,38,1,1,5,1,2,43,1,333,1,4,2,7,1,1,1,4,2,41,1,4,2,33,1,4,2,7,1,1,1,4,2,15,1,57,1,4,2,67,37,16,16,86,2,6,3,620,2,17,1,26,5,75,6,8,7,18,13,19,14,18,14,13,1,3,15,52,35,1,4,1,67,89,7,5,2,34,1,1,5,70,10,31,49,30,2,5,11,44,4,26,54,23,9,53,82,1,93,47,17,8,54,30,13,2,10,44,26,36,41,3,10,36,2,11,5,43,2,3,41,4,1,6,1,2,3,1,5,192,64,278,2,6,2,38,2,6,2,8,1,1,1,1,1,1,1,31,2,53,1,7,1,1,3,3,1,7,3,4,2,6,4,13,5,3,1,7,116,1,13,1,16,13,101,1,4,1,2,10,1,1,3,5,6,1,1,1,1,1,1,4,1,11,2,4,5,5,4,1,52,2,2683,229,6,4,3,2,12,38,1,1,5,1,2,56,7,1,16,23,9,7,1,7,1,7,1,7,1,7,1,7,1,7,1,7,80,1,469,2,42,5,5,2,4,86,6,3,1,90,1,4,5,43,1,94,17,32,48,16,512,6592,64,22157,67,46,2,269,3,16,10,2,20,47,16,31,2,70,49,9,2,103,2,67,2,2,1,1,1,8,21,16,1,3,1,4,1,23,29,52,14,50,62,6,3,1,1,2,11,28,10,23,25,29,7,47,28,1,16,5,1,10,10,5,1,41,23,3,1,8,20,23,3,1,3,50,1,1,3,2,2,5,2,1,1,1,24,3,2,11,7,3,12,6,2,6,2,6,9,7,1,7,1,43,1,14,6,115,29,11172,12,23,4,49,8452,366,2,106,38,7,12,5,5,1,1,10,1,13,1,5,1,1,1,2,1,2,1,108,33,363,18,64,2,54,40,12,116,5,1,135,36,26,6,26,11,89,3,6,2,6,2,6,2,3,35,12,1,26,1,19,1,2,1,15,2,14,34,123,389,29,3,49,47,32,13,20,1,8,6,38,10,30,2,36,4,8,48,158,18,36,4,36,4,40,8,52,12,11,1,15,1,7,1,2,1,11,1,15,1,7,1,2,3,52,12,311,9,22,10,8,24,6,1,42,1,9,69,6,2,1,1,44,1,2,3,1,2,23,10,23,9,31,65,19,1,2,10,22,10,26,70,56,6,2,64,1,15,4,1,3,1,29,42,29,3,29,35,8,1,28,27,54,10,22,10,19,13,18,110,73,55,51,13,51,13,36,38,28,9,23,250,42,6,2,16,3,59,29,10,1,8,22,42,18,46,21,27,23,12,53,57,2,2,1,13,45,32,25,26,36,29,1,2,1,8,35,3,1,12,48,14,4,21,1,1,1,35,18,1,25,19,2,63,7,1,1,1,4,1,15,1,10,7,47,38,8,2,2,2,22,1,7,1,2,1,5,3,1,18,1,12,5,30,10,1,1,2,1,1,38,1,1,25,1,1,1,44,53,18,4,20,3,30,48,20,2,1,1,184,47,41,4,36,48,20,1,59,43,13,1,71,27,37,7,185,44,116,64,31,8,2,1,2,8,1,2,1,24,15,1,1,1,94,8,2,39,16,1,1,1,28,1,10,40,7,1,21,1,11,46,19,1,18,73,199,33,31,9,1,37,17,1,49,30,112,7,1,2,1,38,21,1,25,6,1,2,1,32,14,1,327,19,15,1,1,13,1,34,124,1,79,922,230,196,2636,97,15,1072,17,6,25,3995,5,583,6841,30,1762,569,7,31,17,79,17,30,18,48,16,4,31,21,5,19,432,45,211,64,128,75,5,1,66,13,64,2,1,1,28,6136,8,1238,41,10,8935,4,1,7,1,2,1,291,15,1,29,3,2,1,14,4,8,396,2308,107,5,13,3,9,7,10,5990,85,1,71,1,2,2,1,2,2,2,4,1,12,1,1,1,7,1,65,1,4,2,8,1,7,1,28,1,4,1,5,1,1,3,7,1,340,2,25,1,25,1,31,1,25,1,31,1,25,1,31,1,25,1,31,1,25,1,8,1844,31,6,6,261,62,146,45,10,7,16,1,321,30,18,44,484,28,228,30,2,1,495,7,1,4,1,2,1,15,1,197,59,68,7,1,1204,4,1,27,1,2,1,1,2,1,1,10,1,4,1,1,1,1,6,1,4,1,1,1,1,1,1,3,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,2,4,1,7,1,4,1,4,1,1,1,10,1,17,5,3,1,5,1,17,4420,42720,32,4154,6,222,2,5762,14,7473,15,622,2466,542,1506,4939,5,4192,"
+
+fonksiyon harfTablosu() -> dizi<tam>
+    değişken t: dizi<tam> = []
+    değişken c = 128
+    değişken sayı = 0
+    her b HARF_ARALIKLARI.baytlar() içinde
+        eğer b == 44 ise
+            c += sayı
+            t.ekle(c)
+            sayı = 0
+        yoksa
+            sayı = sayı * 10 + b - 48
+        son
+    son
+    döndür t
+son
+
+// `t`: aralıkların başları ve bitişleri (bitiş hariç), artan sırada. c bir aralığın içindeyse kendisinden büyük ilk sınır bitiştir.
+fonksiyon harfMi(t: dizi<tam>, c: tam) -> mantık
+    eğer c < 128 ise
+        döndür (c | 32) >= 97 ve (c | 32) <= 122
+    son
+    değişken alt = 0
+    değişken üst = t.uzunluk()
+    döngü alt < üst iken
+        değişken orta = (alt + üst) / 2
+        eğer t[orta] <= c ise
+            alt = orta + 1
+        yoksa
+            üst = orta
+        son
+    son
+    döndür alt % 2 == 1
+son
+
+// Türkçe kuralla küçük ve büyük karşılık; tek harfle yazılmıyorsa (ß → SS) harfin kendisi.
+fonksiyon küçüğü(c: tam) -> tam
+    değişken m = harfKodundan(c).küçükHarf()
+    eğer m.uzunluk() != 1 ise
+        döndür c
+    son
+    döndür m.harfKodu()
+son
+
+fonksiyon büyüğü(c: tam) -> tam
+    değişken m = harfKodundan(c).büyükHarf()
+    eğer m.uzunluk() != 1 ise
+        döndür c
+    son
+    döndür m.harfKodu()
+son
+
+fonksiyon boşlukMu(c: tam) -> mantık
+    döndür (c >= 9 ve c <= 13) veya c == 32 veya c == 0x85 veya c == 0xa0 veya c == 0x1680 veya (c >= 0x2000 ve c <= 0x200a) veya
+        c == 0x2028 veya c == 0x2029 veya c == 0x202f veya c == 0x205f veya c == 0x3000
+son
+
+// ---------------------------------------------------------------------------
+// Harf kümesi
+// ---------------------------------------------------------------------------
+
+sabit HARF = 1
+sabit BÜYÜK = 2
+sabit KÜÇÜK = 4
+sabit RAKAM = 8
+sabit BOŞLUK = 16
+sabit HERHANGİ = 32
+
+yapı Küme
+    aralıklar: dizi<tam> = []       // ilk, son (dahil), ilk, son…
+    adlar: tam = 0                  // HARF | RAKAM…
+    dışı: mantık = yanlış
+    aynı: mantık = yanlış           // büyük ve küçük harf aynı sayılır
+    alt: doğal64 = 0                // 0–63 ve 64–127 için hazır yanıt
+    üst: doğal64 = 0
+
+    fonksiyon içinde1(öz, t: dizi<tam>, c: tam) -> mantık
+        değişken i = 0
+        döngü i < öz.aralıklar.uzunluk() iken
+            eğer öz.aralıklar[i] <= c ve c <= öz.aralıklar[i + 1] ise
+                döndür doğru
+            son
+            i += 2
+        son
+        eğer öz.adlar == 0 ise
+            döndür yanlış
+        son
+        eğer öz.adlar & HERHANGİ != 0 veya (öz.adlar & RAKAM != 0 ve c >= 48 ve c <= 57) veya (öz.adlar & BOŞLUK != 0 ve boşlukMu(c)) ise
+            döndür doğru
+        son
+        eğer öz.adlar & (HARF | BÜYÜK | KÜÇÜK) == 0 veya değil harfMi(t, c) ise
+            döndür yanlış
+        son
+        eğer öz.adlar & HARF != 0 ise
+            döndür doğru
+        son
+        değişken m = harfKodundan(c)
+        döndür (öz.adlar & BÜYÜK != 0 ve m.küçükHarf() != m) veya (öz.adlar & KÜÇÜK != 0 ve m.büyükHarf() != m)
+    son
+
+    fonksiyon hesapla(öz, t: dizi<tam>, c: tam) -> mantık
+        değişken var = öz.içinde1(t, c)
+        eğer değil var ve öz.aynı ise
+            var = öz.içinde1(t, küçüğü(c)) veya öz.içinde1(t, büyüğü(c))
+        son
+        döndür var != öz.dışı
+    son
+
+    fonksiyon hazırla(değiştir öz, t: dizi<tam>)
+        değişken bir: doğal64 = 1
+        her c 0..64 içinde
+            eğer öz.hesapla(t, c) ise
+                öz.alt |= bir << c
+            son
+            eğer öz.hesapla(t, c + 64) ise
+                öz.üst |= bir << c
+            son
+        son
+    son
+
+    fonksiyon uyar(öz, t: dizi<tam>, c: tam) -> mantık
+        eğer c < 64 ise
+            döndür (öz.alt >> c) & 1 != 0
+        son
+        eğer c < 128 ise
+            döndür (öz.üst >> (c - 64)) & 1 != 0
+        son
+        döndür öz.hesapla(t, c)
+    son
+son
+
+// ---------------------------------------------------------------------------
+// Komutlar
+// ---------------------------------------------------------------------------
+
+sabit TEK = 0           // a: harf kodu
+sabit KÜME = 1          // a: kümenin sırası
+sabit BÖL = 2           // önce a, sonra b
+sabit GİT = 3           // a
+sabit KAYDET = 4        // a: yuva
+sabit YER = 5           // a: yerin türü
+sabit TAMAM = 6
+
+sabit BAŞ = 0
+sabit BİTİŞ = 1
+sabit SATIR_BAŞI = 2
+sabit SATIR_BİTİŞİ = 3
+sabit SÖZCÜK_SINIRI = 4
+
+// Parçada BÖL ve GİT hedefleri komutun kendi yerine göredir; parça olduğu gibi çoğaltılabilir.
+yapı Komut
+    iş: tam
+    a: tam = 0
+    b: tam = 0
+son
+
+yapı Parça
+    komutlar: dizi<Komut> = []
+    dolu: mantık = yanlış           // sıra(): en az bir parça yazılmış
+son
+
+sabit EN_ÇOK_KOMUT = 10000
+sabit EN_ÇOK_DERİNLİK = 200
+
+fonksiyon böl(kısa: mantık, içeri: tam, dışarı: tam) -> Komut
+    eğer kısa ise
+        döndür Komut(BÖL, dışarı, içeri)
+    son
+    döndür Komut(BÖL, içeri, dışarı)
+son
+
+fonksiyon enAzBir(p: Parça, kısa: mantık) -> Parça
+    değişken k = p.komutlar.kopya()
+    k.ekle(böl(kısa, -p.komutlar.uzunluk(), 1))
+    döndür Parça(k)
+son
+
+fonksiyon olmayabilir(p: Parça, kısa: mantık) -> Parça
+    döndür Parça([böl(kısa, 1, p.komutlar.uzunluk() + 1)] + p.komutlar)
+son
+
+// ---------------------------------------------------------------------------
+// Desenin okunması
+// ---------------------------------------------------------------------------
+
+// Yanlış yazılmış desen: harfin sırası (1'den başlar) ve açıklama.
+açık yapı DesenHatası uygula HataTürü
+    açık konum: tam
+    açık açıklama: metin
+    açık fonksiyon mesaj(öz) -> metin
+        döndür "desen hatası ({öz.konum}. harf): {öz.açıklama}"
+    son
+son
+
+sabit SÖZCÜKLER = "harf büyükHarf küçükHarf rakam boşluk herhangi baş bitiş satırBaşı satırBitişi sözcükSınırı veya değil kısa"
+
+// Yaygın regex yazımından gelen simgenin buradaki karşılığı.
+fonksiyon alışkanlık(c: metin, sonraki: metin) -> metin?
+    eşle c
+        "^" => döndür "metnin başı 'baş', satırın başı 'satırBaşı' diye yazılır"
+        "$" => döndür "metnin sonu 'bitiş', satırın sonu 'satırBitişi' diye yazılır"
+        "." => döndür "herhangi bir harf 'herhangi' diye yazılır; noktanın kendisi: '.'"
+        "|" => döndür "seçenekler 'veya' ile ayrılır: 'evet' veya 'hayır'"
+        "\{" => döndür "tekrar sayısı parçadan sonra yazılır: rakam 4, rakam 2..=4, rakam 2.."
+        "\"" => döndür "düz metin tek tırnakta yazılır: 'abc'"
+        "\\" =>
+            değişken adlar = ["d": "rakam", "w": "[harf rakam '_']", "s": "boşluk", "b": "sözcükSınırı", "D": "değil [rakam]", "S": "değil [boşluk]", "W": "değil [harf rakam '_']"]
+            değişken ad = adlar.al(sonraki)
+            eğer ad != yok ise
+                döndür "'\\{sonraki}' yerine {ad} yazılır"
+            son
+            döndür "ters bölü kullanılmaz; düz metin tek tırnakta yazılır: '{sonraki}'"
+        yoksa => döndür yok
+    son
+son
+
+fonksiyon kümeAdı(ad: metin) -> tam
+    eşle ad
+        "harf" => döndür HARF
+        "büyükHarf" => döndür BÜYÜK
+        "küçükHarf" => döndür KÜÇÜK
+        "rakam" => döndür RAKAM
+        "boşluk" => döndür BOŞLUK
+        "herhangi" => döndür HERHANGİ
+        yoksa => döndür 0
+    son
+son
+
+yapı Okuyucu
+    h: dizi<metin>
+    aynı: mantık
+    tablo: dizi<tam>
+    i: tam = 0
+    derinlik: tam = 0
+    kümeler: dizi<Küme> = []
+    adlar: dizi<metin> = []
+
+    fonksiyon hata(öz, açıklama: metin) -> DesenHatası
+        döndür DesenHatası(öz.i + 1, açıklama)
+    son
+
+    fonksiyon bak(öz) -> metin
+        döndür öz.h.al(öz.i) ?? ""
+    son
+
+    fonksiyon atla(değiştir öz)
+        döngü öz.i < öz.h.uzunluk() ve boşlukMu(öz.h[öz.i].harfKodu()) iken
+            öz.i += 1
+        son
+    son
+
+    fonksiyon sözcükHarfiMi(öz) -> mantık
+        eğer öz.i >= öz.h.uzunluk() ise
+            döndür yanlış
+        son
+        değişken c = öz.h[öz.i].harfKodu()
+        döndür harfMi(öz.tablo, c) veya (c >= 48 ve c <= 57) veya c == 95
+    son
+
+    // Sıradaki sözcük; ilerlemez. Sözcük yoksa boş metin.
+    fonksiyon sözcük(öz) -> metin
+        değişken o = öz.kopya()
+        o.atla()
+        değişken ilk = o.i
+        döngü o.sözcükHarfiMi() iken
+            o.i += 1
+        son
+        eğer ilk == o.i veya (o.h[ilk] >= "0" ve o.h[ilk] <= "9") ise
+            döndür ""
+        son
+        döndür o.h.dilim(ilk, o.i).birleştir("")
+    son
+
+    fonksiyon sözcükVarsa(değiştir öz, s: metin) -> mantık
+        eğer öz.sözcük() != s ise
+            döndür yanlış
+        son
+        öz.atla()
+        öz.i += s.uzunluk()
+        döndür doğru
+    son
+
+    fonksiyon sayı(değiştir öz) -> tam fırlatır DesenHatası
+        değişken ilk = öz.i
+        değişken n = 0
+        döngü öz.bak() >= "0" ve öz.bak() <= "9" ve öz.bak().uzunluk() == 1 ve öz.bak().harfKodu() < 58 iken
+            n = n * 10 + öz.bak().harfKodu() - 48
+            eğer n > EN_ÇOK_KOMUT ise
+                öz.i = ilk
+                fırlat öz.hata("tekrar sayısı en çok {EN_ÇOK_KOMUT} olabilir")
+            son
+            öz.i += 1
+        son
+        eğer öz.i == ilk ise
+            fırlat öz.hata("sayı bekleniyordu")
+        son
+        döndür n
+    son
+
+    fonksiyon rakamMı(öz) -> mantık
+        değişken m = öz.bak()
+        döndür m != "" ve m.harfKodu() >= 48 ve m.harfKodu() <= 57
+    son
+
+    // 'düz metin'; tırnağın kendisi iki kez yazılır.
+    fonksiyon düzMetin(değiştir öz) -> dizi<tam> fırlatır DesenHatası
+        değişken ilk = öz.i
+        değişken kodlar: dizi<tam> = []
+        öz.i += 1
+        döngü
+            eğer öz.i >= öz.h.uzunluk() ise
+                öz.i = ilk
+                fırlat öz.hata("tırnak kapanmadı")
+            son
+            eğer öz.bak() == "'" ise
+                öz.i += 1
+                eğer öz.bak() != "'" ise
+                    döndür kodlar
+                son
+            son
+            kodlar.ekle(öz.bak().harfKodu())
+            öz.i += 1
+        son
+    son
+
+    fonksiyon tek(değiştir öz, c: tam) -> Komut
+        eğer değil öz.aynı veya (küçüğü(c) == c ve büyüğü(c) == c) ise
+            döndür Komut(TEK, c)
+        son
+        döndür öz.kümeKomutu(Küme([c, c]))
+    son
+
+    fonksiyon kümeKomutu(değiştir öz, k: Küme) -> Komut
+        değişken y = k
+        y.aynı = öz.aynı
+        y.hazırla(öz.tablo)
+        öz.kümeler.ekle(y)
+        döndür Komut(KÜME, öz.kümeler.uzunluk() - 1)
+    son
+
+    // ['abc' 'a'..'z' rakam]
+    // `değil`den sonrası: [ … ], harf sınıfı ya da tek harflik düz metin.
+    fonksiyon dışında(değiştir öz) -> Komut fırlatır DesenHatası
+        eğer öz.bak() == "[" ise
+            döndür dene öz.köşeli(doğru)
+        son
+        değişken ilk = öz.i
+        değişken k = Küme()
+        k.dışı = doğru
+        k.adlar = kümeAdı(öz.sözcük())
+        eğer k.adlar != 0 ise
+            öz.i += öz.sözcük().uzunluk()
+            döndür öz.kümeKomutu(k)
+        son
+        eğer öz.bak() == "'" ise
+            değişken x = dene öz.düzMetin()
+            eğer x.uzunluk() == 1 ise
+                k.aralıklar = [x[0], x[0]]
+                döndür öz.kümeKomutu(k)
+            son
+        son
+        öz.i = ilk
+        fırlat öz.hata("'değil' tek harflik parçayla yazılır: değil boşluk, değil 'a', değil [rakam '-']")
+    son
+
+    fonksiyon köşeli(değiştir öz, dışı: mantık) -> Komut fırlatır DesenHatası
+        değişken ilk = öz.i
+        değişken k = Küme()
+        k.dışı = dışı
+        öz.i += 1
+        döngü
+            öz.atla()
+            değişken c = öz.bak()
+            eğer c == "" ise
+                öz.i = ilk
+                fırlat öz.hata("'[' kapanmadı")
+            yoksa eğer c == "]" ise
+                eğer k.adlar == 0 ve k.aralıklar.boşMu() ise
+                    fırlat öz.hata("köşeli ayracın içi boş")
+                son
+                öz.i += 1
+                döndür öz.kümeKomutu(k)
+            yoksa eğer c == "'" ise
+                değişken yer = öz.i
+                değişken d = dene öz.düzMetin()
+                öz.atla()
+                eğer öz.bak() == "." ise
+                    dene öz.beklenen("..")
+                    öz.atla()
+                    eğer öz.bak() != "'" ise
+                        fırlat öz.hata("aralığın sonu tırnak içinde yazılır: 'a'..'z'")
+                    son
+                    değişken s = dene öz.düzMetin()
+                    eğer d.uzunluk() != 1 veya s.uzunluk() != 1 veya d[0] > s[0] ise
+                        öz.i = yer
+                        fırlat öz.hata("aralığın iki ucu tek harftir ve küçükten büyüğe yazılır: 'a'..'z' (Türkçe harfler için: harf)")
+                    son
+                    k.aralıklar.ekleHepsi([d[0], s[0]])
+                yoksa
+                    her x d içinde
+                        k.aralıklar.ekleHepsi([x, x])
+                    son
+                son
+            yoksa
+                değişken s = öz.sözcük()
+                değişken ad = kümeAdı(s)
+                eğer ad == 0 ise
+                    fırlat öz.tanınmayan(s, "köşeli ayraçta 'metin', 'a'..'z' ya da harf, rakam, boşluk gibi bir ad yazılır")
+                son
+                k.adlar = k.adlar | ad
+                öz.i += s.uzunluk()
+            son
+        son
+    son
+
+    fonksiyon beklenen(değiştir öz, m: metin) fırlatır DesenHatası
+        her c m.harfler() içinde
+            eğer öz.bak() != c ise
+                fırlat öz.hata("'{m}' bekleniyordu")
+            son
+            öz.i += 1
+        son
+    son
+
+    fonksiyon tanınmayan(öz, s: metin, genel: metin) -> DesenHatası
+        eğer s == "" ise
+            döndür öz.hata(genel)
+        son
+        // Yakın ad: ilk üç harfi aynı olan.
+        her x SÖZCÜKLER.böl(" ") içinde
+            eğer s.uzunluk() >= 3 ve x.küçükHarf().ileBaşlar(s.küçükHarf().parça(0, 3)) ise
+                döndür öz.hata("'{s}' tanınmıyor; '{x}' mi demek istediniz? (düz metin tek tırnakta yazılır: '{s}')")
+            son
+        son
+        döndür öz.hata("'{s}' tanınmıyor; düz metin tek tırnakta yazılır: '{s}'")
+    son
+
+    fonksiyon atom(değiştir öz) -> Parça fırlatır DesenHatası
+        değişken c = öz.bak()
+        eğer c == "'" ise
+            değişken k: dizi<Komut> = []
+            her x dene öz.düzMetin() içinde
+                k.ekle(öz.tek(x))
+            son
+            döndür Parça(k)
+        yoksa eğer c == "[" ise
+            döndür Parça([dene öz.köşeli(yanlış)])
+        yoksa eğer c == "(" ise
+            döndür dene öz.öbek()
+        son
+        değişken s = öz.sözcük()
+        eğer s == "" ise
+            fırlat öz.hata(alışkanlık(c, öz.h.al(öz.i + 1) ?? "") ?? "'{c}' burada yazılamaz; düz metin tek tırnakta yazılır: '{c}'")
+        son
+        değişken yer = öz.i
+        öz.i += s.uzunluk()
+        eğer öz.bak() == ":" ise
+            öz.i += 1
+            öz.atla()
+            eğer öz.bak() != "(" ise
+                fırlat öz.hata("'{s}:' adından sonra ayraç açılır: {s}: ( … )")
+            son
+            eğer öz.adlar.içerir(s) ise
+                öz.i = yer
+                fırlat öz.hata("'{s}' adı desende iki kez geçiyor")
+            son
+            değişken no = öz.adlar.uzunluk() * 2 + 2
+            öz.adlar.ekle(s)
+            değişken p = dene öz.öbek()
+            döndür Parça([Komut(KAYDET, no)] + p.komutlar + [Komut(KAYDET, no + 1)])
+        son
+        değişken ad = kümeAdı(s)
+        eğer ad != 0 ise
+            döndür Parça([öz.kümeKomutu(Küme([], ad))])
+        son
+        eşle s
+            "baş" => döndür Parça([Komut(YER, BAŞ)])
+            "bitiş" => döndür Parça([Komut(YER, BİTİŞ)])
+            "satırBaşı" => döndür Parça([Komut(YER, SATIR_BAŞI)])
+            "satırBitişi" => döndür Parça([Komut(YER, SATIR_BİTİŞİ)])
+            "sözcükSınırı" => döndür Parça([Komut(YER, SÖZCÜK_SINIRI)])
+            "değil" =>
+                öz.atla()
+                döndür Parça([dene öz.dışında()])
+            yoksa => geç()
+        son
+        öz.i = yer
+        fırlat öz.tanınmayan(s, "")
+    son
+
+    fonksiyon öbek(değiştir öz) -> Parça fırlatır DesenHatası
+        değişken ilk = öz.i
+        öz.derinlik += 1
+        eğer öz.derinlik > EN_ÇOK_DERİNLİK ise
+            fırlat öz.hata("en çok {EN_ÇOK_DERİNLİK} iç içe ayraç yazılabilir")
+        son
+        öz.i += 1
+        değişken p = dene öz.seçenekler()
+        eğer öz.bak() != ")" ise
+            öz.i = ilk
+            fırlat öz.hata("'(' kapanmadı")
+        son
+        öz.i += 1
+        öz.derinlik -= 1
+        döndür p
+    son
+
+    fonksiyon tekrarlı(değiştir öz) -> Parça fırlatır DesenHatası
+        değişken p = dene öz.atom()
+        öz.atla()
+        değişken yer = öz.i
+        değişken az = 0
+        değişken çok: tam? = yok
+        değişken c = öz.bak()
+        eğer öz.rakamMı() ise
+            az = dene öz.sayı()
+            çok = az
+            öz.atla()
+            eğer öz.bak() == "." ise
+                dene öz.beklenen("..")
+                çok = yok
+                eğer öz.bak() == "=" ise
+                    öz.i += 1
+                    öz.atla()
+                    çok = dene öz.sayı()
+                yoksa eğer öz.rakamMı() ise
+                    fırlat öz.hata("üst sınır '..=' ile yazılır: rakam 2..=4")
+                son
+            son
+        yoksa eğer c == "?" veya c == "*" veya c == "+" ise
+            öz.i += 1
+            eğer c == "?" ise
+                çok = 1
+            yoksa eğer c == "+" ise
+                az = 1
+            son
+        yoksa
+            döndür p
+        son
+        değişken kısa = öz.sözcükVarsa("kısa")
+        öz.atla()
+        c = öz.bak()
+        eğer c == "?" veya c == "*" veya c == "+" veya öz.rakamMı() ise
+            fırlat öz.hata("iki tekrar üst üste yazılamaz; gerekiyorsa ayraç kullanın: (rakam 2)+")
+        son
+        eğer çok != yok ve çok < az ise
+            öz.i = yer
+            fırlat öz.hata("üst sınır alt sınırdan küçük")
+        son
+        değişken fazla = (çok ?? az + 1) * (p.komutlar.uzunluk() + 1)
+        eğer fazla > EN_ÇOK_KOMUT ise
+            öz.i = yer
+            fırlat öz.hata("desen çok büyüyor: bu tekrar {fazla} komut ister, sınır {EN_ÇOK_KOMUT}")
+        son
+        döndür tekrarla(p, az, çok, kısa)
+    son
+
+    fonksiyon sıra(değiştir öz) -> Parça fırlatır DesenHatası
+        değişken p = Parça()
+        döngü
+            öz.atla()
+            değişken c = öz.bak()
+            eğer c == "" veya c == ")" veya öz.sözcük() == "veya" ise
+                döndür p
+            son
+            değişken yer = öz.i
+            değişken q = dene öz.tekrarlı()
+            p.komutlar.ekleHepsi(q.komutlar)
+            p.dolu = doğru
+            eğer p.komutlar.uzunluk() > EN_ÇOK_KOMUT ise
+                öz.i = yer
+                fırlat öz.hata("desen çok büyük: en çok {EN_ÇOK_KOMUT} komut")
+            son
+        son
+    son
+
+    fonksiyon seçenekler(değiştir öz) -> Parça fırlatır DesenHatası
+        değişken kollar = [dene öz.sıra()]
+        döngü öz.sözcükVarsa("veya") iken
+            kollar.ekle(dene öz.sıra())
+        son
+        her k kollar içinde
+            eğer kollar.uzunluk() > 1 ve değil k.dolu ise
+                fırlat öz.hata("'veya' sözcüğünün iki yanı da dolu olmalı; olmayabilen parça için '?' yazın")
+            son
+        son
+        // Sondan başa: böl a, (b böl …) biçiminde.
+        değişken p = kollar.çıkar()
+        değişken sonra: dizi<dizi<Komut>> = []
+        döngü değil kollar.boşMu() iken
+            değişken k = kollar.çıkar()
+            sonra.ekle([Komut(BÖL, 1, k.komutlar.uzunluk() + 2)] + k.komutlar)
+        son
+        değişken hepsi: dizi<Komut> = []
+        değişken bitiş = p.komutlar.uzunluk()
+        her s sonra içinde
+            bitiş += s.uzunluk() + 1
+        son
+        döngü değil sonra.boşMu() iken
+            hepsi.ekleHepsi(sonra.çıkar())
+            hepsi.ekle(Komut(GİT, bitiş - hepsi.uzunluk()))
+        son
+        hepsi.ekleHepsi(p.komutlar)
+        p.komutlar = hepsi
+        döndür p
+    son
+son
+
+fonksiyon geç()
+son
+
+fonksiyon tekrarla(p: Parça, az: tam, çok: tam?, kısa: mantık) -> Parça
+    değişken s = Parça()
+    eğer çok == yok ise
+        her _ 1..az içinde
+            s.komutlar.ekleHepsi(p.komutlar)
+        son
+        değişken q = enAzBir(p, kısa)
+        eğer az == 0 ise
+            q = olmayabilir(q, kısa)
+        son
+        s.komutlar.ekleHepsi(q.komutlar)
+        döndür s
+    son
+    her _ 0..az içinde
+        s.komutlar.ekleHepsi(p.komutlar)
+    son
+    // Kalanlar: (x (x (x)?)?)? — her BÖL dışarı çıkınca hepsinin sonuna gider.
+    değişken boy = p.komutlar.uzunluk() + 1
+    her k az..çok içinde
+        s.komutlar.ekle(böl(kısa, 1, (çok - k) * boy))
+        s.komutlar.ekleHepsi(p.komutlar)
+    son
+    döndür s
+son
+
+// ---------------------------------------------------------------------------
+// Arama
+// ---------------------------------------------------------------------------
+
+yapı Girdi
+    baytlar: dizi<bayt>
+    kodlar: dizi<tam> = []
+    yerler: dizi<tam> = []          // harfin ilk baytı; yalnız ASCII ise boş (sıra = bayt)
+
+    fonksiyon parça(öz, ilk: tam, son_: tam) -> metin
+        değişken a = ilk
+        değişken b = son_
+        eğer değil öz.yerler.boşMu() ise
+            a = öz.yerler[a]
+            b = öz.yerler[b]
+        son
+        döndür öz.baytlar.dilim(a, b).metneÇevir() yakala _ => panik("desen: harf sınırı")
+    son
+son
+
+fonksiyon girdi(m: metin) -> Girdi
+    değişken b = m.baytlar()
+    değişken g = Girdi(b)
+    değişken n = m.uzunluk()
+    eğer n == b.uzunluk() ise
+        g.kodlar = b.dönüştür(fonksiyon(x: bayt) -> tam
+            döndür x
+        son)
+        döndür g
+    son
+    değişken i = 0
+    döngü i < b.uzunluk() iken
+        g.yerler.ekle(i)
+        değişken x: tam = b[i]
+        eğer x < 0x80 ise
+            i += 1
+        yoksa eğer x < 0xe0 ise
+            x = ((x & 0x1f) << 6) | (b[i + 1] & 0x3f)
+            i += 2
+        yoksa eğer x < 0xf0 ise
+            x = ((x & 0x0f) << 12) | ((b[i + 1] & 0x3f).tam() << 6) | (b[i + 2] & 0x3f)
+            i += 3
+        yoksa
+            x = ((x & 0x07) << 18) | ((b[i + 1] & 0x3f).tam() << 12) | ((b[i + 2] & 0x3f).tam() << 6) | (b[i + 3] & 0x3f)
+            i += 4
+        son
+        g.kodlar.ekle(x)
+    son
+    g.yerler.ekle(i)
+    döndür g
+son
+
+// Bir harfte bekleyen durumlar, öncelik sırasıyla. `kayıt`: komut başına yuvalar.
+yapı Liste
+    durumlar: dizi<tam>
+    boy: tam = 0
+    kayıt: dizi<tam>
+son
+
+// Uyan bir yer. `baş` dahil, `son_` hariç; sıralar metnin harfleridir.
+açık yapı Eşleşme
+    açık metin: metin
+    açık baş: tam
+    açık bitiş: tam
+    adlar: dizi<metin>
+    öbekler: dizi<metin?>
+
+    // Adı verilen öbeğin aldığı metin; eşleşmede kullanılmadıysa yok. Desende olmayan ad paniktir.
+    açık fonksiyon al(öz, ad: metin) -> metin?
+        değişken i = öz.adlar.bul(ad)
+        eğer i == yok ise
+            panik("desende '{ad}' adlı öbek yok")
+        son
+        döndür öz.öbekler[i]
+    son
+son
+
+açık yapı Desen
+    işler: dizi<tam>
+    a: dizi<tam>
+    b: dizi<tam>
+    kümeler: dizi<Küme>
+    adlar: dizi<metin>
+    tablo: dizi<tam>
+    ilkler: Küme = Küme()           // eşleşmenin başlayabileceği ASCII harfleri (alt, üst); `boş`: her yerde başlayabilir
+    boş: mantık = yanlış
+
+    // Komutların başından harf tüketmeden varılan ilk harfler: arama, eşleşmenin başlayamayacağı yerleri atlar.
+    fonksiyon ilkleriBul(değiştir öz)
+        değişken gördü = [yanlış; öz.işler.uzunluk()]
+        değişken yığın = [0]
+        değişken bir: doğal64 = 1
+        döngü değil yığın.boşMu() iken
+            değişken k = yığın.çıkar()
+            eğer gördü[k] ise
+                devam
+            son
+            gördü[k] = doğru
+            değişken iş = öz.işler[k]
+            eğer iş == BÖL ise
+                yığın.ekle(öz.b[k])
+                yığın.ekle(öz.a[k])
+            yoksa eğer iş == GİT ise
+                yığın.ekle(öz.a[k])
+            yoksa eğer iş == TAMAM ise
+                öz.boş = doğru
+            yoksa eğer iş == TEK ise
+                değişken c = öz.a[k]
+                eğer c < 64 ise
+                    öz.ilkler.alt |= bir << c
+                yoksa eğer c < 128 ise
+                    öz.ilkler.üst |= bir << (c - 64)
+                son
+            yoksa eğer iş == KÜME ise
+                öz.ilkler.alt |= öz.kümeler[öz.a[k]].alt
+                öz.ilkler.üst |= öz.kümeler[öz.a[k]].üst
+            yoksa
+                yığın.ekle(k + 1)
+            son
+        son
+    son
+
+    // i'den başlayarak eşleşmenin başlayabileceği ilk yer.
+    fonksiyon başlangıç(öz, g: Girdi, i: tam) -> tam
+        değişken k = i
+        döngü k < g.kodlar.uzunluk() iken
+            değişken c = g.kodlar[k]
+            eğer c >= 128 veya (c < 64 ve (öz.ilkler.alt >> c) & 1 != 0) veya (c >= 64 ve (öz.ilkler.üst >> (c - 64)) & 1 != 0) ise
+                dur
+            son
+            k += 1
+        son
+        döndür k
+    son
+
+    fonksiyon sözcükHarfi(öz, g: Girdi, i: tam) -> mantık
+        eğer i < 0 veya i >= g.kodlar.uzunluk() ise
+            döndür yanlış
+        son
+        değişken c = g.kodlar[i]
+        döndür harfMi(öz.tablo, c) veya (c >= 48 ve c <= 57) veya c == 95
+    son
+
+    fonksiyon yerTutar(öz, tür: tam, g: Girdi, i: tam) -> mantık
+        eşle tür
+            0 => döndür i == 0
+            1 => döndür i == g.kodlar.uzunluk()
+            2 => döndür i == 0 veya g.kodlar[i - 1] == 10
+            3 => döndür i == g.kodlar.uzunluk() veya g.kodlar[i] == 10
+            yoksa => döndür öz.sözcükHarfi(g, i - 1) != öz.sözcükHarfi(g, i)
+        son
+    son
+
+    // `ilk` durumundan harf tüketmeden varılan durumları önceliğiyle listeye ekler. `gördü[k] == i + 1`: k bu harfte eklendi.
+    fonksiyon izle(öz, ilk: tam, i: tam, g: Girdi, değiştir l: Liste, değiştir gördü: dizi<tam>, değiştir yuva: dizi<tam>, değiştir yığın: dizi<tam>)
+        yığın.ekle(ilk)
+        döngü değil yığın.boşMu() iken
+            değişken k = yığın.çıkar()
+            eğer k < 0 ise
+                yuva[-k - 1] = yığın.çıkar()
+                devam
+            son
+            döngü gördü[k] != i + 1 iken
+                gördü[k] = i + 1
+                değişken iş = öz.işler[k]
+                eğer iş == BÖL ise
+                    yığın.ekle(öz.b[k])
+                    k = öz.a[k]
+                yoksa eğer iş == GİT ise
+                    k = öz.a[k]
+                yoksa eğer iş == KAYDET ise
+                    değişken s = öz.a[k]
+                    eğer s < yuva.uzunluk() ise
+                        yığın.ekle(yuva[s])
+                        yığın.ekle(-s - 1)
+                        yuva[s] = i
+                    son
+                    k += 1
+                yoksa eğer iş == YER ise
+                    eğer değil öz.yerTutar(öz.a[k], g, i) ise
+                        dur
+                    son
+                    k += 1
+                yoksa
+                    l.durumlar[l.boy] = k
+                    l.boy += 1
+                    değişken y = k * yuva.uzunluk()
+                    her v yuva içinde
+                        l.kayıt[y] = v
+                        y += 1
+                    son
+                    dur
+                son
+            son
+        son
+    son
+
+    // En soldaki, eşitlikte önceliği en yüksek eşleşmenin yuvaları. `bütün`: `ilk`ten metnin sonuna dek uymalı.
+    fonksiyon ara(öz, g: Girdi, ilk: tam, yuvaSayısı: tam, bütün: mantık) -> dizi<tam>?
+        değişken boy = öz.işler.uzunluk()
+        değişken n = g.kodlar.uzunluk()
+        değişken şimdi = Liste([0; boy], 0, [0; boy * yuvaSayısı])
+        değişken sonra = Liste([0; boy], 0, [0; boy * yuvaSayısı])
+        değişken gördü = [0; boy]
+        değişken yuva = [-1; yuvaSayısı]
+        değişken yığın: dizi<tam> = []
+        değişken bulunan: dizi<tam>? = yok
+        değişken i = ilk
+        döngü
+            eğer şimdi.boy == 0 ve bulunan == yok ve değil bütün ve değil öz.boş ise
+                i = öz.başlangıç(g, i)
+            son
+            eğer bulunan == yok ve (i == ilk veya değil bütün) ise
+                her değiştir v yuva içinde
+                    v = -1
+                son
+                öz.izle(0, i, g, değiştir şimdi, değiştir gördü, değiştir yuva, değiştir yığın)
+            son
+            eğer şimdi.boy == 0 ve (bulunan != yok veya bütün) ise
+                döndür bulunan
+            son
+            sonra.boy = 0
+            değişken c = -1
+            eğer i < n ise
+                c = g.kodlar[i]
+            son
+            her d 0..şimdi.boy içinde
+                değişken k = şimdi.durumlar[d]
+                değişken iş = öz.işler[k]
+                değişken geçer = yanlış
+                eğer iş == TEK ise
+                    geçer = öz.a[k] == c
+                yoksa eğer iş == KÜME ise
+                    geçer = c >= 0 ve öz.kümeler[öz.a[k]].uyar(öz.tablo, c)
+                yoksa eğer değil bütün veya i == n ise
+                    // TAMAM: bundan sonraki durumların önceliği düşüktür.
+                    bulunan = şimdi.kayıt.dilim(k * yuvaSayısı, (k + 1) * yuvaSayısı)
+                    dur
+                son
+                eğer geçer ise
+                    değişken y = k * yuvaSayısı
+                    her değiştir v yuva içinde
+                        v = şimdi.kayıt[y]
+                        y += 1
+                    son
+                    öz.izle(k + 1, i + 1, g, değiştir sonra, değiştir gördü, değiştir yuva, değiştir yığın)
+                son
+            son
+            eğer i >= n ise
+                döndür bulunan
+            son
+            takas(değiştir şimdi, değiştir sonra)
+            i += 1
+        son
+    son
+
+    fonksiyon eşleşme(öz, g: Girdi, y: dizi<tam>) -> Eşleşme
+        değişken öbekler: dizi<metin?> = []
+        her k 0..öz.adlar.uzunluk() içinde
+            eğer y[2 * k + 2] < 0 veya y[2 * k + 3] < 0 ise
+                öbekler.ekle(yok)
+            yoksa
+                öbekler.ekle(g.parça(y[2 * k + 2], y[2 * k + 3]))
+            son
+        son
+        döndür Eşleşme(g.parça(y[0], y[1]), y[0], y[1], öz.adlar, öbekler)
+    son
+
+    // Bütün eşleşmelerin yuvaları, soldan sağa, çakışmadan. Önceki eşleşmenin bittiği yerdeki boş eşleşme sayılmaz.
+    fonksiyon tara(öz, g: Girdi, yuvaSayısı: tam) -> dizi<dizi<tam>>
+        değişken s: dizi<dizi<tam>> = []
+        değişken i = 0
+        değişken önceki = -1
+        döngü i <= g.kodlar.uzunluk() iken
+            değişken y = öz.ara(g, i, yuvaSayısı, yanlış)
+            eğer y == yok ise
+                dur
+            son
+            eğer y[1] == i ise
+                i += 1
+            yoksa
+                i = y[1]
+            son
+            eğer y[0] != y[1] veya y[0] != önceki ise
+                s.ekle(y)
+            son
+            önceki = y[1]
+        son
+        döndür s
+    son
+
+    // Metnin bütünü desene uyuyor mu?
+    açık fonksiyon uyuyorMu(öz, m: metin) -> mantık
+        döndür öz.ara(girdi(m), 0, 0, doğru) != yok
+    son
+
+    // Metnin bütünü uyuyorsa öbekleriyle eşleşme.
+    açık fonksiyon bütünü(öz, m: metin) -> Eşleşme?
+        değişken g = girdi(m)
+        değişken y = öz.ara(g, 0, 2 * öz.adlar.uzunluk() + 2, doğru)
+        eğer y == yok ise
+            döndür yok
+        son
+        döndür öz.eşleşme(g, y)
+    son
+
+    // Uyan ilk yer.
+    açık fonksiyon bul(öz, m: metin) -> Eşleşme?
+        değişken g = girdi(m)
+        değişken y = öz.ara(g, 0, 2 * öz.adlar.uzunluk() + 2, yanlış)
+        eğer y == yok ise
+            döndür yok
+        son
+        döndür öz.eşleşme(g, y)
+    son
+
+    // Uyan bütün yerler, soldan sağa, çakışmadan.
+    açık fonksiyon hepsi(öz, m: metin) -> dizi<Eşleşme>
+        değişken g = girdi(m)
+        değişken s: dizi<Eşleşme> = []
+        her y öz.tara(g, 2 * öz.adlar.uzunluk() + 2) içinde
+            s.ekle(öz.eşleşme(g, y))
+        son
+        döndür s
+    son
+
+    // Uyan her yerin yerine `yeni` konur; `yeni` olduğu gibi yazılır.
+    açık fonksiyon değiştir(öz, m: metin, yeni: metin) -> metin
+        döndür öz.böl(m).birleştir(yeni)
+    son
+
+    // Uyan her yerin yerine `f`nin verdiği metin konur.
+    açık fonksiyon dönüştür(öz, m: metin, f: fonksiyon(Eşleşme) -> metin) -> metin
+        değişken g = girdi(m)
+        değişken s = ""
+        değişken i = 0
+        her y öz.tara(g, 2 * öz.adlar.uzunluk() + 2) içinde
+            s += g.parça(i, y[0]) + f(öz.eşleşme(g, y))
+            i = y[1]
+        son
+        döndür s + g.parça(i, g.kodlar.uzunluk())
+    son
+
+    // Uyan yerlerin arasında kalan parçalar.
+    açık fonksiyon böl(öz, m: metin) -> dizi<metin>
+        değişken g = girdi(m)
+        değişken s: dizi<metin> = []
+        değişken i = 0
+        her y öz.tara(g, 2) içinde
+            s.ekle(g.parça(i, y[0]))
+            i = y[1]
+        son
+        s.ekle(g.parça(i, g.kodlar.uzunluk()))
+        döndür s
+    son
+son
+
+fonksiyon takas(değiştir x: Liste, değiştir y: Liste)
+    değişken z = x
+    x = y
+    y = z
+son
+
+// Deseni kurar. `harfAyrımı: yanlış`: büyük ve küçük harf Türkçe kuralla aynı sayılır.
+açık fonksiyon yeni(kalıp: metin, harfAyrımı: mantık = doğru) -> Desen fırlatır DesenHatası
+    değişken o = Okuyucu(kalıp.harfler(), değil harfAyrımı, harfTablosu())
+    değişken p = dene o.seçenekler()
+    eğer o.i < o.h.uzunluk() ise
+        fırlat o.hata("fazladan ')'")
+    son
+    değişken k = [Komut(KAYDET, 0)] + p.komutlar + [Komut(KAYDET, 1), Komut(TAMAM)]
+    değişken d = Desen([], [], [], o.kümeler, o.adlar, o.tablo)
+    her i, x k içinde
+        d.işler.ekle(x.iş)
+        eğer x.iş == BÖL veya x.iş == GİT ise
+            d.a.ekle(x.a + i)
+            d.b.ekle(x.b + i)
+        yoksa
+            d.a.ekle(x.a)
+            d.b.ekle(0)
+        son
+    son
+    d.ilkleriBul()
+    döndür d
+son

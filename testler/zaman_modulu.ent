@@ -1,0 +1,35 @@
+kullan standart/zaman
+
+değişken t = zaman.tarihten(1761821100)          // 2025-10-30 10:45 UTC
+yaz(t.biçimle(), t.günAdı(), t.ayAdı())
+yaz(t.biçimle("gg AY yyyy, GÜN — ss:dd:sn"))
+yaz(t.iso(), t.unixSaniye())
+yaz(t.günEkle(3).biçimle("gg.aa.yyyy GÜN"))
+yaz(dene zaman.tarihÇözümle("29.02.2024").günAdı(), zaman.artıkYılMı(2024), zaman.artıkYılMı(1900), zaman.aydakiGünSayısı(2025, 2))
+yaz(dene zaman.tarihÇözümle("2026-01-01").günFarkı(dene zaman.tarihÇözümle("2025-10-30")))
+yaz(zaman.tarihten(0, 0).iso(), zaman.tarihten(-1, 0).iso())
+her m ["31.02.2025", "2025/10/30", "30.10", "2025-1x-30", "2025-10-30 25:00", "2025-10-30 14", "2025-10-30 14:05:09:1"] içinde
+    zaman.tarihÇözümle(m) yakala h => yaz(h.mesaj())
+son
+yaz(dene zaman.tarihÇözümle("2025-10-30T14:05:09").iso())
+değişken k = zaman.tarihÇözümle("30.13.2025") yakala h
+    zaman.TarihHatası.GeçersizTarih(_) => zaman.Tarih(2025, 1, 1)
+    yoksa => fırlat h
+son
+yaz(k.iso())
+//> 30.10.2025 13:45 Perşembe Ekim
+//> 30 Ekim 2025, Perşembe — 13:45:00
+//> 2025-10-30T13:45:00 1761821100
+//> 02.11.2025 Pazar
+//> Perşembe doğru yanlış 28
+//> 63
+//> 1970-01-01T00:00:00 1969-12-31T23:59:59
+//> geçersiz tarih: "31.02.2025"
+//> tarih çözümlenemedi: "2025/10/30" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> tarih çözümlenemedi: "30.10" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> tarih çözümlenemedi: "2025-1x-30" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> geçersiz saat: "2025-10-30 25:00"
+//> saat çözümlenemedi: "2025-10-30 14" (beklenen: ss:dd ya da ss:dd:sn)
+//> saat çözümlenemedi: "2025-10-30 14:05:09:1" (beklenen: ss:dd ya da ss:dd:sn)
+//> 2025-10-30T14:05:09
+//> 2025-01-01T00:00:00

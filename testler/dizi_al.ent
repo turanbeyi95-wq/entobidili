@@ -1,0 +1,15 @@
+// d.al(i): sınır dışında panik değil yok (öneri 001, 4.9).
+değişken d = [10, 20]
+yaz(d.al(1), d.al(2), d.al(-1), d.al(0) ?? 0)
+değişken m = ["a"]
+yaz(m.al(0) ?? "?", m.al(5) ?? "?")
+değişken o: dizi<tam?> = [yok, 3]
+yaz(o.al(0), o.al(1), o.al(9))
+değişken x = d.al(1)
+eğer x != yok ise
+    yaz(x + 1)
+son
+//> 20 yok yok 10
+//> a ?
+//> yok 3 yok
+//> 21

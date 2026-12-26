@@ -1,0 +1,36 @@
+// Güvenli bağlantının sınama sürücüsü: her satır bir adım. tests/tls.rs ve sinav/deney/tls_bulanik.py kullanır.
+kullan "tls"
+kullan standart/şifre
+kullan standart/özet
+fonksiyon ham(m: metin) -> dizi<bayt>
+    döndür özet.onaltılıOku(m) yakala h => panik(h.mesaj())
+son
+değişken t = tls.başla("a", [], "", 0, şifre.rastgeleBaytlar(96))
+değişken neden = ""
+döngü
+    sabit satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    sabit p = satır.böl(" ")
+    eşle p[0]
+        "başla" =>
+            t = tls.başla(eğer p[1] == "-" ise "" yoksa p[1] son, ham(p[2]), dene dosyaOku(p[3]), p[4].tam() yakala _ => 0, ham(p[5]))
+            neden = ""
+        "yenile" => t.yenile = p[1].tam() yakala _ => 0
+        "ver" => t.ver(ham(p[1]))
+        "bildir" => t.bildir(p[1].tam() yakala _ => 0)
+        yoksa =>
+            eşle t.al(ham(p[1]))
+                Tamam(_x) => neden = ""
+                Hatalı(h) =>
+                    neden = h.mesaj()
+                    eğer h.uyarı >= 0 ise
+                        t.bildir(h.uyarı)
+                    son
+            son
+    son
+    yaz([özet.onaltılı(t.çıkacak), özet.onaltılı(t.gelen), eğer t.kuruldu() ise "1" yoksa "0" son, eğer t.bitti ise "1" yoksa "0" son, neden].birleştir("|"))
+    t.çıkacak = []
+    t.gelen = []
+son

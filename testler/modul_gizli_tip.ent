@@ -1,0 +1,4 @@
+// Öneri 002: açık imzada gizli tip (T091)
+kullan "moduller/m_tip"
+yaz(m_tip.ver().uzunluk())
+//! hata: 'Gizli' gizli; açık fonksiyonun imzasında kullanılamaz

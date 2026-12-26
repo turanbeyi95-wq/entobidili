@@ -1,0 +1,97 @@
+// Satranç taşları, renkler ve kareler; "renk taş nereden nereye" satırını Hamle'ye çevirir.
+
+açık çeşit Renk
+    Beyaz
+    Siyah
+
+    açık fonksiyon ad(öz) -> metin
+        eşle öz
+            Beyaz => döndür "beyaz"
+            Siyah => döndür "siyah"
+        son
+    son
+son
+
+açık çeşit Taş
+    Şah
+    Vezir
+    Kale
+    Fil
+    At
+    Piyon
+
+    açık fonksiyon ad(öz) -> metin
+        eşle öz
+            Şah => döndür "şah"
+            Vezir => döndür "vezir"
+            Kale => döndür "kale"
+            Fil => döndür "fil"
+            At => döndür "at"
+            Piyon => döndür "piyon"
+        son
+    son
+son
+
+açık yapı Kare
+    açık sütun: tam
+    açık sıra: tam
+
+    açık fonksiyon ad(öz) -> metin
+        döndür "abcdefgh"[öz.sütun - 1] + öz.sıra.metin()
+    son
+son
+
+açık yapı Hamle
+    açık renk: Renk
+    açık taş: Taş
+    açık nereden: Kare
+    açık nereye: Kare
+son
+
+fonksiyon renkÇöz(m: metin) -> Renk?
+    eşle m
+        "beyaz" => döndür Beyaz
+        "siyah" => döndür Siyah
+        yoksa => döndür yok
+    son
+son
+
+fonksiyon taşÇöz(m: metin) -> Taş?
+    eşle m
+        "şah" => döndür Şah
+        "vezir" => döndür Vezir
+        "kale" => döndür Kale
+        "fil" => döndür Fil
+        "at" => döndür At
+        "piyon" => döndür Piyon
+        yoksa => döndür yok
+    son
+son
+
+// "e4" → Kare(5, 4); geçersizse yok.
+fonksiyon kareÇöz(m: metin) -> Kare?
+    eğer m.uzunluk() != 2 ise
+        döndür yok
+    son
+    değişken sütun = "abcdefgh".bul(m[0])
+    değişken sıra = "12345678".bul(m[1])
+    eğer sütun == yok veya sıra == yok ise
+        döndür yok
+    son
+    döndür Kare(sütun + 1, sıra + 1)
+son
+
+açık fonksiyon çözümle(satır: metin) -> Hamle?
+    değişken p = satır.kırp().küçükHarf().böl(" ")
+    eğer p.uzunluk() != 4 ise
+        döndür yok
+    son
+    değişken renk = renkÇöz(p[0])
+    değişken taş = taşÇöz(p[1])
+    değişken nereden = kareÇöz(p[2])
+    değişken nereye = kareÇöz(p[3])
+    eğer renk == yok veya taş == yok veya nereden == yok veya nereye == yok ise
+        döndür yok
+    son
+    döndür Hamle(renk, taş, nereden, nereye)
+son

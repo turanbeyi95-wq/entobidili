@@ -1,0 +1,93 @@
+// b04/b05 düzeltmesinin geçerli kodu reddetmediği: kardeş dal, erken dönüş, T ataması, iç içe döngü, bağlı liste, iken
+yapı Düğüm
+    değer: tam
+    sonraki: Düğüm?
+son
+fonksiyon kardeş(x: metin?, k: mantık)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    eğer k ise
+        y = yok
+    yoksa
+        yaz(y.uzunluk())
+    son
+    yaz(y ?? "boş")
+son
+fonksiyon erken(x: metin?, k: mantık)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    eğer k ise
+        y = yok
+        döndür
+    son
+    yaz(y.uzunluk())
+son
+fonksiyon atamaT(x: tam?)
+    değişken y = x
+    eğer y != yok ise
+        her i 0..3 içinde
+            y = y + i
+            y = 7
+            yaz(y)
+        son
+        yaz(y + 1)
+    son
+son
+fonksiyon iç_içe(x: tam?)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    her i 0..2 içinde
+        her j 0..2 içinde
+            yaz(y * 10 + i + j)
+        son
+    son
+son
+fonksiyon liste(d0: Düğüm?) -> tam
+    değişken d = d0
+    değişken t = 0
+    döngü d != yok iken
+        t += d.değer
+        d = d.sonraki
+    son
+    döndür t
+son
+kardeş("abc", doğru)
+kardeş("abc", yanlış)
+erken("ab", doğru)
+erken("ab", yanlış)
+atamaT(1)
+iç_içe(3)
+yaz(liste(Düğüm(1, Düğüm(2, Düğüm(3, yok)))))
+fonksiyon iken_daraltma(x: tam?)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    döngü y != yok iken
+        yaz(y)
+        y = yok
+    son
+    yaz("bitti")
+son
+iken_daraltma(1)
+//> boş
+//> 3
+//> abc
+//> 2
+//> 7
+//> 7
+//> 7
+//> 8
+//> 30
+//> 31
+//> 31
+//> 32
+//> 6
+//> 1
+//> bitti

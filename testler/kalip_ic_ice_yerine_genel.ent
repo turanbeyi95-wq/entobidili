@@ -1,0 +1,36 @@
+// A1'in genel Hata için önerdiği yazım: önce ada bağla, kolda 'eşle' ile ayır; durum tipiyle (başka modülde modül
+// adıyla) yazılır. Çok kollu 'yakala' da aynı kolları alır. Beklenenler Python karşılıklarıyla üretildi
+// (olmayan dosya → Bulunamadı, biçimsiz tarih → TarihBiçimi, metin hatası → yoksa).
+kullan standart/zaman
+fonksiyon oku(n: tam) -> tam fırlatır Hata
+    eğer n == 0 ise
+        döndür dene dosyaOku("/yok/yok").uzunluk()
+    son
+    eğer n == 1 ise
+        döndür dene zaman.tarihÇözümle("x").yıl
+    son
+    fırlat "başka"
+son
+her n 0..3 içinde
+    eşle oku(n)
+        Tamam(x) => yaz(x)
+        Hatalı(h) =>
+            eşle h
+                DosyaHatası.Bulunamadı(yol) => yaz("yok {yol}")
+                zaman.TarihHatası.TarihBiçimi(girdi) => yaz("biçim {girdi}")
+                yoksa => yaz("başka")
+            son
+    son
+    değişken v = oku(n) yakala h
+        DosyaHatası.Bulunamadı(yol) => 1
+        zaman.TarihHatası.TarihBiçimi(girdi) => 2
+        yoksa => 3
+    son
+    yaz(v)
+son
+//> yok /yok/yok
+//> 1
+//> biçim x
+//> 2
+//> başka
+//> 3

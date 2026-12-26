@@ -1,0 +1,7 @@
+//! panik: aygıt: adres 4099, 2 baytın katı değil
+//> 4098
+fonksiyon kur(a: doğal64) -> aygıt<dizi<doğal16, 2>>
+    döndür güvensiz "okunmaz" aygıt<dizi<doğal16, 2>>(a)
+son
+yaz(kur(4098))
+yaz(kur(4099))

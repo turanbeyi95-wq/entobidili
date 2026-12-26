@@ -1,0 +1,43 @@
+// A1'in S010 iletisi "kalıbın içinde kalıp yazılamaz" yalnız kalıptan sonra aynı satırda '=>' varsa çıkar (gerçek
+// iç içe kalıp). Kol olmayan satırda yanlış neden ve anlamsız öneri veriyordu ("ekle(h) => eşle h …"): çok satırlı
+// yakala bloğundaki deyim (C9) ve eşle kolu sanılan deyim. Artık yakala bloğunda doğru neden, eşle'de eski ileti;
+// tek kollu yakala'da da '=>' yoksa genel ileti. yakala'dan sonraki '=>' kol oku sayılmaz (A10): kol gövdesindeki
+// `değişken gün = p[1].tam() yakala _ => 0` artık bir deyimdir (testler/esle_kol_yakala.ent).
+yapı Kayıt
+    no: tam
+    açıklama: metin
+son
+değişken hatalar: dizi<Kayıt> = []
+her i, m ["1", "x"] içinde
+    değişken n = m.tam() yakala h
+        hatalar.ekle(Kayıt(i, h.mesaj()))
+        devam
+    son
+    yaz(n)
+son
+değişken n2 = "x".tam() yakala h
+    değişken m2 = "5".tam() yakala _ => 0
+son
+değişken p = ["teslim", "3"]
+eşle p[0]
+    hatalar.ekle(Kayıt(0, "x")) yakala h => yaz(h)
+    "teslim" => yaz("teslim")
+    yoksa => yaz("?")
+son
+eşle "x".tam()
+    Tamam(v) => yaz(v)
+    Hatalı(Geçersiz(g, t)) => yaz(g)
+son
+değişken w = "x".tam() yakala Geçersiz(g, t) => 0
+değişken z = "x".tam() yakala h.mesaj()
+//! hata: hata[S010]: 'yakala' kolu bekleniyordu; bu satırda '=>' yok
+//! hata: hata_kol_olmayan_satir.ent:13:9
+//! hata: hata[S010]: 'yakala' kolu bekleniyordu; bu satır bir deyim ('=>' satırdaki 'yakala'ya ait)
+//! hata: hata_kol_olmayan_satir.ent:19:5
+//! hata: hata[S010]: durum kalıbını kapatmak için ')' bekleniyordu, '(' bulundu
+//! hata: hata_kol_olmayan_satir.ent:23:23
+//! hata: hata[S010]: kalıbın içinde kalıp yazılamaz (iç içe kalıp yok)
+//! hata: hata_kol_olmayan_satir.ent:29:12
+//! hata: hata[S010]: tek kollu 'yakala' kalıp almaz; burada hatanın adı yazılır
+//! hata: hata[S010]: 'yakala' sonrası '=>' ya da yeni satırda kollar bekleniyordu
+//! hata: hata_kol_olmayan_satir.ent:32:32

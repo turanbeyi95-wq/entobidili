@@ -1,0 +1,39 @@
+// Saat kaydırma: SS:DD saatine k dakika ekler; başka güne geçilirse gün farkını yazar.
+sabit GÜNDEKİ_DAKİKA = 1440
+
+fonksiyon sıfırlı(x: tam, genişlik: tam = 2) -> metin
+    değişken m = x.metin()
+    döngü m.uzunluk() < genişlik iken
+        m = "0" + m
+    son
+    döndür m
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken sd = p[0].böl(":")
+    değişken saat = sd[0].tam() yakala _ => 99
+    değişken dakika = sd[1].tam() yakala _ => 99
+    eğer saat > 23 veya dakika > 59 ise
+        yaz("geçersiz saat")
+        devam
+    son
+    değişken toplam = saat * 60 + dakika + (p[1].tam() yakala _ => 0)
+    değişken gün = toplam / GÜNDEKİ_DAKİKA       // tabana yuvarlar: -30 / 1440 = -1
+    değişken kalan = toplam % GÜNDEKİ_DAKİKA     // bölenin işaretini alır: her zaman 0..1439
+    değişken sonuç = "{sıfırlı(kalan / 60)}:{sıfırlı(kalan % 60)}"
+    eğer gün > 0 ise
+        sonuç += " (+{gün} gün)"
+    yoksa eğer gün < 0 ise
+        sonuç += " ({gün} gün)"
+    son
+    yaz(sonuç)
+son

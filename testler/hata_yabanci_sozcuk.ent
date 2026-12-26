@@ -1,0 +1,57 @@
+// Deyim sözcükleri: her biri tek tanı, ardından yapı hatası (S010, S012, S013) gelmez.
+let mut a = 1
+int b = 2
+c := 3
+a++
+def topla(x, y):
+    return x + y
+for i in 0..3
+    if a > 1 and not b > 2
+        print(a)
+    else if a > 3
+        break
+    else
+        continue
+    end
+end
+while a < 3 {
+    a = a + 1
+}
+switch a
+    default:
+        yaz(1)
+end
+try f()
+throw Hata("x")
+import json
+eğer a > 1 ise
+    yaz(1)
+değilse
+    yaz(2)
+son
+//! hata sayısı: 25
+//! hata: 'let' yerine Entobi'de 'değişken' yazılır
+//! hata: değişken tipiyle değil 'değişken' sözcüğüyle başlar
+//! hata: yeni değişken ':=' ile değil
+//! hata: '++' Entobi'de yoktur
+//! hata: 'def' yerine Entobi'de 'fonksiyon' yazılır
+//! hata: 'return' yerine Entobi'de 'döndür' yazılır
+//! hata: 'for' yerine Entobi'de 'her' yazılır
+//! hata: 'if' yerine Entobi'de 'eğer' yazılır
+//! hata: 'and' yerine Entobi'de 've' yazılır
+//! hata: 'not' yerine Entobi'de 'değil' yazılır
+//! hata: 'print' yerine Entobi'de 'yaz' yazılır
+//! hata: 'else if' yerine Entobi'de 'yoksa eğer' yazılır
+//! hata: 'break' yerine Entobi'de 'dur' yazılır
+//! hata: 'else' yerine Entobi'de 'yoksa' yazılır
+//! hata: 'continue' yerine Entobi'de 'devam' yazılır
+//! hata: 'end' yerine Entobi'de 'son' yazılır
+//! hata: 'end' yerine Entobi'de 'son' yazılır
+//! hata: 'end' yerine Entobi'de 'son' yazılır
+//! hata: 'while' yerine Entobi'de 'döngü' yazılır
+//! hata: 'switch' yerine Entobi'de 'eşle' yazılır
+//! hata: 'default' yerine Entobi'de 'yoksa =>' yazılır
+//! hata: 'try' yerine Entobi'de 'yakala' yazılır
+//! hata: 'throw' yerine Entobi'de 'fırlat' yazılır
+//! hata: 'import' yerine Entobi'de 'kullan' yazılır
+//! hata: 'değilse' yerine Entobi'de 'yoksa' yazılır

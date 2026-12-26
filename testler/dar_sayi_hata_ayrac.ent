@@ -1,0 +1,3 @@
+değişken x = 5
+yaz(x | 1 + 2)
+//! hata: bit işlemi '+' ile ayraçsız karışamaz

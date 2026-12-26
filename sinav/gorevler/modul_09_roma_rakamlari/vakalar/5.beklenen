@@ -1,0 +1,10 @@
+'' → boş: boş metin
+'' → boş: boş metin
+'XII' → 12
+'X II' → 2. harf ( ): geçersiz harf ' ' (2. harf)
+'X II' → 2. harf ( ): geçersiz harf ' ' (2. harf)
++5 → V
+007 → VII
+'99999999999999999999' → 1. harf (9): geçersiz harf '9' (1. harf)
+'12abc' → 1. harf (1): geçersiz harf '1' (1. harf)
+'mcm' → 1900

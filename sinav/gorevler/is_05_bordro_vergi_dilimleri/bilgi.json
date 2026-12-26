@@ -1,0 +1,44 @@
+{
+  "kimlik": "is_05_bordro_vergi_dilimleri",
+  "kategori": "is",
+  "baslik": "Bordro: kümülatif gelir vergisi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "esle_aralik",
+    "yapi",
+    "fonksiyon",
+    "yuvarlama",
+    "sayi_bicim",
+    "ondalik",
+    "dizi",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "dene",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme",
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Kümülatif matrahla artan oranlı vergi: bir ay dilim sınırını aşınca o ayın matrahı iki (ya da daha çok) orana bölünür. Gizli vakalar: kümülatif matrah tam 150.000,00 TL (dilim %15, sınır dahil) sonra aşma, tek ayda iki dilim atlama (700.000 TL brüt), 1.000.000 üstü ve üst sınır 10.000.000 TL brüt, boş girdi, 12 ay boyunca V(m) yuvarlamasının aylık GV'yi 3.579,61/3.579,62 diye oynatması (aylık farkı ayrıca yuvarlayan ya da aylık matrahı tek oranla vergileyen çözüm yanlış çıkar), 0,01 TL gibi çok küçük tutarlar, boş ve yalnız boşluklu satırlar, tam yarım kuruşlar (vaka 6: 20.000,75 → SGK 2.800,11; 20.000,50 → işsizlik 200,01; 21.500 → DV 163,19; bankacı yuvarlaması bir kuruş eksik verir). Tam yarım değerler aramayla seçildi: brüt*0.14, brüt*14/100, brüt*(14/100.0), brüt*0.00759, brüt*7.59/1000 ve kuruş tam sayı sıralarının hepsi aynı sonucu verir; başka hiçbir yuvarlamada tam yarım yok (taramayla ölçüldü). Yakalanan yanlışlar: kesme, bankacı yuvarlaması, aylık matrahı kümülatif dilim oranıyla vergileme, V'yi yuvarlamadan aylık farkı yuvarlama, sınırı üst dilime sayma. Vaka 7 (kör incelemede eklendi; önceki vakalar yalnız 150.000 sınırına tam oturuyordu, 400.000 ya da 1.000.000 sınırını '<' ile yazan çözüm kaçıyordu): 400.000 + 70.588,23 (matrah tam 60.000,00) ile kümülatif tam 400.000,00 (%20), 705.882,35 (matrah tam 600.000,00) ile tam 1.000.000,00 (%27), sonra 0,01 ile %35; bu vakada tam yarım kuruş yok.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin, başvuru çözümü doğru, tam yarım kuruş vakaları kayan noktaya dayanıklı (doğruladım). Vaka açığı: kümülatif matrah yalnız 150.000,00 sınırına tam oturuyordu. 400.000 ya da 1.000.000 sınırını '<' ile üst dilime sayan çözüm kaçıyordu; vergi tutarı aynı çıkıyor ama 'dilim %' etiketi yanlış oluyor. Kaçan diğer değişiklik (toplam satırındaki net) matematiksel olarak aynı sonucu veriyor, açık değil.",
+    "degisiklik": "Gizli vaka 7 eklendi: 400000; 70588,23 (o ayın matrahı tam 60.000,00, kümülatif 400.000,00, dilim %20); 705882,35 (matrah tam 600.000,00, kümülatif 1.000.000,00, dilim %27); 0,01 (dilim %35); 1000. Bu vakada tam yarım kuruş yok. Beklenenler --uret ile üretildi, not alanı güncellendi.",
+    "son_dogrulama": "✓ is_05_bordro_vergi_dilimleri (7 vaka), uyarı yok",
+    "icerik_sha": "14064f21a374"
+  }
+}

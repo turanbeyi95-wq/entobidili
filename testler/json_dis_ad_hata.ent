@@ -1,0 +1,41 @@
+// `olarak`ın yanlış yazımları; her biri tek hata.
+yapı A
+    ad: metin olarak "name"
+son
+yapı B uygula Kaydedilebilir
+    ad: metin olarak "x"
+    soyad: metin olarak "x"
+    x2: tam olarak "ad"
+    y: tam olarak "z2"
+    z: tam olarak "y"
+    d: tam olarak "e"
+    e: tam
+son
+yapı C uygula Kaydedilebilir
+    ad: metin olarak name
+son
+yapı D uygula Kaydedilebilir
+    ad: metin olarak "a{1}"
+son
+yapı F uygula Kaydedilebilir
+    ad: metin = "" olarak "name"
+son
+çeşit G uygula Kaydedilebilir
+    P olarak "r"
+    R(a: tam olarak "k", b: tam olarak "k")
+    S olarak "R"
+son
+yapı H uygula Kaydedilebilir
+    a: tam olarak ""
+son
+//! hata: 'olarak' yalnız 'Kaydedilebilir' tipte yazılır
+//! hata: verideki 'x' adı iki kez kullanılmış
+//! hata: 'ad' de bu adla kaydediliyor
+//! hata: verideki 'e' adı iki kez kullanılmış
+//! hata: verideki ad tırnak içinde bekleniyordu
+//! hata: verideki ad tırnak içinde bekleniyordu
+//! hata: 'olarak' varsayılan değerden önce yazılır
+//! hata: verideki 'k' adı iki kez kullanılmış
+//! hata: verideki 'R' adı iki kez kullanılmış
+//! hata: verideki ad boş olamaz
+//! hata sayısı: 9

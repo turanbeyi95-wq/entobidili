@@ -1,0 +1,39 @@
+// 'yoksa eğer' koşulu, önceki dalların "değilse" daraltmasını görür.
+fonksiyon sınıfla(x: tam?) -> metin
+    eğer x == yok ise
+        döndür "boş"
+    yoksa eğer x < 0 ise
+        döndür "eksi"
+    yoksa eğer x > 100 ise
+        döndür "büyük"
+    yoksa
+        döndür "normal {x + 1}"
+    son
+son
+yaz(sınıfla(yok))
+yaz(sınıfla(-5))
+yaz(sınıfla(500))
+yaz(sınıfla(7))
+
+// 'veya' ile: ikisi de yanlışsa sonraki kollarda x dolu.
+fonksiyon kontrol(x: tam?) -> metin
+    eğer x == yok veya x < 0 ise
+        döndür "geçersiz"
+    yoksa eğer x == 0 ise
+        döndür "sıfır"
+    son
+    döndür "geçerli {x * 2}"
+son
+yaz(kontrol(yok))
+yaz(kontrol(-1))
+yaz(kontrol(0))
+yaz(kontrol(21))
+
+//> boş
+//> eksi
+//> büyük
+//> normal 8
+//> geçersiz
+//> geçersiz
+//> sıfır
+//> geçerli 42

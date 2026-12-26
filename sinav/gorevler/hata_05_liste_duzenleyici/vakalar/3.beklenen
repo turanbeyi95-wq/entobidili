@@ -1,0 +1,12 @@
+liste: b | c | d | e | a
+liste: a | b | c | d | e
+liste: a | c | d | b | e
+liste: a | c | d | b | e
+14. satır: sıra sayı değil: "x"
+15. satır: sıra sayı değil: "x"
+16. satır: sıra dışı: "9" (uzunluk 5)
+17. satır: sıra dışı: "6" (uzunluk 5)
+18. satır: sıra dışı: "0" (uzunluk 5)
+20. satır: sıra dışı: "5" (uzunluk 4)
+liste: a | c | d | b | son | fazla
+hatalı satır: 6, öğe sayısı: 6

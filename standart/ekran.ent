@@ -1,0 +1,449 @@
+// Metin ekranı ve ilk seri kapı (öneri 016). `entobi derle --çekirdek` ile derlenen programda `yaz`ın çıktısı buraya gelir.
+//
+// Sürücünün gizli durumu yoktur: imleç ekran kartının imlecidir, o andaki renk imlecin durduğu hücrenin rengidir.
+// Ekran, kartın belleğindeki 204 satırın üzerinde duran 25 satırlık bir penceredir; yazı kayınca pencere iner.
+// Kod bellek ayırmaz: bellek bittiğinde de panik iletisi yazılabilmeli.
+
+sabit SATIR = 25
+sabit SÜTUN = 80
+// Bir ekran ve kartın belleğindeki bütün satırlar, hücre olarak.
+sabit EKRAN = 2000
+sabit HÜCRE = 16320
+sabit SERİ: doğal16 = 0x3f8
+
+// Hücre: alt bayt harf (kod sayfası 857), üst bayt renk (alt dört bit yazı, üst dört bit zemin).
+yapı MetinEkranı yerleşim 32640
+    hücreler: dizi<doğal16, 16320>
+son
+
+// Harf tablosu: her harfe 32 bayt, ilk 16'sı satırlardır.
+yapı HarfTablosu yerleşim 8192
+    satırlar: dizi<bayt, 8192>
+son
+
+açık çeşit Renk
+    Siyah
+    Mavi
+    Yeşil
+    Turkuaz
+    Kırmızı
+    Mor
+    Kahverengi
+    AçıkGri
+    KoyuGri
+    AçıkMavi
+    AçıkYeşil
+    AçıkTurkuaz
+    AçıkKırmızı
+    Pembe
+    Sarı
+    Beyaz
+    fonksiyon kod(öz) -> doğal16
+        eşle öz
+            Siyah => döndür 0
+            Mavi => döndür 1
+            Yeşil => döndür 2
+            Turkuaz => döndür 3
+            Kırmızı => döndür 4
+            Mor => döndür 5
+            Kahverengi => döndür 6
+            AçıkGri => döndür 7
+            KoyuGri => döndür 8
+            AçıkMavi => döndür 9
+            AçıkYeşil => döndür 10
+            AçıkTurkuaz => döndür 11
+            AçıkKırmızı => döndür 12
+            Pembe => döndür 13
+            Sarı => döndür 14
+            Beyaz => döndür 15
+        son
+    son
+son
+
+fonksiyon ekran() -> aygıt<MetinEkranı>
+    döndür güvensiz "metin ekranının belleği; PC'de yeri sabittir" aygıt<MetinEkranı>(0xb8000)
+son
+
+fonksiyon yazmaç(kapı: doğal16, sıra: bayt, değer: bayt)
+    güvensiz "ekran kartının sıra kapısı" kapıYaz8(kapı, sıra)
+    güvensiz "ekran kartının değer kapısı" kapıYaz8(kapı + 1, değer)
+son
+
+fonksiyon yazmaçOku(kapı: doğal16, sıra: bayt) -> bayt
+    güvensiz "ekran kartının sıra kapısı" kapıYaz8(kapı, sıra)
+    döndür güvensiz "ekran kartının değer kapısı" kapıOku8(kapı + 1)
+son
+
+fonksiyon seri(kayma: doğal16, değer: bayt)
+    güvensiz "ilk seri kapının yazmacı" kapıYaz8(SERİ + kayma, değer)
+son
+
+// Ekran denetleyicisinin iki yazmaca bölünmüş hücre yeri: 12 pencerenin başı, 14 imleç.
+fonksiyon yerOku(sıra: bayt) -> tam
+    döndür yazmaçOku(0x3d4, sıra).tam() * 256 + yazmaçOku(0x3d4, sıra + 1).tam()
+son
+
+fonksiyon yerYaz(sıra: bayt, yer: tam)
+    yazmaç(0x3d4, sıra, (yer / 256).bayt())
+    yazmaç(0x3d4, sıra + 1, (yer % 256).bayt())
+son
+
+// Pencerenin ilk hücresi.
+fonksiyon üst() -> tam
+    döndür enKüçük(yerOku(12), HÜCRE - EKRAN)
+son
+
+fonksiyon imleç() -> tam
+    döndür enKüçük(yerOku(14), HÜCRE - 1)
+son
+
+// Makine açılınca bir kez çağrılır: Türkçe harfler, boş ekran, seri kapı 115200 8N1.
+açık fonksiyon hazırla()
+    seri(1, 0)
+    seri(3, 0x80)
+    seri(0, 1)
+    seri(1, 0)
+    seri(3, 3)
+    seri(2, 0xc7)
+    seri(4, 3)
+    harfleriEkle()
+    // Renk baytının üst biti yanıp sönme değil, açık zemin olsun.
+    güvensiz "okumak, renk yazmacını sıra beklemeye alır" kapıOku8(0x3da)
+    güvensiz "renk yazmacı 16: kip" kapıYaz8(0x3c0, 0x30)
+    değişken kip = güvensiz "renk yazmacının değeri" kapıOku8(0x3c1)
+    güvensiz "yanıp sönme biti kapatılıyor" kapıYaz8(0x3c0, kip & 0xf7)
+    yazmaç(0x3d4, 10, 14)
+    yazmaç(0x3d4, 11, 15)
+    ekran().hücreler[0] = 0x0f20
+    yerYaz(14, 0)
+    temizle()
+son
+
+// Ekranı o andaki renkle siler, imleci başa alır.
+açık fonksiyon temizle()
+    değişken boş = (ekran().hücreler[imleç()] & 0xff00) | 0x20
+    sil(0, EKRAN, boş)
+    yerYaz(12, 0)
+    yerYaz(14, 0)
+son
+
+fonksiyon sil(baş: tam, son_: tam, boş: doğal16)
+    değişken e = ekran()
+    her i baş..son_ içinde
+        e.hücreler[i] = boş
+    son
+son
+
+// İmleci taşır; satır 0..25, sütun 0..80.
+açık fonksiyon git(satır: tam, sütun: tam)
+    doğrula(satır >= 0 ve satır < SATIR ve sütun >= 0 ve sütun < SÜTUN, "ekran: {satır}. satır, {sütun}. sütun yok; ekran 25 satır, 80 sütun")
+    değişken e = ekran()
+    değişken yer = üst() + satır * SÜTUN + sütun
+    e.hücreler[yer] = (e.hücreler[imleç()] & 0xff00) | (e.hücreler[yer] & 0x00ff)
+    yerYaz(14, yer)
+son
+
+// Bundan sonra yazılanların rengi.
+açık fonksiyon renk(yazı: Renk, zemin: Renk = Siyah)
+    değişken e = ekran()
+    değişken yer = imleç()
+    e.hücreler[yer] = (e.hücreler[yer] & 0x00ff) | (yazı.kod() << 8) | (zemin.kod() << 12)
+son
+
+// UTF-8 baytları ekrana ve seri kapıya yazar. Ekran kartında karşılığı olmayan harf ekranda ? olur.
+açık fonksiyon bas(d: dilim<bayt>)
+    değişken yer = imleç()
+    değişken üst = üst()
+    değişken e = ekran()
+    değişken renk = e.hücreler[yer] & 0xff00
+    değişken boş = 0
+    değişken i = 0
+    döngü i < d.uzunluk() iken
+        değişken b = d[i].tam()
+        değişken kaç = 1
+        değişken harf = b
+        eğer b >= 0xf0 ise
+            kaç = 4
+            harf = b & 7
+        yoksa eğer b >= 0xe0 ise
+            kaç = 3
+            harf = b & 15
+        yoksa eğer b >= 0xc0 ise
+            kaç = 2
+            harf = b & 31
+        son
+        kaç = enKüçük(kaç, d.uzunluk() - i)
+        her k 0..kaç içinde
+            eğer boş == 0 ise
+                seriBekle()
+                boş = 16
+            son
+            seri(0, d[i + k])
+            boş -= 1
+            eğer k > 0 ise
+                harf = harf * 64 + (d[i + k].tam() & 63)
+            son
+        son
+        i += kaç
+        eşle harf
+            10 => yer = (yer / SÜTUN + 1) * SÜTUN
+            13 => yer -= yer % SÜTUN
+            9 => yer = (yer / 8 + 1) * 8
+            yoksa =>
+                e.hücreler[yer] = renk | hücreKodu(harf).doğal16()
+                yer += 1
+        son
+        eğer yer >= üst + EKRAN ise
+            yer = kaydır(değiştir üst, yer, renk)
+        son
+    son
+    // Renk imlecin hücresinde kalır.
+    e.hücreler[yer] = renk | (e.hücreler[yer] & 0x00ff)
+    yerYaz(14, yer)
+son
+
+// Seri kapının kuyruğu boşalana dek bekler; kuyruk 16 bayt alır.
+fonksiyon seriBekle()
+    // Kapı yoksa ya da takılırsa beklemek sonsuza dek sürmesin.
+    her _ 0..100000 içinde
+        eğer (güvensiz "seri kapının durum yazmacı" kapıOku8(SERİ + 5)) & 0x20 != 0 ise
+            döndür
+        son
+    son
+son
+
+// Pencereyi bir satır indirir; altta yer kalmadıysa son 24 satırı belleğin başına alır. Yeni imleç yerini verir.
+fonksiyon kaydır(değiştir üst: tam, yer: tam, renk: doğal16) -> tam
+    değişken e = ekran()
+    değişken yeni = yer
+    üst += SÜTUN
+    eğer üst + EKRAN > HÜCRE ise
+        her i 0..EKRAN - SÜTUN içinde
+            e.hücreler[i] = e.hücreler[i + üst]
+        son
+        yeni -= üst
+        üst = 0
+    son
+    sil(üst + EKRAN - SÜTUN, üst + EKRAN, renk | 0x20)
+    yerYaz(12, üst)
+    döndür yeni
+son
+
+// Kartın harf tablosu kod sayfası 437'dir; ı İ Ş ş Ğ ğ Â Î Û onda yoktur. Bu harfler 857'deki yerlerine, tablodaki
+// benzerlerinden kurulur: böylece kartın kendi yazı biçimine uyarlar.
+fonksiyon harfleriEkle()
+    yazmaç(0x3c4, 2, 4)
+    yazmaç(0x3c4, 4, 6)
+    yazmaç(0x3ce, 4, 2)
+    yazmaç(0x3ce, 5, 0)
+    yazmaç(0x3ce, 6, 4)
+    değişken t = güvensiz "harf tablosu az önce bu adrese açıldı" aygıt<HarfTablosu>(0xa0000)
+    kopyala(t, 0x69, 0x8d)
+    her r 0..5 içinde
+        t.satırlar[0x8d * 32 + r] = 0
+    son
+    kopyala(t, 0x73, 0x9f)
+    kuyruk(t, 0x9f)
+    kopyala(t, 0x53, 0x9e)
+    kuyruk(t, 0x9e)
+    kopyala(t, 0x67, 0xa7)
+    t.satırlar[0xa7 * 32 + 2] = 0x6c
+    t.satırlar[0xa7 * 32 + 3] = 0x38
+    büyük(t, 0x49, 0x98, 0x18, 0x18)
+    büyük(t, 0x47, 0xa6, 0x6c, 0x38)
+    büyük(t, 0x41, 0xb6, 0x38, 0x6c)
+    büyük(t, 0x49, 0xd7, 0x18, 0x66)
+    büyük(t, 0x55, 0xea, 0x38, 0x6c)
+    yazmaç(0x3c4, 2, 3)
+    yazmaç(0x3c4, 4, 2)
+    yazmaç(0x3ce, 4, 0)
+    yazmaç(0x3ce, 5, 0x10)
+    yazmaç(0x3ce, 6, 0x0e)
+son
+
+fonksiyon kopyala(t: aygıt<HarfTablosu>, kaynak: tam, hedef: tam)
+    her r 0..16 içinde
+        t.satırlar[hedef * 32 + r] = t.satırlar[kaynak * 32 + r]
+    son
+son
+
+// Ç'nin kuyruğu.
+fonksiyon kuyruk(t: aygıt<HarfTablosu>, harf: tam)
+    t.satırlar[harf * 32 + 12] = 0x0c
+    t.satırlar[harf * 32 + 13] = 0x06
+    t.satırlar[harf * 32 + 14] = 0x3c
+son
+
+// Büyük harf 2..12. satırlardadır: ortadan bir satır kısalıp bir satır iner, üstüne iki satırlık işaret gelir.
+fonksiyon büyük(t: aygıt<HarfTablosu>, kaynak: tam, hedef: tam, üst: bayt, alt: bayt)
+    her r 0..16 içinde
+        değişken k = r
+        eğer r <= 7 ise
+            k = r - 1
+        son
+        değişken satır: bayt = 0
+        eğer r >= 3 ise
+            satır = t.satırlar[kaynak * 32 + k]
+        son
+        t.satırlar[hedef * 32 + r] = satır
+    son
+    t.satırlar[hedef * 32] = üst
+    t.satırlar[hedef * 32 + 1] = alt
+son
+
+// Unicode sırası -> ekran kartının harf sırası. Tablo Python'un cp437 ve cp857 tablolarından üretildi.
+fonksiyon hücreKodu(harf: tam) -> tam
+    eğer harf >= 32 ve harf < 127 ise
+        döndür harf
+    son
+    eşle harf
+        161 => döndür 173  // ¡
+        162 => döndür 155  // ¢
+        163 => döndür 156  // £
+        165 => döndür 157  // ¥
+        171 => döndür 174  // «
+        172 => döndür 170  // ¬
+        176 => döndür 248  // °
+        177 => döndür 241  // ±
+        178 => döndür 253  // ²
+        181 => döndür 230  // µ
+        183 => döndür 250  // ·
+        187 => döndür 175  // »
+        188 => döndür 172  // ¼
+        189 => döndür 171  // ½
+        191 => döndür 168  // ¿
+        194 => döndür 182  // Â
+        196 => döndür 142  // Ä
+        197 => döndür 143  // Å
+        198 => döndür 146  // Æ
+        199 => döndür 128  // Ç
+        201 => döndür 144  // É
+        206 => döndür 215  // Î
+        209 => döndür 165  // Ñ
+        214 => döndür 153  // Ö
+        219 => döndür 234  // Û
+        220 => döndür 154  // Ü
+        223 => döndür 225  // ß
+        224 => döndür 133  // à
+        225 => döndür 160  // á
+        226 => döndür 131  // â
+        228 => döndür 132  // ä
+        229 => döndür 134  // å
+        230 => döndür 145  // æ
+        231 => döndür 135  // ç
+        232 => döndür 138  // è
+        233 => döndür 130  // é
+        234 => döndür 136  // ê
+        235 => döndür 137  // ë
+        237 => döndür 161  // í
+        238 => döndür 140  // î
+        239 => döndür 139  // ï
+        241 => döndür 164  // ñ
+        242 => döndür 149  // ò
+        243 => döndür 162  // ó
+        244 => döndür 147  // ô
+        246 => döndür 148  // ö
+        247 => döndür 246  // ÷
+        249 => döndür 151  // ù
+        250 => döndür 163  // ú
+        251 => döndür 150  // û
+        252 => döndür 129  // ü
+        286 => döndür 166  // Ğ
+        287 => döndür 167  // ğ
+        304 => döndür 152  // İ
+        305 => döndür 141  // ı
+        350 => döndür 158  // Ş
+        351 => döndür 159  // ş
+        915 => döndür 226  // Γ
+        920 => döndür 233  // Θ
+        931 => döndür 228  // Σ
+        934 => döndür 232  // Φ
+        945 => döndür 224  // α
+        948 => döndür 235  // δ
+        949 => döndür 238  // ε
+        960 => döndür 227  // π
+        963 => döndür 229  // σ
+        964 => döndür 231  // τ
+        966 => döndür 237  // φ
+        215 => döndür 120  // ×
+        8211 => döndür 45  // –
+        8212 => döndür 45  // —
+        8216 => döndür 39  // ‘
+        8217 => döndür 39  // ’
+        8220 => döndür 34  // “
+        8221 => döndür 34  // ”
+        8226 => döndür 7  // •
+        8319 => döndür 252  // ⁿ
+        8592 => döndür 27  // ←
+        8593 => döndür 24  // ↑
+        8594 => döndür 26  // →
+        8595 => döndür 25  // ↓
+        8596 => döndür 29  // ↔
+        8729 => döndür 249  // ∙
+        8730 => döndür 251  // √
+        8734 => döndür 236  // ∞
+        8745 => döndür 239  // ∩
+        8776 => döndür 247  // ≈
+        8801 => döndür 240  // ≡
+        8804 => döndür 243  // ≤
+        8805 => döndür 242  // ≥
+        8976 => döndür 169  // ⌐
+        8992 => döndür 244  // ⌠
+        8993 => döndür 245  // ⌡
+        9472 => döndür 196  // ─
+        9474 => döndür 179  // │
+        9484 => döndür 218  // ┌
+        9488 => döndür 191  // ┐
+        9492 => döndür 192  // └
+        9496 => döndür 217  // ┘
+        9500 => döndür 195  // ├
+        9508 => döndür 180  // ┤
+        9516 => döndür 194  // ┬
+        9524 => döndür 193  // ┴
+        9532 => döndür 197  // ┼
+        9552 => döndür 205  // ═
+        9553 => döndür 186  // ║
+        9554 => döndür 213  // ╒
+        9555 => döndür 214  // ╓
+        9556 => döndür 201  // ╔
+        9557 => döndür 184  // ╕
+        9558 => döndür 183  // ╖
+        9559 => döndür 187  // ╗
+        9560 => döndür 212  // ╘
+        9561 => döndür 211  // ╙
+        9562 => döndür 200  // ╚
+        9563 => döndür 190  // ╛
+        9564 => döndür 189  // ╜
+        9565 => döndür 188  // ╝
+        9566 => döndür 198  // ╞
+        9567 => döndür 199  // ╟
+        9568 => döndür 204  // ╠
+        9569 => döndür 181  // ╡
+        9571 => döndür 185  // ╣
+        9572 => döndür 209  // ╤
+        9573 => döndür 210  // ╥
+        9574 => döndür 203  // ╦
+        9575 => döndür 207  // ╧
+        9576 => döndür 208  // ╨
+        9577 => döndür 202  // ╩
+        9578 => döndür 216  // ╪
+        9580 => döndür 206  // ╬
+        9600 => döndür 223  // ▀
+        9604 => döndür 220  // ▄
+        9608 => döndür 219  // █
+        9612 => döndür 221  // ▌
+        9616 => döndür 222  // ▐
+        9617 => döndür 176  // ░
+        9618 => döndür 177  // ▒
+        9619 => döndür 178  // ▓
+        9632 => döndür 254  // ■
+        9650 => döndür 30  // ▲
+        9658 => döndür 16  // ►
+        9660 => döndür 31  // ▼
+        9668 => döndür 17  // ◄
+        9675 => döndür 9  // ○
+        9786 => döndür 1  // ☺
+        9829 => döndür 3  // ♥
+        yoksa => döndür 63
+    son
+son

@@ -1,0 +1,41 @@
+// Geçici değerin içine yazılan hiçbir yere ulaşmaz.
+yapı N
+    x: tam
+    d: dizi<tam>
+    fonksiyon koy(değiştir öz)
+        öz.x = 9
+    son
+son
+fonksiyon f() -> N
+    döndür N(1, [1, 2])
+son
+fonksiyon g() -> dizi<tam>
+    döndür [1]
+son
+fonksiyon h() -> harita<metin, tam>
+    döndür ["a": 1]
+son
+f().x = 2
+f().d[0] = 2
+g()[0] = 5
+h()["a"] = 1
+f().x += 1
+(f()).x = 3
+f().koy()
+g().ekle(3)
+f().d.ekle(3)
+N(1, []).x = 3
+[1, 2][0] = 4
+
+//! hata sayısı: 11
+//! hata: geçici değerin alanına yazılamaz
+//! hata: geçici değerin alanına yazılamaz
+//! hata: geçici değerin alanına yazılamaz
+//! hata: geçici değerin alanına yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: geçici değerin öğesine yazılamaz
+//! hata: 'koy' alıcısını değiştirir

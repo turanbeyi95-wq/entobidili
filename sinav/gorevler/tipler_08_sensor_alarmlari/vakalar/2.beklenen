@@ -1,0 +1,14 @@
+#1 10.0: normal
+#2 15.0: normal
+#3 17.0: normal
+#4 14.5: sıçrama 2.0
+#5 14.0: normal
+#6 14.5: normal
+#7 14.5: normal
+#8 20.0: sıçrama 2.0, sıçrama 0.5
+#9 13.0: sıçrama 2.0, sıçrama 0.5
+#10 21.0: sıçrama 2.0, sıçrama 0.5, üst 19.5
+sıçrama 2.0: 4 alarm
+sıçrama 0.5: 3 alarm
+üst 19.5: 1 alarm
+ölçüm: 10, alarmlı: 4

@@ -1,0 +1,49 @@
+değişken yönler = ["kuzey", "doğu", "güney", "batı"]
+değişken dx = [0, 1, 0, -1]
+değişken dy = [1, 0, -1, 0]
+değişken x = 0
+değişken y = 0
+değişken yön = 0
+değişken yol = 0
+değişken satırNo = 0
+
+// Adım sayısı: verilmezse 1; negatif olmayan bir tam sayı değilse yok.
+fonksiyon adımSayısı(m: metin?) -> tam?
+    eğer m == yok ise
+        döndür 1
+    son
+    değişken n = m.tam() yakala _ => döndür yok
+    eğer n < 0 ise
+        döndür yok
+    son
+    döndür n
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    satırNo += 1
+    değişken p = satır.böl(" ")
+    eşle p[0]
+        "ileri" =>
+            değişken n = adımSayısı(p.al(1))
+            eğer n == yok ise
+                yaz("satır {satırNo}: geçersiz sayı '{p[1]}'")
+            yoksa
+                x += dx[yön] * n
+                y += dy[yön] * n
+                yol += n
+            son
+        "dön" =>
+            eşle p.al(1) ?? "sağ"
+                "sağ" => yön = (yön + 1) % 4
+                "sol" => yön = (yön - 1) % 4
+                yoksa => yaz("satır {satırNo}: geçersiz yön '{p[1]}'")
+            son
+        "konum" => yaz("({x}, {y}) {yönler[yön]}")
+        yoksa => yaz("satır {satırNo}: bilinmeyen komut '{p[0]}'")
+    son
+son
+yaz("son: ({x}, {y}) {yönler[yön]}, toplam yol {yol}")

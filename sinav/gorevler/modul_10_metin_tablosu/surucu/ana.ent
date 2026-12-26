@@ -1,0 +1,52 @@
+kullan "moduller/tablo"
+
+yapı Ürün uygula tablo.Satır
+    ad: metin
+    adet: tam
+    fiyat: ondalık
+
+    fonksiyon hücreler(öz) -> dizi<metin>
+        döndür [öz.ad, öz.adet.metin(), (öz.adet * öz.fiyat).yerelBiçim(2)]
+    son
+son
+
+yapı Toplam uygula tablo.Satır
+    adet: tam
+    tutar: ondalık
+
+    fonksiyon hücreler(öz) -> dizi<metin>
+        döndür ["TOPLAM", öz.adet.metin(), öz.tutar.yerelBiçim(2)]
+    son
+son
+
+yapı Açıklama uygula tablo.Satır
+    yazı: metin
+
+    fonksiyon hücreler(öz) -> dizi<metin>
+        döndür [öz.yazı]
+    son
+son
+
+değişken satırlar: dizi<tablo.Satır> = []
+değişken toplamAdet = 0
+değişken toplamTutar = 0.0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ")
+    eğer p.uzunluk() == 3 ise
+        değişken adet = p[1].tam() yakala _ => 0
+        değişken fiyat = p[2].ondalık() yakala _ => 0.0
+        satırlar.ekle(Ürün(p[0], adet, fiyat))
+        toplamAdet += adet
+        toplamTutar += adet * fiyat
+    yoksa
+        satırlar.ekle(Açıklama(satır.kırp()))
+    son
+son
+satırlar.ekle(Toplam(toplamAdet, toplamTutar))
+yaz(tablo.biçimle(["ürün", "adet", "tutar"], satırlar))
+yaz("")
+yaz(tablo.biçimle(["ürün", "adet"], satırlar, ayraç: " :: "))

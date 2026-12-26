@@ -1,0 +1,39 @@
+// `standart/bağlantı` ve `standart/istek`: ağa çıkmayan yollar. Soketli olanlar: tests/baglanti.rs.
+kullan standart/bağlantı
+kullan standart/istek
+
+fonksiyon a(ad: metin) -> metin
+    döndür (bağlantı.adresler(ad) yakala h => döndür h.mesaj()).birleştir(" ")
+son
+yaz(a("192.0.2.7"), a("2001:DB8:0:0:8:0:0:1"), a("::"), a("1::"), a("::ffff:10.0.0.1"), a("1:0:0:2:3:4:5:6"))
+//> 192.0.2.7 2001:db8::8:0:0:1 :: 1:: ::ffff:a00:1 1::2:3:4:5:6
+yaz(a("256.1.1.1"))
+//> '256.1.1.1' adında bir adres bulunamadı; yazımı ve internet bağlantısını denetleyin
+yaz(a("a..b"))
+//> 'a..b' adında bir adres bulunamadı; yazımı ve internet bağlantısını denetleyin
+yaz(bağlantı.ağAdı("ÇAY.Iğdır.İzmir.com."), bağlantı.ağAdı("IĞDIR.com"), bağlantı.ağAdı("日本語.jp"), bağlantı.ağAdı("a b"), bağlantı.ağAdı("10.0.1"))
+//> xn--ay-3ia.xn--idr-hsa5g.izmir.com xn--idir-0wa.com xn--wgv71a119e.jp yok yok
+
+fonksiyon i(adres: metin) -> metin
+    sabit y = istek.al(adres) yakala h => döndür h.mesaj()
+    döndür "{y.durum}"
+son
+her x ["ornek.com", "ftp://a/", "http://", "http://ali:gizli@a/", "http://a:0/", "http://[::1/", "http://[a]/", "http://a b/"] içinde
+    yaz(i(x))
+son
+//> 'ornek.com' geçerli bir adres değil: http:// ya da https:// ile başlamalı
+//> 'ftp://a/' geçerli bir adres değil: http:// ya da https:// ile başlamalı
+//> 'http://' geçerli bir adres değil: '' bir site adı olamaz
+//> 'http://ali:gizli@a/' geçerli bir adres değil: ad ve parola adrese yazılmaz, 'authorization' başlığıyla gönderilir
+//> 'http://a:0/' geçerli bir adres değil: kapı 1 ile 65535 arasında bir sayı olmalı
+//> 'http://[::1/' geçerli bir adres değil: '[' kapanmamış
+//> 'http://[a]/' geçerli bir adres değil: köşeli ayracın içi bir IPv6 adresi olmalı
+//> 'http://a b/' geçerli bir adres değil: 'a b' bir site adı olamaz
+
+sabit y = istek.Yanıt(200, ["content-type": "text/html; charset=ISO-8859-9"], [0xde, 0xfe, 0x93, 0x80], "")
+yaz(y.metni() yakala _ => "?")
+//> Şş“€
+yaz(istek.Yanıt(200, [:], [0xef, 0xbb, 0xbf, 65], "").metni() yakala _ => "?")
+//> A
+yaz(istek.Yanıt(200, [:], [0xff], "").metni() yakala h => h.mesaj())
+//> baytlar metne çevrilemez: 0 sırasındaki bayt geçerli UTF-8 değil

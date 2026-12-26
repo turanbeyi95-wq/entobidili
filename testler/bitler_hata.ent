@@ -1,0 +1,100 @@
+// `bitler` tanıları (öneri 009, 5.7).
+bitler Eksik: bayt
+    a: 4 bit
+    v: mantık
+son
+//! hata: 'Eksik' alanları 5 bit tutuyor, 'bayt' 8 bittir
+//! hata: bitler: a: 0–3, v: 4
+//! hata: _: 3 bit
+bitler Fazla: doğal16
+    a: 9 bit
+    b: 8 bit
+son
+//! hata: 'Fazla' alanları 17 bit tutuyor, 'doğal16' 16 bittir
+//! hata: a: 0–8, b: 9–16
+//! hata: 1 bit fazla
+bitler İşaretli: tam8
+    a: 8 bit
+son
+//! hata: 'tam8' 'bitler' tabanı olamaz
+bitler Boş: bayt
+    _: 8 bit
+son
+//! hata: 'Boş' en az bir adlı alan ister
+bitler Sıfır: bayt
+    a: 0 bit
+    b: 65 bit
+son
+//! hata: alan 0 bit olamaz
+//! hata: alan 65 bit olamaz
+bitler Yine: bayt
+    a: 4 bit
+    a: 4 bit
+son
+//! hata: 'a' alanı iki kez tanımlanmış
+bitler Ayrılmış: bayt
+    _: 1 bit = 1
+    a: 7 bit
+son
+//! hata: ayrılmış alana varsayılan verilemez
+bitler B: bayt
+    a: 4 bit
+    _: 3 bit
+    v: mantık
+
+    fonksiyon boy(öz) -> tam
+        döndür 1
+    son
+son
+//! hata: 'boy' her 'bitler' tipinde hazır gelir
+fonksiyon geçici() -> B
+    döndür B(1, yanlış)
+son
+fonksiyon değiştiren(değiştir x: bayt)
+    x = 200
+son
+fonksiyon okuyan(b: B)
+    b.a = 1
+son
+//! hata: 'b' parametresi okunur
+fonksiyon ana(n: tam)
+    değişken b = B.yeni()
+    b.a = 16
+    //! hata: 16, 4 bitlik 'a' alanına sığmıyor
+    b.a = n
+    //! hata: 'bayt' bekleniyordu, 'tam' bulundu
+    b._ = 1
+    //! hata: '_' ayrılmış alandır
+    b.sayı = 1
+    //! hata: 'sayı' bir yöntemdir
+    geçici().a = 1
+    //! hata: geçici değerin bit alanına yazılamaz
+    değiştiren(değiştir b.a)
+    //! hata: bit alanı 'değiştir' ile verilemez
+    değiştir t = b.v
+    //! hata: f(değiştir t); b.alan = t
+    değişken q: bayt = b
+    //! hata: sayısını alın: b.sayı()
+    değişken c: B = q
+    //! hata: B.sayıdan(n)
+    yaz(b == 3, b + 1)
+    //! hata: b.sayı() == n
+    //! hata: b.alan, b.sayı()
+    yaz(B.yok1, B.yeni, B.sayıdan(256), B(a: 1))
+    //! hata: 'B' tipinin 'yok1' üyesi yok
+    //! hata: B.yeni()
+    //! hata: 256, 'bayt' tipine sığmıyor
+    //! hata: eksik alan: v
+son
+değişken h: harita<B, tam> = [:]
+//! hata: 'B' harita anahtarı olamaz
+fonksiyon ödünç()
+    değişken b = B.yeni()
+    değiştir y = b
+    b.v = doğru
+    //! hata: ödünç verildi
+    y.v = yanlış
+son
+yaz(B.sayıdan(n: 3))
+//! hata: 'sayıdan' adlandırılmış argüman almaz
+//! hata sayısı: 28

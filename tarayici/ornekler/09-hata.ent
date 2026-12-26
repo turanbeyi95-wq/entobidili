@@ -1,0 +1,6 @@
+// Derleyici yardım eder
+// Bu programda bilerek üç hata var. Çalıştırın, önerileri okuyup düzeltin.
+let yaş = 20
+if yaş >= 18
+    yaz("oy verebilir")
+son

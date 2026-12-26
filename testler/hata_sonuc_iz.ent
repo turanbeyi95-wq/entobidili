@@ -1,0 +1,19 @@
+// Hata dönüş izi (öneri 001, 4.7): fırlatıldığı yer ve iletildiği her 'dene' satırı.
+fonksiyon iç(x: tam) -> tam fırlatır Hata
+    eğer x < 0 ise
+        fırlat "eksi sayı: {x}"
+    son
+    döndür x
+son
+fonksiyon orta(x: tam) -> tam fırlatır Hata
+    değişken y = dene iç(x)
+    döndür y * 2
+son
+// Başka bir hata yakalanıp yok sayılınca iz sonraki hatayı karıştırmaz.
+yaz(orta(-5) yakala _ => 0)
+yaz(dene orta(-7))
+//> 0
+//! hata: hata: eksi sayı: -7
+//! hata: fırlatıldı  hata_sonuc_iz.ent:4  iç
+//! hata: iletildi    hata_sonuc_iz.ent:9  orta
+//! hata: iletildi    hata_sonuc_iz.ent:14  ana program

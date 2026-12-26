@@ -1,0 +1,16 @@
+kullan standart/desen
+
+fonksiyon ikili(m: metin?) -> metin
+    döndür ("0" + (m ?? "")).parça((m ?? "").uzunluk() - 1, (m ?? "").uzunluk() + 1)
+son
+
+değişken d = dene desen.yeni("sözcükSınırı g: (rakam 1..=2) '.' a: (rakam 1..=2) '.' y: (rakam 4) sözcükSınırı")
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    yaz(d.dönüştür(s, fonksiyon(e: desen.Eşleşme) -> metin
+        döndür "{e.al("y") ?? ""}-{ikili(e.al("a"))}-{ikili(e.al("g"))}"
+    son))
+son

@@ -1,0 +1,110 @@
+çeşit Değişiklik
+    Eklendi(konum: tam, kelimeler: dizi<metin>)
+    Silindi(konum: tam, kelimeler: dizi<metin>)
+    Büyütüldü(konum: tam, önceki: metin)
+son
+
+yapı Belge
+    kelimeler: dizi<metin> = []
+    geçmiş: dizi<Değişiklik> = []
+    ileri: dizi<Değişiklik> = []
+
+    fonksiyon yerleştir(değiştir öz, k: tam, d: dizi<metin>)
+        değişken n = öz.kelimeler.uzunluk()
+        öz.kelimeler = öz.kelimeler.dilim(0, k) + d + öz.kelimeler.dilim(k, n)
+    son
+
+    fonksiyon kaldır(değiştir öz, k: tam, adet: tam)
+        değişken n = öz.kelimeler.uzunluk()
+        öz.kelimeler = öz.kelimeler.dilim(0, k) + öz.kelimeler.dilim(k + adet, n)
+    son
+
+    // İlk uygulamada ve yinelemede aynı iş yapılır.
+    fonksiyon yap(değiştir öz, d: Değişiklik)
+        eşle d
+            Eklendi(k, ks) => öz.yerleştir(k, ks)
+            Silindi(k, ks) => öz.kaldır(k, ks.uzunluk())
+            Büyütüldü(k, _) => öz.kelimeler[k] = öz.kelimeler[k].büyükHarf()
+        son
+    son
+
+    fonksiyon geriAl(değiştir öz, d: Değişiklik)
+        eşle d
+            Eklendi(k, ks) => öz.kaldır(k, ks.uzunluk())
+            Silindi(k, ks) => öz.yerleştir(k, ks)
+            Büyütüldü(k, ö) => öz.kelimeler[k] = ö
+        son
+    son
+
+    fonksiyon kaydet(değiştir öz, d: Değişiklik)
+        öz.yap(d)
+        öz.geçmiş.ekle(d)
+        öz.ileri.temizle()
+    son
+
+    fonksiyon yazım(öz) -> metin
+        döndür "\"{öz.kelimeler.birleştir(" ")}\" ({öz.kelimeler.uzunluk()} kelime)"
+    son
+son
+
+fonksiyon sayı(m: metin) -> tam
+    döndür m.tam() yakala _ => -1
+son
+
+değişken b = Belge()
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken n = b.kelimeler.uzunluk()
+    eşle p[0]
+        "ekle" => b.kaydet(Eklendi(n, p.dilim(1, p.uzunluk())))
+        "araya" =>
+            değişken k = sayı(p[1])
+            eğer k < 0 veya k > n ise
+                yaz("hata: geçersiz konum {p[1]}")
+            yoksa
+                b.kaydet(Eklendi(k, p.dilim(2, p.uzunluk())))
+            son
+        "sil" =>
+            değişken k = sayı(p[1])
+            değişken a = sayı(p[2])
+            eğer k < 0 veya a < 1 veya k + a > n ise
+                yaz("hata: geçersiz aralık {p[1]} {p[2]}")
+            yoksa
+                b.kaydet(Silindi(k, b.kelimeler.dilim(k, k + a)))
+            son
+        "büyüt" =>
+            değişken k = sayı(p[1])
+            eğer k < 0 veya k >= n ise
+                yaz("hata: geçersiz konum {p[1]}")
+            yoksa
+                b.kaydet(Büyütüldü(k, b.kelimeler[k]))
+            son
+        "geri" =>
+            eğer b.geçmiş.boşMu() ise
+                yaz("hata: geri alınacak değişiklik yok")
+            yoksa
+                değişken d = b.geçmiş.çıkar()
+                b.geriAl(d)
+                b.ileri.ekle(d)
+            son
+        "ileri" =>
+            eğer b.ileri.boşMu() ise
+                yaz("hata: yinelenecek değişiklik yok")
+            yoksa
+                değişken d = b.ileri.çıkar()
+                b.yap(d)
+                b.geçmiş.ekle(d)
+            son
+        "göster" => yaz(b.yazım())
+        yoksa => yaz("hata: bilinmeyen komut '{p[0]}'")
+    son
+son
+yaz("son: {b.yazım()}, geri: {b.geçmiş.uzunluk()}, ileri: {b.ileri.uzunluk()}")

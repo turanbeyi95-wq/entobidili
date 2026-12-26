@@ -1,0 +1,18 @@
+// B3, zincirleme bölme: 't / n / c' = '(t / n) / c'; kesir ilk bölmede atılır. Düzeltme zincirin ilk bölmesini
+// çevirir ('t.ondalık() / n / c'). Eskiden '.ondalık()' dış bölmenin sağına eklenip yalnız uyarıyı susturuyordu
+// (sonuç yine 1.0). İşlenenin içinde başka tam bölme varsa ('t / (n / c)', '(t / n + 1) / c') tek çevirme kesri
+// kurtarmaz: makine düzeltmesi yok, not var. Çıktı düzeltilmemiş kodundur (Python // ile); düzeltilmiş hâlini
+// tests/moduller.rs duzelt_zincirleme_bolmeyi_onarir çalıştırır.
+değişken t = 7
+değişken n = 3
+değişken c = 2
+değişken o1: ondalık = t / n / c
+değişken o2: ondalık = t / (n / c)
+değişken o3: ondalık = (t + 1) / n / c
+değişken o4: ondalık = (t / n + 1) / c
+yaz(o1, o2, o3, o4)
+//> 1.0 7.0 1.0 1.0
+//! uyarı: zincirin ilk bölmesini çevirin: x.ondalık() / y / z — taban isteniyorsa açıkça: (x / y / z).ondalık()","duzeltmeler":[{"satir":9,"sutun":25,"bitis_satir":9,"bitis_sutun":25,"metin":".ondalık()"}]}
+//! uyarı: "duzeltmeler":[{"satir":11,"sutun":35,"bitis_satir":11,"bitis_sutun":35,"metin":".ondalık()"}]}
+//! uyarı: onu da çevirin"],"oneri":"ondalık bölme için bir tarafı çevirin: x.ondalık() / y — taban isteniyorsa açıkça: (x / y).ondalık()","duzeltmeler":[]}
+//! uyarı: onu da çevirin"],"oneri":"ondalık bölme için bir tarafı çevirin: x.ondalık() / y — taban isteniyorsa açıkça: (x / y).ondalık()","duzeltmeler":[]}

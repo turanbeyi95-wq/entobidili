@@ -1,0 +1,110 @@
+sabit ONALTILIK = "0123456789abcdef"
+
+yapı KaçışHatası uygula HataTürü
+    konum: tam
+
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz.konum}. karakterde geçersiz kaçış"
+    son
+son
+
+// n'nin basamak sayısı kadar onaltılık yazımı (soldan sıfırla).
+fonksiyon onaltılık(n: tam, basamak: tam) -> metin
+    değişken s = ""
+    değişken k = n
+    her i 0..basamak içinde
+        s = ONALTILIK[k % 16] + s
+        k = k / 16
+    son
+    döndür s
+son
+
+fonksiyon kodla(m: metin) -> metin
+    değişken sonuç = ""
+    her h m içinde
+        değişken kod = h.harfKodu()
+        eğer h == "\\" ise
+            sonuç += "\\\\"
+        yoksa eğer kod >= 32 ve kod <= 126 ise
+            sonuç += h
+        yoksa eğer kod <= 0xFFFF ise
+            sonuç += "\\u" + onaltılık(kod, 4)
+        yoksa
+            sonuç += "\\U" + onaltılık(kod, 8)
+        son
+    son
+    döndür sonuç
+son
+
+// harfler[baş..baş+n) onaltılık basamaklarının değeri; basamak eksik ya da geçersizse -1.
+fonksiyon onaltılıkDeğer(harfler: dizi<metin>, baş: tam, n: tam) -> tam
+    eğer baş + n > harfler.uzunluk() ise
+        döndür -1
+    son
+    değişken değer = 0
+    her i baş..baş + n içinde
+        değişken d = ONALTILIK.bul(harfler[i].küçükHarf())
+        eğer d == yok ise
+            döndür -1
+        son
+        değer = değer * 16 + d
+    son
+    döndür değer
+son
+
+fonksiyon çöz(m: metin) -> metin fırlatır KaçışHatası
+    değişken h = m.harfler()
+    değişken sonuç = ""
+    değişken i = 0
+    döngü i < h.uzunluk() iken
+        eğer h[i] != "\\" ise
+            sonuç += h[i]
+            i += 1
+            devam
+        son
+        değişken tür = h.al(i + 1) ?? ""
+        eğer tür == "\\" ise
+            sonuç += "\\"
+            i += 2
+            devam
+        son
+        değişken n = 0
+        eğer tür == "u" ise
+            n = 4
+        yoksa eğer tür == "U" ise
+            n = 8
+        son
+        değişken kod = -1
+        eğer n > 0 ise
+            kod = onaltılıkDeğer(h, i + 2, n)
+        son
+        eğer kod < 0 veya kod > 0x10FFFF veya (kod >= 0xD800 ve kod <= 0xDFFF) ise
+            fırlat KaçışHatası(i + 1)
+        son
+        sonuç += harfKodundan(kod)
+        i += 2 + n
+    son
+    döndür sonuç
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.boşMu() ise
+        devam
+    son
+    değişken komut = satır
+    değişken girdi = ""
+    değişken boşluk = satır.bul(" ")
+    eğer boşluk != yok ise
+        komut = satır.parça(0, boşluk)
+        girdi = satır.parça(boşluk + 1, satır.uzunluk())
+    son
+    eşle komut
+        "kodla" => yaz(kodla(girdi))
+        "çöz" => yaz(çöz(girdi) yakala h => "hata: " + h.mesaj())
+        yoksa => yaz("bilinmeyen komut: {komut}")
+    son
+son

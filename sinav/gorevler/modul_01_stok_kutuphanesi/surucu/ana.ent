@@ -1,0 +1,26 @@
+kullan "moduller/stok"
+
+değişken d = stok.yeniDepo()
+
+fonksiyon çıkarRaporu(kod: metin, adet: tam) -> metin
+    değişken kalan = d.çıkar(kod, adet) yakala h
+        stok.StokHatası.Yetersiz(_, _, m) => döndür h.mesaj() + " (en çok {m})"
+        yoksa => döndür "hata: " + h.mesaj()
+    son
+    döndür "{kod} kalan: {kalan}"
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ")
+    eşle p[0]
+        "ekle" => d.ekle(p[1], dene p[2].tam())
+        "çıkar" => yaz(çıkarRaporu(p[1], dene p[2].tam()))
+        "adet" => yaz("{p[1]}: {d.adet(p[1])}")
+        "liste" => yaz("[" + d.kodlar().birleştir(", ") + "]")
+        yoksa => yaz("bilinmeyen komut: {p[0]}")
+    son
+son

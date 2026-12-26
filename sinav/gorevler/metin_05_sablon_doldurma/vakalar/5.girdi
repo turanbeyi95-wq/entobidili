@@ -1,0 +1,8 @@
+formül=a=b{x}
+x=ilk
+x=son
+boş=
+iç={x|büyük}
+---
+{formül} {x} [{boş}] {iç}
+{x|büyük}{x}{x|küçük}

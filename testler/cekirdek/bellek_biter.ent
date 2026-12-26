@@ -1,0 +1,6 @@
+//! çıkış: 101
+değişken d: dizi<tam> = []
+her i 0..20000000 içinde
+    d.ekle(i)
+son
+//> panik: bellek yetmedi

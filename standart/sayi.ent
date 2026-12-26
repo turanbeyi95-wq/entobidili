@@ -1,0 +1,161 @@
+// Tam sayı yöntemlerinin gövdeleri (öneri 009, 4.4). Giriş modülünün parçasıdır; yalnız bu adları anan programa yüklenir
+// (surucu.rs `NUMBER_WORDS`). Derleyici çağırır: x.birSayısı() → _birSayısı(x'in bitleri). `boy`: tipin bit sayısı.
+
+fonksiyon _birSayısı(x: doğal64) -> tam
+    sabit a = x - ((x >> 1) & 0x5555_5555_5555_5555)
+    sabit b = (a & 0x3333_3333_3333_3333) + ((a >> 2) & 0x3333_3333_3333_3333)
+    sabit c = (b + (b >> 4)) & 0x0f0f_0f0f_0f0f_0f0f
+    döndür (c.sarmalıÇarp(0x0101_0101_0101_0101) >> 56).tam()
+son
+
+fonksiyon _baştakiSıfır(x: doğal64, boy: tam) -> tam
+    değişken y = x | (x >> 1)
+    y |= y >> 2
+    y |= y >> 4
+    y |= y >> 8
+    y |= y >> 16
+    y |= y >> 32
+    döndür boy - _birSayısı(y)
+son
+
+fonksiyon _sondakiSıfır(x: doğal64, boy: tam) -> tam
+    eğer x == 0 ise
+        döndür boy
+    son
+    döndür _birSayısı(~x & (x - 1))
+son
+
+fonksiyon _baytlarıÇevir(x: doğal64, boy: tam) -> doğal64
+    değişken r: doğal64 = 0
+    her i 0..boy / 8 içinde
+        r = (r << 8) | ((x >> (8 * i)) & 0xff)
+    son
+    döndür r
+son
+
+fonksiyon _bitDöndür(x: doğal64, n: tam, boy: tam) -> doğal64
+    sabit k = n % boy
+    döndür x.sarmalıKaydır(k) | (x >> (boy - k))
+son
+
+fonksiyon _tabanda(x: doğal64, bit: tam, enAz: tam) -> metin
+    değişken r = ""
+    değişken y = x
+    değişken n = 0
+    döngü y != 0 veya n < enAz veya n == 0 iken
+        r = "0123456789abcdef"[(y & ((1 << bit) - 1)).tam()] + r
+        y >>= bit
+        n += 1
+    son
+    döndür r
+son
+
+// `"ff".tam(16)`: işaret, basamaklar, iki basamağın arasında tek '_' (`"12".tam()` ile aynı kural).
+fonksiyon _tabandan(m: metin, taban: tam) -> tam fırlatır SayıHatası
+    eğer taban < 2 veya taban > 16 ise
+        panik("tam: taban 2 ile 16 arasında olmalı, {taban} verildi")
+    son
+    sabit girdi = m.kırp()
+    eğer girdi.boşMu() ise
+        fırlat SayıHatası.Boş
+    son
+    sabit b = girdi.baytlar()
+    değişken i = eğer b[0] == 43 veya b[0] == 45 ise 1 yoksa 0 son
+    değişken önceki = yanlış
+    değişken taştı = yanlış
+    // Eksi tarafta bir sayı fazladır.
+    sabit sınır: doğal64 = eğer b[0] == 45 ise 9_223_372_036_854_775_808 yoksa 9_223_372_036_854_775_807 son
+    sabit t = taban.doğal64()
+    değişken x: doğal64 = 0
+    döngü i < b.uzunluk() iken
+        değişken r: doğal64 = 99
+        eğer b[i] >= 48 ve b[i] <= 57 ise
+            r = b[i].doğal64() - 48
+        yoksa eğer (b[i] | 32) >= 97 ve (b[i] | 32) <= 102 ise
+            r = (b[i] | 32).doğal64() - 87
+        yoksa eğer b[i] == 95 ve önceki ve i + 1 < b.uzunluk() ise
+            önceki = yanlış
+            i += 1
+            devam
+        son
+        eğer r >= t ise
+            fırlat SayıHatası.Geçersiz(girdi, "{taban} tabanında")
+        son
+        taştı = taştı veya x > (sınır - r) / t
+        eğer değil taştı ise
+            x = x * t + r
+        son
+        önceki = doğru
+        i += 1
+    son
+    eğer değil önceki ise
+        fırlat SayıHatası.Geçersiz(girdi, "{taban} tabanında")
+    son
+    eğer taştı ise
+        fırlat SayıHatası.Taşma(girdi)
+    son
+    döndür eğer b[0] == 45 ve x > 0 ise -(x - 1).tam() - 1 yoksa x.tam() son
+son
+
+fonksiyon _doyumluTopla(a: tam, b: tam, alt: tam, üst: tam) -> tam
+    sabit s = a.sarmalıTopla(b)
+    eğer ((a ^ s) & (b ^ s)) < 0 ise
+        eğer a < 0 ise
+            döndür alt
+        son
+        döndür üst
+    son
+    döndür enBüyük(alt, enKüçük(üst, s))
+son
+
+fonksiyon _doyumluÇıkar(a: tam, b: tam, alt: tam, üst: tam) -> tam
+    sabit s = a.sarmalıÇıkar(b)
+    eğer ((a ^ b) & (a ^ s)) < 0 ise
+        eğer a < 0 ise
+            döndür alt
+        son
+        döndür üst
+    son
+    döndür enBüyük(alt, enKüçük(üst, s))
+son
+
+fonksiyon _doyumluToplaDoğal(a: doğal64, b: doğal64) -> doğal64
+    sabit s = a.sarmalıTopla(b)
+    eğer s < a ise
+        döndür 0xffff_ffff_ffff_ffff
+    son
+    döndür s
+son
+
+fonksiyon _doyumluÇıkarDoğal(a: doğal64, b: doğal64) -> doğal64
+    eğer a < b ise
+        döndür 0
+    son
+    döndür a - b
+son
+
+fonksiyon _enBüyükDoğal(a: doğal64, b: doğal64) -> doğal64
+    eğer a < b ise
+        döndür b
+    son
+    döndür a
+son
+
+fonksiyon _enKüçükDoğal(a: doğal64, b: doğal64) -> doğal64
+    eğer b < a ise
+        döndür b
+    son
+    döndür a
+son
+
+fonksiyon _toplamDoğal(d: dizi<doğal64>) -> doğal64
+    değişken t: doğal64 = 0
+    her x d içinde
+        t += x
+    son
+    döndür t
+son
+
+fonksiyon _ondalıkDoğal(x: doğal64) -> ondalık
+    döndür (x >> 32).tam().ondalık() * 4294967296.0 + (x & 0xffff_ffff).tam().ondalık()
+son

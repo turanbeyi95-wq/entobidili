@@ -1,0 +1,4 @@
+değişken a: bayt = 5
+değişken b: doğal32 = ~a
+yaz(b)
+//! hata: '~' sonucu kendiliğinden 'doğal32' olmaz

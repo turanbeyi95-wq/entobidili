@@ -1,0 +1,3 @@
+kullan standart/şifre
+yaz(şifre.kilitle([1, 2, 3], [4]))
+//! hata: anahtar 32 bayt olmalı (3 bayt verildi)

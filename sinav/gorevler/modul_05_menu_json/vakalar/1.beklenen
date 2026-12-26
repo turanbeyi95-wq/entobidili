@@ -1,0 +1,4 @@
+Çınar: 3 yemek, 3 etiket, en ucuz Mercimek 45.00, vegan 2 (Mercimek, Salata)
+  {"lokanta":"Çınar","yemekler":[{"ad":"Mercimek","fiyat":45,"etiketler":["çorba","vegan"]},{"ad":"Kebap","fiyat":240.5,"etiketler":[]},{"ad":"Salata","fiyat":60,"etiketler":["vegan"]}]}
+yapı (yemekler[0].fiyat, sayı): 'yemekler[0].fiyat' sayı olmalı
+bozuk JSON (35. harf): geçersiz JSON: JSON hatası (35. harf): değer bekleniyordu, metin bitti

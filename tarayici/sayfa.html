@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entobi: tarayıcıda dene</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --zemin: #f4f7fb; --yuz: #ffffff; --yazi: #1d2433; --soluk: #56637a; --cizgi: #d5dde8;
+  --koyu: #16324f; --ana: #1f5a96; --ana-yazi: #ffffff; --secim: #cfe0f3;
+  --anahtar: #9a3b00; --metin: #1b6b3a; --sayi: #6b2fa0; --yorum: #6a778c; --tip: #0b6470;
+  --hata: #b3261e; --uyari: #8a5a00; --tamam: #1b6b3a;
+  --yazi-kod: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin: #0f1722; --yuz: #162130; --yazi: #e3e9f2; --soluk: #9fb0c6; --cizgi: #2a3a4f;
+    --koyu: #dbe8f7; --ana: #7fb4ec; --ana-yazi: #0b1a2b; --secim: #2b4a6d;
+    --anahtar: #ffab70; --metin: #8fd6a5; --sayi: #cfa8f5; --yorum: #8797ad; --tip: #7cd0dc;
+    --hata: #ff8a80; --uyari: #f0c060; --tamam: #8fd6a5;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--zemin); color: var(--yazi); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; background: var(--yuz); border-bottom: 1px solid var(--cizgi); }
+h1 { margin: 0; font-size: 20px; color: var(--koyu); letter-spacing: -0.01em; }
+h1 span { font-weight: 400; color: var(--soluk); font-size: 15px; margin-left: 8px; letter-spacing: 0; }
+.bosluk { flex: 1; }
+button, select { font: inherit; border: 1px solid var(--cizgi); border-radius: 7px; background: var(--yuz); color: var(--yazi); padding: 7px 14px; min-height: 40px; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.ana { background: var(--ana); border-color: var(--ana); color: var(--ana-yazi); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--ana); outline-offset: 2px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+section { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+section + section { border-left: 1px solid var(--cizgi); }
+h2 { margin: 0; padding: 9px 18px; font-size: 14px; font-weight: 600; color: var(--soluk); display: flex; gap: 10px; align-items: baseline; }
+#durum { font-weight: 400; margin-left: auto; }
+.duzen { flex: 1; min-height: 0; overflow: auto; background: var(--yuz); border-top: 1px solid var(--cizgi); font: 15px/1.6 var(--yazi-kod); }
+.ic { display: grid; grid-template-columns: auto 1fr; min-width: max-content; min-height: 100%; }
+#satirlar { padding: 12px 10px 12px 16px; text-align: right; color: var(--soluk); user-select: none; white-space: pre; position: sticky; left: 0; background: var(--yuz); z-index: 1; }
+#satirlar .hatali { color: var(--hata); font-weight: 700; }
+.kagit { position: relative; }
+#renk, #kod { margin: 0; padding: 12px 24px 12px 8px; font: inherit; tab-size: 4; white-space: pre; letter-spacing: 0; }
+#renk { min-height: 100%; }
+#kod { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; outline: 0; resize: none; overflow: hidden; background: transparent; color: transparent; caret-color: var(--yazi); }
+#kod::selection { background: var(--secim); color: transparent; }
+.duzen:focus-within { outline: 2px solid var(--ana); outline-offset: -2px; }
+.k { color: var(--anahtar); font-weight: 600; } .m { color: var(--metin); } .s { color: var(--sayi); } .y { color: var(--yorum); font-style: italic; } .t { color: var(--tip); }
+.h, .u { text-decoration: underline wavy 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+.h { text-decoration-color: var(--hata); } .u { text-decoration-color: var(--uyari); }
+#cikti { flex: 1; min-height: 120px; margin: 0; padding: 12px 18px; overflow: auto; background: var(--yuz); border-top: 1px solid var(--cizgi); font: 15px/1.6 var(--yazi-kod); white-space: pre-wrap; overflow-wrap: anywhere; }
+#cikti .hata { color: var(--hata); } #cikti .uyari { color: var(--uyari); } #cikti .bos { color: var(--soluk); font-family: system-ui, sans-serif; }
+#sorunlar { list-style: none; margin: 0; padding: 0; max-height: 34%; overflow: auto; border-top: 1px solid var(--cizgi); background: var(--yuz); }
+#sorunlar:empty { display: none; }
+#sorunlar li { display: flex; gap: 12px; align-items: baseline; padding: 8px 18px; border-bottom: 1px solid var(--cizgi); }
+#sorunlar .git { all: unset; cursor: pointer; flex: 1; min-width: 0; }
+#sorunlar .git:focus-visible { outline: 3px solid var(--ana); }
+#sorunlar b { color: var(--hata); font-weight: 600; } #sorunlar .uyari b { color: var(--uyari); }
+#sorunlar small { display: block; color: var(--soluk); font-size: 14px; }
+#sorunlar .duzelt { padding: 3px 10px; min-height: 32px; white-space: nowrap; }
+label.girdi { padding: 9px 18px; font-size: 14px; font-weight: 600; color: var(--soluk); border-top: 1px solid var(--cizgi); }
+#girdi { font: 15px/1.5 var(--yazi-kod); height: 84px; resize: vertical; border: 0; border-top: 1px solid var(--cizgi); padding: 10px 18px; background: var(--yuz); color: var(--yazi); }
+@media (max-width: 800px) {
+  html, body { height: auto; }
+  main { display: block; }
+  section + section { border-left: 0; }
+  .duzen { max-height: 55vh; min-height: 240px; }
+  #cikti { min-height: 180px; }
+  h1 span { display: none; }
+  .bosluk { display: none; }
+  h1 { flex: 1; }
+  select { order: 1; width: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Entobi<span>Türkçe programlama dili</span></h1>
+  <div class="bosluk"></div>
+  <select id="ornek" aria-label="Örnek program seç"></select>
+  <button id="durdur" disabled>Durdur</button>
+  <button id="calistir" class="ana" disabled title="Ctrl + Enter">Çalıştır</button>
+</header>
+<main>
+  <section>
+    <h2>Program <span id="durum" role="status">hazırlanıyor…</span></h2>
+    <div class="duzen"><div class="ic">
+      <div id="satirlar" aria-hidden="true">1</div>
+      <div class="kagit"><pre id="renk" aria-hidden="true"></pre><textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program"></textarea></div>
+    </div></div>
+    <ul id="sorunlar" aria-label="Hatalar ve uyarılar"></ul>
+  </section>
+  <section>
+    <h2>Çıktı <span id="sure"></span></h2>
+    <pre id="cikti" tabindex="0" aria-live="polite"><span class="bos">Programı çalıştırınca sonucu burada görürsünüz.</span></pre>
+    <label class="girdi" for="girdi">Programın girdisi (oku() bunu satır satır okur)</label>
+    <textarea id="girdi" spellcheck="false"></textarea>
+  </section>
+</main>
+<script>
+"use strict";
+const VERI = /*VERI*/null;
+const $ = (id) => document.getElementById(id);
+const kod = $("kod");
+let isci, no = 0, kosuyor = false, tanilar = [];
+
+// ---- renklendirme ----
+const ANAHTAR = new Set(VERI.anahtar);
+const TIP = new Set(["tam", "tam8", "tam16", "tam32", "bayt", "doğal16", "doğal32", "doğal64", "ondalık", "mantık", "metin", "dizi", "harita", "Hata"]);
+const PARCA = /(\/\/[^\n]*)|("(?:\\[^]|[^"\\\n])*"?)|(\d[\d_]*(?:\.\d+)?)|([\p{L}_][\p{L}\p{N}_]*)|([^])/gu;
+const kacis = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+function boya() {
+  const s = kod.value;
+  const satir = s.split("\n");
+  const bas = [0];
+  for (const x of satir) bas.push(bas.at(-1) + x.length + 1);
+  // Derleyicinin sütunu harf sayar; tarayıcı UTF-16 birimi.
+  const yer = (l, c) => bas[l - 1] + [...(satir[l - 1] ?? "")].slice(0, c - 1).join("").length;
+  const altlar = tanilar.map((t) => [yer(t.satir, t.sutun), yer(t.bitis_satir, t.bitis_sutun), t.duzey === "hata" ? "h" : "u"]);
+  let o = "", i = 0;
+  const koy = (x, sinif) => {
+    // Alt çizgi sınırı parçanın ortasına düşebilir.
+    let a = i;
+    const son = i + x.length;
+    while (a < son) {
+      const alt = altlar.find(([p, q]) => p <= a && a < q);
+      const b = Math.min(son, alt ? alt[1] : Infinity, ...altlar.filter(([p]) => p > a).map(([p]) => p));
+      const c = [sinif, alt?.[2]].filter(Boolean).join(" ");
+      const m = kacis(s.slice(a, b));
+      o += c ? `<span class="${c}">${m}</span>` : m;
+      a = b;
+    }
+    i = son;
+  };
+  for (const [x, y, m, sy, ad] of s.matchAll(PARCA)) koy(x, y ? "y" : m ? "m" : sy ? "s" : ad ? (ANAHTAR.has(ad) ? "k" : TIP.has(ad) ? "t" : "") : "");
+  $("renk").innerHTML = o + "\n";
+  const hatali = new Set(tanilar.filter((t) => t.duzey === "hata").map((t) => t.satir));
+  $("satirlar").innerHTML = satir.map((_, k) => (hatali.has(k + 1) ? `<span class="hatali">${k + 1}</span>` : k + 1)).join("\n");
+  return yer;
+}
+
+function sorunlariYaz() {
+  const yer = boya();
+  $("sorunlar").replaceChildren(...tanilar.map((t) => {
+    const li = document.createElement("li");
+    li.className = t.duzey;
+    const git = document.createElement("button");
+    git.className = "git";
+    const b = document.createElement("b");
+    b.textContent = `Satır ${t.satir}: `;
+    git.append(b, t.mesaj);
+    if (t.oneri) git.append(Object.assign(document.createElement("small"), { textContent: "Öneri: " + t.oneri }));
+    git.onclick = () => {
+      kod.focus();
+      kod.setSelectionRange(yer(t.satir, t.sutun), yer(t.bitis_satir, t.bitis_sutun));
+    };
+    li.append(git);
+    if (t.duzeltmeler.length) {
+      const d = Object.assign(document.createElement("button"), { className: "duzelt", textContent: "Düzelt" });
+      d.setAttribute("aria-label", `Satır ${t.satir} hatasını düzelt`);
+      d.onclick = () => {
+        kod.focus();
+        const y = t.duzeltmeler.map((f) => [yer(f.satir, f.sutun), yer(f.bitis_satir, f.bitis_sutun), f.metin]).sort((a, b) => b[0] - a[0]);
+        for (const [a, b, m] of y) yazDuzene(a, b, m);
+      };
+      li.append(d);
+    }
+    return li;
+  }));
+}
+
+/** Geri alma (Ctrl+Z) bozulmasın diye düzenleme tarayıcının kendi komutuyla yapılır. */
+function yazDuzene(a, b, m) {
+  kod.setSelectionRange(a, b);
+  if (!document.execCommand(m ? "insertText" : "delete", false, m)) {
+    kod.setRangeText(m, a, b, "end");
+    degisti();
+  }
+}
+
+// ---- işçi ----
+const ISCI = URL.createObjectURL(new Blob([VERI.isci], { type: "text/javascript" }));
+let modul;
+async function modulAl() {
+  if (modul) return modul;
+  const b = Uint8Array.from(atob(VERI.wasm), (c) => c.charCodeAt(0));
+  modul = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  return modul;
+}
+
+/** Denetim ve koşu ayrı işçilerde: uzun süren program yazarken denetimi durdurmaz. */
+class Isci {
+  constructor() { this.kur(); }
+  kur() {
+    this.bekleyen = new Map();
+    this.w = new Worker(ISCI);
+    this.hazir = new Promise((r, ret) => {
+      this.w.onerror = (e) => ret(new Error(e.message));
+      this.w.onmessage = ({ data: d }) => {
+        if (d.hazir) return r();
+        const is = this.bekleyen.get(d.no);
+        if (d.cikti) is?.cikti(d.cikti);
+        if (d.bitti) { this.bekleyen.delete(d.no); is?.bitti(d); }
+      };
+    });
+    modulAl().then((m) => this.w.postMessage({ modul: m }));
+  }
+  async yap(is, kaynak, girdi, cikti) {
+    const w = this.w;
+    await this.hazir;
+    if (w !== this.w) return null;
+    const n = ++no;
+    return new Promise((r) => {
+      this.birak = () => r(null);
+      this.bekleyen.set(n, { cikti, bitti: r });
+      w.postMessage({ no: n, is, kaynak, girdi });
+    });
+  }
+  durdur() { this.w.terminate(); this.birak?.(); this.kur(); }
+}
+const kosan = new Isci(), denetleyen = new Isci();
+
+// ---- denetim ----
+let sayac;
+function degisti() {
+  // Eski tanı, metin değişince yanlış yeri gösterir.
+  tanilar = [];
+  boya();
+  try { localStorage.setItem("entobi-program", kod.value); } catch {}
+  clearTimeout(sayac);
+  sayac = setTimeout(denetle, 350);
+}
+async function denetle() {
+  const s = kod.value;
+  let j = "";
+  const r = await denetleyen.yap("denetle", s, "", (p) => { for (const [, x] of p) j += x; });
+  if (!r || s !== kod.value) return;
+  tanilar = j.split("\n").filter((x) => x.startsWith("{")).map((x) => JSON.parse(x)).filter((t) => t.dosya === "program.ent");
+  sorunlariYaz();
+}
+
+// ---- koşu ----
+async function calistir() {
+  if (kosuyor) return;
+  kosuyor = true;
+  $("calistir").disabled = true;
+  $("durdur").disabled = false;
+  $("durum").textContent = "çalışıyor…";
+  $("sure").textContent = "";
+  const c = $("cikti");
+  c.replaceChildren();
+  let boy = 0, uyari = false;
+  const ekle = (m, sinif) => {
+    if (!m) return;
+    boy += m.length;
+    const son = c.lastChild;
+    if (son && son.className === sinif) son.append(m);
+    else c.append(Object.assign(document.createElement("span"), { className: sinif, textContent: m }));
+  };
+  const r = await kosan.yap("calistir", kod.value, $("girdi").value, (p) => {
+    const altta = c.scrollTop + c.clientHeight > c.scrollHeight - 30;
+    for (const [kanal, m] of p) {
+      if (kanal === 1) uyari = m.startsWith("uyarı");
+      ekle(m, kanal === 0 ? "" : uyari ? "uyari" : "hata");
+    }
+    if (altta) c.scrollTop = c.scrollHeight;
+  });
+  if (!r) ekle("\nProgram durduruldu.\n", "uyari");
+  else if (boy === 0) c.innerHTML = '<span class="bos">Program bitti, bir şey yazmadı. Sonuç görmek için yaz(...) kullanın.</span>';
+  $("durum").textContent = !r ? "durduruldu" : r.kod === 0 ? "bitti" : "hatayla bitti";
+  if (r) $("sure").textContent = r.sure < 1000 ? `${Math.max(1, Math.round(r.sure))} milisaniye` : `${(r.sure / 1000).toFixed(1).replace(".", ",")} saniye`;
+  kosuyor = false;
+  $("calistir").disabled = false;
+  $("durdur").disabled = true;
+}
+
+// ---- düzenleyici ----
+kod.addEventListener("input", degisti);
+kod.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.isComposing) {
+    // Yeni satır üsttekinin girintisiyle başlar; blok açan satırdan sonra bir düzey içeri.
+    const ust = kod.value.slice(0, kod.selectionStart).split("\n").at(-1);
+    const acar = /(\bise|\biken|içinde|döngü|yoksa|=>)\s*$/u.test(ust) || /^\s*(açık\s+)?(fonksiyon|yapı|çeşit|arayüz|eşle)(\s|$)/u.test(ust);
+    e.preventDefault();
+    yazDuzene(kod.selectionStart, kod.selectionEnd, "\n" + ust.match(/^ */)[0] + (acar ? "    " : ""));
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); calistir(); }
+});
+$("calistir").onclick = calistir;
+$("durdur").onclick = () => kosan.durdur();
+
+const sec = $("ornek");
+sec.append(new Option("Örnekler", ""), ...VERI.ornekler.map((o, i) => new Option(o.ad, i)));
+sec.onchange = () => {
+  if (sec.value === "") return;
+  const o = VERI.ornekler[sec.value];
+  kod.focus();
+  yazDuzene(0, kod.value.length, o.kaynak);
+  kod.setSelectionRange(0, 0);
+  $("girdi").value = o.girdi;
+  sec.value = "";
+};
+
+let eski = null;
+try { eski = localStorage.getItem("entobi-program"); } catch {}
+kod.value = eski || VERI.ornekler[0].kaynak;
+boya();
+kosan.hazir.then(() => { $("durum").textContent = "hazır"; $("calistir").disabled = false; denetle(); },
+  (e) => { $("durum").textContent = "Bu tarayıcı Entobi'yi çalıştıramıyor; güncel bir tarayıcı deneyin."; console.error(e); });
+</script>
+</body>
+</html>

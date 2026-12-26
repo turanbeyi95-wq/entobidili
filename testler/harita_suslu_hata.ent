@@ -1,0 +1,3 @@
+// Harita süslü parantezle yazılınca doğru yazım gösterilir.
+değişken a = {"elma": 3}
+//! hata: harita köşeli ayraçla yazılır

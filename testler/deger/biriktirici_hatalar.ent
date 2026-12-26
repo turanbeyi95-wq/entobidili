@@ -1,0 +1,20 @@
+// Öneri 005 S-9: 'indirge' biriktiricisi tanıları (değer kipi).
+fonksiyon ana()
+    değişken d = [1, 2]
+    değişken a = d.indirge([], fonksiyon(t: dizi<tam>, x: tam) -> dizi<tam>
+        t.ekle(x)
+        döndür t
+    son)
+    değişken b = d.indirge([], fonksiyon(t: dizi<tam>, değiştir x: tam) -> dizi<tam> döndür t son)
+    değişken c = d.indirge([], fonksiyon(değiştir t: dizi<tam>, x: tam) -> dizi<tam> t.ekle(x) son)
+    değişken e = d.indirge([], fonksiyon(değiştir t: dizi<tam>, x: tam)
+        döndür t
+    son)
+    değişken f = d.dönüştür(fonksiyon(değiştir x: tam) -> tam döndür x son)
+son
+ana()
+//! hata: "T099","mesaj":"'t' biriktiricisi
+//! hata: "T103","mesaj":"'değiştir' burada yazılamaz: 'indirge'
+//! hata: "T103","mesaj":"'değiştir' biriktiricili
+//! hata: "T022"
+//! hata: "T103","mesaj":"'değiştir' burada yazılamaz: isimsiz

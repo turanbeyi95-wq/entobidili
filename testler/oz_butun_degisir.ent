@@ -1,0 +1,106 @@
+// `öz`ü bütünüyle değiştiren yöntem (değiştir argümanı, `değiştir k = öz`, başka yöntem) değişikliği her yerden çağırana geçirir.
+arayüz A
+    fonksiyon a(değiştir öz)
+son
+çeşit Ş uygula A
+    Boş
+    D(n: tam)
+    fonksiyon a(değiştir öz)
+        koy(değiştir öz, Ş.D(1))
+    son
+    fonksiyon dolaylı(değiştir öz)
+        öz.a()
+    son
+    fonksiyon ödünç(değiştir öz)
+        değiştir k = öz
+        k = Ş.D(7)
+    son
+    fonksiyon değer(değiştir öz) -> tam
+        koy(değiştir öz, Ş.D(8))
+        döndür 3
+    son
+    fonksiyon hata(değiştir öz, n: tam) -> tam fırlatır Hata
+        koy(değiştir öz, Ş.D(n))
+        eğer n > 1 ise
+            fırlat "olmaz"
+        son
+        döndür n
+    son
+son
+fonksiyon koy<T>(değiştir x: T, y: T)
+    x = y
+son
+fonksiyon f(değiştir x: Ş)
+    x.a()
+son
+yapı K
+    ş: Ş = Ş.Boş
+    d: dizi<Ş> = [Ş.Boş]
+    h: harita<metin, Ş> = ["a": Ş.Boş]
+    b: Ş? = Ş.Boş
+    fonksiyon iç(değiştir öz)
+        öz.ş.a()
+        öz.d[0].dolaylı()
+        öz.h["a"].ödünç()
+        öz.b?.a()
+    son
+son
+fonksiyon ana()
+    değişken a = Ş.Boş
+    a.a()
+    yaz(1, a)
+    değişken b = Ş.Boş
+    b.dolaylı()
+    yaz(2, b)
+    değişken c = Ş.Boş
+    c.ödünç()
+    yaz(3, c)
+    değişken d: A = Ş.Boş
+    d.a()
+    yaz(4, d)
+    değişken e = [Ş.Boş]
+    e[0].a()
+    yaz(5, e)
+    değişken g = K()
+    g.iç()
+    yaz(6, g)
+    değişken h = Ş.Boş
+    f(değiştir h)
+    yaz(7, h)
+    değişken i = Ş.Boş
+    yaz(8, i.değer() + 1, i)
+    değişken j = Ş.Boş
+    yaz(9, j.hata(1) yakala _ => 0, j)
+    yaz(10, j.hata(5) yakala _ => 0, j)
+    değişken l: dizi<A> = [Ş.Boş]
+    her değiştir m l içinde
+        m.a()
+    son
+    l[0].a()
+    yaz(11, l)
+    değişken n = Ş.D(3)
+    değişken o = n
+    n.a()
+    yaz(12, n, o)
+    değişken p: Ş? = Ş.Boş
+    p?.a()
+    eğer p != yok ise
+        p.ödünç()
+    son
+    yaz(13, p)
+son
+ana()
+
+//> 1 D(1)
+//> 2 D(1)
+//> 3 D(7)
+//> 4 D(1)
+//> 5 [D(1)]
+//> 6 K(ş: D(1), d: [D(1)], h: ["a": D(7)], b: D(1))
+//> 7 D(1)
+//> 8 4 D(8)
+//> 9 1 D(1)
+//> 10 0 D(5)
+//> 11 [D(1)]
+//> 12 D(1) D(3)
+//> 13 D(7)

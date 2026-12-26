@@ -1,0 +1,15 @@
+// Öneri 005, 4.4: `değiştir öz` yöntemi sürerken alıcı küreselin yeniden atanması (nesne öksüz kalıyordu).
+yapı N
+    a: dizi<tam>
+    fonksiyon büyüt(değiştir öz)
+        öz.a.ekle(1)
+        ata()
+        öz.a.ekle(2)
+    son
+son
+değişken n = N([])
+fonksiyon ata()
+    n = N([7])
+son
+n.büyüt()
+//! panik: buradan 'n' kullanılamaz

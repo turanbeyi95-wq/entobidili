@@ -1,0 +1,8 @@
+// B3: başka modülün genel gövdesi ve varsayılan değeri bu dosyada da denetlenir; U012 yine o modülün dosyasına ve
+// konumuna bağlanır, aynı yer bir kez uyarılır. Eskiden bu dosyaya öbür dosyanın bayt konumlarıyla yazılıyordu
+// ('entobi düzelt' bu dosyanın satırına '.ondalık()' ekleyip onu bozuyordu). Beklenen Python 7 // 2 ile.
+kullan "moduller/m_bolme"
+yaz(m_bolme.ort(1, 7, 2), m_bolme.ort("a", 7, 2), m_bolme.pay())
+//> 3.0 3.0 3.0
+//! uyarı: m_bolme.ent","satir":3,"sutun":12,
+//! uyarı: m_bolme.ent","satir":5,"sutun":33,

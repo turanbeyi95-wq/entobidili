@@ -1,0 +1,42 @@
+{
+  "kimlik": "standart_06_ay_takvimi",
+  "kategori": "standart",
+  "baslik": "Ay takvimi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "zaman",
+    "dongu_her_aralik",
+    "dizi",
+    "metin_ici_ifade",
+    "yakala",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "fonksiyon"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "zaman.aydakiGünSayısı, zaman.artıkYılMı, Tarih.haftanınGünü (1 = Pazartesi; ilk haftadaki boşluk sayısı haftanınGünü − 1), biçimle(\"AY yyyy\") ya da ayAdı(). zaman.Tarih(yıl, ay, 1) doğrudan kurulur. Gizli vakalar: Pazartesi başlayan 4 haftalık Şubat 2027, 6 haftalık aylar (Ağustos 2026, Ocak 2023), 1900/2000/2100/2400, yıl 1 ve 9999, 1582 (proleptik), başında sıfırlı ay (09), bütün geçersiz satır türleri. Python'da calendar modülü İngilizce adlar ve ortalanmış başlık verir.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Sorun bulunmadı. Metin kesin, kör çözümlerin ikisi de her vakada aynı, başvuru çözümleri doğru. zaman modülü proleptik Gregoryen takvimde yıl 1 ve 9999'u doğru hesaplıyor. Zorluk 2 uygun (54 dolu satır).",
+    "degisiklik": "",
+    "son_dogrulama": "✓ standart_06_ay_takvimi (6 vaka), uyarısız",
+    "icerik_sha": "93d424dacc25"
+  }
+}

@@ -1,0 +1,118 @@
+// Üç işlem `güvensiz` olmadan hiçbir konumda derlenmez; boşuna yazılan `güvensiz` de hatadır (öneri 009, §7.2 ve §7.4).
+//! hata: 'bellek<T>(…)' 'güvensiz' ister
+//! hata: 'bellek<T>(…)' 'güvensiz' ister
+//! hata: 'bellek<T>(…)' 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'ham' çağrısı 'güvensiz' ister
+//! hata: 'hamGenel' çağrısı 'güvensiz' ister
+//! hata: 'değer' çağrısı 'güvensiz' ister
+//! hata: dıştaki 'güvensiz' isimsiz fonksiyonun gövdesini kapsamaz
+//! hata: burada 'güvensiz' gerekmiyor
+//! hata: burada 'güvensiz' gerekmiyor
+//! hata: burada 'güvensiz' gerekmiyor
+//! hata: 'ham' bir 'güvensiz fonksiyon'; değer olarak kullanılamaz
+//! hata: 'değer' yöntemi 'güvensiz fonksiyon'; arayüz yöntemi olamaz
+//! hata: 'bellek' yalnız 'dilim<T>' bekleyen argümanda yazılır
+//! hata: 'bellek' yalnız 'dilim<T>' bekleyen argümanda yazılır
+//! hata: 'bellek' yalnız 'dilim<T>' bekleyen argümanda yazılır
+//! hata: 'bellek' yalnız 'dilim<T>' bekleyen argümanda yazılır
+//! hata: 'bellek<metin>' olamaz
+//! hata: 'bellek<mantık>' olamaz
+//! hata: 'bellek<Kutu>' olamaz
+//! hata: 'bellek<T>' tip parametresiyle yazılamaz
+//! hata: 'dizi<doğal32>' bekleniyordu, 'dizi<doğal16>' bulundu
+//! hata: 'değiştir' argümanının tipi 'dizi<doğal32>' olmalı, 'dizi<doğal16>' verildi
+//! hata: 'd' parametresi değiştirilir; çağrıda 'değiştir' yazın
+//! hata sayısı: 29
+fonksiyon al(d: dilim<doğal32>) -> tam
+    döndür d.uzunluk()
+son
+fonksiyon koy(değiştir d: dilim<doğal32>)
+    d[0] = 1
+son
+fonksiyon boy<T>(d: dilim<T>) -> tam
+    döndür d.uzunluk()
+son
+fonksiyon dizili(d: dizi<doğal32>) -> tam
+    döndür d.uzunluk()
+son
+güvensiz fonksiyon ham(a: doğal64) -> tam
+    döndür 1
+son
+güvensiz fonksiyon hamGenel<T>(x: T) -> tam
+    döndür 1
+son
+arayüz Değerli
+    fonksiyon değer(öz) -> tam
+son
+yapı Kutu
+    x: tam
+    güvensiz fonksiyon değer(öz) -> tam
+        döndür öz.x
+    son
+son
+değişken a: doğal64 = 4096
+
+// İddiasız: gövde, küresel, `değiştir`, genel fonksiyon, yöntem, metin içi, görev.
+yaz(al(bellek<doğal32>(a, 1)))
+koy(değiştir bellek<doğal32>(a, 1))
+yaz(boy(bellek<doğal32>(a, 1)))
+değişken k = ham(a)
+yaz("{ham(a)}")
+yaz(hamGenel(1))
+yaz(Kutu(1).değer())
+değişken görev = başlat ham(a)
+yaz(görev.sonuç())
+// Varsayılan alan, varsayılan parametre ve genel gövde dıştaki iddiayı görmez.
+yapı Varsayılan
+    x: tam = ham(4096)
+son
+yaz(Varsayılan().x)
+fonksiyon varsayılanlı(x: tam = ham(4096)) -> tam
+    döndür x
+son
+yaz(güvensiz "dıştaki" varsayılanlı() + ham(a))
+fonksiyon genel<T>(x: T) -> tam
+    döndür ham(4096)
+son
+yaz(genel(1))
+// İsimsiz fonksiyonun gövdesi sonra çalışır.
+değişken f = güvensiz "dıştaki" fonksiyon() -> tam
+    döndür ham(4096)
+son
+değişken g = güvensiz "dıştaki" [ham(a)].dönüştür(fonksiyon(x: tam) -> tam
+    döndür ham(4096)
+son)
+// Boşuna yazılan.
+yaz(güvensiz "gerekmiyor" 1 + 2)
+yaz(güvensiz "gerekmiyor" al(güvensiz "gereken" bellek<doğal32>(a, 1)))
+yaz(güvensiz "gerekmiyor" al([1, 2]))
+// Değer ve arayüz.
+değişken h = ham
+yapı Kutu2 uygula Değerli
+    güvensiz fonksiyon değer(öz) -> tam
+        döndür 1
+    son
+son
+// `bellek` saklanamaz.
+değişken m = güvensiz "x" bellek<doğal32>(a, 1)
+yaz(güvensiz "x" dizili(bellek<doğal32>(a, 1)))
+yaz(güvensiz "x" bellek<doğal32>(a, 1).uzunluk())
+yaz(güvensiz "x" al(bellek<doğal32>(a, 4)[1..2]))
+// Öğe tipi.
+yaz(güvensiz "x" boy(bellek<metin>(a, 1)))
+yaz(güvensiz "x" boy(bellek<mantık>(a, 1)))
+yaz(güvensiz "x" boy(bellek<Kutu>(a, 1)))
+fonksiyon tipli<T>(x: T) -> tam
+    döndür güvensiz "x" boy(bellek<T>(4096, 1))
+son
+yaz(tipli(1))
+yaz(güvensiz "x" al(bellek<doğal16>(a, 1)))
+koy(değiştir güvensiz "x" bellek<doğal16>(a, 1))
+koy(güvensiz "x" bellek<doğal32>(a, 1))

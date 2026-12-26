@@ -1,0 +1,8 @@
+// Sözleşme denetimi: tablo modülü hesapla(maçlar: dizi<mac.Maç>) -> dizi<Satır> fonksiyonunu dışa açmalı.
+// Fonksiyon varsa sonucunu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/mac"
+kullan "moduller/tablo"
+
+değişken maçlar: dizi<mac.Maç> = []
+değişken t: tam = tablo.hesapla(maçlar: maçlar)
+yaz(t)

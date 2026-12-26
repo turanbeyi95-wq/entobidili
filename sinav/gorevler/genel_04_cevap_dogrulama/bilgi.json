@@ -1,0 +1,45 @@
+{
+  "kimlik": "genel_04_cevap_dogrulama",
+  "kategori": "genel",
+  "baslik": "Genel cevap tipiyle form doğrulama",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/form.ent"
+  ],
+  "ozellikler": [
+    "genel_cesit",
+    "genel_fonksiyon",
+    "esle",
+    "yontem",
+    "yok_guvenligi",
+    "daraltma",
+    "yakala",
+    "modul",
+    "acik",
+    "modul_genel"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [],
+  "s1": [
+    "yabanci_durum_kalip",
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Genel çeşit Cevap<T> (yöntemleri açık olmalı: çeşit açık olsa da yöntem tek tek 'açık' yazılır, yoksa A006), çeşit üzerinde genel fonksiyon hepsi<T>(dizi<Cevap<T>>) -> Cevap<dizi<T>>, T? dönen yöntem sorun(). Sürücü Cevap'ı tam, metin ve dizi<tam> ile kullanır; başka modülün durumunu nitelikli kurar (form.Cevap.Oldu([])) ve kalıpta nitelikli yazar (form.Cevap.Oldu(p) =>). Sürücü, başka modülün genel tipini parametre alan genel fonksiyon içermez: derleyici hatası yüzünden (nitelikli genel tipten T çıkarılamıyor, T070) bilerek kaçınıldı. Vakalar: ilk Olmadı'nın seçildiği (puanlar=9,x), boş metin ile yok ayrımı (yaş= -> sayı değil: ''), sınırlar (18, 120, 121, -5), boşluklu sayı ve ad, büyük/küçük harf ayrımı, yinelenen alan, boş satır, boş girdi. Vaka 7: boşluklu geçersiz sayıda mesaj m'yi olduğu gibi yazar (' otuz ', ' x'; kırpılmış metni yazan çözümü yakalar), seçim kırpılmaz (' Bursa', ' altın'; seçimi kırpan çözümü yakalar). Sınanamayan madde: sürücü hepsi()'yi hiç boş diziyle çağırmaz (puanlar yoksa Oldu([]) doğrudan kurulur, 'puanlar=' ise [''] verir), 'Boş dizide Oldu([])' kuralı vakalarca denetlenmez.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "İki yanlış kütüphane 6 vakanın hepsini geçiyordu: biri sayı hatası mesajına kırpılmış metni yazıyor ('(m olduğu gibi)' kuralına aykırı), öteki seçimi kırpıyor ('harfi harfine aynı' kuralına aykırı). Ayrıca 'Boş dizide Oldu([])' kuralı sınanamıyor: sürücü hepsi()'yi hiç boş diziyle çağırmıyor, boş dizide Olmadı döndüren mutant geçiyor.",
+    "degisiklik": "vakalar/7 eklendi: yaş=' otuz ', şehir=' Bursa', üyelik=' altın', puanlar='1, x' satırları ile boşluklu ama geçerli sayılar ve ad. İki mutant artık yakalanıyor. hepsi([]) için sürücüye dokunulmadı (sürücü görev metninin parçası); bu madde bilgi.json notuna yazıldı. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ genel_04_cevap_dogrulama (7 vaka), uyarı yok",
+    "icerik_sha": "35e8ce4c0370"
+  }
+}

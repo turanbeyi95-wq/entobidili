@@ -1,0 +1,45 @@
+// Depo stoğu: ürün kodu → adet. İç tablo gizli; depo yeniDepo() ile kurulur.
+
+açık çeşit StokHatası uygula HataTürü
+    Yetersiz(kod: metin, istenen: tam, mevcut: tam)
+    Bilinmeyen(kod: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Yetersiz(k, i, m) => döndür "'{k}' için yetersiz stok: istenen {i}, mevcut {m}"
+            Bilinmeyen(k) => döndür "'{k}' adlı ürün yok"
+        son
+    son
+son
+
+açık yapı Depo
+    ürünler: harita<metin, tam> = [:]
+
+    açık fonksiyon ekle(değiştir öz, kod: metin, adet: tam)
+        öz.ürünler[kod] = (öz.ürünler.al(kod) ?? 0) + adet
+    son
+
+    açık fonksiyon çıkar(değiştir öz, kod: metin, adet: tam) -> tam fırlatır StokHatası
+        değişken mevcut = öz.ürünler.al(kod)
+        eğer mevcut == yok ise
+            fırlat Bilinmeyen(kod)
+        son
+        eğer mevcut < adet ise
+            fırlat Yetersiz(kod, adet, mevcut)
+        son
+        öz.ürünler[kod] = mevcut - adet
+        döndür mevcut - adet
+    son
+
+    açık fonksiyon adet(öz, kod: metin) -> tam
+        döndür öz.ürünler.al(kod) ?? 0
+    son
+
+    açık fonksiyon kodlar(öz) -> dizi<metin>
+        döndür öz.ürünler.anahtarlar()
+    son
+son
+
+açık fonksiyon yeniDepo() -> Depo
+    döndür Depo()
+son

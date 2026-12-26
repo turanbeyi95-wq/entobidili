@@ -1,0 +1,10 @@
+beyaz at b1-c3: geçerli
+beyaz piyon e2-e4: geçerli
+siyah piyon e7-e5: geçerli
+siyah piyon e5-e3: geçersiz
+beyaz kale a1-b2: geçersiz
+siyah şah e8-e7: geçerli
+beyaz vezir d1-d1: geçersiz
+anlaşılmadı: mor at a1 b3
+geçerli: 4 / 7
+şah 1, vezir 0, kale 0, fil 0, at 1, piyon 2

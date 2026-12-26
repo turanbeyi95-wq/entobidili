@@ -1,0 +1,642 @@
+// Entobi standart kütüphanesi: istek (başka bilgisayardaki sayfa ve servisler, HTTP; öneri 020)
+//
+// Kullanım:
+//   kullan standart/istek
+//   sabit y = dene istek.al("http://ornek.com/liste.json")
+//   yaz(y.durum, dene y.metni())
+//
+// 404 gibi bir durum hata değildir, `durum`a bakılır; hata yalnız yanıt alınamayınca olur.
+// Kurallar: RFC 9110 (anlam), RFC 9112 (ileti biçimi), RFC 3986 (adres).
+kullan standart/bağlantı
+kullan standart/sıkıştırma
+
+açık sabit YÜZ_MB = 104_857_600
+// Yanıtın başlıklarının toplam boy sınırı.
+sabit BAŞLIK_SINIRI = 65_536
+
+açık çeşit İstekHatası genişler uygula HataTürü
+    AdresYanlış(adres: metin, açıklama: metin)
+    sarar Ulaşılamadı(hata: bağlantı.BağlantıHatası)
+    SüreDoldu(adres: metin)
+    YanıtBozuk(adres: metin, açıklama: metin)
+    ÇokBüyük(adres: metin, sınır: tam)
+    ÇokYönlendirme(adres: metin)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            AdresYanlış(a, n) => döndür "'{a}' geçerli bir adres değil: {n}"
+            Ulaşılamadı(h) => döndür h.mesaj()
+            SüreDoldu(a) => döndür "{a} süresinde yanıtını bitirmedi"
+            YanıtBozuk(a, n) => döndür "{a} adresinin yanıtı okunamadı: {n}"
+            ÇokBüyük(a, s) => döndür "{a} adresinin yanıtı izin verilen {s} bayttan büyük"
+            ÇokYönlendirme(a) => döndür "{a} adresi durmadan başka adrese yönlendiriyor"
+        son
+    son
+son
+
+açık yapı İstek
+    açık adres: metin
+    açık yöntem: metin = "GET"
+    açık başlıklar: harita<metin, metin> = [:]
+    açık gövde: dizi<bayt> = []
+    // İsteğin tamamının, yönlendirmeler içinde, süre sınırı (ms).
+    açık süre: tam = 60_000
+    // Yanıt gövdesinin en büyük boyu; sıkıştırılmış gövdede açılmış boy.
+    açık enÇok: tam = YÜZ_MB
+    // İzlenecek yönlendirme sayısı; 0 ise yönlendirme yanıtının kendisi döner.
+    açık yönlendirme: tam = 5
+son
+
+açık yapı Yanıt
+    açık durum: tam
+    // Adlar küçük harflidir. Yinelenen başlığın değerleri ", " ile, `set-cookie` satır satır birleşir.
+    açık başlıklar: harita<metin, metin>
+    açık gövde: dizi<bayt>
+    // Yönlendirmelerden sonra yanıtın geldiği adres.
+    açık adres: metin
+
+    açık fonksiyon başarılıMı(öz) -> mantık
+        döndür öz.durum >= 200 ve öz.durum <= 299
+    son
+
+    açık fonksiyon başlık(öz, ad: metin) -> metin?
+        döndür öz.başlıklar.al(küçült(ad))
+    son
+
+    // Gövde metin olarak. Harf kodlaması `content-type`tan: UTF-8 (varsayılan) ya da eski Türkçe ve Batı Avrupa kodlamaları.
+    açık fonksiyon metni(öz) -> metin fırlatır MetinHatası
+        sabit t = küçült(öz.başlıklar.al("content-type") ?? "")
+        her ad ["iso-8859-9", "windows-1254", "iso-8859-1", "windows-1252", "latin1", "latin5"] içinde
+            eğer t.değiştir("\"", "").içerir("charset=" + ad) ise
+                döndür tekBaytlık(öz.gövde, ad.içerir("9-9") veya ad.içerir("1254") veya ad == "latin5")
+            son
+        son
+        // Baştaki bayt sırası imi (BOM) metinden sayılmaz.
+        eğer öz.gövde.uzunluk() >= 3 ve öz.gövde.dilim(0, 3) == [0xef, 0xbb, 0xbf] ise
+            döndür dene öz.gövde.dilim(3, öz.gövde.uzunluk()).metneÇevir()
+        son
+        döndür dene öz.gövde.metneÇevir()
+    son
+son
+
+// Verilen adresin içeriğini ister.
+açık fonksiyon al(adres: metin, başlıklar: harita<metin, metin> = [:]) -> Yanıt fırlatır İstekHatası
+    döndür dene yap(İstek(adres, başlıklar: başlıklar))
+son
+
+// Veri gönderir (POST). `türü`: "application/json", "text/plain; charset=utf-8"…
+açık fonksiyon gönder(adres: metin, gövde: dizi<bayt>, türü: metin, başlıklar: harita<metin, metin> = [:]) -> Yanıt fırlatır İstekHatası
+    değişken b = başlıklar
+    b["content-type"] = türü
+    döndür dene yap(İstek(adres, "POST", b, gövde))
+son
+
+açık fonksiyon yap(i: İstek) -> Yanıt fırlatır İstekHatası
+    eğer i.süre < 1 veya i.süre > 86_400_000 veya i.enÇok < 0 veya i.yönlendirme < 0 ise
+        panik("istek.yap: süre 1 ile 86400000 arasında, enÇok ve yönlendirme en az 0 olmalı")
+    son
+    sabit bitiş = geçenSüre() + i.süre.ondalık() / 1000.0
+    değişken şimdiki = i
+    şimdiki.başlıklar = [:]
+    her ad, değer i.başlıklar içinde
+        başlıkDenetle(ad, değer)
+        eğer şimdiki.başlıklar.içerir(küçült(ad)) ise
+            panik("istek.yap: '{ad}' başlığı iki kez verildi")
+        son
+        şimdiki.başlıklar[küçült(ad)] = değer
+    son
+    eğer değil simgeMi(i.yöntem) ise
+        panik("istek.yap: '{i.yöntem}' bir HTTP yöntemi değil")
+    son
+    değişken a = dene çözümle(i.adres)
+    değişken kalan = i.yönlendirme
+    döngü
+        sabit y = dene tekİstek(şimdiki, a, bitiş)
+        sabit nereye = y.başlıklar.al("location")
+        eğer i.yönlendirme == 0 veya nereye == yok veya değil [301, 302, 303, 307, 308].içerir(y.durum) ise
+            döndür y
+        son
+        eğer kalan == 0 ise
+            fırlat İstekHatası.ÇokYönlendirme(i.adres)
+        son
+        kalan -= 1
+        sabit yeni = dene birleştir(a, nereye)
+        eğer a.güvenli ve değil yeni.güvenli ise
+            fırlat İstekHatası.YanıtBozuk(a.yazı(), "güvenli bağlantıdan güvensiz '{yeni.yazı()}' adresine yönlendiriyor")
+        son
+        // Giriş bilgisi başka siteye gitmez.
+        eğer yeni.ad != a.ad veya yeni.kapı != a.kapı veya yeni.güvenli != a.güvenli ise
+            her ad ["authorization", "cookie", "proxy-authorization", "host"] içinde
+                sil(değiştir şimdiki.başlıklar, ad)
+            son
+        son
+        // 303 ve eskiden beri POST'a verilen 301, 302: yeni adres GET ile istenir.
+        eğer y.durum == 303 ve şimdiki.yöntem != "HEAD" veya y.durum < 303 ve şimdiki.yöntem == "POST" ise
+            şimdiki.yöntem = "GET"
+            şimdiki.gövde = []
+            her ad ["content-type", "content-encoding", "content-language", "content-location"] içinde
+                sil(değiştir şimdiki.başlıklar, ad)
+            son
+        son
+        a = yeni
+    son
+son
+
+fonksiyon sil(değiştir h: harita<metin, metin>, ad: metin)
+    eğer h.içerir(ad) ise
+        h.sil(ad)
+    son
+son
+
+// Yalnız İngilizce harfler.
+fonksiyon küçült(m: metin) -> metin
+    değişken b = m.baytlar()
+    her i 0..b.uzunluk() içinde
+        eğer b[i] >= 65 ve b[i] <= 90 ise
+            b[i] = b[i] | 32
+        son
+    son
+    döndür b.metneÇevir() yakala _ => m
+son
+
+// RFC 9110 §5.6.2 `token`.
+fonksiyon simgeMi(m: metin) -> mantık
+    her b m.baytlar() içinde
+        sabit harf = b >= 48 ve b <= 57 veya (b | 32) >= 97 ve (b | 32) <= 122 ve b < 128
+        eğer değil harf ve değil "!#$%&'*+-.^_`|~".baytlar().içerir(b) ise
+            döndür yanlış
+        son
+    son
+    döndür değil m.boşMu()
+son
+
+fonksiyon başlıkDenetle(ad: metin, değer: metin)
+    eğer değil simgeMi(ad) ise
+        panik("istek.yap: '{ad}' bir başlık adı olamaz")
+    son
+    eğer ["content-length", "transfer-encoding", "connection"].içerir(küçült(ad)) ise
+        panik("istek.yap: '{ad}' başlığını istek kendisi yazar")
+    son
+    her b değer.baytlar() içinde
+        eğer b < 32 ve b != 9 veya b == 127 ise
+            panik("istek.yap: '{ad}' başlığının değerinde satır sonu ya da denetim karakteri var")
+        son
+    son
+son
+
+// ==================================================================== adres
+
+yapı Adres
+    güvenli: mantık
+    // Küçük harfli, ağdaki yazımıyla ("xn--"); sayısal IPv6 adresi köşeli ayraçsız.
+    ad: metin
+    kapı: tam
+    // "/" ile başlar; soru işareti ve sonrası içinde.
+    yol: metin
+
+    fonksiyon konak(öz) -> metin
+        sabit a = eğer öz.ad.içerir(":") ise "[{öz.ad}]" yoksa öz.ad son
+        döndür eğer öz.kapı == (eğer öz.güvenli ise 443 yoksa 80 son) ise a yoksa "{a}:{öz.kapı}" son
+    son
+
+    fonksiyon yazı(öz) -> metin
+        döndür (eğer öz.güvenli ise "https://" yoksa "http://" son) + öz.konak() + öz.yol
+    son
+son
+
+// `m`de `aranan` harflerinden ilkinin yeri; yoksa uzunluğu.
+fonksiyon ilkYer(m: metin, aranan: metin) -> tam
+    değişken i = 0
+    her h m içinde
+        eğer aranan.içerir(h) ise
+            dur
+        son
+        i += 1
+    son
+    döndür i
+son
+
+fonksiyon çözümle(m: metin) -> Adres fırlatır İstekHatası
+    sabit n = ilkYer(m, ":/?#")
+    sabit tür = küçült(m.parça(0, n))
+    eğer tür != "http" ve tür != "https" veya değil m.parça(n, m.uzunluk()).ileBaşlar("://") ise
+        fırlat İstekHatası.AdresYanlış(m, "http:// ya da https:// ile başlamalı")
+    son
+    sabit güvenli = tür == "https"
+    sabit gerisi = m.parça(n + 3, m.uzunluk())
+    sabit k = ilkYer(gerisi, "/?#\\")
+    sabit konak = gerisi.parça(0, k)
+    eğer konak.içerir("@") ise
+        fırlat İstekHatası.AdresYanlış(m, "ad ve parola adrese yazılmaz, 'authorization' başlığıyla gönderilir")
+    son
+    // Konak: ad, ad:kapı, [IPv6], [IPv6]:kapı
+    değişken ad = konak
+    değişken kapı = eğer güvenli ise 443 yoksa 80 son
+    sabit s = eğer konak.ileBaşlar("[") ise ilkYer(konak, "]") + 1 yoksa ilkYer(konak, ":") son
+    eğer s > konak.uzunluk() ise
+        fırlat İstekHatası.AdresYanlış(m, "'[' kapanmamış")
+    son
+    ad = konak.parça(0, s)
+    sabit ek = konak.parça(s, konak.uzunluk())
+    eğer ek != "" ve ek != ":" ise
+        sabit r = ek.parça(1, ek.uzunluk())
+        değişken rakam = ek.ileBaşlar(":") ve r.uzunluk() <= 5
+        her b r.baytlar() içinde
+            rakam = rakam ve b >= 48 ve b <= 57
+        son
+        kapı = eğer rakam ise r.tam() yakala _ => 0 yoksa 0 son
+        eğer kapı < 1 veya kapı > 65535 ise
+            fırlat İstekHatası.AdresYanlış(m, "kapı 1 ile 65535 arasında bir sayı olmalı")
+        son
+    son
+    eğer ad.ileBaşlar("[") ise
+        ad = ad.parça(1, ad.uzunluk() - 1)
+        eğer bağlantı.adresOku(ad) == yok veya değil ad.içerir(":") ise
+            fırlat İstekHatası.AdresYanlış(m, "köşeli ayracın içi bir IPv6 adresi olmalı")
+        son
+        ad = küçült(ad)
+    yoksa
+        eğer bağlantı.adresOku(ad) == yok ise
+            sabit temiz = bağlantı.ağAdı(ad)
+            eğer temiz == yok ise
+                fırlat İstekHatası.AdresYanlış(m, "'{ad}' bir site adı olamaz")
+            son
+            ad = temiz
+        son
+    son
+    döndür Adres(güvenli, ad, kapı, yoluDüzelt(gerisi.parça(k, gerisi.uzunluk())))
+son
+
+// "#" sonrası atılır, "." ve ".." basamakları çözülür, yolda duramayacak baytlar "%XX" yazılır.
+fonksiyon yoluDüzelt(m: metin) -> metin
+    sabit t = m.parça(0, ilkYer(m, "#"))
+    sabit k = ilkYer(t, "?")
+    değişken p: dizi<metin> = []
+    sabit basamaklar = t.parça(0, k).değiştir("\\", "/").böl("/")
+    her i, x basamaklar içinde
+        sabit son_mu = i == basamaklar.uzunluk() - 1
+        sabit düz = küçült(x).değiştir("%2e", ".")
+        eğer düz == ".." ise
+            eğer değil p.boşMu() ise
+                p.çıkar()
+            son
+        yoksa
+            eğer düz != "." ve i > 0 ise
+                p.ekle(x)
+            son
+        son
+        // "/a/." ve "/a/b/.." eğik çizgiyle biter.
+        eğer son_mu ve (düz == "." veya düz == "..") ise
+            p.ekle("")
+        son
+    son
+    döndür yüzdeli("/" + p.birleştir("/") + t.parça(k, t.uzunluk()))
+son
+
+fonksiyon yüzdeli(m: metin) -> metin
+    değişken r: dizi<bayt> = []
+    her b m.baytlar() içinde
+        eğer b <= 32 veya b >= 127 veya "\"<>^`\{|}".baytlar().içerir(b) ise
+            sabit x = b.tam().onaltılı(2).büyükHarf().baytlar()
+            r.ekle(37)
+            r.ekleHepsi(x)
+        yoksa
+            r.ekle(b)
+        son
+    son
+    döndür r.metneÇevir() yakala _ => ""
+son
+
+// Yönlendirilen adres eskisine göre okunur (RFC 3986 §5.2).
+fonksiyon birleştir(a: Adres, m: metin) -> Adres fırlatır İstekHatası
+    eğer m.ileBaşlar("//") ise
+        döndür dene çözümle((eğer a.güvenli ise "https:" yoksa "http:" son) + m)
+    son
+    sabit n = ilkYer(m, ":/?#")
+    eğer n < m.uzunluk() ve m.parça(n, n + 1) == ":" ise
+        döndür dene çözümle(m)
+    son
+    değişken r = a
+    sabit düzYol = a.yol.parça(0, ilkYer(a.yol, "?"))
+    eğer m.ileBaşlar("/") ise
+        r.yol = yoluDüzelt(m)
+    yoksa eğer m.ileBaşlar("?") ise
+        r.yol = yoluDüzelt(düzYol + m)
+    yoksa eğer değil m.boşMu() ve değil m.ileBaşlar("#") ise
+        sabit p = düzYol.böl("/")
+        r.yol = yoluDüzelt(p.dilim(0, p.uzunluk() - 1).birleştir("/") + "/" + m)
+    son
+    döndür r
+son
+
+// ==================================================================== tek istek
+
+// Yukarı yuvarlanır: sıfırsa süre gerçekten dolmuştur.
+fonksiyon kalanMs(bitiş: ondalık) -> tam
+    sabit s = bitiş - geçenSüre()
+    döndür eğer s > 0.0 ise enKüçük((s * 1000.0).tam() + 1, 86_400_000) yoksa 0 son
+son
+
+fonksiyon ulaş(a: Adres, süre: tam) -> bağlantı.Bağlantı fırlatır bağlantı.BağlantıHatası
+    eğer a.güvenli ise
+        döndür dene bağlantı.güvenliBağlan(a.ad, a.kapı, süre)
+    son
+    döndür dene bağlantı.bağlan(a.ad, a.kapı, süre)
+son
+
+fonksiyon tekİstek(i: İstek, a: Adres, bitiş: ondalık) -> Yanıt fırlatır İstekHatası
+    değişken baş = "{i.yöntem} {a.yol} HTTP/1.1\r\n"
+    eğer değil i.başlıklar.içerir("host") ise
+        baş += "host: {a.konak()}\r\n"
+    son
+    eğer değil i.başlıklar.içerir("user-agent") ise
+        baş += "user-agent: entobi\r\n"
+    son
+    eğer değil i.başlıklar.içerir("accept") ise
+        baş += "accept: */*\r\n"
+    son
+    sabit açılsın = değil i.başlıklar.içerir("accept-encoding")
+    eğer açılsın ise
+        baş += "accept-encoding: gzip\r\n"
+    son
+    her ad, değer i.başlıklar içinde
+        baş += "{ad}: {değer}\r\n"
+    son
+    eğer değil i.gövde.boşMu() veya ["POST", "PUT", "PATCH"].içerir(i.yöntem) ise
+        baş += "content-length: {i.gövde.uzunluk()}\r\n"
+    son
+    baş += "connection: close\r\n\r\n"
+
+    sabit kalan = kalanMs(bitiş)
+    eğer kalan < 1 ise
+        fırlat İstekHatası.SüreDoldu(a.yazı())
+    son
+    değişken b = ulaş(a, kalan) yakala h => fırlat çevir(h, a.yazı())
+    değişken o = Okuyucu(taşı b, [0; 65_536], 0, 0, bitiş, a.yazı())
+    dene o.gönder(baş.baytlar() + i.gövde)
+    döndür dene o.yanıt(i, açılsın)
+son
+
+// Süre her aşamada aynı hatayla biter.
+fonksiyon çevir(h: bağlantı.BağlantıHatası, adres: metin) -> İstekHatası
+    döndür eşle h
+        bağlantı.BağlantıHatası.SüreDoldu(_) => İstekHatası.SüreDoldu(adres)
+        yoksa => İstekHatası.Ulaşılamadı(h)
+    son
+son
+
+yapı Baş
+    durum: tam
+    başlıklar: harita<metin, metin>
+son
+
+kopyasız yapı Okuyucu
+    b: bağlantı.Bağlantı
+    tampon: dizi<bayt>
+    // Tamponda okunmayı bekleyen: baş..ucu
+    baş: tam
+    ucu: tam
+    bitiş: ondalık
+    adres: metin
+
+    fonksiyon bozuk(öz, neden: metin) -> İstekHatası
+        döndür İstekHatası.YanıtBozuk(öz.adres, neden)
+    son
+
+    fonksiyon süre(değiştir öz) fırlatır İstekHatası
+        sabit kalan = kalanMs(öz.bitiş)
+        eğer kalan < 1 ise
+            fırlat İstekHatası.SüreDoldu(öz.adres)
+        son
+        öz.b.süreVer(kalan)
+    son
+
+    // Sunucu, isteğin tamamını okumadan yanıtlayıp kapatabilir (413 gibi): yazma yarıda kesilirse yanıta yine bakılır.
+    fonksiyon gönder(değiştir öz, veri: dizi<bayt>) fırlatır İstekHatası
+        değişken i = 0
+        döngü i < veri.uzunluk() iken
+            dene öz.süre()
+            sabit j = enKüçük(i + 65_536, veri.uzunluk())
+            öz.b.yaz(veri[i..j]) yakala h
+                bağlantı.BağlantıHatası.Koptu(_, _) => döndür
+                yoksa => fırlat çevir(h, öz.adres)
+            son
+            i = j
+        son
+    son
+
+    // Tampon boşsa doldurur; yanlış: karşı taraf bitirdi.
+    fonksiyon doldur(değiştir öz) -> mantık fırlatır İstekHatası
+        eğer öz.baş == öz.ucu ise
+            dene öz.süre()
+            öz.baş = 0
+            öz.ucu = 0
+            öz.ucu = öz.b.oku(değiştir öz.tampon) yakala h => fırlat çevir(h, öz.adres)
+        son
+        döndür öz.baş < öz.ucu
+    son
+
+    // Satır sonuna dek, satır sonu olmadan. `pay`: başlıklar için kalan bayt.
+    fonksiyon satır(değiştir öz, değiştir pay: tam) -> dizi<bayt> fırlatır İstekHatası
+        değişken r: dizi<bayt> = []
+        döngü
+            eğer değil dene öz.doldur() ise
+                fırlat öz.bozuk("yarıda kesildi")
+            son
+            sabit c = öz.tampon[öz.baş]
+            öz.baş += 1
+            pay -= 1
+            eğer pay < 0 ise
+                fırlat öz.bozuk("başlıkları {BAŞLIK_SINIRI} bayttan uzun")
+            son
+            eğer c == 10 ise
+                eğer değil r.boşMu() ve r[-1] == 13 ise
+                    r.çıkar()
+                son
+                döndür r
+            son
+            r.ekle(c)
+        son
+    son
+
+    // Gövdeye en çok `n` bayt ekler, hepsini okur; yarıda kesilirse hata.
+    fonksiyon al(değiştir öz, değiştir gövde: dizi<bayt>, n: tam) fırlatır İstekHatası
+        değişken kalan = n
+        döngü kalan > 0 iken
+            eğer değil dene öz.doldur() ise
+                fırlat öz.bozuk("yarıda kesildi")
+            son
+            sabit j = enKüçük(öz.ucu, öz.baş + kalan)
+            gövde.ekleHepsi(öz.tampon.dilim(öz.baş, j))
+            kalan -= j - öz.baş
+            öz.baş = j
+        son
+    son
+
+    fonksiyon başOku(değiştir öz, değiştir pay: tam) -> Baş fırlatır İstekHatası
+        sabit d = dene öz.satır(değiştir pay)
+        // "HTTP/1.1 200 OK"; açıklama yazılmayabilir.
+        sabit uygun = d.uzunluk() >= 12 ve d.dilim(0, 7) == "HTTP/1.".baytlar() ve rakam(d[7]) ve d[8] == 32
+        eğer değil uygun veya değil (rakam(d[9]) ve rakam(d[10]) ve rakam(d[11])) veya d.uzunluk() > 12 ve d[12] != 32 veya d[9] == 48 ise
+            fırlat öz.bozuk("HTTP yanıtı değil")
+        son
+        değişken r = Baş((d[9].tam() - 48) * 100 + (d[10].tam() - 48) * 10 + d[11].tam() - 48, [:])
+        döngü
+            sabit s = dene öz.satır(değiştir pay)
+            eğer s.boşMu() ise
+                döndür r
+            son
+            sabit k = s.bul(58) ?? 0
+            sabit ad = küçült(s.dilim(0, k).metneÇevir() yakala _ => "")
+            eğer değil simgeMi(ad) ise
+                fırlat öz.bozuk("başlık satırı bozuk")
+            son
+            sabit değer = kırpılmış(s, k + 1)
+            eğer değer.içerir(0) veya değer.içerir(13) ise
+                fırlat öz.bozuk("başlık satırı bozuk")
+            son
+            sabit m = değer.metneÇevir() yakala _ => tekBaytlık(değer, yanlış)
+            sabit eski = r.başlıklar.al(ad)
+            r.başlıklar[ad] = eğer eski == yok ise m yoksa eski + (eğer ad == "set-cookie" ise "\n" yoksa ", " son) + m son
+        son
+    son
+
+    fonksiyon yanıt(değiştir öz, i: İstek, açılsın: mantık) -> Yanıt fırlatır İstekHatası
+        değişken pay = BAŞLIK_SINIRI
+        değişken b = dene öz.başOku(değiştir pay)
+        // 1xx: ara yanıt, asıl yanıt ardından gelir. 101 ancak istenirse gelir.
+        döngü b.durum < 200 iken
+            eğer b.durum == 101 ise
+                fırlat öz.bozuk("istenmeden başka protokole geçti")
+            son
+            b = dene öz.başOku(değiştir pay)
+        son
+        değişken gövde: dizi<bayt> = []
+        eğer i.yöntem != "HEAD" ve b.durum != 204 ve b.durum != 304 ise
+            dene öz.gövdeOku(değiştir gövde, b, i.enÇok, değiştir pay)
+            sabit kod = küçült(b.başlıklar.al("content-encoding") ?? "")
+            eğer açılsın ve (kod == "gzip" veya kod == "x-gzip") ve değil gövde.boşMu() ise
+                gövde = sıkıştırma.gzipAç(gövde, i.enÇok) yakala h
+                    sıkıştırma.SıkıştırmaHatası.ÇokBüyük(_) => fırlat İstekHatası.ÇokBüyük(öz.adres, i.enÇok)
+                    yoksa => fırlat öz.bozuk(h.mesaj())
+                son
+            son
+        son
+        döndür Yanıt(b.durum, b.başlıklar, gövde, öz.adres)
+    son
+
+    // Boyun nasıl bulunacağı: RFC 9112 §6.3. İki türlü okunabilen yanıt reddedilir.
+    fonksiyon gövdeOku(değiştir öz, değiştir gövde: dizi<bayt>, b: Baş, enÇok: tam, değiştir pay: tam) fırlatır İstekHatası
+        sabit boy = b.başlıklar.al("content-length")
+        sabit parça = b.başlıklar.al("transfer-encoding")
+        eğer parça != yok ise
+            eğer boy != yok veya küçült(parça) != "chunked" ise
+                fırlat öz.bozuk("gövdenin boyu belirsiz")
+            son
+            dene öz.parçalıOku(değiştir gövde, enÇok, değiştir pay)
+            döndür
+        son
+        eğer boy != yok ise
+            değişken n = -1
+            her x boy.böl(",") içinde
+                sabit k = sayı(x.kırp().baytlar(), 10)
+                eğer k == yok veya n >= 0 ve n != k ise
+                    fırlat öz.bozuk("gövdenin boyu belirsiz")
+                son
+                n = k
+            son
+            eğer n > enÇok ise
+                fırlat İstekHatası.ÇokBüyük(öz.adres, enÇok)
+            son
+            dene öz.al(değiştir gövde, n)
+            döndür
+        son
+        // Boy bildirilmemiş: bağlantı kapanana dek.
+        döngü dene öz.doldur() iken
+            eğer gövde.uzunluk() + öz.ucu - öz.baş > enÇok ise
+                fırlat İstekHatası.ÇokBüyük(öz.adres, enÇok)
+            son
+            dene öz.al(değiştir gövde, öz.ucu - öz.baş)
+        son
+    son
+
+    fonksiyon parçalıOku(değiştir öz, değiştir gövde: dizi<bayt>, enÇok: tam, değiştir pay: tam) fırlatır İstekHatası
+        döngü
+            // Boy satırları da sınırlıdır; sınır her parçada yenilenir.
+            değişken satırPayı = 4096
+            sabit s = dene öz.satır(değiştir satırPayı)
+            // "1a;ek=bilgi": ek okunmaz.
+            sabit n = sayı(kırpılmış(s.dilim(0, s.bul(59) ?? s.uzunluk()), 0), 16)
+            eğer n == yok ise
+                fırlat öz.bozuk("parça boyu okunamadı")
+            son
+            eğer n == 0 ise
+                dur
+            son
+            eğer n > enÇok - gövde.uzunluk() ise
+                fırlat İstekHatası.ÇokBüyük(öz.adres, enÇok)
+            son
+            dene öz.al(değiştir gövde, n)
+            satırPayı = 2
+            eğer değil (dene öz.satır(değiştir satırPayı)).boşMu() ise
+                fırlat öz.bozuk("parçanın sonu yerinde değil")
+            son
+        son
+        // Sondaki ek başlıklar atılır.
+        döngü değil (dene öz.satır(değiştir pay)).boşMu() iken
+        son
+    son
+son
+
+fonksiyon rakam(b: bayt) -> mantık
+    döndür b >= 48 ve b <= 57
+son
+
+// Baştaki ve sondaki boşluk ile sekme atılmış.
+fonksiyon kırpılmış(s: dizi<bayt>, baş: tam) -> dizi<bayt>
+    değişken i = baş
+    değişken j = s.uzunluk()
+    döngü i < j ve (s[i] == 32 veya s[i] == 9) iken
+        i += 1
+    son
+    döngü j > i ve (s[j - 1] == 32 veya s[j - 1] == 9) iken
+        j -= 1
+    son
+    döndür s.dilim(i, j)
+son
+
+// Yalnız rakamlardan oluşan, en çok 15 basamaklı sayı.
+fonksiyon sayı(s: dizi<bayt>, taban: tam) -> tam?
+    eğer s.boşMu() veya s.uzunluk() > 15 ise
+        döndür yok
+    son
+    değişken n = 0
+    her b s içinde
+        sabit k = b | 32
+        eğer rakam(b) ise
+            n = n * taban + b.tam() - 48
+        yoksa eğer taban == 16 ve k >= 97 ve k <= 102 ise
+            n = n * 16 + k.tam() - 87
+        yoksa
+            döndür yok
+        son
+    son
+    döndür n
+son
+
+// Windows-1254 (Türkçe) ve 1252; ISO-8859-9 ve ISO-8859-1 de böyle okunur (WHATWG Encoding).
+sabit ORTA = "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ"
+
+fonksiyon tekBaytlık(v: dizi<bayt>, türkçe: mantık) -> metin
+    sabit orta = ORTA.harfler()
+    değişken r = ""
+    her b v içinde
+        eğer b >= 0x80 ve b < 0xa0 ise
+            r += orta[b.tam() - 0x80]
+        yoksa
+            sabit yer = [0xd0, 0xdd, 0xde, 0xf0, 0xfd, 0xfe].bul(b.tam())
+            r += eğer türkçe ve yer != yok ise "ĞİŞğış".parça(yer, yer + 1) yoksa harfKodundan(b.tam()) son
+        son
+    son
+    döndür r
+son

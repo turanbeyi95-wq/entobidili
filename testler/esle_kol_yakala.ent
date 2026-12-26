@@ -1,0 +1,78 @@
+// A10 (sınav D1): eşle kolunun gövdesinde parantez dışı 'yakala … =>' içeren satır yeni kol sanılıyordu; geçerli kod
+// S020 "'değişken' burada kullanılamaz" / S010 "kalıptan sonra '=>' bekleniyordu" ile reddediliyordu. yakala'dan
+// sonraki '=>' o yakala'nındır, kol başı değildir: tanım, deyim biçimi, tek satırlık kol, aynı satırda birden çok
+// yakala, iç içe eşle, yoksa kolu ve kolun içinde çok kollu yakala.
+yapı Kayıt
+    no: tam
+    açıklama: metin
+son
+fonksiyon böl(x: tam, y: tam) -> tam fırlatır Hata
+    eğer y == 0 ise
+        fırlat "sıfıra bölme"
+    son
+    döndür x / y
+son
+fonksiyon kaydet(k: Kayıt) fırlatır Hata
+    eğer k.no < 0 ise
+        fırlat "eksi no: {k.no}"
+    son
+    yaz("kaydedildi: {k.no}")
+son
+değişken hatalar: dizi<Kayıt> = []
+değişken girdiler = [["araya", "1"], ["araya", "x"], ["teslim", "3"], ["teslim", "-2"], ["iptal", "x"], ["iptal", "5"]]
+girdiler.ekle(["bölüm", "0"])
+girdiler.ekle(["bölüm", "4"])
+girdiler.ekle(["çok", "abc"])
+girdiler.ekle(["çok", ""])
+girdiler.ekle(["iç", "2"])
+girdiler.ekle(["iç", "y"])
+girdiler.ekle(["başka", "?"])
+her p girdiler içinde
+    eşle p[0]
+        "araya" =>
+            değişken k = p[1].tam() yakala _ => 0
+            yaz(k)
+        "teslim" =>
+            değişken gün = p[1].tam() yakala _ => 0
+            kaydet(Kayıt(gün, "teslim")) yakala h => yaz(h.mesaj())
+            hatalar.ekle(Kayıt(gün, "x"))
+        "iptal" => kaydet(Kayıt(p[1].tam() yakala _ => -1, "iptal")) yakala h => yaz(h.mesaj())
+        "bölüm" =>
+            değişken r = böl(10, p[1].tam() yakala _ => 0) yakala _ => -1
+            yaz(r)
+        "çok" =>
+            değişken m = p[1].tam() yakala h
+                Geçersiz(g, _) => g.uzunluk()
+                yoksa => -1
+            son
+            yaz(m)
+        "iç" =>
+            eşle p[1]
+                "2" => kaydet(Kayıt(p[1].tam() yakala _ => 0, "iç")) yakala h => yaz(h.mesaj())
+                yoksa =>
+                    değişken s = p[1].tam() yakala _ => 7
+                    yaz(s)
+            son
+            yaz("iç bitti")
+        yoksa =>
+            değişken n = p[1].tam() yakala _ => -9
+            yaz("bilinmeyen {p[0]}: {n}")
+    son
+son
+yaz(hatalar.uzunluk())
+//> 1
+//> 0
+//> kaydedildi: 3
+//> eksi no: -2
+//> eksi no: -1
+//> kaydedildi: 5
+//> -1
+//> 2
+//> 3
+//> -1
+//> kaydedildi: 2
+//> iç bitti
+//> 7
+//> iç bitti
+//> bilinmeyen başka: -9
+//> 2

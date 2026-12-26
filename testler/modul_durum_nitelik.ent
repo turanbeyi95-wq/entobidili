@@ -1,0 +1,4 @@
+// Öneri 002: başka modülün durumu ifadede modül adıyla yazılır
+kullan "moduller/m_a"
+değişken r: m_a.Renk = Kırmızı
+//! hata: m_a.Renk.Kırmızı

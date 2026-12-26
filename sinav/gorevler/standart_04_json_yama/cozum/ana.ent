@@ -1,0 +1,52 @@
+kullan standart/json
+
+// RFC 7386 birleştirme yaması. Hedef nesnenin alan tablosu yerinde değişir.
+fonksiyon yamala(hedef: json.Değer, yama: json.Değer) -> json.Değer
+    değişken yamaAlanları = yama.nesneDeğeri()
+    eğer yamaAlanları == yok ise
+        döndür yama
+    son
+    değişken alanlar: harita<metin, json.Değer> = hedef.nesneDeğeri() ?? [:]
+    her ad, değer yamaAlanları içinde
+        eğer değer.yokMu() ise
+            alanlar.sil(ad)
+        yoksa
+            alanlar[ad] = yamala(alanlar.al(ad) ?? json.Değer.Yok, değer)
+        son
+    son
+    döndür json.Değer.Nesne(alanlar)
+son
+
+fonksiyon belgeOku(satırlar: dizi<metin>) -> json.Değer?
+    döndür json.çözümle(satırlar.birleştir("\n")) yakala _ => döndür yok
+son
+
+// Girdi "---" satırlarıyla belgelere bölünür: önce hedef, sonra yamalar.
+değişken belgeler: dizi<dizi<metin>> = [[]]
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    eğer s == "---" ise
+        belgeler.ekle([])
+    yoksa
+        belgeler[-1].ekle(s)
+    son
+son
+
+değişken belge = belgeOku(belgeler[0])
+eğer belge == yok ise
+    yaz("hedef geçersiz")
+yoksa
+    yaz(json.metni(belge))
+    her i 1..belgeler.uzunluk() içinde
+        değişken yama = belgeOku(belgeler[i])
+        eğer yama == yok ise
+            yaz("yama {i} geçersiz")
+        yoksa
+            belge = yamala(belge, yama)
+            yaz(json.metni(belge))
+        son
+    son
+son

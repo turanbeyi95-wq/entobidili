@@ -1,0 +1,6 @@
+// Sözleşme denetimi: sepet modülü tl(tutar: ondalık) -> metin fonksiyonunu dışa açmalı.
+// Fonksiyon bu imzayla varsa sonucunu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/sepet"
+
+değişken t: tam = sepet.tl(tutar: 12.5)
+yaz(t)

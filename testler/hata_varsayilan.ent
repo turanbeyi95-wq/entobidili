@@ -1,0 +1,5 @@
+fonksiyon f(a: tam, b: tam = 2) -> tam
+    döndür a + b
+son
+yaz(f())
+//! hata: eksik argüman: a

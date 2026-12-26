@@ -1,0 +1,34 @@
+// Öneri 007: hata verebilen fonksiyonda görev; `dene g.sonuç()` ve dönüşten önce kapatma (LLM deneyinin bulduğu iki kusur).
+yapı E uygula HataTürü
+    ileti: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür öz.ileti
+    son
+son
+fonksiyon ters(x: tam) -> tam fırlatır E
+    eğer x == 0 ise
+        fırlat E("sıfır")
+    son
+    döndür 1000 / x
+son
+fonksiyon iki(a: tam, b: tam) -> tam fırlatır E
+    değişken x = başlat ters(a)
+    değişken y = başlat ters(b)
+    döndür (dene x.sonuç()) + dene y.sonuç()
+son
+fonksiyon değersiz(a: tam) fırlatır E
+    değişken x = başlat ters(a)
+    dene x.sonuç()
+son
+her a, b [10: 4, 0: 5, 8: 0] içinde
+    eşle iki(a, b)
+        Tamam(t) => yaz("toplam", t)
+        Hatalı(h) => yaz("başarısız", h.mesaj())
+    son
+son
+değersiz(0) yakala h => yaz(h.mesaj())
+değersiz(1) yakala h => yaz("?")
+//> toplam 350
+//> başarısız sıfır
+//> başarısız sıfır
+//> sıfır

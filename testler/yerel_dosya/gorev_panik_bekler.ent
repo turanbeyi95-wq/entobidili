@@ -1,0 +1,12 @@
+// Panikleyen görev kendi başlattığı görevi bekler: onun yazdığı dosya program biterken yerindedir.
+fonksiyon yavaş(yol: metin) -> tam
+    uyu(150)
+    dosyaYaz(yol, "bitti") yakala _ => yaz("yazılamadı")
+    döndür 1
+son
+fonksiyon dış(yol: metin, d: dizi<tam>) -> tam
+    değişken y = başlat yavaş(yol)
+    döndür d[3] + y.sonuç()
+son
+değişken g = başlat dış(argümanlar()[0], [1])
+yaz(g.sonuç())

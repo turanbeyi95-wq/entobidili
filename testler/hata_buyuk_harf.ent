@@ -1,0 +1,16 @@
+// Telefon klavyesi satır başını büyütür: tek hata, doğru yazımı söyler; yankı hatası yok.
+Eğer 3 > 2 İse
+    Yaz(Doğru)
+Yoksa
+    yaz(1)
+Son
+ad = "Ali"
+yaz(ad)
+//! hata sayısı: 7
+//! hata: 'Eğer' yerine 'eğer' yazılmalı
+//! hata: 'İse' yerine 'ise' yazılmalı
+//! hata: 'yaz' mi demek istediniz?
+//! hata: 'doğru' mi demek istediniz?
+//! hata: 'Yoksa' yerine 'yoksa' yazılmalı
+//! hata: 'Son' yerine 'son' yazılmalı
+//! hata: ilk kez değer verilen ad 'değişken' ile tanımlanır: değişken ad = ...

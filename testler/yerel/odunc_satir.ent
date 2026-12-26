@@ -1,0 +1,8 @@
+// Ödünç adı üzerinden panik: bağlamanın değil kullanımın satırı.
+fonksiyon f()
+    değişken h = ["a": [1]]
+    değiştir m = h["b"]
+    yaz("bağlandı")
+    m.ekle(1)
+son
+f()

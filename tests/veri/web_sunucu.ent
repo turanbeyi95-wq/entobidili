@@ -1,0 +1,29 @@
+// tests/web.rs bu programı başlatıp gerçek HTTP istekleri gönderir.
+kullan standart/web
+
+değişken sayaç = 0
+
+fonksiyon karşıla(i: web.İstek) -> web.Yanıt fırlatır Hata
+    sayaç += 1
+    eşle i.yol
+        "/" => döndür web.htmlYanıt("<p>{web.htmlKaçış(i.değer("ad") ?? "-")}</p>")
+        "/sayaç" => döndür web.metinYanıt("{sayaç}")
+        "/form" => döndür web.metinYanıt("{i.yöntem} {i.form} {i.başlık("x-deneme") ?? "-"}")
+        "/git" => döndür web.yönlendir("/?ad=" + urlKodla("ç&ş"))
+        "/hata" => fırlat "deneme hatası"
+        "/panik" => panik("deneme paniği")
+        "/kötü" =>
+            değişken y = web.metinYanıt("x")
+            y.başlıklar["X-A"] = "a\r\nSet-Cookie: k=1"
+            döndür y
+        "/kötü-tür" => döndür web.Yanıt(türü: "a/b\r\nSet-Cookie: k=1", gövde: "x")
+        "/json" => döndür web.jsonYanıt("\{\"tamam\": doğru\}".değiştir("doğru", "true"))
+        yoksa =>
+            eğer i.parçalar.uzunluk() == 2 ve i.parçalar[0] == "ürün" ise
+                döndür web.metinYanıt("ürün {i.parçalar[1]}")
+            son
+            döndür web.bulunamadı()
+    son
+son
+
+dene web.sunucuBaşlat(0, karşıla)

@@ -1,0 +1,46 @@
+// Genel `Hata` kalıbında aynı tipli alan durumlara göre farklı yerdedir; yapı ile arayüz değeri ortak tipte karşılaştırılır.
+arayüz Sesli
+    fonksiyon ses(öz) -> metin
+son
+yapı Nokta uygula Sesli
+    x: tam
+    fonksiyon ses(öz) -> metin
+        döndür "n{öz.x}"
+    son
+son
+çeşit Eh uygula HataTürü
+    Kötü(n: tam, m: metin)
+    Çok(d: dizi<tam>, m: metin, n: tam)
+    Yalın
+    fonksiyon mesaj(öz) -> metin
+        döndür "eh"
+    son
+son
+fonksiyon at(n: tam) -> metin fırlatır Hata
+    eğer n == 0 ise
+        fırlat Eh.Kötü(3, "k")
+    son
+    eğer n == 1 ise
+        fırlat Eh.Çok([4, 5], "ç", 6)
+    son
+    eğer n == 2 ise
+        fırlat Eh.Yalın
+    son
+    fırlat "düz"
+son
+her i 0..4 içinde
+    yaz(at(i) yakala h
+        Eh.Kötü(n, m) => "kötü {n} {m}"
+        Eh.Çok(d, m, n) => "çok {d} {m} {n}"
+        Eh(e) => "eh " + e.mesaj()
+        yoksa => h.mesaj()
+    son)
+son
+değişken s: Sesli = Nokta(1)
+yaz(Nokta(1) == s, s != Nokta(1), Nokta(2) == s, s == Nokta(1), [s].bul(Nokta(1)))
+
+//> kötü 3 k
+//> çok [4, 5] ç 6
+//> eh eh
+//> düz
+//> doğru yanlış yanlış doğru 0

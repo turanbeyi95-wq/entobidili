@@ -1,0 +1,65 @@
+// `standart/şifre` (öneri 018): XChaCha taslağının sınama değeri, Python'un Argon2id kayıtları, bozuk girdiler.
+kullan standart/şifre
+kullan standart/özet
+
+fonksiyon ham(m: metin) -> dizi<bayt>
+    döndür özet.onaltılıOku(m) yakala h => panik(h.mesaj())
+son
+fonksiyon dene_(a: dizi<bayt>, kutu: dizi<bayt>, ek: dizi<bayt>) -> metin
+    sabit v = şifre.aç(a, kutu, ek) yakala h => döndür h.mesaj()
+    döndür v.metneÇevir() yakala _ => "?"
+son
+
+sabit anahtar = ham("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
+sabit ek = ham("50515253c0c1c2c3c4c5c6c7")
+sabit kutu = ham("404142434445464748494a4b4c4d4e4f5051525354555657bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52ec0875924c1c7987947deafd8780acf49")
+yaz(dene_(anahtar, kutu, ek))
+yaz(dene_(anahtar, kutu, []))
+yaz(dene_(şifre.yeniAnahtar(), kutu, ek))
+değişken bozuk = kutu.kopya()
+bozuk[30] = bozuk[30] ^ 1
+yaz(dene_(anahtar, bozuk, ek))
+yaz(dene_(anahtar, kutu.dilim(0, 39), ek), dene_(anahtar, [], []))
+
+// Kilitlenen açılır; aynı veri her seferinde başka kutu olur.
+sabit a = şifre.kilitle(anahtar, "aynı ileti".baytlar(), ek)
+sabit b = şifre.kilitle(anahtar, "aynı ileti".baytlar(), ek)
+yaz(dene_(anahtar, a, ek), dene_(anahtar, b, ek), a == b, a.uzunluk())
+yaz(dene_(anahtar, şifre.kilitle(anahtar, []), []) == "")
+yaz(şifre.yeniAnahtar() == şifre.yeniAnahtar(), şifre.rastgeleBaytlar(0), şifre.rastgeleBaytlar(13).uzunluk())
+
+fonksiyon doğruMu(p: metin, kayıt: metin) -> metin
+    sabit d = şifre.parolaDoğruMu(p, kayıt) yakala h => döndür h.mesaj()
+    döndür "{d}"
+son
+sabit k1 = "$argon2id$v=19$m=64,t=3,p=1$MDEyMzQ1Njc4OWFiY2RlZg$nbiLHQIjNG45d+WXteVndT6Dq5wOFBv0uVhylh2ru9c"
+sabit k2 = "$argon2id$v=19$m=256,t=2,p=4$c29tZXNhbHQ$O71Gv0rP/8cqejNQA/lwVH32qlqGxXH5"
+yaz(doğruMu("şifre", k1), doğruMu("Şifre", k1), doğruMu("", k1), doğruMu("password", k2), doğruMu("passwore", k2))
+her k [
+    "", "gizli", k1.değiştir("argon2id", "argon2i"), k1.değiştir("v=19", "v=16"), k1.değiştir("m=64", "m=07"), k1.değiştir("m=64", "m=99999999"),
+    k1.değiştir("t=3", "t=0"), k1.değiştir("p=1", "p=9"), k1.değiştir(",p=1", ""), k1 + "=", k1.değiştir("MDEy", "MD y"), k1.değiştir("$MDEyMzQ1Njc4OWFiY2RlZg", "$MDEy"), "$" + k1,
+] içinde
+    yaz(doğruMu("şifre", k))
+son
+//> Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.
+//> kutu açılamadı: anahtar yanlış ya da veri değişmiş
+//> kutu açılamadı: anahtar yanlış ya da veri değişmiş
+//> kutu açılamadı: anahtar yanlış ya da veri değişmiş
+//> kutu açılamadı: anahtar yanlış ya da veri değişmiş kutu açılamadı: anahtar yanlış ya da veri değişmiş
+//> aynı ileti aynı ileti yanlış 51
+//> doğru
+//> yanlış [] 13
+//> doğru yanlış yanlış doğru yanlış
+//> parola kaydı okunamadı: biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı
+//> parola kaydı okunamadı: biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı
+//> parola kaydı okunamadı: biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı
+//> parola kaydı okunamadı: biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı
+//> parola kaydı okunamadı: ayar 'm' okunamadı ya da 8–262144 arasında değil
+//> parola kaydı okunamadı: ayar 'm' okunamadı ya da 8–262144 arasında değil
+//> parola kaydı okunamadı: ayar 't' okunamadı ya da 1–32 arasında değil
+//> parola kaydı okunamadı: ayar 'm' okunamadı ya da 72–262144 arasında değil
+//> parola kaydı okunamadı: ayar m=…,t=…,p=… olmalı
+//> parola kaydı okunamadı: tuz ve özet dolgusuz yazılır
+//> parola kaydı okunamadı: tuz ya da özet base64 değil
+//> parola kaydı okunamadı: tuz 8–64, özet 16–64 bayt olmalı
+//> parola kaydı okunamadı: biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı

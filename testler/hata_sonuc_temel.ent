@@ -1,0 +1,61 @@
+// Öneri 001: fırlatır, fırlat, dene, yakala, eşle ile Sonuç.
+yapı TarihHatası uygula HataTürü
+    girdi: metin
+    neden: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür "tarih çözümlenemedi: \"{öz.girdi}\" ({öz.neden})"
+    son
+son
+
+fonksiyon sayıAl(m: metin, p: dizi<metin>, i: tam, ad: metin) -> tam fırlatır TarihHatası
+    eğer i >= p.uzunluk() ise
+        fırlat TarihHatası(m, "{ad} eksik")
+    son
+    döndür p[i].tam() yakala _ => fırlat TarihHatası(m, "{ad} sayı değil")
+son
+
+fonksiyon tarihÇöz(m: metin) -> tam fırlatır TarihHatası
+    değişken p = m.böl("-")
+    değişken y = dene sayıAl(m, p, 0, "yıl")
+    değişken a = dene sayıAl(m, p, 1, "ay")
+    eğer a < 1 veya a > 12 ise
+        fırlat TarihHatası(m, "ay 1-12 olmalı")
+    son
+    döndür y * 100 + a
+son
+
+fonksiyon rapor(m: metin) -> metin fırlatır Hata
+    değişken t = dene tarihÇöz(m)
+    döndür "tamam {t}"
+son
+
+yaz(tarihÇöz("2026-10") yakala _ => -1)
+yaz(tarihÇöz("2026") yakala h => -2)
+tarihÇöz("2026-x") yakala h => yaz(h.mesaj())
+değişken s = tarihÇöz("2026-13")
+eşle s
+    Tamam(v) => yaz("değer", v)
+    Hatalı(h) => yaz("hata:", h.mesaj())
+son
+değişken r = rapor("2026-99") yakala h => h.mesaj()
+yaz(r)
+yaz(dene rapor("2026-05"))
+fonksiyon kaydet(x: tam) fırlatır Hata
+    eğer x < 0 ise
+        fırlat "negatif olamaz"
+    son
+    yaz("kaydedildi", x)
+son
+dene kaydet(3)
+kaydet(-1) yakala h => yaz("kayıt hatası:", h.mesaj)
+değişken n = "12x".uzunluk()
+yaz(n)
+//> 202610
+//> -2
+//> tarih çözümlenemedi: "2026-x" (ay sayı değil)
+//> hata: tarih çözümlenemedi: "2026-13" (ay 1-12 olmalı)
+//> tarih çözümlenemedi: "2026-99" (ay 1-12 olmalı)
+//> tamam 202605
+//> kaydedildi 3
+//> kayıt hatası: negatif olamaz
+//> 3

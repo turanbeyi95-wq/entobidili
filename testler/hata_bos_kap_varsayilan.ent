@@ -1,0 +1,6 @@
+// `??`nin sağı, eksik tipiyle kurulmuş sol tarafı tamamlayamaz.
+her x (["a": []].al("b") ?? [1.5]) içinde
+    yaz(x)
+son
+
+//! hata: ifadenin tipi çıkarılamadı

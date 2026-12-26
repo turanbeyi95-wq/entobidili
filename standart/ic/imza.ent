@@ -1,0 +1,466 @@
+// Güvenli bağlantının imza denetimi: RSA ve ECDSA (P-256, P-384); yalnız doğrulama (öneri 020). Programa kapalıdır.
+//
+// Buradaki hiçbir değer gizli değildir (karşı tarafın açık anahtarı, imzası ve imzalanan metin): süre onlara bağlı olabilir.
+// Büyük sayı: 28 bitlik parçalar, küçükten büyüğe. Çarpma Montgomery biçimindedir (a·b·R⁻¹ mod n, R = 2^(28·parça)).
+kullan standart/özet
+
+sabit EN = 28
+sabit MASKE = 0xfff_ffff
+
+// Büyükten küçüğe baytlardan; `k` parçaya tamamlanır (0: sığdığı kadar). Sığmazsa taşan kısım atılmaz, parça eklenir.
+fonksiyon sayıOku(v: dilim<bayt>, k: tam = 0) -> dizi<tam>
+    değişken r: dizi<tam> = []
+    değişken birikmiş = 0
+    değişken bit = 0
+    her i 0..v.uzunluk() içinde
+        birikmiş = birikmiş | (v[v.uzunluk() - 1 - i].tam() << bit)
+        bit += 8
+        eğer bit >= EN ise
+            r.ekle(birikmiş & MASKE)
+            birikmiş = birikmiş >> EN
+            bit -= EN
+        son
+    son
+    r.ekle(birikmiş)
+    döngü r.uzunluk() > enBüyük(k, 1) ve r[r.uzunluk() - 1] == 0 iken
+        r.çıkar()
+    son
+    döngü r.uzunluk() < k iken
+        r.ekle(0)
+    son
+    döndür r
+son
+
+// `boy` bayta, büyükten küçüğe. Sayı sığmalıdır.
+fonksiyon sayıYaz(a: dizi<tam>, boy: tam) -> dizi<bayt>
+    değişken r: dizi<bayt> = [0; boy]
+    her i 0..boy içinde
+        sabit bit = i * 8
+        sabit p = bit / EN
+        değişken x = eğer p < a.uzunluk() ise a[p] >> (bit % EN) yoksa 0 son
+        eğer p + 1 < a.uzunluk() ise
+            x = x | (a[p + 1] << (EN - bit % EN))
+        son
+        r[boy - 1 - i] = (x & 255).bayt()
+    son
+    döndür r
+son
+
+fonksiyon bitSayısı(a: dizi<tam>) -> tam
+    her i 0..a.uzunluk() içinde
+        sabit p = a.uzunluk() - 1 - i
+        eğer a[p] != 0 ise
+            döndür p * EN + 64 - a[p].baştakiSıfır()
+        son
+    son
+    döndür 0
+son
+
+fonksiyon sıfırMı(a: dizi<tam>) -> mantık
+    her x a içinde
+        eğer x != 0 ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// Boyları aynı iki sayı: a < b mi?
+fonksiyon küçükMü(a: dizi<tam>, b: dizi<tam>) -> mantık
+    her i 0..a.uzunluk() içinde
+        sabit p = a.uzunluk() - 1 - i
+        eğer a[p] != b[p] ise
+            döndür a[p] < b[p]
+        son
+    son
+    döndür yanlış
+son
+
+yapı Modül
+    n: dizi<tam>
+    // -1 / n mod 2^28
+    ters: tam
+    // R² mod n
+    kareR: dizi<tam> = []
+    // R mod n: 1'in Montgomery biçimi
+    bir: dizi<tam> = []
+
+    fonksiyon topla(öz, a: dizi<tam>, b: dizi<tam>) -> dizi<tam>
+        değişken r: dizi<tam> = [0; öz.n.uzunluk()]
+        değişken elde = 0
+        her i 0..öz.n.uzunluk() içinde
+            sabit x = a[i] + b[i] + elde
+            r[i] = x & MASKE
+            elde = x >> EN
+        son
+        döndür öz.indir(r, elde)
+    son
+
+    fonksiyon çıkar(öz, a: dizi<tam>, b: dizi<tam>) -> dizi<tam>
+        değişken r: dizi<tam> = [0; öz.n.uzunluk()]
+        değişken elde = 0
+        her i 0..öz.n.uzunluk() içinde
+            sabit x = a[i] - b[i] + elde
+            r[i] = x & MASKE
+            elde = x >> EN
+        son
+        eğer elde < 0 ise
+            elde = 0
+            her i 0..öz.n.uzunluk() içinde
+                sabit x = r[i] + öz.n[i] + elde
+                r[i] = x & MASKE
+                elde = x >> EN
+            son
+        son
+        döndür r
+    son
+
+    // üst·R + a < 2n: n'den küçüğe indirir.
+    fonksiyon indir(öz, a: dizi<tam>, üst: tam) -> dizi<tam>
+        eğer üst == 0 ve küçükMü(a, öz.n) ise
+            döndür a.kopya()
+        son
+        değişken r: dizi<tam> = [0; öz.n.uzunluk()]
+        değişken elde = 0
+        her i 0..öz.n.uzunluk() içinde
+            sabit x = a[i] - öz.n[i] + elde
+            r[i] = x & MASKE
+            elde = x >> EN
+        son
+        döndür r
+    son
+
+    fonksiyon çarp(öz, a: dizi<tam>, b: dizi<tam>) -> dizi<tam>
+        sabit k = öz.n.uzunluk()
+        değişken t: dizi<tam> = [0; k]
+        değişken üst = 0
+        her i 0..k içinde
+            sabit x = a[i]
+            sabit ilk = t[0] + x * b[0]
+            sabit m = ((ilk & MASKE) * öz.ters) & MASKE
+            değişken elde = (ilk + m * öz.n[0]) >> EN
+            her j 1..k içinde
+                sabit y = t[j] + x * b[j] + m * öz.n[j] + elde
+                t[j - 1] = y & MASKE
+                elde = y >> EN
+            son
+            üst += elde
+            t[k - 1] = üst & MASKE
+            üst = üst >> EN
+        son
+        döndür öz.indir(t, üst)
+    son
+
+    fonksiyon üs(öz, a: dizi<tam>, e: dizi<tam>) -> dizi<tam>
+        değişken r = öz.bir.kopya()
+        sabit n = bitSayısı(e)
+        her i 0..n içinde
+            sabit bit = n - 1 - i
+            r = öz.çarp(r, r)
+            eğer (e[bit / EN] >> (bit % EN)) & 1 == 1 ise
+                r = öz.çarp(r, a)
+            son
+        son
+        döndür r
+    son
+
+    fonksiyon içeri(öz, a: dizi<tam>) -> dizi<tam>
+        döndür öz.çarp(a, öz.kareR)
+    son
+
+    fonksiyon dışarı(öz, a: dizi<tam>) -> dizi<tam>
+        değişken bir: dizi<tam> = [0; öz.n.uzunluk()]
+        bir[0] = 1
+        döndür öz.çarp(a, bir)
+    son
+son
+
+// `n` tek ve 1'den büyük olmalı.
+fonksiyon yeniModül(n: dizi<tam>) -> Modül
+    // Newton: her adım doğru bit sayısını ikiye katlar.
+    değişken t = 1
+    her _i 0..5 içinde
+        t = (t * ((2 - n[0] * t) & MASKE)) & MASKE
+    son
+    değişken m = Modül(n.kopya(), (-t) & MASKE)
+    sabit k = n.uzunluk()
+    // 2^(bit - 1) < n; ikiye katlayarak R mod n, bir kez daha 2R mod n.
+    sabit bit = bitSayısı(n)
+    değişken x: dizi<tam> = [0; k]
+    x[(bit - 1) / EN] = 1 << ((bit - 1) % EN)
+    her _i bit - 1..k * EN içinde
+        x = m.topla(x, x)
+    son
+    m.bir = x.kopya()
+    x = m.topla(x, x)
+    // (2R)^(28k) Montgomery'de = 2^(28k)·R = R².
+    m.kareR = m.üs(x, [k * EN])
+    döndür m
+son
+
+// ---- RSA (RFC 8017) ----
+
+// s^e mod n, n boyunda. Anahtar ya da imza kurala uymuyorsa yok.
+fonksiyon rsaAç(n: dilim<bayt>, e: dilim<bayt>, imza: dilim<bayt>) -> dizi<bayt>?
+    sabit mod = sayıOku(n)
+    sabit üs = sayıOku(e)
+    sabit bit = bitSayısı(mod)
+    // Kısa anahtar kırılabilir; çok uzun anahtar ve üs yalnız zaman harcatır.
+    eğer bit < 2048 veya bit > 8192 veya mod[0] % 2 == 0 veya bitSayısı(üs) > 32 veya bitSayısı(üs) < 2 veya üs[0] % 2 == 0 ise
+        döndür yok
+    son
+    eğer imza.uzunluk() != (bit + 7) / 8 ise
+        döndür yok
+    son
+    sabit s = sayıOku(imza, mod.uzunluk())
+    eğer s.uzunluk() != mod.uzunluk() veya değil küçükMü(s, mod) ise
+        döndür yok
+    son
+    sabit m = yeniModül(mod)
+    döndür sayıYaz(m.dışarı(m.üs(m.içeri(s), üs)), (bit + 7) / 8)
+son
+
+açık fonksiyon özetle(bit: tam, veri: dilim<bayt>) -> dizi<bayt>
+    eşle bit
+        256 => döndür özet.sha256(veri)
+        384 => döndür özet.sha384(veri)
+        512 => döndür özet.sha512(veri)
+        yoksa => panik("iç hata: {bit} bitlik özet yok")
+    son
+son
+
+// PKCS#1 v1.5: beklenen kutu baştan kurulup karşılaştırılır; kutuyu okumaya çalışmak eski sahte imza hatalarının kaynağıdır.
+açık fonksiyon rsaDoğruMu(n: dilim<bayt>, e: dilim<bayt>, özetBiti: tam, ileti: dilim<bayt>, imza: dilim<bayt>) -> mantık
+    sabit kutu = rsaAç(n, e, imza) ?? []
+    eğer kutu.boşMu() ise
+        döndür yanlış
+    son
+    sabit h = özetle(özetBiti, ileti)
+    değişken son_: dizi<bayt> = [0x30, (h.uzunluk() + 17).bayt(), 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02]
+    son_.ekle(eğer özetBiti == 256 ise 1 yoksa eğer özetBiti == 384 ise 2 yoksa 3 son)
+    son_.ekleHepsi([0x05, 0x00, 0x04, h.uzunluk().bayt()])
+    son_.ekleHepsi(h)
+    değişken beklenen: dizi<bayt> = [0, 1]
+    döngü beklenen.uzunluk() < kutu.uzunluk() - son_.uzunluk() - 1 iken
+        beklenen.ekle(0xff)
+    son
+    beklenen.ekle(0)
+    beklenen.ekleHepsi(son_)
+    döndür kutu == beklenen
+son
+
+// PSS (RFC 8017 §9.1.2); tuz özet boyundadır (RFC 8446 §4.2.3).
+açık fonksiyon rsaPssDoğruMu(n: dilim<bayt>, e: dilim<bayt>, özetBiti: tam, ileti: dilim<bayt>, imza: dilim<bayt>) -> mantık
+    değişken kutu = rsaAç(n, e, imza) ?? []
+    eğer kutu.boşMu() ise
+        döndür yanlış
+    son
+    sabit emBit = bitSayısı(sayıOku(n)) - 1
+    // Bit sayısı 8'in katıysa kutu bir bayt kısadır.
+    eğer emBit % 8 == 0 ise
+        eğer kutu[0] != 0 ise
+            döndür yanlış
+        son
+        kutu = kutu.dilim(1, kutu.uzunluk())
+    son
+    sabit hBoy = özetBiti / 8
+    sabit dbBoy = kutu.uzunluk() - hBoy - 1
+    eğer kutu[kutu.uzunluk() - 1] != 0xbc ise
+        döndür yanlış
+    son
+    sabit h = kutu.dilim(dbBoy, dbBoy + hBoy)
+    sabit boş = dbBoy * 8 + hBoy * 8 + 8 - emBit
+    eğer (kutu[0].tam() >> (8 - boş)) != 0 ise
+        döndür yanlış
+    son
+    // MGF1
+    değişken maske: dizi<bayt> = []
+    değişken sayaç = 0
+    döngü maske.uzunluk() < dbBoy iken
+        değişken g = h.kopya()
+        g.ekleHepsi([0, 0, 0, sayaç.bayt()])
+        maske.ekleHepsi(özetle(özetBiti, g))
+        sayaç += 1
+    son
+    değişken db: dizi<bayt> = []
+    her i 0..dbBoy içinde
+        db.ekle(kutu[i] ^ maske[i])
+    son
+    db[0] = db[0] & (255 >> boş).bayt()
+    sabit tuzYeri = dbBoy - hBoy
+    her i 0..tuzYeri - 1 içinde
+        eğer db[i] != 0 ise
+            döndür yanlış
+        son
+    son
+    eğer db[tuzYeri - 1] != 1 ise
+        döndür yanlış
+    son
+    değişken m: dizi<bayt> = [0; 8]
+    m.ekleHepsi(özetle(özetBiti, ileti))
+    m.ekleHepsi(db.dilim(tuzYeri, dbBoy))
+    döndür özetle(özetBiti, m) == h
+son
+
+// ---- ECDSA (FIPS 186-5): y² = x³ - 3x + b ----
+
+yapı Eğri
+    boy: tam            // koordinatın bayt sayısı
+    p: Modül
+    n: Modül
+    b: dizi<tam>        // Montgomery biçiminde
+    gx: dizi<tam>
+    gy: dizi<tam>
+son
+
+// Jacobian: x = X/Z², y = Y/Z³; Z = 0 sonsuzdaki nokta. Koordinatlar Montgomery biçiminde.
+yapı Nokta
+    x: dizi<tam>
+    y: dizi<tam>
+    z: dizi<tam>
+son
+
+fonksiyon ham(m: metin) -> dizi<bayt>
+    döndür özet.onaltılıOku(m) yakala h => panik("iç hata: {h.mesaj()}")
+son
+
+fonksiyon eğri(bit: tam) -> Eğri
+    sabit d = eğer bit == 256 ise [
+        "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff",
+        "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
+        "5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b",
+        "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+        "4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+    ] yoksa [
+        "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff",
+        "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973",
+        "b3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef",
+        "aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7",
+        "3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f",
+    ] son
+    sabit p = yeniModül(sayıOku(ham(d[0])))
+    sabit k = p.n.uzunluk()
+    döndür Eğri(bit / 8, p, yeniModül(sayıOku(ham(d[1]))), p.içeri(sayıOku(ham(d[2]), k)), p.içeri(sayıOku(ham(d[3]), k)), p.içeri(sayıOku(ham(d[4]), k)))
+son
+
+fonksiyon ikiKat(p: Modül, a: Nokta) -> Nokta
+    eğer sıfırMı(a.z) ise
+        döndür a.kopya()
+    son
+    sabit d = p.çarp(a.z, a.z)
+    sabit g = p.çarp(a.y, a.y)
+    sabit b = p.çarp(a.x, g)
+    sabit t = p.çarp(p.çıkar(a.x, d), p.topla(a.x, d))
+    sabit üçT = p.topla(p.topla(t, t), t)
+    sabit b2 = p.topla(b, b)
+    sabit b4 = p.topla(b2, b2)
+    sabit x = p.çıkar(p.çarp(üçT, üçT), p.topla(b4, b4))
+    sabit yz = p.çarp(a.y, a.z)
+    sabit g2 = p.çarp(g, g)
+    sabit g4 = p.topla(p.topla(g2, g2), p.topla(g2, g2))
+    sabit y = p.çıkar(p.çarp(üçT, p.çıkar(b4, x)), p.topla(g4, g4))
+    döndür Nokta(x, y, p.topla(yz, yz))
+son
+
+fonksiyon noktaTopla(p: Modül, a: Nokta, b: Nokta) -> Nokta
+    eğer sıfırMı(a.z) ise
+        döndür b.kopya()
+    son
+    eğer sıfırMı(b.z) ise
+        döndür a.kopya()
+    son
+    sabit z1 = p.çarp(a.z, a.z)
+    sabit z2 = p.çarp(b.z, b.z)
+    sabit u1 = p.çarp(a.x, z2)
+    sabit u2 = p.çarp(b.x, z1)
+    sabit s1 = p.çarp(p.çarp(a.y, b.z), z2)
+    sabit s2 = p.çarp(p.çarp(b.y, a.z), z1)
+    sabit h = p.çıkar(u2, u1)
+    sabit r = p.çıkar(s2, s1)
+    eğer sıfırMı(h) ise
+        eğer sıfırMı(r) ise
+            döndür ikiKat(p, a)
+        son
+        döndür Nokta(p.bir.kopya(), p.bir.kopya(), h)
+    son
+    sabit h2 = p.çarp(h, h)
+    sabit h3 = p.çarp(h, h2)
+    sabit v = p.çarp(u1, h2)
+    sabit x = p.çıkar(p.çıkar(p.çarp(r, r), h3), p.topla(v, v))
+    sabit y = p.çıkar(p.çarp(r, p.çıkar(v, x)), p.çarp(s1, h3))
+    döndür Nokta(x, y, p.çarp(p.çarp(a.z, b.z), h))
+son
+
+// 0..15 katları.
+fonksiyon katlar(p: Modül, a: Nokta) -> dizi<Nokta>
+    değişken r = [Nokta(p.bir.kopya(), p.bir.kopya(), [0; p.n.uzunluk()]), a.kopya()]
+    her i 2..16 içinde
+        r.ekle(noktaTopla(p, r[i - 1], a))
+    son
+    döndür r
+son
+
+fonksiyon dörtlü(u: dizi<tam>, i: tam) -> tam
+    döndür (u[i / 7] >> (i % 7 * 4)) & 15
+son
+
+// `nokta`: 0x04, x, y (sıkıştırılmamış). `r`, `s`: büyükten küçüğe baytlar.
+açık fonksiyon ecdsaDoğruMu(eğriBiti: tam, nokta: dilim<bayt>, özetBiti: tam, ileti: dilim<bayt>, rBayt: dilim<bayt>, sBayt: dilim<bayt>) -> mantık
+    sabit c = eğri(eğriBiti)
+    eğer nokta.uzunluk() != 1 + 2 * c.boy veya nokta[0] != 4 ise
+        döndür yanlış
+    son
+    sabit k = c.p.n.uzunluk()
+    sabit qx = sayıOku(nokta[1..1 + c.boy], k)
+    sabit qy = sayıOku(nokta[1 + c.boy..1 + 2 * c.boy], k)
+    eğer değil küçükMü(qx, c.p.n) veya değil küçükMü(qy, c.p.n) ise
+        döndür yanlış
+    son
+    sabit x = c.p.içeri(qx)
+    sabit y = c.p.içeri(qy)
+    // Eğrinin üstünde mi: y² = (x² - 3)x + b
+    sabit üç = c.p.topla(c.p.topla(c.p.bir, c.p.bir), c.p.bir)
+    eğer c.p.çarp(y, y) != c.p.topla(c.p.çarp(c.p.çıkar(c.p.çarp(x, x), üç), x), c.b) ise
+        döndür yanlış
+    son
+    sabit r = sayıOku(rBayt, k)
+    sabit s = sayıOku(sBayt, k)
+    eğer r.uzunluk() != k veya s.uzunluk() != k veya sıfırMı(r) veya sıfırMı(s) veya değil küçükMü(r, c.n.n) veya değil küçükMü(s, c.n.n) ise
+        döndür yanlış
+    son
+    // Özetin yalnız ilk n bitlik kısmı kullanılır.
+    sabit tamÖzet = özetle(özetBiti, ileti)
+    sabit e = c.n.indir(sayıOku(tamÖzet.dilim(0, enKüçük(c.boy, tamÖzet.uzunluk())), k), 0)
+    // w = 1/s; içeri(s)^(n-2) Montgomery biçimindedir, düz sayıyla çarpılınca düz sayı çıkar.
+    değişken üsN = c.n.n.kopya()
+    üsN[0] = üsN[0] - 2
+    sabit w = c.n.üs(c.n.içeri(s), üsN)
+    sabit u1 = c.n.çarp(e, w)
+    sabit u2 = c.n.çarp(r, w)
+    sabit gKat = katlar(c.p, Nokta(c.gx, c.gy, c.p.bir))
+    sabit qKat = katlar(c.p, Nokta(x, y, c.p.bir))
+    değişken t = gKat[0]
+    her i 0..c.boy * 2 içinde
+        her _j 0..4 içinde
+            t = ikiKat(c.p, t)
+        son
+        t = noktaTopla(c.p, t, gKat[dörtlü(u1, c.boy * 2 - 1 - i)])
+        t = noktaTopla(c.p, t, qKat[dörtlü(u2, c.boy * 2 - 1 - i)])
+    son
+    eğer sıfırMı(t.z) ise
+        döndür yanlış
+    son
+    // x(T) mod n == r: bölmeden, X == r·Z² ya da X == (r + n)·Z² (r + n < p ise).
+    sabit zz = c.p.çarp(t.z, t.z)
+    eğer c.p.çarp(c.p.içeri(r), zz) == t.x ise
+        döndür doğru
+    son
+    değişken rn: dizi<tam> = []
+    değişken elde = 0
+    her i 0..k içinde
+        sabit a = r[i] + c.n.n[i] + elde
+        rn.ekle(a & MASKE)
+        elde = a >> EN
+    son
+    döndür elde == 0 ve küçükMü(rn, c.p.n) ve c.p.çarp(c.p.içeri(rn), zz) == t.x
+son

@@ -1,0 +1,44 @@
+fonksiyon uzunluğu(m: metin?) -> tam
+    eğer m == yok ise
+        döndür -1
+    son
+    döndür m.uzunluk()
+son
+yaz(uzunluğu("çiçek"), uzunluğu(yok))
+
+fonksiyon ikisi(a: tam?, b: tam?) -> tam
+    eğer a == yok veya b == yok ise
+        döndür 0
+    son
+    döndür a + b
+son
+yaz(ikisi(2, 3), ikisi(2, yok))
+
+fonksiyon toplamı(d: dizi<tam?>) -> tam
+    değişken t = 0
+    her x d içinde
+        eğer x == yok ise
+            devam
+        son
+        t += x
+    son
+    döndür t
+son
+yaz(toplamı([1, yok, 4, yok, 10]))
+
+fonksiyon sayı(m: metin) -> tam?
+    eğer m.boşMu() ise
+        döndür yok
+    son
+    değişken x = m.tam() yakala _ => döndür yok
+    döndür x
+son
+değişken s = sayı("41")
+eğer s != yok ise
+    s = s + 1        // daraltılmış değişkene T değeri atanabilir
+    yaz(s)
+son
+//> 5 -1
+//> 5 0
+//> 15
+//> 42

@@ -1,0 +1,140 @@
+arayüz Şekil
+    fonksiyon ad(öz) -> metin
+    fonksiyon alan(öz) -> ondalık
+    fonksiyon çevre(öz) -> ondalık
+son
+
+yapı Daire uygula Şekil
+    r: ondalık
+
+    fonksiyon ad(öz) -> metin
+        döndür "daire"
+    son
+    fonksiyon alan(öz) -> ondalık
+        döndür PI * öz.r * öz.r
+    son
+    fonksiyon çevre(öz) -> ondalık
+        döndür 2 * PI * öz.r
+    son
+son
+
+yapı Kare uygula Şekil
+    a: ondalık
+
+    fonksiyon ad(öz) -> metin
+        döndür "kare"
+    son
+    fonksiyon alan(öz) -> ondalık
+        döndür öz.a * öz.a
+    son
+    fonksiyon çevre(öz) -> ondalık
+        döndür 4 * öz.a
+    son
+son
+
+yapı Dikdörtgen uygula Şekil
+    en: ondalık
+    boy: ondalık
+
+    fonksiyon ad(öz) -> metin
+        döndür "dikdörtgen"
+    son
+    fonksiyon alan(öz) -> ondalık
+        döndür öz.en * öz.boy
+    son
+    fonksiyon çevre(öz) -> ondalık
+        döndür 2 * (öz.en + öz.boy)
+    son
+son
+
+yapı Üçgen uygula Şekil
+    a: ondalık
+    b: ondalık
+    c: ondalık
+
+    fonksiyon ad(öz) -> metin
+        döndür "üçgen"
+    son
+    fonksiyon alan(öz) -> ondalık
+        değişken s = öz.çevre() / 2
+        döndür karekök(s * (s - öz.a) * (s - öz.b) * (s - öz.c))
+    son
+    fonksiyon çevre(öz) -> ondalık
+        döndür öz.a + öz.b + öz.c
+    son
+son
+
+// Satırı şekle çevirir; ad, ölçü sayısı ya da ölçülerden biri geçersizse yok.
+fonksiyon çözümle(satır: metin) -> Şekil?
+    değişken p = satır.böl(" ")
+    değişken ölçü: dizi<ondalık> = []
+    her i 1..p.uzunluk() içinde
+        değişken x = p[i].ondalık() yakala _ => döndür yok
+        eğer x <= 0 ise
+            döndür yok
+        son
+        ölçü.ekle(x)
+    son
+    değişken n = ölçü.uzunluk()
+    eşle p[0]
+        "daire" =>
+            eğer n == 1 ise
+                döndür Daire(ölçü[0])
+            son
+        "kare" =>
+            eğer n == 1 ise
+                döndür Kare(ölçü[0])
+            son
+        "dikdörtgen" =>
+            eğer n == 2 ise
+                döndür Dikdörtgen(ölçü[0], ölçü[1])
+            son
+        "üçgen" =>
+            eğer n == 3 ise
+                değişken a = ölçü[0]
+                değişken b = ölçü[1]
+                değişken c = ölçü[2]
+                eğer a + b > c ve a + c > b ve b + c > a ise
+                    döndür Üçgen(a, b, c)
+                son
+            son
+    son
+    döndür yok
+son
+
+değişken şekiller: dizi<Şekil> = []
+değişken toplam = 0.0
+değişken no = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    no += 1
+    değişken ş = çözümle(s)
+    eğer ş == yok ise
+        yaz("{no}. geçersiz")
+        devam
+    son
+    yaz("{no}. {ş.ad()}: alan {ş.alan().biçimle(2)}, çevre {ş.çevre().biçimle(2)}")
+    şekiller.ekle(ş)
+    toplam += ş.alan()
+son
+
+// Sıralama kararlıdır: eşit alanlı şekiller girdi sırasında kalır.
+şekiller.sırala(fonksiyon(x: Şekil, y: Şekil) -> mantık
+    döndür x.alan() > y.alan()
+son)
+değişken parçalar = şekiller.dönüştür(fonksiyon(ş: Şekil) -> metin
+    döndür "{ş.ad()} {ş.alan().biçimle(2)}"
+son)
+eğer parçalar.boşMu() ise
+    yaz("büyükten küçüğe: -")
+yoksa
+    yaz("büyükten küçüğe: " + parçalar.birleştir(", "))
+son
+yaz("toplam alan: {toplam.biçimle(2)}")

@@ -1,0 +1,70 @@
+// Öneri 005, 4.3: değer kipinde `değiştir` ve okunur parametre anlamı (kopyalar bağımsız kalır).
+yapı Hesap
+    bakiye: tam
+    fonksiyon yatır(değiştir öz, t: tam)
+        öz.bakiye += t
+    son
+son
+
+fonksiyon ekle(değiştir d: dizi<tam>, x: tam)
+    d.ekle(x)
+son
+
+// Okunur parametre çağrı anındaki değerin anlık görüntüsüdür.
+fonksiyon ekleVeSay(değiştir d: dizi<tam>, eski: dizi<tam>) -> tam
+    d.ekle(0)
+    döndür eski.uzunluk()
+son
+
+değişken küresel = [1, 2]
+
+fonksiyon küreseliBüyüt(p: dizi<tam>) -> tam
+    küresel.ekle(3)
+    döndür p.uzunluk()
+son
+
+fonksiyon yerelKopya(p: dizi<tam>) -> dizi<tam>
+    değişken k = p
+    k.ekle(99)
+    döndür k
+son
+
+değişken d = [1, 2]
+değişken kopya = d
+ekle(değiştir d, 9)
+yaz(d, kopya)
+//> [1, 2, 9] [1, 2]
+
+yaz(ekleVeSay(değiştir d, d), d)
+//> 3 [1, 2, 9, 0]
+
+yaz(küreseliBüyüt(küresel), küresel)
+//> 2 [1, 2, 3]
+
+değişken y = yerelKopya(d)
+yaz(y, d)
+//> [1, 2, 9, 0, 99] [1, 2, 9, 0]
+
+değişken hs = [Hesap(0), Hesap(0)]
+değişken eski = hs[0]
+hs[0].yatır(5)
+yaz(eski.bakiye, hs[0].bakiye)
+//> 0 5
+
+değişken iç = [[1], [2]]
+değişken önce = iç[0]
+her değiştir x iç içinde
+    x.ekle(7)
+son
+yaz(önce, iç)
+//> [1] [[1, 7], [2, 7]]
+
+fonksiyon bağla()
+    değişken h = ["a": Hesap(1)]
+    değiştir m = h["a"]
+    değişken k = m
+    m.yatır(10)
+    yaz(k.bakiye, h["a"].bakiye)
+son
+bağla()
+//> 1 11

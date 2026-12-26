@@ -1,0 +1,18 @@
+// Türkçe harfleri eksik anahtar kelimeler: her biri tek hata, zincirleme hata yok.
+değişken i = 0
+dongu
+    i += 1
+    eğer degil (i < 3) ise
+        dur
+    son
+son
+her j 0..3 icinde
+    yaz(j)
+son
+// Aynı adlı değişken geçerli kalır.
+değişken dongu = 1
+dongu += 1
+
+//! hata: 'dongu' yerine 'döngü' yazılmalı
+//! hata: 'degil' yerine 'değil' yazılmalı
+//! hata: 'icinde' yerine 'içinde' yazılmalı

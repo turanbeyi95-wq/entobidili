@@ -1,0 +1,56 @@
+{
+  "kimlik": "is_03_stok_hareketleri",
+  "kategori": "is",
+  "baslik": "Stok hareketleri ve kritik stok uyarısı",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "cesit",
+    "esle",
+    "esle_metin",
+    "hata_firlatir",
+    "hata_cesit",
+    "arayuz",
+    "yakala",
+    "dene",
+    "yapi",
+    "harita",
+    "yok_guvenligi",
+    "daraltma",
+    "turkce_harf",
+    "metin_yontemleri",
+    "suz_donustur_indirge",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "fonksiyon"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "dizi_sinir_panik",
+    "harita_sira"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Satır denetimi + durum geçişi (kritik seviyenin üstünden altına iniş). Gizli vakalar: Türkçe büyük harf (i-1/İ-1 aynı, I-1/ı-1 aynı, i-1 ile I-1 farklı; 'giriş'.upper() Python'da 'GIRIŞ' olur), alan sayısı eksik/fazla (p[2] dizi sınırı paniği), ';;' (boş tür), boş satırların numaralamada sayılması, aynı kodun yeniden tanımı (harf duyarsız), sayı sınırları (0, -5, 1000000, 1000001, 64 biti aşan sayı, 3.5, boş alan), kritik 0'a iniş, yeniden dolup tekrar iniş (ikinci uyarı), zaten kritikken çıkış (uyarı yok), adet = stok (0'a iniş), boş girdi. '+5' gibi işaretli yazım belirsiz olduğu için vakalarda yok. Vaka 7 (kör incelemede eklendi; önceki vakalarda tanımsız kod ve bilinmeyen tür hep büyük harfle yazıldığı için iletide girdideki yazımı basan çözüm kaçıyordu): küçük harfli bilinmeyen tür ('iade') ve noktasız 'GIRIŞ' iletide girdideki yazımıyla; küçük harfli kodlar iletilerde büyük harfle (İ-9 tanımlı değil, Kİ-1 yetersiz stok / zaten tanımlı); KI-1 ile Kİ-1 farklı; 'gİrİş', 'GiRiŞ' geçerli tür; alanlarda baş/son boşluklu ad.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin ve başvuru çözümü doğru. Vaka açığı vardı: bütün vakalarda tanımsız kod ve bilinmeyen tür zaten büyük harfle yazılmıştı (K-03, Ç-3, SAYIM, TRANSFER). Bu yüzden iki makul yanlış çözüm bütün gizli vakaları geçiyordu: 'tanımlı değil' iletisinde kodu girdideki yazımıyla basan çözüm ve bilinmeyen türü büyük harfe çevirip basan çözüm. Metin ikisini de açıkça yasaklıyor ('Kod çıktıda her zaman büyük harfle', 'X türün girdideki yazımı').",
+    "degisiklik": "Gizli vaka 7 eklendi. İçinde şunlar var: 'iade' ve noktasız 'GIRIŞ' bilinmeyen tür olarak girdideki yazımıyla yazılıyor; 'i-9' iletide 'İ-9 tanımlı değil' oluyor; KI-1 ile Kİ-1 farklı ürün; küçük harfli kodla 'yetersiz stok' ve 'zaten tanımlı'; 'gİrİş' ve 'GiRiŞ' geçerli tür; adın başında ve sonunda boşluk. Beklenenler --uret ile üretildi, not alanı güncellendi. İki kaçan yanlış artık vaka 7'de yakalanıyor. Küçük harfle karşılaştırıp yalnız İ'yi düzelten çözüm ve casefold kullanan çözüm de yakalanıyor.",
+    "son_dogrulama": "✓ is_03_stok_hareketleri (7 vaka), uyarı yok",
+    "icerik_sha": "16c8917ec801"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "c949a2ce8c31"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "kimlik": "modul_08_satranc_hamleleri",
+  "kategori": "modul",
+  "baslik": "Satranç hamleleri (açık çeşitler başka dosyada)",
+  "zorluk": 3,
+  "tur": "program",
+  "dosyalar": [
+    "ana.ent",
+    "moduller/satranc.ent"
+  ],
+  "kullanmali": [
+    "moduller/satranc"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "cesit",
+    "esle",
+    "esle_metin",
+    "yapi",
+    "yontem",
+    "gizli_yardimci",
+    "yok_guvenligi",
+    "daraltma",
+    "harita",
+    "turkce_harf",
+    "metin_yontemleri",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "bul_eksi_bir",
+    "harita_sira"
+  ],
+  "s1": [
+    "yabanci_durum_kalip",
+    "nitelik_tekrari",
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: açık çeşit durumlarının başka dosyada eşlenmesi. Taş/renk çeşitleri ve çözümleme modülde (olumsuz denetimle sınanır: bilerek yanlış tipe atama → T002); hamle kurallarının doğal yeri ana dosya (sınanamadığı için metinde şart değil): kalıpta satranc.Taş.At =>, satranc.Renk.Siyah => (yalın At A007 verir); imzada satranc.Hamle. Modül adı ASCII 'satranc': doğal yerel adlar (hamle, taş, renk) çakışmaz; A008 ölçümü modul_03'te. Gizli vakalar: Türkçe küçük harf (FİL geçerli, FIL 'fıl' olur; Python str.lower 'fi̇l' verir), atın sekiz yönü, aynı kare, piyonun renge göre yönü ve başlangıç sırası, çözümlenemeyen satırlar (sütun i, sıra 0/9/10, çift boşluk, sıra değişik), boş girdi.",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/tas_cesidi.ent",
+      "kod": "T002",
+      "aciklama": "satranc modülü Taş çeşidini (At durumuyla) dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/renk_cesidi.ent",
+      "kod": "T002",
+      "aciklama": "satranc modülü Renk çeşidini (Siyah durumuyla) dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/cozumle.ent",
+      "kod": "T002",
+      "aciklama": "satranc modülü çözümle(satır: metin) fonksiyonunu dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/hamle_tipi.ent",
+      "kod": "T002",
+      "aciklama": "satranc modülü Hamle yapısını dışa açmıyor."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "Yalnız bilgi.json'a inceleme kaydı yazıldı. Şu yanlışların hepsi vakalarla yakalanıyor: Python str.lower, split(), 'anlaşılmadı' satırını küçük harfe çevirme, piyonun her sıradan iki kare ya da geri gitmesi, dört yönlü at, aynı kare. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ modul_08_satranc_hamleleri (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "3c30bab4ff1a",
+    "gorev_md_sha256": "01d88a33ab2d",
+    "ozet": "Sorun bulunmadı; Python str.lower, split(), 'anlaşılmadı' satırını küçültme, piyonun her yerden iki kare ve geri gitmesi, dört yönlü at, aynı kare yanlışları vakalarla yakalanıyor."
+  }
+}

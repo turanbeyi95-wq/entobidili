@@ -1,0 +1,51 @@
+// Satırları kendi tipine çevirme (öneri 022, adım 5).
+kullan standart/csv
+
+çeşit Tür uygula Kaydedilebilir
+    Kırtasiye
+    Gıda olarak "gıda"
+son
+yapı Ürün uygula Kaydedilebilir
+    ad: metin olarak "ürün"
+    fiyat: ondalık
+    adet: tam = 1
+    raf: bayt? = yok
+    tür: Tür = Tür.Kırtasiye
+    satışta: mantık = doğru
+son
+
+sabit ü = dene csv.oku<Ürün>("not;fiyat;ürün;raf;tür\nx;12,50;\"Defter; kareli\";;gıda\n\ny;4.5;Kalem;7;Kırtasiye\n", ayraç: ";")
+her x ü içinde
+    yaz(x)
+son
+yaz(csv.yaz(ü, ayraç: ";", kesirAyracı: ","))
+yaz(csv.yaz(ü).değiştir("\r\n", "|"))
+yaz(dene csv.oku<Ürün>(csv.yaz(ü)) == ü, dene csv.oku<Ürün>("") == [], csv.yaz<Ürün>([]) == "")
+
+fonksiyon dene_(m: metin)
+    csv.oku<Ürün>(m) yakala h => yaz(h.mesaj())
+son
+dene_("ürün,fiyat\nKalem,3\nSilgi,üç\n")
+dene_("ürün,fiyat\nKalem,\n")
+dene_("ürün\nKalem\n")
+dene_("ürün,fiyat,raf\n\nKalem,3,256\n")
+dene_("ürün,fiyat,tür\nKalem,3,Oyuncak\n")
+dene_("ürün,fiyat,satışta\nKalem,3,evet\n")
+dene_("ürün,fiyat\nKalem,3,4\n")
+dene_("ürün,fiyat,ürün\nKalem,3,4\n")
+//> Ürün(ad: "Defter; kareli", fiyat: 12.5, adet: 1, raf: yok, tür: Gıda, satışta: doğru)
+//> Ürün(ad: "Kalem", fiyat: 4.5, adet: 1, raf: 7, tür: Kırtasiye, satışta: doğru)
+//> ürün;fiyat;adet;raf;tür;satışta
+//> "Defter; kareli";12,5;1;;gıda;doğru
+//> Kalem;4,5;1;7;Kırtasiye;doğru
+//>
+//> ürün,fiyat,adet,raf,tür,satışta|Defter; kareli,12.5,1,,gıda,doğru|Kalem,4.5,1,7,Kırtasiye,doğru|
+//> doğru doğru doğru
+//> CSV hatası (3. satır): fiyat: sayı bekleniyordu, 'üç' bulundu
+//> CSV hatası (2. satır): fiyat: sayı bekleniyordu, boş hücre bulundu
+//> CSV hatası (2. satır): fiyat: bu alan verilmemiş
+//> CSV hatası (3. satır): raf: 0 ile 255 arasında tam sayı bekleniyordu, '256' bulundu
+//> CSV hatası (2. satır): tür: 'Oyuncak' diye bir durum yok; olabilecekler: Kırtasiye, gıda
+//> CSV hatası (2. satır): satışta: doğru ya da yanlış bekleniyordu, 'evet' bulundu
+//> CSV hatası (2. satır): 2 alan bekleniyordu, 3 alan var
+//> CSV hatası (1. satır): 'ürün' başlığı iki kez geçiyor

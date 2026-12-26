@@ -1,0 +1,14 @@
+#1 12.0: alt 15.0
+#2 19.5: normal
+#3 26.0: üst 20.0, üst 25.0, ortalama 2/18.0
+#4 9.0: alt 10.0, alt 15.0, sıçrama 7.5
+#5 16.5: normal
+#6 25.0: üst 20.0, sıçrama 7.5, ortalama 2/18.0
+#7 25.5: üst 20.0, üst 25.0, ortalama 2/18.0
+üst 20.0: 3 alarm
+üst 25.0: 2 alarm
+alt 10.0: 1 alarm
+alt 15.0: 2 alarm
+sıçrama 7.5: 2 alarm
+ortalama 2/18.0: 3 alarm
+ölçüm: 7, alarmlı: 5

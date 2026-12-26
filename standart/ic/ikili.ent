@@ -1,0 +1,679 @@
+// Kaydedilebilir değerin ikili yazımı (öneri 022, adım 3): `standart/veritabanı`nın değerleri. Programa kapalıdır.
+//
+// İlk bayt biçimin numarası, sonrası tek değer. Her değerin başında türü durur, alanlar adıyla yazılır: tipe alan eklenince,
+// çıkarılınca ya da sırası değişince eski kayıt okunur. Boylar `sayı`dır: her baytta 7 bit, küçük basamak önce, sürüyorsa 128.
+//
+//   YOK YANLIŞ DOĞRU
+//   ARTI sayı (x) · EKSİ sayı (-1 - x) · BÜYÜK 8 bayt (doğal64, 2^63 ve üstü) · ONDALIK 8 bayt (IEEE 754)
+//   METİN boy baytlar · BAYTLAR boy baytlar
+//   DİZİ adet değer… · HARİTA adet (anahtar değer)… · YAPI adet (ad değer)… · DURUM ad · DURUMLU ad adet (ad değer)…
+//   ad: boy baytlar. 8 baytlık sayılarda küçük bayt önce.
+kullan standart/iç/kayıt
+
+sabit SÜRÜM = 1
+sabit EN_ÇOK_DERİNLİK = 1000
+
+sabit YOK = 0
+sabit YANLIŞ = 1
+sabit DOĞRU = 2
+sabit ARTI = 3
+sabit EKSİ = 4
+sabit BÜYÜK = 5
+sabit ONDALIK = 6
+sabit METİN = 7
+sabit BAYTLAR = 8
+sabit DİZİ = 9
+sabit HARİTA = 10
+sabit YAPI = 11
+sabit DURUM = 12
+sabit DURUMLU = 13
+
+yapı Yazıcı
+    b: dizi<bayt> = [1]
+    derin: tam = 0
+
+    fonksiyon tür(değiştir öz, t: tam)
+        öz.b.ekle(t.bayt())
+    son
+
+    fonksiyon sayı(değiştir öz, x: tam)
+        değişken k = x
+        döngü k >= 128 iken
+            öz.b.ekle(((k & 127) | 128).bayt())
+            k = k >> 7
+        son
+        öz.b.ekle(k.bayt())
+    son
+
+    fonksiyon sekiz(değiştir öz, x: doğal64)
+        her i 0..8 içinde
+            öz.b.ekle(((x >> (8 * i)) & 255).bayt())
+        son
+    son
+
+    fonksiyon ad(değiştir öz, m: metin)
+        sabit b = m.baytlar()
+        öz.sayı(b.uzunluk())
+        öz.b.ekleHepsi(b)
+    son
+
+    fonksiyon aç(değiştir öz, t: tam)
+        eğer öz.derin >= EN_ÇOK_DERİNLİK ise
+            panik("kaydedilecek değer çok derin (en çok {EN_ÇOK_DERİNLİK} düzey)")
+        son
+        öz.derin += 1
+        öz.tür(t)
+    son
+
+    fonksiyon yazYok(değiştir öz)
+        öz.tür(YOK)
+    son
+
+    fonksiyon yazMantık(değiştir öz, x: mantık)
+        öz.tür(eğer x ise DOĞRU yoksa YANLIŞ son)
+    son
+
+    fonksiyon yazTam(değiştir öz, x: tam)
+        öz.tür(eğer x < 0 ise EKSİ yoksa ARTI son)
+        öz.sayı(eğer x < 0 ise -1 - x yoksa x son)
+    son
+
+    fonksiyon yazDoğal(değiştir öz, x: doğal64)
+        eğer x < 9_223_372_036_854_775_808 ise
+            öz.yazTam(x.tam())
+        yoksa
+            öz.tür(BÜYÜK)
+            öz.sekiz(x)
+        son
+    son
+
+    fonksiyon yazOndalık(değiştir öz, x: ondalık)
+        öz.tür(ONDALIK)
+        öz.sekiz(x.bitleri())
+    son
+
+    fonksiyon yazMetin(değiştir öz, x: metin)
+        öz.tür(METİN)
+        öz.ad(x)
+    son
+
+    fonksiyon yazTarih(değiştir öz, x: metin)
+        öz.yazMetin(x)
+    son
+
+    fonksiyon yazBaytlar(değiştir öz, x: dizi<bayt>)
+        öz.tür(BAYTLAR)
+        öz.sayı(x.uzunluk())
+        öz.b.ekleHepsi(x)
+    son
+
+    fonksiyon diziAç(değiştir öz, n: tam)
+        öz.aç(DİZİ)
+        öz.sayı(n)
+    son
+
+    fonksiyon yeniÖğe(değiştir öz)
+    son
+
+    fonksiyon diziKapat(değiştir öz)
+        öz.derin -= 1
+    son
+
+    fonksiyon haritaAç(değiştir öz, n: tam)
+        öz.aç(HARİTA)
+        öz.sayı(n)
+    son
+
+    fonksiyon anahtarMetin(değiştir öz, k: metin)
+        öz.yazMetin(k)
+    son
+
+    fonksiyon anahtarTam(değiştir öz, k: tam)
+        öz.yazTam(k)
+    son
+
+    fonksiyon anahtarDoğal(değiştir öz, k: doğal64)
+        öz.yazDoğal(k)
+    son
+
+    fonksiyon anahtarMantık(değiştir öz, k: mantık)
+        öz.yazMantık(k)
+    son
+
+    fonksiyon haritaKapat(değiştir öz)
+        öz.derin -= 1
+    son
+
+    fonksiyon nesneAç(değiştir öz, n: tam)
+        öz.aç(YAPI)
+        öz.sayı(n)
+    son
+
+    fonksiyon yazAlan(değiştir öz, a: metin)
+        öz.ad(a)
+    son
+
+    fonksiyon nesneKapat(değiştir öz)
+        öz.derin -= 1
+    son
+
+    fonksiyon yazDurum(değiştir öz, a: metin)
+        öz.tür(DURUM)
+        öz.ad(a)
+    son
+
+    fonksiyon durumAç(değiştir öz, a: metin, n: tam)
+        öz.aç(DURUMLU)
+        öz.ad(a)
+        öz.sayı(n)
+    son
+
+    fonksiyon durumKapat(değiştir öz)
+        öz.derin -= 1
+    son
+son
+
+açık fonksiyon yaz<T: Kaydedilebilir>(x: T) -> dizi<bayt>
+    değişken y = Yazıcı()
+    kayıt.kayda(x, değiştir y)
+    döndür y.b
+son
+
+yapı Okuyucu
+    b: dizi<bayt>
+    i: tam = 1
+    // Açık dizi, harita, yapı ve durumların okunmamış öğe sayısı; en içteki sonda.
+    kalan: dizi<tam> = []
+    // Son okunan durum DURUMLU muydu.
+    alanlı: mantık = yanlış
+
+    fonksiyon bozuk(öz) -> KayıtHatası
+        döndür KayıtHatası("", "kayıt bozuk ({öz.i}. bayt)")
+    son
+
+    fonksiyon bak(öz) -> tam fırlatır KayıtHatası
+        eğer öz.i >= öz.b.uzunluk() ise
+            fırlat öz.bozuk()
+        son
+        döndür öz.b[öz.i].tam()
+    son
+
+    fonksiyon sayı(değiştir öz) -> tam fırlatır KayıtHatası
+        değişken x = 0
+        her k 0..9 içinde
+            sabit c = dene öz.bak()
+            öz.i += 1
+            x = x | ((c & 127) << (7 * k))
+            eğer c < 128 ise
+                döndür x
+            son
+        son
+        fırlat öz.bozuk()
+    son
+
+    // Ardından en az o kadar bayt gelmesi gereken boy ya da adet.
+    fonksiyon boy(değiştir öz) -> tam fırlatır KayıtHatası
+        sabit n = dene öz.sayı()
+        eğer n > öz.b.uzunluk() - öz.i ise
+            fırlat öz.bozuk()
+        son
+        döndür n
+    son
+
+    fonksiyon parça(değiştir öz) -> dizi<bayt> fırlatır KayıtHatası
+        sabit n = dene öz.boy()
+        öz.i += n
+        döndür öz.b.dilim(öz.i - n, öz.i)
+    son
+
+    fonksiyon ad(değiştir öz) -> metin fırlatır KayıtHatası
+        sabit p = dene öz.parça()
+        döndür p.metneÇevir() yakala _ => fırlat öz.bozuk()
+    son
+
+    fonksiyon sekiz(değiştir öz) -> doğal64 fırlatır KayıtHatası
+        eğer öz.b.uzunluk() - öz.i < 8 ise
+            fırlat öz.bozuk()
+        son
+        değişken x: doğal64 = 0
+        her k 0..8 içinde
+            x = x | (öz.b[öz.i + k].doğal64() << (8 * k))
+        son
+        öz.i += 8
+        döndür x
+    son
+
+    fonksiyon aç(değiştir öz) fırlatır KayıtHatası
+        eğer öz.kalan.uzunluk() >= EN_ÇOK_DERİNLİK ise
+            fırlat öz.bozuk()
+        son
+        öz.kalan.ekle(dene öz.boy())
+    son
+
+    // Sırada öğe var mı; bittiyse kap kapanır.
+    fonksiyon sırada(değiştir öz) -> mantık
+        sabit s = öz.kalan.uzunluk() - 1
+        eğer öz.kalan[s] == 0 ise
+            öz.kalan.çıkar()
+            döndür yanlış
+        son
+        öz.kalan[s] -= 1
+        döndür doğru
+    son
+
+    // Beklenen tür yerinde değilse ne bulunduğunu söyleyen hata; yerindeyse türü geçer.
+    fonksiyon tür(değiştir öz, t: tam, beklenen: metin) fırlatır KayıtHatası
+        eğer (dene öz.bak()) != t ise
+            fırlat öz.başka(beklenen)
+        son
+        öz.i += 1
+    son
+
+    fonksiyon başka(değiştir öz, beklenen: metin) -> KayıtHatası
+        sabit bulunan = öz.bulunan() yakala h => döndür h
+        döndür KayıtHatası("", "{beklenen} bekleniyordu, {bulunan} bulundu")
+    son
+
+    fonksiyon bulunan(değiştir öz) -> metin fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        eğer t >= ARTI ve t <= BÜYÜK ise
+            öz.i += 1
+            döndür dene öz.sayıYazısı(t)
+        son
+        eğer t == ONDALIK ise
+            öz.i += 1
+            döndür "{(dene öz.sekiz()).bitlerdenOndalık()}"
+        son
+        döndür eşle t
+            0 => "yok"
+            1 => "yanlış"
+            2 => "doğru"
+            7 => "metin"
+            8 => "bayt dizisi"
+            9 => "dizi"
+            10 => "harita"
+            11 => "yapı"
+            12 => "durum"
+            13 => "durum"
+            yoksa => fırlat öz.bozuk()
+        son
+    son
+
+    // Türü okunmuş tam sayının yazısı.
+    fonksiyon sayıYazısı(değiştir öz, t: tam) -> metin fırlatır KayıtHatası
+        eğer t == BÜYÜK ise
+            döndür "{dene öz.sekiz()}"
+        son
+        sabit x = dene öz.sayı()
+        döndür eğer t == EKSİ ise "{-1 - x}" yoksa "{x}" son
+    son
+
+    fonksiyon yokMu(değiştir öz) -> mantık fırlatır KayıtHatası
+        eğer (dene öz.bak()) != YOK ise
+            döndür yanlış
+        son
+        öz.i += 1
+        döndür doğru
+    son
+
+    fonksiyon okuMantık(değiştir öz) -> mantık fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        eğer t != DOĞRU ve t != YANLIŞ ise
+            fırlat öz.başka("mantık")
+        son
+        öz.i += 1
+        döndür t == DOĞRU
+    son
+
+    fonksiyon okuTam(değiştir öz, alt: tam, üst: tam) -> tam fırlatır KayıtHatası
+        sabit bas = öz.i
+        sabit t = dene öz.bak()
+        eğer t == ARTI veya t == EKSİ ise
+            öz.i += 1
+            sabit s = dene öz.sayı()
+            sabit x = eğer t == EKSİ ise -1 - s yoksa s son
+            eğer x >= alt ve x <= üst ise
+                döndür x
+            son
+            öz.i = bas
+        son
+        fırlat öz.başka(eğer alt == -9_223_372_036_854_775_808 ise "tam sayı" yoksa "{alt} ile {üst} arasında tam sayı" son)
+    son
+
+    fonksiyon okuDoğal(değiştir öz) -> doğal64 fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        eğer t == ARTI ise
+            öz.i += 1
+            döndür (dene öz.sayı()).doğal64()
+        son
+        dene öz.tür(BÜYÜK, "0 ile 18446744073709551615 arasında tam sayı")
+        döndür dene öz.sekiz()
+    son
+
+    // Tam sayıyken ondalığa çevrilmiş alan: değeri değişmeyen tam sayı kabul edilir.
+    fonksiyon okuOndalık(değiştir öz) -> ondalık fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        eğer t == ARTI veya t == EKSİ ise
+            sabit bas = öz.i
+            öz.i += 1
+            sabit s = dene öz.sayı()
+            eğer s <= 9_007_199_254_740_992 ise
+                döndür (eğer t == EKSİ ise -1 - s yoksa s son).ondalık()
+            son
+            öz.i = bas
+        son
+        dene öz.tür(ONDALIK, "ondalık sayı")
+        döndür (dene öz.sekiz()).bitlerdenOndalık()
+    son
+
+    fonksiyon okuMetin(değiştir öz) -> metin fırlatır KayıtHatası
+        dene öz.tür(METİN, "metin")
+        döndür dene öz.ad()
+    son
+
+    fonksiyon okuBaytlar(değiştir öz) -> dizi<bayt> fırlatır KayıtHatası
+        dene öz.tür(BAYTLAR, "bayt dizisi")
+        döndür dene öz.parça()
+    son
+
+    fonksiyon diziAç(değiştir öz) fırlatır KayıtHatası
+        dene öz.tür(DİZİ, "dizi")
+        dene öz.aç()
+    son
+
+    fonksiyon sıradakiÖğe(değiştir öz) -> mantık fırlatır KayıtHatası
+        döndür öz.sırada()
+    son
+
+    fonksiyon haritaAç(değiştir öz) fırlatır KayıtHatası
+        dene öz.tür(HARİTA, "harita")
+        dene öz.aç()
+    son
+
+    fonksiyon sıradakiMetin(değiştir öz) -> metin? fırlatır KayıtHatası
+        döndür eğer öz.sırada() ise dene öz.okuMetin() yoksa yok son
+    son
+
+    fonksiyon sıradakiTam(değiştir öz, alt: tam, üst: tam) -> tam? fırlatır KayıtHatası
+        döndür eğer öz.sırada() ise dene öz.okuTam(alt, üst) yoksa yok son
+    son
+
+    fonksiyon sıradakiDoğal(değiştir öz) -> doğal64? fırlatır KayıtHatası
+        döndür eğer öz.sırada() ise dene öz.okuDoğal() yoksa yok son
+    son
+
+    fonksiyon sıradakiMantık(değiştir öz) -> mantık? fırlatır KayıtHatası
+        döndür eğer öz.sırada() ise dene öz.okuMantık() yoksa yok son
+    son
+
+    fonksiyon nesneAç(değiştir öz) fırlatır KayıtHatası
+        // Durumun alanları türsüzdür: adın ardından gelir.
+        eğer değil öz.alanlı ise
+            dene öz.tür(YAPI, "yapı")
+        son
+        öz.alanlı = yanlış
+        dene öz.aç()
+    son
+
+    fonksiyon sıradakiAlan(değiştir öz) -> metin? fırlatır KayıtHatası
+        döndür eğer öz.sırada() ise dene öz.ad() yoksa yok son
+    son
+
+    fonksiyon durumAç(değiştir öz) -> metin fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        eğer t != DURUMLU ise
+            dene öz.tür(DURUM, "durum")
+        yoksa
+            öz.i += 1
+        son
+        öz.alanlı = t == DURUMLU
+        döndür dene öz.ad()
+    son
+
+    fonksiyon durumAlanı(değiştir öz, gerekli: mantık, ad: metin) fırlatır KayıtHatası
+        eğer gerekli ve değil öz.alanlı ise
+            fırlat KayıtHatası(ad, "bu durumun alanları verilmemiş")
+        son
+        // Alanları tipten çıkarılmış durum: eski kaydın alanları geçilir.
+        eğer değil gerekli ve öz.alanlı ise
+            öz.alanlı = yanlış
+            dene öz.alanlarıAtla()
+        son
+    son
+
+    fonksiyon durumKapat(değiştir öz) fırlatır KayıtHatası
+    son
+
+    fonksiyon alanlarıAtla(değiştir öz) fırlatır KayıtHatası
+        dene öz.aç()
+        döngü öz.sırada() iken
+            sabit _ad = dene öz.parça()
+            dene öz.atla()
+        son
+    son
+
+    // Bir değeri okumadan geçer.
+    fonksiyon atla(değiştir öz) fırlatır KayıtHatası
+        sabit t = dene öz.bak()
+        öz.i += 1
+        eğer t <= DOĞRU ise
+            döndür
+        yoksa eğer t == ARTI veya t == EKSİ ise
+            sabit _s = dene öz.sayı()
+        yoksa eğer t == BÜYÜK veya t == ONDALIK ise
+            sabit _s = dene öz.sekiz()
+        yoksa eğer t == METİN veya t == BAYTLAR veya t == DURUM ise
+            sabit _p = dene öz.parça()
+        yoksa eğer t == DİZİ ise
+            dene öz.aç()
+            döngü öz.sırada() iken
+                dene öz.atla()
+            son
+        yoksa eğer t == HARİTA ise
+            dene öz.aç()
+            döngü öz.sırada() iken
+                dene öz.atla()
+                dene öz.atla()
+            son
+        yoksa eğer t == YAPI ise
+            dene öz.alanlarıAtla()
+        yoksa eğer t == DURUMLU ise
+            sabit _p = dene öz.parça()
+            dene öz.alanlarıAtla()
+        yoksa
+            fırlat öz.bozuk()
+        son
+    son
+son
+
+açık fonksiyon oku<T: Kaydedilebilir>(b: dizi<bayt>) -> T fırlatır KayıtHatası
+    eğer b.uzunluk() == 0 veya b[0].tam() != SÜRÜM ise
+        fırlat KayıtHatası("", eğer b.uzunluk() == 0 ise "kayıt boş" yoksa "kayıt başka bir biçimde yazılmış ({b[0]})" son)
+    son
+    değişken o = Okuyucu(b)
+    sabit x = dene kayıt.kayıttan<T, Okuyucu>(değiştir o)
+    eğer o.i != b.uzunluk() ise
+        fırlat o.bozuk()
+    son
+    döndür x
+son
+
+// ==================================================================== tipin kısa adı
+
+// Değer beklenen ilk yerde durur: tipin değeri olmadan ne sakladığını öğrenir. `T?`, `T` sayılır; yapının ve çeşidin içine bakılmaz.
+yapı Şekil
+    ad: metin = ""
+
+    fonksiyon burası(değiştir öz, ad: metin) -> KayıtHatası
+        öz.ad += ad
+        döndür KayıtHatası("", "")
+    son
+
+    fonksiyon yokMu(öz) -> mantık fırlatır KayıtHatası
+        döndür yanlış
+    son
+
+    fonksiyon okuTam(değiştir öz, _alt: tam, _üst: tam) -> tam fırlatır KayıtHatası
+        fırlat öz.burası("tam")
+    son
+
+    fonksiyon okuDoğal(değiştir öz) -> doğal64 fırlatır KayıtHatası
+        fırlat öz.burası("doğal64")
+    son
+
+    fonksiyon okuOndalık(değiştir öz) -> ondalık fırlatır KayıtHatası
+        fırlat öz.burası("ondalık")
+    son
+
+    fonksiyon okuMantık(değiştir öz) -> mantık fırlatır KayıtHatası
+        fırlat öz.burası("mantık")
+    son
+
+    fonksiyon okuMetin(değiştir öz) -> metin fırlatır KayıtHatası
+        fırlat öz.burası("metin")
+    son
+
+    fonksiyon okuBaytlar(değiştir öz) -> dizi<bayt> fırlatır KayıtHatası
+        fırlat öz.burası("dizi<bayt>")
+    son
+
+    fonksiyon diziAç(değiştir öz) fırlatır KayıtHatası
+        fırlat öz.burası("dizi")
+    son
+
+    fonksiyon sıradakiÖğe(öz) -> mantık fırlatır KayıtHatası
+        döndür yanlış
+    son
+
+    fonksiyon haritaAç(değiştir öz) fırlatır KayıtHatası
+        fırlat öz.burası("harita")
+    son
+
+    fonksiyon sıradakiMetin(öz) -> metin? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiTam(öz, _alt: tam, _üst: tam) -> tam? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiDoğal(öz) -> doğal64? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiMantık(öz) -> mantık? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon nesneAç(değiştir öz) fırlatır KayıtHatası
+        fırlat öz.burası("yapı")
+    son
+
+    fonksiyon sıradakiAlan(öz) -> metin? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon atla(öz) fırlatır KayıtHatası
+    son
+
+    fonksiyon durumAç(değiştir öz) -> metin fırlatır KayıtHatası
+        fırlat öz.burası("çeşit")
+    son
+
+    fonksiyon durumAlanı(öz, _gerekli: mantık, _ad: metin) fırlatır KayıtHatası
+    son
+
+    fonksiyon durumKapat(öz) fırlatır KayıtHatası
+    son
+son
+
+açık fonksiyon tipAdı<T: Kaydedilebilir>() -> metin
+    değişken o = Şekil()
+    kayıt.kayıttan<T, Şekil>(değiştir o) yakala _ => döndür o.ad
+    döndür o.ad
+son
+
+// ==================================================================== anahtar
+
+// Anahtarın sıralı yazımı: metin olduğu gibi (sırası Türk alfabesi, `yazı` ile), sayılarda bayt sırası = sayı sırası.
+açık yapı AnahtarYazıcı
+    açık ham: dizi<bayt> = []
+    açık yazı: metin = ""
+
+    fonksiyon yazMetin(değiştir öz, m: metin)
+        öz.ham = m.baytlar()
+        öz.yazı = m
+    son
+
+    fonksiyon yazDoğal(değiştir öz, x: doğal64)
+        her i 0..8 içinde
+            öz.ham.ekle(((x >> (56 - 8 * i)) & 255).bayt())
+        son
+    son
+
+    // İşaret biti ters: eksiler önce.
+    fonksiyon yazTam(değiştir öz, x: tam)
+        her i 0..8 içinde
+            öz.ham.ekle(((x >> (56 - 8 * i)) & 255).bayt())
+        son
+        öz.ham[0] = öz.ham[0] ^ 128
+    son
+
+    fonksiyon yazMantık(değiştir öz, x: mantık)
+        öz.ham.ekle(eğer x ise 1 yoksa 0 son)
+    son
+son
+
+açık fonksiyon anahtar<A: Kaydedilebilir>(a: A) -> AnahtarYazıcı
+    değişken y = AnahtarYazıcı()
+    kayıt.kayda(a, değiştir y)
+    döndür y
+son
+
+yapı AnahtarOkuyucu
+    b: dizi<bayt>
+
+    fonksiyon okuMetin(öz) -> metin fırlatır KayıtHatası
+        döndür öz.b.metneÇevir() yakala _ => fırlat KayıtHatası("", "anahtar bozuk")
+    son
+
+    fonksiyon okuDoğal(öz) -> doğal64 fırlatır KayıtHatası
+        eğer öz.b.uzunluk() != 8 ise
+            fırlat KayıtHatası("", "anahtar bozuk")
+        son
+        değişken x: doğal64 = 0
+        her c öz.b içinde
+            x = (x << 8) | c.doğal64()
+        son
+        döndür x
+    son
+
+    fonksiyon okuTam(öz, alt: tam, üst: tam) -> tam fırlatır KayıtHatası
+        eğer öz.b.uzunluk() != 8 ise
+            fırlat KayıtHatası("", "anahtar bozuk")
+        son
+        değişken x = (öz.b[0] ^ 128).tam()
+        eğer x >= 128 ise
+            x -= 256
+        son
+        her i 1..8 içinde
+            x = (x << 8) | öz.b[i].tam()
+        son
+        eğer x < alt veya x > üst ise
+            fırlat KayıtHatası("", "{alt} ile {üst} arasında tam sayı bekleniyordu, {x} bulundu")
+        son
+        döndür x
+    son
+
+    fonksiyon okuMantık(öz) -> mantık fırlatır KayıtHatası
+        eğer öz.b.uzunluk() != 1 veya öz.b[0] > 1 ise
+            fırlat KayıtHatası("", "anahtar bozuk")
+        son
+        döndür öz.b[0] == 1
+    son
+son
+
+açık fonksiyon anahtarOku<A: Kaydedilebilir>(b: dizi<bayt>) -> A fırlatır KayıtHatası
+    değişken o = AnahtarOkuyucu(b)
+    döndür dene kayıt.kayıttan<A, AnahtarOkuyucu>(değiştir o)
+son

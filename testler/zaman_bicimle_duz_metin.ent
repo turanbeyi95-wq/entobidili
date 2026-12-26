@@ -1,0 +1,35 @@
+// LLM sınavı bulgusu A2 (belgeler/arastirma/llm-sinavi-gorev-bulgulari.md): Tarih.biçimle düz metni bozmaz.
+// Kalıp sözcük sözcük (bitişik harfler) okunur; yalnız baştan sona kalıp parçalarından oluşan sözcük değişir.
+// Beklenenler Python ile üretildi.
+kullan standart/zaman
+
+değişken t = zaman.Tarih(2026, 11, 2, 14, 5, 9)
+değişken kalıplar = [
+    "Saat ss:dd",
+    "Maaş günü: gg.aa.yyyy",
+    "Taahhüt yyyy",
+    "HAFTANIN GÜNÜ: GÜN, AYLIK rapor",
+    "Sn. Müdür, gg AY'da ss:dd itibarıyla",
+    "ggaayyyy_ssddsn",
+    "gg AY yyyy, GÜN — ss:dd:sn",
+    "Aa AA aa",
+    "yyyy-aa-ggTss:dd",
+    "",
+    "Merhaba",
+]
+her k kalıplar içinde
+    yaz("[{t.biçimle(k)}]")
+son
+yaz(t.biçimle(), t.iso())
+//> [Saat 14:05]
+//> [Maaş günü: 02.11.2026]
+//> [Taahhüt 2026]
+//> [HAFTANIN GÜNÜ: Pazartesi, AYLIK rapor]
+//> [Sn. Müdür, 02 Kasım'da 14:05 itibarıyla]
+//> [02112026_140509]
+//> [02 Kasım 2026, Pazartesi — 14:05:09]
+//> [Aa AA 11]
+//> [2026-11-ggTss:05]
+//> []
+//> [Merhaba]
+//> 02.11.2026 14:05 2026-11-02T14:05:09

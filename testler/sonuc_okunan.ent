@@ -1,0 +1,38 @@
+// Okunan sonuç değişkenleri: her biri hata tanısı almadan derlenmeli (T084'ün yanlış alarm sınaması).
+fonksiyon f(x: tam) -> tam fırlatır Hata
+    eğer x > 0 ise
+        fırlat "olmadı"
+    son
+    döndür x
+son
+
+değişken küresel = f(1)
+
+fonksiyon küreseliOku() -> tam
+    döndür küresel yakala _ => -1
+son
+
+fonksiyon ilet() -> tam fırlatır Hata
+    değişken s = f(0)
+    döndür dene s
+son
+
+fonksiyon genel<T>(x: T) -> T
+    değişken s = f(1)
+    yaz(s yakala _ => 7)
+    döndür x
+son
+
+yaz(küreseliOku())
+yaz(ilet() yakala _ => -2)
+yaz(genel("a"))
+değişken k = f(1)
+değişken oku = fonksiyon() -> tam
+    döndür k yakala _ => 5
+son
+yaz(oku())
+//> -1
+//> 0
+//> 7
+//> a
+//> 5

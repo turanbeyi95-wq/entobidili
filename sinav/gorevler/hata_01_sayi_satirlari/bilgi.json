@@ -1,0 +1,38 @@
+{
+  "kimlik": "hata_01_sayi_satirlari",
+  "kategori": "hata",
+  "baslik": "Sayı satırlarını denetleme",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "hata_cesit",
+    "sonuc_esle",
+    "esle",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "metin_kacis"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "SayıHatası'nın üç durumu (Boş, Geçersiz, Taşma) ayrı çıktıya gider. Gizli vakalar: boş girdi, yalnız boşluk/sekme satırları, 64 bit iki ucu ve bir fazlası, öndeki sıfırlarla uzun ama aralık içi sayı (uzunluğa bakan çözümü yakalar), '+', '-', '--5', '1.5', '1e3', Türkçe harf. Girdide alt çizgi ve '+12'-dışı biçim yok: Entobi'nin tam() alt çizgiyi atar (rehberde yazmıyor), görev buna dayanmaz. Kör inceleme (2026-11-01): vaka 7 eklendi — Unicode rakamlar (١٢, ５, ², -٣); Python int()/\\d/isdigit() bunları sayı sayar, görev yalnız 0–9 der (Entobi tam() zaten reddeder).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin geçerli rakamı açıkça `0`–`9` diye tanımlıyor ama hiçbir vaka bunu sınamıyordu. Python'un int(), \\d ve isdigit() alışkanlıkları Unicode rakamları (١٢, ５) sayı sayıyor; int() ve \\d tabanlı iki yanlış çözüm 6 vakanın 6'sını da geçiyordu (ölçüldü). Alt çizgi konusu (Entobi'nin tam() işlevi '_' karakterini atıyor) tasarımcı tarafından bilerek dışarıda bırakılmış; bu doğru karar, çünkü rehberde bu davranış yazmıyor.",
+    "degisiklik": "Gizli vaka 7 eklendi: girdisi `١٢`, `５`, `²`, `-٣`, ` 4 `; beklenen çıktı `dogrula.py --uret` ile üretildi. İki yanlış çözüm artık 7. vakada düşüyor. Entobi başvurusu değişmedi, çünkü tam() bunları zaten reddediyor. bilgi.json'daki not alanına bir cümle ve inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ hata_01_sayi_satirlari (7 vaka), uyarı yok; --incelenmis kipinde de geçiyor",
+    "icerik_sha": "16d0e74fa0d5",
+    "gorev_md_sha256": "ccf852ee13cb",
+    "ozet": "Sorun yok; yalnız Python int()/\\d/isdigit() Unicode rakamları sayı saydığı halde hiçbir vaka bunu sınamıyordu. Değişiklik: vaka 7 (١٢, ５, ², -٣) eklendi; int() ve \\d tabanlı iki yanlış çözüm artık yakalanıyor."
+  }
+}

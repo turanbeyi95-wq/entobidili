@@ -1,0 +1,330 @@
+--- döküm
+hakan: 123 (işlem 1)
+ayşe: 508 (işlem 2)
+--- döküm
+hakan: 123 (işlem 1)
+ayşe: 508 (işlem 2)
+--- döküm
+hakan: 123 (işlem 1)
+ayşe: 508 (işlem 2)
+--- döküm
+hakan: 123 (işlem 1)
+ayşe: 508 (işlem 2)
+fırat: 182 (işlem 0)
+yetersiz bakiye: fırat
+yetersiz bakiye: fırat
+yetersiz bakiye: ayşe
+--- döküm
+hakan: 191 (işlem 4)
+ayşe: 305 (işlem 4)
+fırat: 182 (işlem 0)
+yetersiz bakiye: hakan
+yetersiz bakiye: fırat
+yetersiz bakiye: hakan
+yetersiz bakiye: ayşe
+yetersiz bakiye: hakan
+zaten açık: fırat
+yetersiz bakiye: hakan
+zaten açık: ayşe
+--- döküm
+hakan: 39 (işlem 6)
+ayşe: 235 (işlem 11)
+fırat: 216 (işlem 2)
+can: 489 (işlem 0)
+gül: 357 (işlem 2)
+yetersiz bakiye: fırat
+hesap yok: zeki
+zaten açık: ayşe
+hesap yok: yok1
+zaten açık: gül
+zaten açık: gül
+yetersiz bakiye: ayşe
+--- döküm
+hakan: 362 (işlem 8)
+ayşe: 5 (işlem 12)
+fırat: 8 (işlem 6)
+can: 552 (işlem 4)
+gül: 18 (işlem 3)
+ece: 650 (işlem 2)
+deniz: 362 (işlem 0)
+yetersiz bakiye: fırat
+zaten açık: gül
+yetersiz bakiye: gül
+zaten açık: gül
+yetersiz bakiye: can
+yetersiz bakiye: ayşe
+yetersiz bakiye: ayşe
+zaten açık: can
+--- döküm
+hakan: 627 (işlem 9)
+ayşe: 5 (işlem 12)
+fırat: 424 (işlem 8)
+can: 287 (işlem 5)
+gül: 18 (işlem 3)
+ece: 650 (işlem 2)
+deniz: 581 (işlem 1)
+--- döküm
+hakan: 627 (işlem 9)
+ayşe: 5 (işlem 12)
+fırat: 424 (işlem 8)
+can: 287 (işlem 5)
+gül: 18 (işlem 3)
+ece: 650 (işlem 2)
+deniz: 581 (işlem 1)
+yetersiz bakiye: ayşe
+--- döküm
+hakan: 670 (işlem 9)
+ayşe: 5 (işlem 12)
+fırat: 453 (işlem 8)
+can: 598 (işlem 6)
+gül: 19 (işlem 3)
+ece: 695 (işlem 2)
+deniz: 329 (işlem 2)
+zaten açık: gül
+--- döküm
+hakan: 880 (işlem 10)
+ayşe: 5 (işlem 12)
+fırat: 253 (işlem 9)
+can: 722 (işlem 6)
+gül: 21 (işlem 3)
+ece: 882 (işlem 5)
+deniz: 398 (işlem 2)
+yetersiz bakiye: fırat
+--- döküm
+hakan: 880 (işlem 10)
+ayşe: 5 (işlem 12)
+fırat: 253 (işlem 9)
+can: 722 (işlem 6)
+gül: 21 (işlem 3)
+ece: 882 (işlem 5)
+deniz: 398 (işlem 2)
+yetersiz bakiye: ayşe
+zaten açık: hakan
+--- döküm
+hakan: 830 (işlem 12)
+ayşe: 5 (işlem 12)
+fırat: 425 (işlem 10)
+can: 315 (işlem 8)
+gül: 21 (işlem 3)
+ece: 882 (işlem 5)
+deniz: 114 (işlem 3)
+zaten açık: gül
+--- döküm
+hakan: 830 (işlem 12)
+ayşe: 5 (işlem 12)
+fırat: 425 (işlem 10)
+can: 315 (işlem 8)
+gül: 21 (işlem 3)
+ece: 882 (işlem 5)
+deniz: 114 (işlem 3)
+zaten açık: hakan
+zaten açık: ayşe
+yetersiz bakiye: deniz
+zaten açık: hakan
+--- döküm
+hakan: 830 (işlem 12)
+ayşe: 312 (işlem 13)
+fırat: 268 (işlem 11)
+can: 266 (işlem 10)
+gül: 264 (işlem 4)
+ece: 882 (işlem 5)
+deniz: 13 (işlem 5)
+zaten açık: ayşe
+zaten açık: can
+hesap yok: zeki
+--- döküm
+hakan: 830 (işlem 12)
+ayşe: 312 (işlem 13)
+fırat: 268 (işlem 11)
+can: 266 (işlem 10)
+gül: 264 (işlem 4)
+ece: 882 (işlem 5)
+deniz: 13 (işlem 5)
+--- döküm
+hakan: 1058 (işlem 12)
+ayşe: 397 (işlem 13)
+fırat: 148 (işlem 13)
+can: 297 (işlem 11)
+gül: 89 (işlem 5)
+ece: 1125 (işlem 5)
+deniz: 15 (işlem 5)
+hesap yok: zeki
+zaten açık: gül
+yetersiz bakiye: fırat
+zaten açık: deniz
+--- döküm
+hakan: 1064 (işlem 13)
+ayşe: 470 (işlem 15)
+fırat: 148 (işlem 13)
+can: 297 (işlem 11)
+gül: 16 (işlem 7)
+ece: 1125 (işlem 5)
+deniz: 15 (işlem 5)
+--- döküm
+hakan: 1064 (işlem 13)
+ayşe: 448 (işlem 16)
+fırat: 148 (işlem 13)
+can: 297 (işlem 11)
+gül: 16 (işlem 7)
+ece: 1147 (işlem 6)
+deniz: 15 (işlem 5)
+zaten açık: fırat
+zaten açık: can
+yetersiz bakiye: fırat
+yetersiz bakiye: deniz
+--- döküm
+hakan: 1064 (işlem 13)
+ayşe: 448 (işlem 16)
+fırat: 162 (işlem 14)
+can: 314 (işlem 12)
+gül: 16 (işlem 7)
+ece: 1319 (işlem 7)
+deniz: 15 (işlem 5)
+--- döküm
+hakan: 1064 (işlem 13)
+ayşe: 448 (işlem 16)
+fırat: 162 (işlem 14)
+can: 314 (işlem 12)
+gül: 16 (işlem 7)
+ece: 1319 (işlem 7)
+deniz: 15 (işlem 5)
+zaten açık: hakan
+yetersiz bakiye: fırat
+zaten açık: deniz
+zaten açık: gül
+zaten açık: hakan
+yetersiz bakiye: fırat
+yetersiz bakiye: fırat
+zaten açık: gül
+--- döküm
+hakan: 672 (işlem 14)
+ayşe: 341 (işlem 17)
+fırat: 303 (işlem 15)
+can: 173 (işlem 13)
+gül: 78 (işlem 8)
+ece: 1319 (işlem 7)
+deniz: 252 (işlem 6)
+zaten açık: gül
+yetersiz bakiye: ayşe
+yetersiz bakiye: hakan
+yetersiz bakiye: ayşe
+zaten açık: fırat
+zaten açık: ece
+hesap yok: zeki
+yetersiz bakiye: hakan
+yetersiz bakiye: gül
+zaten açık: ayşe
+yetersiz bakiye: deniz
+zaten açık: hakan
+zaten açık: gül
+yetersiz bakiye: gül
+zaten açık: gül
+yetersiz bakiye: deniz
+--- döküm
+hakan: 105 (işlem 22)
+ayşe: 349 (işlem 22)
+fırat: 389 (işlem 20)
+can: 225 (işlem 17)
+gül: 153 (işlem 11)
+ece: 889 (işlem 16)
+deniz: 159 (işlem 13)
+zaten açık: can
+hesap yok: zeki
+hesap yok: zeki
+--- döküm
+hakan: 116 (işlem 24)
+ayşe: 694 (işlem 23)
+fırat: 843 (işlem 21)
+can: 200 (işlem 20)
+gül: 249 (işlem 15)
+ece: 765 (işlem 18)
+deniz: 174 (işlem 17)
+--- döküm
+hakan: 126 (işlem 24)
+ayşe: 756 (işlem 23)
+fırat: 811 (işlem 23)
+can: 218 (işlem 20)
+gül: 417 (işlem 16)
+ece: 833 (işlem 18)
+deniz: 189 (işlem 17)
+zaten açık: fırat
+yetersiz bakiye: can
+yetersiz bakiye: deniz
+zaten açık: fırat
+--- döküm
+hakan: 127 (işlem 24)
+ayşe: 992 (işlem 25)
+fırat: 498 (işlem 24)
+can: 220 (işlem 20)
+gül: 421 (işlem 16)
+ece: 902 (işlem 19)
+deniz: 281 (işlem 18)
+yetersiz bakiye: hakan
+--- döküm
+hakan: 311 (işlem 25)
+ayşe: 1089 (işlem 29)
+fırat: 498 (işlem 26)
+can: 261 (işlem 21)
+gül: 201 (işlem 18)
+ece: 1605 (işlem 22)
+deniz: 58 (işlem 25)
+--- döküm
+hakan: 311 (işlem 25)
+ayşe: 1160 (işlem 31)
+fırat: 498 (işlem 26)
+can: 472 (işlem 22)
+gül: 201 (işlem 18)
+ece: 1605 (işlem 22)
+deniz: 58 (işlem 25)
+zaten açık: gül
+--- döküm
+hakan: 323 (işlem 25)
+ayşe: 1206 (işlem 31)
+fırat: 517 (işlem 26)
+can: 228 (işlem 24)
+gül: 270 (işlem 19)
+ece: 1669 (işlem 22)
+deniz: 60 (işlem 25)
+--- döküm
+hakan: 374 (işlem 26)
+ayşe: 1032 (işlem 33)
+fırat: 1110 (işlem 28)
+can: 237 (işlem 24)
+gül: 313 (işlem 21)
+ece: 1256 (işlem 26)
+deniz: 41 (işlem 27)
+zaten açık: gül
+--- döküm
+hakan: 374 (işlem 26)
+ayşe: 1066 (işlem 34)
+fırat: 1110 (işlem 28)
+can: 67 (işlem 25)
+gül: 313 (işlem 21)
+ece: 1256 (işlem 26)
+deniz: 41 (işlem 27)
+zaten açık: ece
+--- döküm
+hakan: 411 (işlem 26)
+ayşe: 1172 (işlem 34)
+fırat: 1221 (işlem 28)
+can: 320 (işlem 26)
+gül: 4 (işlem 22)
+ece: 1381 (işlem 26)
+deniz: 385 (işlem 28)
+--- döküm
+hakan: 411 (işlem 26)
+ayşe: 1435 (işlem 35)
+fırat: 1221 (işlem 28)
+can: 320 (işlem 26)
+gül: 4 (işlem 22)
+ece: 1381 (işlem 26)
+deniz: 385 (işlem 28)
+zaten açık: ayşe
+--- döküm
+hakan: 386 (işlem 29)
+ayşe: 1635 (işlem 35)
+fırat: 1391 (işlem 28)
+can: 397 (işlem 27)
+gül: 86 (işlem 23)
+ece: 1794 (işlem 28)
+deniz: 438 (işlem 28)

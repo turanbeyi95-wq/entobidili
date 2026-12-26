@@ -1,0 +1,5 @@
+// Öneri 002: yerel ad modülün erişim adını gölgeleyemez (A008)
+kullan "moduller/m_b"
+değişken m_b = 1
+yaz(m_b)
+//! hata: yerel ad onu gölgeleyemez

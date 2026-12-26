@@ -1,0 +1,50 @@
+// Öneri 001: çeşit hata tipi (çeşit uygula HataTürü), çok kollu yakala, arayüz değeri olarak çeşit.
+çeşit OkumaHatası uygula HataTürü
+    Bulunamadı(yol: metin)
+    İzinYok(yol: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bulunamadı(y) => döndür "'{y}' bulunamadı"
+            İzinYok(y) => döndür "'{y}' için izin yok"
+        son
+    son
+son
+fonksiyon oku(yol: metin) -> metin fırlatır OkumaHatası
+    eğer yol == "yok.txt" ise
+        fırlat Bulunamadı(yol)
+    son
+    eğer yol == "gizli.txt" ise
+        fırlat İzinYok(yol)
+    son
+    döndür "içerik:" + yol
+son
+fonksiyon güvenliOku(yol: metin) -> metin fırlatır OkumaHatası
+    değişken m = oku(yol) yakala h
+        Bulunamadı(_) => ""
+        yoksa => fırlat h
+    son
+    döndür m
+son
+her y ["a.txt", "yok.txt", "gizli.txt"] içinde
+    yaz(güvenliOku(y) yakala h => "HATA " + h.mesaj())
+son
+fonksiyon genel(yol: metin) -> metin fırlatır Hata
+    döndür dene oku(yol)
+son
+yaz(genel("gizli.txt") yakala h => h.mesaj())
+değişken liste: dizi<HataTürü> = [Bulunamadı("x"), İzinYok("z")]
+her h liste içinde
+    yaz(h.mesaj())
+son
+değişken k = oku("yok.txt") yakala h
+    Bulunamadı(y) => "yok: " + y
+    İzinYok(y) => "izin: " + y
+son
+yaz(k)
+//> içerik:a.txt
+//>
+//> HATA 'gizli.txt' için izin yok
+//> 'gizli.txt' için izin yok
+//> 'x' bulunamadı
+//> 'z' için izin yok
+//> yok: yok.txt

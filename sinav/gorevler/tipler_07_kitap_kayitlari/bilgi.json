@@ -1,0 +1,44 @@
+{
+  "kimlik": "tipler_07_kitap_kayitlari",
+  "kategori": "tipler",
+  "baslik": "Kitap kayıtları",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yapi",
+    "yapi_yazdirma",
+    "yapisal_esitlik",
+    "adli_arguman",
+    "yok_guvenligi",
+    "dizi",
+    "metin_yontemleri",
+    "metin_kacis",
+    "ondalik",
+    "yakala",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Kayıt biçimi yaz(yapı) çıktısıdır (T? alanı yok, dizi<metin> alanı tırnaklı öğelerle); tekrar denetimi yapısal eşitlik (== ya da dizi.içerir). Satırı metin olarak karşılaştıran çözüm '45.50' ile '45.5'i, boşluk farkını ayırır (görünür vaka ve vaka 3). Vaka 2: ad içinde \" ve \\ kaçışı. Vaka 3: yıl 0 ile yılsız farklı, eksi yıl, fiyat 10/10.0/10.00 aynı. Vaka 4: boş etiket parçaları. Kaçışı elle yazan çözüm için rehberde iç içe metin yazımı gösterilmiyor (görev metni tanımlıyor). Vaka 7: yalnız harf büyüklüğü farklı kayıtlar (Türkçe harfli ad, etiket, yazar) ayrı kayıttır; vaka 6'daki 'ince memed' Python lower() ile ('İ' → 'i̇') eşleşmediği için duyarsız karşılaştıran Python çözümünü yakalamıyordu.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (tipler kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:tipler",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Büyük/küçük harf duyarsız karşılaştıran çözüm yakalanmıyordu. Vaka 6'daki 'ince memed' Entobi'nin Türkçe küçültmesinde 'İnce Memed' ile eşleşir; ama Python lower() 'İ'yi 'i̇' yaptığı için Python sürümünü ele vermez (mutasyonla doğrulandı). Öteki 10 makul yanlış yakalanıyor (ham satır, küme gibi etiket, yıl 0 = yok, kaçışsız yazım, kırpmama, iç boşluğu daraltma vb.). Zorluk satır ölçütüne uymuyordu (Python 27, Entobi 44 satır).",
+    "degisiklik": "vakalar/7 eklendi: yalnız harf büyüklüğü farklı kayıtlar (Şu Çılgın Türkler / şu çılgın türkler, etiket Tarih / tarih, yazar ATATÜRK) ve bir gerçek tekrar (120 / 120.0). bilgi.json: zorluk 1 → 2, not ve inceleme kaydı.",
+    "son_dogrulama": "✓ (7 vaka), uyarısız; --incelenmis ile de geçti",
+    "icerik_sha": "21e4908e16d7",
+    "gorev_md_sha256": "505b4c111e01",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi; yaz(yapı) metindeki tırnak ve ters bölüyü görev metnindeki gibi kaçışladı"
+  }
+}

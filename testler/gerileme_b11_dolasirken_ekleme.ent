@@ -1,0 +1,7 @@
+// b11: dolaşma döngü başındaki haritanın üzerindendir; eklenen anahtar gezilmez
+değişken h = ["a": 1, "b": 2]
+her k, v h içinde
+    h["{k}{k}"] = v
+son
+yaz(h)
+//> ["a": 1, "b": 2, "aa": 1, "bb": 2]

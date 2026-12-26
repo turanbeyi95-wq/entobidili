@@ -1,0 +1,20 @@
+// D3: 'eşle dene f()' ya da 'eşle f() yakala …' sonrası eşlenen değer artık Sonuç değil, json.Değer.
+// Tamam/Hatalı kolu için A007 "durum standart/json modülünün" deyip olmayan json.Değer.Tamam'ı öneriyordu
+// (makine düzeltmesi de onu yazıyordu). Artık T043 gerçeği söyler; düzeltme 'dene'/'yakala …'yı siler.
+kullan standart/json
+
+fonksiyon oku(m: metin) -> json.Değer fırlatır json.ÇözümlemeHatası
+    eşle dene json.çözümle(m)
+        Tamam(d) => döndür d
+        Hatalı(h) => döndür json.Değer.Yok
+    son
+    döndür json.Değer.Yok
+son
+eşle json.çözümle("1") yakala _ => json.Değer.Yok
+    Tamam(d) => yaz(d)
+    Hatalı(h) => yaz("hata")
+son
+//! hata: hata[T043]: 'json.Değer' seçeneğinde 'Tamam' durumu yok
+//! hata: eşlenen değer 'json.Değer' tipinde; 'Tamam' ve 'Hatalı' Sonuç durumlarıdır
+//! hata: 'dene' Sonuç'u zaten açtı
+//! hata: 'yakala' Sonuç'u zaten açtı

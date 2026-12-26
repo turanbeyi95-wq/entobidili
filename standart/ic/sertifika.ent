@@ -1,0 +1,739 @@
+// Sertifika okuma ve zincir denetimi (RFC 5280, RFC 9525): güvenli bağlantı kullanır (öneri 020). Programa kapalıdır.
+//
+// Kural: anlaşılmayan şey kabul edilmez. Kodlama tek biçimlidir (DER); fazla bayt, uzun yazılmış boy, bilinmeyen zorunlu ek hatadır.
+// İptal listesine bakılmaz (tarayıcı dışındaki istemcilerin çoğu gibi).
+kullan standart/iç/imza
+kullan standart/özet
+
+açık yapı SertifikaHatası uygula HataTürü
+    açıklama: metin
+
+    açık fonksiyon mesaj(öz) -> metin
+        döndür öz.açıklama
+    son
+son
+
+fonksiyon bozuk(yer: metin) -> SertifikaHatası
+    döndür SertifikaHatası("sertifika bozuk ({yer})")
+son
+
+// Tek öğe: içeriği v[baş..son_], tamamı v[ilk..son_].
+yapı Öğe
+    etiket: tam
+    ilk: tam
+    baş: tam
+    son_: tam
+son
+
+fonksiyon öğe(v: dilim<bayt>, i: tam, sınır: tam) -> Öğe fırlatır SertifikaHatası
+    eğer i + 2 > sınır ise
+        fırlat bozuk("eksik")
+    son
+    sabit etiket = v[i].tam()
+    // Çok baytlı etiket sertifikada geçmez.
+    eğer etiket & 31 == 31 ise
+        fırlat bozuk("etiket")
+    son
+    değişken boy = v[i + 1].tam()
+    değişken baş = i + 2
+    eğer boy >= 128 ise
+        sabit n = boy - 128
+        eğer n < 1 veya n > 3 veya baş + n > sınır ise
+            fırlat bozuk("boy")
+        son
+        boy = 0
+        her j 0..n içinde
+            boy = boy * 256 + v[baş + j].tam()
+        son
+        eğer boy < 128 veya boy < (1 << (8 * (n - 1))) ise
+            fırlat bozuk("boy")
+        son
+        baş += n
+    son
+    eğer boy > sınır - baş ise
+        fırlat bozuk("boy")
+    son
+    döndür Öğe(etiket, i, baş, baş + boy)
+son
+
+// İçerikteki öğeler, sırayla.
+fonksiyon içindekiler(v: dilim<bayt>, baş: tam, sınır: tam) -> dizi<Öğe> fırlatır SertifikaHatası
+    değişken r: dizi<Öğe> = []
+    değişken i = baş
+    döngü i < sınır iken
+        sabit o = dene öğe(v, i, sınır)
+        r.ekle(o)
+        i = o.son_
+    son
+    döndür r
+son
+
+fonksiyon beklenen(v: dilim<bayt>, i: tam, sınır: tam, etiket: tam, yer: metin) -> Öğe fırlatır SertifikaHatası
+    sabit o = dene öğe(v, i, sınır)
+    eğer o.etiket != etiket ise
+        fırlat bozuk(yer)
+    son
+    döndür o
+son
+
+fonksiyon kopyası(d: dilim<bayt>) -> dizi<bayt>
+    döndür d.dizi()
+son
+
+// Eksi olmayan, en kısa yazılmış tam sayının baytları.
+fonksiyon sayıBaytları(v: dilim<bayt>, o: Öğe) -> dizi<bayt> fırlatır SertifikaHatası
+    sabit n = o.son_ - o.baş
+    eğer o.etiket != 2 veya n == 0 ise
+        fırlat bozuk("sayı")
+    son
+    eğer v[o.baş] >= 128 veya n > 1 ve v[o.baş] == 0 ve v[o.baş + 1] < 128 ise
+        fırlat bozuk("sayı")
+    son
+    döndür kopyası(v[o.baş..o.son_])
+son
+
+// SEQUENCE { INTEGER, INTEGER }: ECDSA imzası ya da RSA anahtarı.
+fonksiyon sayıÇifti(v: dilim<bayt>) -> dizi<dizi<bayt>> fırlatır SertifikaHatası
+    sabit d = dene beklenen(v, 0, v.uzunluk(), 0x30, "sayı çifti")
+    sabit s = dene içindekiler(v, d.baş, d.son_)
+    eğer d.son_ != v.uzunluk() veya s.uzunluk() != 2 ise
+        fırlat bozuk("sayı çifti")
+    son
+    döndür [dene sayıBaytları(v, s[0]), dene sayıBaytları(v, s[1])]
+son
+
+açık çeşit Anahtar
+    Rsa(n: dizi<bayt>, e: dizi<bayt>)
+    Ecdsa(bit: tam, nokta: dizi<bayt>)
+    Başka
+
+    // `tür`: "rsa" (PKCS#1 v1.5), "pss" ya da "ec". Bozuk imza da yanlıştır.
+    açık fonksiyon doğruMu(öz, tür: metin, özetBiti: tam, ileti: dilim<bayt>, imzası: dilim<bayt>) -> mantık
+        eşle öz
+            Rsa(n, e) =>
+                eşle tür
+                    "rsa" => döndür imza.rsaDoğruMu(n, e, özetBiti, ileti, imzası)
+                    "pss" => döndür imza.rsaPssDoğruMu(n, e, özetBiti, ileti, imzası)
+                    yoksa => döndür yanlış
+                son
+            Ecdsa(bit, nokta) =>
+                eğer tür != "ec" ise
+                    döndür yanlış
+                son
+                sabit s = sayıÇifti(imzası) yakala _ => döndür yanlış
+                döndür imza.ecdsaDoğruMu(bit, nokta, özetBiti, ileti, s[0], s[1])
+            Başka => döndür yanlış
+        son
+    son
+son
+
+// Gerçek sertifikada ona yakın ek vardır; yinelenenleri aramak karesel iştir.
+sabit EN_ÇOK_EK = 100
+
+// Bir zincir denetiminde en çok ad–kısıt karşılaştırması: binlerce adlı sertifikayla binlerce kısıtlı veren programı oyalayamasın.
+sabit EN_ÇOK_KISIT_İŞİ = 250_000
+
+// Ad kısıtı: `değer` altındaki adlar.
+yapı Kısıt
+    izin: mantık
+    etiket: tam         // 0x82 ağ adı, 0x87 sayısal adres, 0xa4 kurum adı
+    değer: dizi<bayt>
+    ad: metin           // ağ adı kısıtında küçük harfli yazım
+son
+
+açık yapı Sertifika
+    ham: dizi<bayt>
+    imzalı: Öğe
+    imzaTürü: metin     // "rsa", "ec"; tanınmıyorsa boş
+    özetBiti: tam
+    imzası: dizi<bayt>
+    açık veren: dizi<bayt>
+    açık konu: dizi<bayt>
+    açık anahtar: Anahtar
+    açık başlangıç: tam      // Unix saniyesi
+    açık bitiş: tam
+    açık adlar: dizi<metin> = []
+    açık sayısallar: dizi<dizi<bayt>> = []
+    açık verebilir: mantık = yanlış
+    açık enUzunYol: tam = 1000
+    // Anahtarın kullanım izinleri (ilk 8 bit); ek yoksa hepsi.
+    açık kullanım: tam = 255
+    sunucuOlabilir: mantık = doğru
+    kısıtlar: dizi<Kısıt> = []
+    bilinmeyenEk: mantık = yanlış
+son
+
+fonksiyon ikiRakam(v: dilim<bayt>, i: tam) -> tam fırlatır SertifikaHatası
+    eğer v[i] < 48 veya v[i] > 57 veya v[i + 1] < 48 veya v[i + 1] > 57 ise
+        fırlat bozuk("tarih")
+    son
+    döndür (v[i].tam() - 48) * 10 + v[i + 1].tam() - 48
+son
+
+fonksiyon tarih(v: dilim<bayt>, o: Öğe) -> tam fırlatır SertifikaHatası
+    değişken i = o.baş
+    değişken yıl = 0
+    eğer o.etiket == 0x17 ve o.son_ - o.baş == 13 ise
+        yıl = dene ikiRakam(v, i)
+        yıl += eğer yıl >= 50 ise 1900 yoksa 2000 son
+        i += 2
+    yoksa eğer o.etiket == 0x18 ve o.son_ - o.baş == 15 ise
+        yıl = (dene ikiRakam(v, i)) * 100 + dene ikiRakam(v, i + 2)
+        i += 4
+    yoksa
+        fırlat bozuk("tarih")
+    son
+    sabit ay = dene ikiRakam(v, i)
+    sabit gün = dene ikiRakam(v, i + 2)
+    sabit saat = dene ikiRakam(v, i + 4)
+    sabit dakika = dene ikiRakam(v, i + 6)
+    sabit saniye = dene ikiRakam(v, i + 8)
+    sabit artık = yıl % 4 == 0 ve yıl % 100 != 0 veya yıl % 400 == 0
+    sabit günler = [31, eğer artık ise 29 yoksa 28 son, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    eğer ay < 1 veya ay > 12 veya v[o.son_ - 1] != 90 ise
+        fırlat bozuk("tarih")
+    son
+    eğer gün < 1 veya gün > günler[ay - 1] veya saat > 23 veya dakika > 59 veya saniye > 59 ise
+        fırlat bozuk("tarih")
+    son
+    // Yılın başına dek geçen günler, sonra aylar.
+    sabit y = yıl - 1
+    değişken g = y * 365 + y / 4 - y / 100 + y / 400 - 719162 + gün - 1
+    her a 0..ay - 1 içinde
+        g += günler[a]
+    son
+    döndür ((g * 24 + saat) * 60 + dakika) * 60 + saniye
+son
+
+// İçeriği onaltılı yazımıyla: nesne numaralarını tanımak için.
+fonksiyon onaltı(v: dilim<bayt>, baş: tam, son_: tam) -> metin
+    döndür özet.onaltılı(v[baş..son_])
+son
+
+fonksiyon anahtarOku(v: dilim<bayt>, o: Öğe) -> Anahtar fırlatır SertifikaHatası
+    sabit s = dene içindekiler(v, o.baş, o.son_)
+    eğer o.etiket != 0x30 veya s.uzunluk() != 2 ise
+        fırlat bozuk("anahtar")
+    son
+    eğer s[0].etiket != 0x30 veya s[1].etiket != 3 veya s[1].baş == s[1].son_ ise
+        fırlat bozuk("anahtar")
+    son
+    eğer v[s[1].baş] != 0 ise
+        fırlat bozuk("anahtar")
+    son
+    sabit içi = kopyası(v[s[1].baş + 1..s[1].son_])
+    eşle onaltı(v, s[0].baş, s[0].son_)
+        "06092a864886f70d0101010500" =>
+            sabit ç = dene sayıÇifti(içi)
+            döndür Anahtar.Rsa(ç[0], ç[1])
+        "06072a8648ce3d020106082a8648ce3d030107" => döndür Anahtar.Ecdsa(256, içi)
+        "06072a8648ce3d020106052b81040022" => döndür Anahtar.Ecdsa(384, içi)
+        yoksa => döndür Anahtar.Başka
+    son
+son
+
+fonksiyon asciiMi(v: dilim<bayt>) -> mantık
+    her b v içinde
+        eğer b <= 32 veya b >= 127 ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+fonksiyon adı(v: dilim<bayt>) -> metin fırlatır SertifikaHatası
+    eğer değil asciiMi(v) ise
+        fırlat bozuk("ad")
+    son
+    döndür küçült(v.dizi())
+son
+
+fonksiyon küçült(b: dizi<bayt>) -> metin
+    değişken r: dizi<bayt> = []
+    her x b içinde
+        r.ekle(eğer x >= 65 ve x <= 90 ise x + 32 yoksa x son)
+    son
+    döndür r.metneÇevir() yakala _ => ""
+son
+
+fonksiyon kısıtlarOku(v: dilim<bayt>, d: Öğe, değiştir c: Sertifika) fırlatır SertifikaHatası
+    sabit s = dene içindekiler(v, d.baş, d.son_)
+    eğer s.boşMu() ise
+        fırlat bozuk("ad kısıtı")
+    son
+    değişken önceki = 0
+    her liste s içinde
+        eğer liste.etiket != 0xa0 ve liste.etiket != 0xa1 veya liste.etiket <= önceki ise
+            fırlat bozuk("ad kısıtı")
+        son
+        önceki = liste.etiket
+        her alt dene içindekiler(v, liste.baş, liste.son_) içinde
+            sabit a = dene içindekiler(v, alt.baş, alt.son_)
+            // En az ve en çok derinlik kullanılmaz (RFC 5280 §4.2.1.10).
+            eğer alt.etiket != 0x30 veya a.uzunluk() != 1 ise
+                fırlat bozuk("ad kısıtı")
+            son
+            sabit değer = kopyası(v[a[0].baş..a[0].son_])
+            değişken ad = ""
+            eğer a[0].etiket == 0x82 ise
+                ad = eğer asciiMi(değer) ise küçült(değer) yoksa "*" son
+                // Tam anlaşılmayan yasak, yok sayılmaktansa sertifikayı kullanılmaz kılar.
+                eğer ad.içerir("*") veya ad.ileBiter(".") ise
+                    c.bilinmeyenEk = doğru
+                son
+            yoksa eğer a[0].etiket == 0x87 ve değer.uzunluk() != 8 ve değer.uzunluk() != 32 ise
+                c.bilinmeyenEk = doğru
+            son
+            c.kısıtlar.ekle(Kısıt(liste.etiket == 0xa0, a[0].etiket, değer, ad))
+        son
+    son
+son
+
+fonksiyon ekOku(v: dilim<bayt>, no: metin, zorunlu: mantık, i: Öğe, değiştir c: Sertifika) fırlatır SertifikaHatası
+    eşle no
+        "551d13" =>     // basicConstraints
+            sabit d = dene beklenen(v, i.baş, i.son_, 0x30, "ek")
+            sabit s = dene içindekiler(v, d.baş, d.son_)
+            değişken sıra = 0
+            eğer sıra < s.uzunluk() ve s[sıra].etiket == 1 ise
+                eğer onaltı(v, s[sıra].baş, s[sıra].son_) != "ff" ise
+                    fırlat bozuk("ek")
+                son
+                c.verebilir = doğru
+                sıra += 1
+            son
+            eğer sıra < s.uzunluk() ve s[sıra].etiket == 2 ise
+                sabit b = dene sayıBaytları(v, s[sıra])
+                eğer değil c.verebilir ise
+                    fırlat bozuk("ek")
+                son
+                c.enUzunYol = eğer b.uzunluk() == 1 ise b[0].tam() yoksa 1000 son
+                sıra += 1
+            son
+            eğer sıra != s.uzunluk() veya d.son_ != i.son_ ise
+                fırlat bozuk("ek")
+            son
+        "551d0f" =>     // keyUsage
+            sabit d = dene beklenen(v, i.baş, i.son_, 3, "ek")
+            sabit n = d.son_ - d.baş
+            eğer d.son_ != i.son_ veya n < 2 veya n > 3 veya v[d.baş] > 7 ise
+                fırlat bozuk("ek")
+            son
+            c.kullanım = v[d.baş + 1].tam()
+        "551d11" =>     // subjectAltName
+            sabit d = dene beklenen(v, i.baş, i.son_, 0x30, "ek")
+            sabit s = dene içindekiler(v, d.baş, d.son_)
+            eğer d.son_ != i.son_ veya s.boşMu() ise
+                fırlat bozuk("ek")
+            son
+            her a s içinde
+                eğer a.etiket == 0x82 ise
+                    c.adlar.ekle(dene adı(v[a.baş..a.son_]))
+                yoksa eğer a.etiket == 0x87 ise
+                    c.sayısallar.ekle(kopyası(v[a.baş..a.son_]))
+                son
+            son
+        "551d25" =>     // extKeyUsage
+            sabit d = dene beklenen(v, i.baş, i.son_, 0x30, "ek")
+            sabit s = dene içindekiler(v, d.baş, d.son_)
+            eğer d.son_ != i.son_ veya s.boşMu() ise
+                fırlat bozuk("ek")
+            son
+            c.sunucuOlabilir = yanlış
+            her a s içinde
+                // serverAuth; "her amaç" izni sunucu için yetmez (OpenSSL gibi).
+                eğer onaltı(v, a.ilk, a.son_) == "06082b06010505070301" ise
+                    c.sunucuOlabilir = doğru
+                son
+            son
+        "551d1e" =>     // nameConstraints
+            sabit d = dene beklenen(v, i.baş, i.son_, 0x30, "ek")
+            eğer d.son_ != i.son_ ise
+                fırlat bozuk("ek")
+            son
+            dene kısıtlarOku(v, d, değiştir c)
+        yoksa =>
+            eğer zorunlu ise
+                c.bilinmeyenEk = doğru
+            son
+    son
+son
+
+açık fonksiyon sertifikaOku(v: dizi<bayt>) -> Sertifika fırlatır SertifikaHatası
+    sabit dış = dene beklenen(v, 0, v.uzunluk(), 0x30, "yapı")
+    sabit u = dene içindekiler(v, dış.baş, dış.son_)
+    eğer dış.son_ != v.uzunluk() veya u.uzunluk() != 3 ise
+        fırlat bozuk("yapı")
+    son
+    eğer u[0].etiket != 0x30 veya u[1].etiket != 0x30 veya u[2].etiket != 3 veya u[2].baş == u[2].son_ ise
+        fırlat bozuk("yapı")
+    son
+    eğer v[u[2].baş] != 0 ise
+        fırlat bozuk("imza")
+    son
+    sabit t = dene içindekiler(v, u[0].baş, u[0].son_)
+    // Sürüm 3, seri no, imza türü, veren, geçerlilik, konu, anahtar; ekler.
+    eğer t.uzunluk() < 7 veya onaltı(v, t[0].ilk, t[0].son_) != "a003020102" ise
+        fırlat bozuk("sürüm")
+    son
+    eğer t[1].etiket != 2 veya t[3].etiket != 0x30 veya t[4].etiket != 0x30 veya t[5].etiket != 0x30 ise
+        fırlat bozuk("yapı")
+    son
+    sabit tür = onaltı(v, u[1].ilk, u[1].son_)
+    eğer onaltı(v, t[2].ilk, t[2].son_) != tür ise
+        fırlat bozuk("imza türü")
+    son
+    sabit süre = dene içindekiler(v, t[4].baş, t[4].son_)
+    eğer süre.uzunluk() != 2 ise
+        fırlat bozuk("tarih")
+    son
+    değişken imzaTürü = ""
+    değişken özetBiti = 0
+    eşle tür
+        "300d06092a864886f70d01010b0500", "300d06092a864886f70d01010c0500", "300d06092a864886f70d01010d0500" =>
+            imzaTürü = "rsa"
+            özetBiti = 256 + 128 * (v[u[1].baş + 10].tam() - 11)
+        "300a06082a8648ce3d040302", "300a06082a8648ce3d040303", "300a06082a8648ce3d040304" =>
+            imzaTürü = "ec"
+            özetBiti = 256 + 128 * (v[u[1].baş + 9].tam() - 2)
+        yoksa => imzaTürü = ""
+    son
+    değişken c = Sertifika(
+        ham: v.kopya(), imzalı: u[0], imzaTürü: imzaTürü, özetBiti: özetBiti, imzası: kopyası(v[u[2].baş + 1..u[2].son_]),
+        veren: kopyası(v[t[3].ilk..t[3].son_]), konu: kopyası(v[t[5].ilk..t[5].son_]), anahtar: dene anahtarOku(v, t[6]),
+        başlangıç: dene tarih(v, süre[0]), bitiş: dene tarih(v, süre[1]))
+    değişken sıra = 7
+    // Kullanılmayan iki numara: [1], [2].
+    döngü sıra < t.uzunluk() ve (t[sıra].etiket == 0x81 veya t[sıra].etiket == 0x82) iken
+        sıra += 1
+    son
+    eğer sıra == t.uzunluk() ise
+        döndür c
+    son
+    eğer sıra != t.uzunluk() - 1 veya t[sıra].etiket != 0xa3 ise
+        fırlat bozuk("yapı")
+    son
+    sabit liste = dene beklenen(v, t[sıra].baş, t[sıra].son_, 0x30, "ekler")
+    eğer liste.son_ != t[sıra].son_ ise
+        fırlat bozuk("ekler")
+    son
+    değişken görülen: dizi<metin> = []
+    her ek dene içindekiler(v, liste.baş, liste.son_) içinde
+        sabit p = dene içindekiler(v, ek.baş, ek.son_)
+        eğer ek.etiket != 0x30 veya p.uzunluk() < 2 veya p.uzunluk() > 3 ise
+            fırlat bozuk("ek")
+        son
+        eğer p[0].etiket != 6 veya p[p.uzunluk() - 1].etiket != 4 ise
+            fırlat bozuk("ek")
+        son
+        değişken zorunlu = yanlış
+        eğer p.uzunluk() == 3 ise
+            sabit z = onaltı(v, p[1].ilk, p[1].son_)
+            // Yazılmış "zorunlu değil" DER'e uymaz ama eski köklerde geçer.
+            eğer z != "0101ff" ve z != "010100" ise
+                fırlat bozuk("ek")
+            son
+            zorunlu = z == "0101ff"
+        son
+        sabit no = onaltı(v, p[0].baş, p[0].son_)
+        eğer görülen.uzunluk() >= EN_ÇOK_EK ise
+            fırlat bozuk("çok fazla ek")
+        son
+        eğer görülen.içerir(no) ise
+            fırlat bozuk("yinelenen ek")
+        son
+        görülen.ekle(no)
+        dene ekOku(v, no, zorunlu, p[p.uzunluk() - 1], değiştir c)
+    son
+    döndür c
+son
+
+// Sertifikadaki ad (`*.ornek.com` olabilir) bu adı karşılar mı? Yıldız yalnız en soldaki parçanın tamamıdır ve tek parçayı karşılar.
+fonksiyon adUyar(kalıp: metin, ad: metin) -> mantık
+    eğer değil kalıp.ileBaşlar("*.") ise
+        döndür kalıp == ad
+    son
+    sabit k = kalıp.böl(".")
+    sabit a = ad.böl(".")
+    döndür k.uzunluk() == a.uzunluk() ve k.uzunluk() >= 3 ve değil a[0].boşMu() ve k.dilim(1, k.uzunluk()) == a.dilim(1, a.uzunluk())
+son
+
+// `ad`, `üst` adının kendisi ya da altı mı?
+fonksiyon altında(ad: metin, üst: metin) -> mantık
+    eğer üst.boşMu() ise
+        döndür doğru
+    son
+    eğer üst.ileBaşlar(".") ise
+        döndür ad.ileBiter(üst)
+    son
+    döndür ad == üst veya ad.ileBiter("." + üst)
+son
+
+fonksiyon adresAltında(a: dizi<bayt>, kısıt: dizi<bayt>) -> mantık
+    eğer kısıt.uzunluk() != a.uzunluk() * 2 ise
+        döndür yanlış
+    son
+    her i 0..a.uzunluk() içinde
+        eğer (a[i] ^ kısıt[i]) & kısıt[a.uzunluk() + i] != 0 ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+fonksiyon başlıyorMu(v: dizi<bayt>, ön: dizi<bayt>) -> mantık
+    döndür v.uzunluk() >= ön.uzunluk() ve v.dilim(0, ön.uzunluk()) == ön
+son
+
+// Üstteki sertifikanın ad kısıtlarına `c` uyuyor mu?
+fonksiyon kısıtaUyar(üst: Sertifika, c: Sertifika) -> mantık
+    değişken izinli: dizi<tam> = []
+    her k üst.kısıtlar içinde
+        eğer k.izin ve değil izinli.içerir(k.etiket) ise
+            izinli.ekle(k.etiket)
+        son
+    son
+    her adÖ c.adlar içinde
+        sabit yıldız = adÖ.ileBaşlar("*.")
+        sabit ad = eğer yıldız ise adÖ.parça(2, adÖ.uzunluk()) yoksa adÖ son
+        değişken izin = değil izinli.içerir(0x82)
+        her k üst.kısıtlar içinde
+            eğer k.etiket != 0x82 ise
+                devam
+            son
+            eğer k.izin ise
+                izin = izin veya altında(ad, k.ad)
+            yoksa eğer altında(ad, k.ad) veya yıldız ve altında(k.ad, ad) ise
+                döndür yanlış
+            son
+        son
+        eğer değil izin ise
+            döndür yanlış
+        son
+    son
+    her a c.sayısallar içinde
+        değişken izin = değil izinli.içerir(0x87)
+        her k üst.kısıtlar içinde
+            eğer k.etiket == 0x87 ve adresAltında(a, k.değer) ise
+                eğer değil k.izin ise
+                    döndür yanlış
+                son
+                izin = doğru
+            son
+        son
+        eğer değil izin ise
+            döndür yanlış
+        son
+    son
+    // Kurum adı: izin verilenin parçalarıyla başlamalı. Yasaklanan kurum adı baytlarla güvenle karşılaştırılamaz: varsa reddedilir.
+    değişken izin = değil izinli.içerir(0xa4)
+    her k üst.kısıtlar içinde
+        eğer k.etiket == 0xa4 ise
+            eğer değil k.izin ise
+                döndür yanlış
+            son
+            sabit içteki = öğe(k.değer, 0, k.değer.uzunluk()) yakala _ => döndür yanlış
+            sabit konu = öğe(c.konu, 0, c.konu.uzunluk()) yakala _ => döndür yanlış
+            izin = izin veya başlıyorMu(c.konu.dilim(konu.baş, konu.son_), k.değer.dilim(içteki.baş, içteki.son_))
+        son
+    son
+    döndür izin
+son
+
+// Addaki kurum (O) ya da kısa ad (CN): hata iletisi için.
+fonksiyon görünenAd(ad: dizi<bayt>) -> metin
+    değişken r = ""
+    sabit d = öğe(ad, 0, ad.uzunluk()) yakala _ => döndür r
+    sabit kümeler = içindekiler(ad, d.baş, d.son_) yakala _ => döndür r
+    her küme kümeler içinde
+        sabit çiftler = içindekiler(ad, küme.baş, küme.son_) yakala _ => döndür r
+        her çift çiftler içinde
+            sabit p = içindekiler(ad, çift.baş, çift.son_) yakala _ => döndür r
+            eğer p.uzunluk() != 2 ise
+                devam
+            son
+            sabit no = onaltı(ad, p[0].baş, p[0].son_)
+            eğer no == "550403" veya no == "55040a" ve r.boşMu() ise
+                // Görünmeyen harfler uçbirime yazılmasın.
+                sabit yazı = ad.dilim(p[1].baş, p[1].son_).metneÇevir() yakala _ => ""
+                değişken temiz = ""
+                her h yazı içinde
+                    eğer temiz.uzunluk() < 64 ve h.harfKodu() >= 32 ve h.harfKodu() != 127 ve (h.harfKodu() < 128 veya h.harfKodu() >= 192) ve h.harfKodu() < 0x2000 ise
+                        temiz += h
+                    son
+                son
+                r = temiz
+            son
+        son
+    son
+    döndür r
+son
+
+// Zincirin sunucudan sonraki halkaları için ortak denetimler; uygunsa boş metin, değilse neden. `altta`: altındaki ara sertifika sayısı.
+fonksiyon verenEngeli(c: Sertifika, altta: tam, alttakiler: dizi<Sertifika>, şimdi: tam, değiştir iş: tam) -> metin
+    sabit ad = görünenAd(c.konu)
+    eğer c.bilinmeyenEk ise
+        döndür "'{ad}' sertifikasında bilinmeyen zorunlu bir ek var"
+    son
+    eğer şimdi < c.başlangıç veya şimdi > c.bitiş ise
+        döndür "'{ad}' sertifikasının tarihi geçerli değil"
+    son
+    // 5: keyCertSign (0x04)
+    eğer değil c.verebilir veya c.kullanım & 4 == 0 veya değil c.sunucuOlabilir ise
+        döndür "'{ad}' sunucu sertifikası veremez"
+    son
+    eğer altta > c.enUzunYol ise
+        döndür "'{ad}' bu kadar uzun bir zincirin başında olamaz"
+    son
+    her a alttakiler içinde
+        iş += c.kısıtlar.uzunluk() * (a.adlar.uzunluk() + a.sayısallar.uzunluk() + 1)
+        eğer iş > EN_ÇOK_KISIT_İŞİ ise
+            döndür "'{ad}' sertifikasında denetlenemeyecek kadar çok ad kısıtı var"
+        son
+        eğer değil kısıtaUyar(c, a) ise
+            döndür "'{ad}' bu ada sertifika veremez"
+        son
+    son
+    döndür ""
+son
+
+yapı Arayış
+    aralar: dizi<Sertifika>
+    kökler: metin
+    şimdi: tam
+    // İmza denetimi pahalıdır: kötü niyetli zincir bilgisayarı oyalayamasın.
+    kalan: tam = 24
+    // Yapılan ad–kısıt karşılaştırması.
+    iş: tam = 0
+    neden: metin = ""
+
+    fonksiyon nedenYaz(değiştir öz, n: metin)
+        eğer öz.neden.boşMu() ise
+            öz.neden = n
+        son
+    son
+
+    fonksiyon imzaladıMı(değiştir öz, veren: Sertifika, c: Sertifika) -> mantık
+        eğer öz.kalan <= 0 ise
+            döndür yanlış
+        son
+        öz.kalan -= 1
+        eğer c.imzaTürü.boşMu() ise
+            öz.nedenYaz("'{görünenAd(c.konu)}' sertifikasının imza türü desteklenmiyor")
+            döndür yanlış
+        son
+        eğer veren.anahtar.doğruMu(c.imzaTürü, c.özetBiti, c.ham.dilim(c.imzalı.ilk, c.imzalı.son_), c.imzası) ise
+            döndür doğru
+        son
+        öz.nedenYaz("'{görünenAd(c.konu)}' sertifikasının imzası doğrulanamadı")
+        döndür yanlış
+    son
+
+    // Yolun ucundaki sertifikadan bir köke ulaşılıyor mu?
+    fonksiyon ulaşır(değiştir öz, yol: dizi<Sertifika>) -> mantık
+        sabit uç = yol[yol.uzunluk() - 1]
+        her aday kökAdayları(öz.kökler, uç.veren) içinde
+            sabit engel = verenEngeli(aday, yol.uzunluk() - 1, yol, öz.şimdi, değiştir öz.iş)
+            eğer değil engel.boşMu() ise
+                öz.nedenYaz(engel)
+            yoksa eğer öz.imzaladıMı(aday, uç) ise
+                döndür doğru
+            son
+        son
+        eğer yol.uzunluk() >= 6 ise
+            öz.nedenYaz("sertifika zinciri çok uzun")
+            döndür yanlış
+        son
+        her aday öz.aralar.kopya() içinde
+            değişken yolda = yanlış
+            her y yol içinde
+                yolda = yolda veya y.konu == aday.konu ve y.anahtar == aday.anahtar
+            son
+            eğer yolda veya aday.konu != uç.veren ise
+                devam
+            son
+            sabit engel = verenEngeli(aday, yol.uzunluk() - 1, yol, öz.şimdi, değiştir öz.iş)
+            eğer değil engel.boşMu() ise
+                öz.nedenYaz(engel)
+            yoksa eğer öz.imzaladıMı(aday, uç) ve öz.ulaşır(yol + [aday]) ise
+                döndür doğru
+            son
+        son
+        döndür yanlış
+    son
+son
+
+// Kök listesindeki, konusu `ad` olan sertifikalar. Okunamayan kök atlanır.
+fonksiyon kökAdayları(kökler: metin, ad: dizi<bayt>) -> dizi<Sertifika>
+    değişken r: dizi<Sertifika> = []
+    her parça_ kökler.böl("-----BEGIN CERTIFICATE-----") içinde
+        sabit s = parça_.böl("-----END CERTIFICATE-----")
+        eğer s.uzunluk() < 2 ise
+            devam
+        son
+        sabit v = özet.taban64Oku(s[0].değiştir("\r", "").değiştir("\n", "")) yakala _ => []
+        // Konusu başka olan sertifika baştan sona okunmaz.
+        sabit konu = konusu(v) yakala _ => []
+        eğer konu == ad ise
+            eşle sertifikaOku(v)
+                Tamam(c) => r.ekle(c)
+                Hatalı(_h) => devam
+            son
+        son
+    son
+    döndür r
+son
+
+fonksiyon konusu(v: dizi<bayt>) -> dizi<bayt> fırlatır SertifikaHatası
+    sabit dış = dene beklenen(v, 0, v.uzunluk(), 0x30, "yapı")
+    sabit iç = dene beklenen(v, dış.baş, dış.son_, 0x30, "yapı")
+    değişken i = iç.baş
+    her _n 0..5 içinde
+        i = (dene öğe(v, i, iç.son_)).son_
+    son
+    sabit k = dene öğe(v, i, iç.son_)
+    döndür v.dilim(k.ilk, k.son_)
+son
+
+// Sunucunun gönderdiği zinciri denetler, sunucunun anahtarını verir.
+// `ad`: bağlanılan ağ adı (küçük harf, İngilizce harfli) ya da boş; `sayısal`: ad yerine sayısal adres (4 ya da 16 bayt).
+açık fonksiyon zinciriDenetle(zincir: dizi<dizi<bayt>>, kökler: metin, ad: metin, sayısal: dizi<bayt>, şimdi: tam) -> Anahtar fırlatır SertifikaHatası
+    eğer zincir.boşMu() ise
+        fırlat SertifikaHatası("sunucu sertifika göndermedi")
+    son
+    sabit c = dene sertifikaOku(zincir[0])
+    değişken uyar = yanlış
+    eğer sayısal.boşMu() ise
+        her k c.adlar içinde
+            uyar = uyar veya adUyar(k, ad)
+        son
+    yoksa
+        uyar = c.sayısallar.içerir(sayısal)
+    son
+    eğer değil uyar ise
+        sabit başka = eğer c.adlar.boşMu() ise "" yoksa " ({c.adlar[0].parça(0, enKüçük(c.adlar[0].uzunluk(), 253))} için verilmiş)" son
+        fırlat SertifikaHatası("sertifika bu ada ait değil{başka}")
+    son
+    eğer şimdi < c.başlangıç ise
+        fırlat SertifikaHatası("sertifikanın geçerliliği henüz başlamamış; bilgisayarın tarihini denetleyin")
+    son
+    eğer şimdi > c.bitiş ise
+        fırlat SertifikaHatası("sertifikanın süresi dolmuş")
+    son
+    // 0: digitalSignature (0x80)
+    eğer c.bilinmeyenEk veya değil c.sunucuOlabilir veya c.kullanım & 128 == 0 ise
+        fırlat SertifikaHatası("sertifika sunucu için verilmemiş")
+    son
+    değişken a = Arayış([], kökler, şimdi)
+    her i 1..enKüçük(zincir.uzunluk(), 11) içinde
+        eşle sertifikaOku(zincir[i])
+            Tamam(ara) => a.aralar.ekle(ara)
+            Hatalı(_h) => devam
+        son
+    son
+    eğer değil a.ulaşır([c]) ise
+        sabit veren = görünenAd(c.veren)
+        fırlat SertifikaHatası(eğer a.neden.boşMu() ise "sertifikayı veren tanınmıyor ({veren})" yoksa a.neden son)
+    son
+    döndür c.anahtar
+son

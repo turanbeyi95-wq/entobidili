@@ -1,0 +1,26 @@
+// Öneri 005, 4.4: arayüz yöntemi (`değiştir öz`) sürerken alıcı küresele dokunmak.
+arayüz Adımlı
+    fonksiyon adım(değiştir öz)
+son
+
+yapı Say uygula Adımlı
+    n: tam
+    fonksiyon adım(değiştir öz)
+        öz.n += 1
+        eğer öz.n == 2 ise
+            yaz(oku2())
+        son
+    son
+son
+
+değişken a: Adımlı = Say(0)
+
+fonksiyon oku2() -> metin
+    döndür a.metin()
+son
+
+a.adım()
+yaz(a)
+a.adım()
+//> Say(n: 1)
+//! panik: 'a' şu anda başka bir yerde değiştiriliyor

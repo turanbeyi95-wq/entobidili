@@ -1,0 +1,14 @@
+değişken h: harita<tam, tam> = [:]
+her i 0..1000000 içinde
+    h[i] = i * 2
+son
+değişken t = 0
+her i 0..1000000 içinde
+    t += h[i]
+son
+yaz(t)
+değişken m: harita<metin, tam> = [:]
+her i 0..200000 içinde
+    m["k{i % 1000}"] = i
+son
+yaz(m.uzunluk())

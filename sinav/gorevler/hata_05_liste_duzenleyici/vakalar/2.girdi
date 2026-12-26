@@ -1,0 +1,26 @@
+sil 1
+göster 1
+değiştir 1 x
+taşı 1 1
+araya 2 x
+yaz
+araya 1 x
+araya 0 y
+araya -1 y
+göster -1
+göster 0
+sil -0
+göster +1
+göster 01
+göster 99999999999999999999
+göster 1.0
+göster bir
+göster
+göster 1 2
+yaz x
+ekle
+araya 1
+değiştir 1
+taşı 1
+taşı 1 2 3
+yaz

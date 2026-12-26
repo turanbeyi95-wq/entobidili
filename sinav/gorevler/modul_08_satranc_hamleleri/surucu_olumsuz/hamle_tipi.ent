@@ -1,0 +1,7 @@
+// Sözleşme denetimi: satranc modülü Hamle yapısını dışa açmalı.
+// Tip varsa onu tam sayı olarak döndürmek tip hatası (T002) verir; tip yoksa ya da gizliyse başka tanı çıkar.
+kullan "moduller/satranc"
+
+fonksiyon dönüştür(h: satranc.Hamle) -> tam
+    döndür h
+son

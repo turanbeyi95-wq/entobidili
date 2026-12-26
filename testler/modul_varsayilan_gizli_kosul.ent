@@ -1,0 +1,5 @@
+// Değer veren `eğer`/`eşle` kolundaki gizli ad da T095'tir; kalıptan bağlanan aynı ad değildir (öneri 017).
+kullan "moduller/m_vars_kosul"
+yaz(m_vars_kosul.f(), m_vars_kosul.g(), m_vars_kosul.h())
+//! hata: m_vars_kosul.ent:5:10
+//! hata: m_vars_kosul.ent:10:52

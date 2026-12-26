@@ -1,0 +1,16 @@
+// Dizi ve metin sırası `doğal64` olabilir (öneri 009, §9/2); sığmayan ve dışarıda kalan sıra panik.
+fonksiyon al(x: doğal64) -> doğal64
+    döndür x
+son
+değişken s: doğal64 = 1
+değişken d = [10, 20, 30]
+d[s] += 1
+d[s * 2] = 7
+yaz(d, d[s - 1], "abc"[s])
+//> [10, 21, 7] 10 b
+değişken iç = [[1, 2], [3, 4]]
+iç[al(1)][s - 1] = 9
+yaz(iç)
+//> [[1, 2], [9, 4]]
+yaz(d[al(18446744073709551615)])
+//! hata: 18446744073709551615, 'tam' tipine sığmıyor

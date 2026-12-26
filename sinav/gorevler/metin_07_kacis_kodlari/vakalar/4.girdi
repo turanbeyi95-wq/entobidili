@@ -1,0 +1,10 @@
+çöz abc\
+çöz \x41
+çöz \ud800
+çöz \uDFFF
+çöz \U00110000
+çöz \u00g1
+çöz ok \U0001F600 \q
+çöz \u0041\U0010FFFF\uD7FF
+çöz \U0001f60
+çöz a\zb\y

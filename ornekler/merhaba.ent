@@ -1,0 +1,40 @@
+// İlk Entobi programı
+yaz("Merhaba Dünya!")
+
+değişken isim = "Ferat"
+değişken yaş = 25
+sabit PI_SAYISI = 3.14159
+
+eğer yaş >= 18 ise
+    yaz("{isim} yetişkindir")
+yoksa eğer yaş >= 13 ise
+    yaz("{isim} gençtir")
+yoksa
+    yaz("{isim} çocuktur")
+son
+
+fonksiyon faktöriyel(n: tam) -> tam
+    eğer n <= 1 ise
+        döndür 1
+    son
+    döndür n * faktöriyel(n - 1)
+son
+
+yaz("10! = {faktöriyel(10)}")
+
+değişken meyveler = ["elma", "armut", "portakal"]
+her meyve meyveler içinde
+    yaz("- " + meyve.büyükHarf())
+son
+
+değişken toplam = 0
+her i 1..=100 içinde
+    toplam += i
+son
+yaz("1'den 100'e toplam: {toplam}")
+
+değişken sayı = 0
+döngü sayı < 5 iken
+    sayı += 1
+son
+yaz("sayı = {sayı}, pi ≈ {PI_SAYISI}")

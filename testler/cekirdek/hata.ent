@@ -1,0 +1,6 @@
+//! çıkış: 1
+// En dış düzeye ulaşan hata da ekrana ve seri kapıya yazılır.
+yaz("önce")
+yaz(dene "12x".tam())
+//> önce
+//> hata: "12x" tam sayıya çevrilemez

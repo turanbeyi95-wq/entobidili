@@ -1,0 +1,83 @@
+// Öneri 007: hata verebilen görevin sonucu, bloğun sonuna varan her yolda okunmalı.
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon f(x: tam) -> tam fırlatır E
+    fırlat E.A
+son
+fonksiyon koşullu(k: mantık)
+    değişken g1 = başlat f(1)
+    eğer k ise
+        yaz(g1.sonuç() yakala _ => 0)
+    son
+son
+fonksiyon döngüde(d: dizi<tam>)
+    değişken g2 = başlat f(1)
+    her x d içinde
+        yaz(g2.sonuç() yakala _ => 0)
+    son
+son
+fonksiyon kısaDevre(k: mantık)
+    değişken g3 = başlat f(1)
+    yaz(k ve (g3.sonuç() yakala _ => 0) == 0)
+son
+fonksiyon kolda(k: tam)
+    değişken g4 = başlat f(1)
+    eşle k
+        1 => yaz(g4.sonuç() yakala _ => 0)
+        yoksa => yaz("yok")
+    son
+son
+fonksiyon durda(k: tam)
+    değişken g5 = başlat f(1)
+    döngü
+        eğer k > 0 ise
+            dur
+        son
+        yaz(g5.sonuç() yakala _ => 0)
+        dur
+    son
+son
+fonksiyon dönüşte(k: mantık) -> tam
+    değişken g6 = başlat f(1)
+    eğer k ise
+        yaz(g6.sonuç() yakala _ => 0)
+    son
+    döndür 5
+son
+fonksiyon devamda()
+    her i 0..3 içinde
+        değişken g7 = başlat f(1)
+        eğer i == 1 ise
+            devam
+        son
+        yaz(g7.sonuç() yakala _ => 0)
+    son
+son
+çeşit İki
+    Bir(a: tam)
+    Öbür(a: tam)
+son
+fonksiyon benzer(k: mantık) -> İki
+    değişken g8 = başlat f(1)
+    eğer k ise
+        döndür Öbür(1)
+    son
+    döndür Bir(g8.sonuç() yakala _ => 0)
+son
+koşullu(doğru)
+döngüde([1])
+kısaDevre(doğru)
+kolda(1)
+durda(1)
+//! hata: 'g1' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g2' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g3' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g4' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g5' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g6' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g7' görevinin sonucu bazı yollarda okunmuyor
+//! hata: 'g8' görevinin sonucu bazı yollarda okunmuyor

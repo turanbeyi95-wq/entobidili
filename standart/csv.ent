@@ -1,0 +1,569 @@
+// Entobi standart kütüphanesi: CSV, ayraçla ayrılmış tablo metni (RFC 4180, öneri 012)
+//
+// Kullanım:
+//   kullan standart/csv
+//   değişken tablo = dene csv.çözümle("ad,adet\nDefter,3\n")
+//   yaz(tablo[1][0], csv.metni(tablo))
+//   sabit ürünler = dene csv.oku<Ürün>(m, ayraç: ";")      // ilk satır alan adları; `yapı Ürün uygula Kaydedilebilir`
+//   sabit a = dene csv.ayıkla<Ürün>(m)                     // bozuk satırda durmaz: a.satırlar, a.bozuklar
+
+kullan standart/iç/kayıt
+
+sabit TIRNAK = 34
+sabit SATIR_SONU = 10
+sabit SATIR_BAŞI = 13
+
+// Yanlış yazılmış metin: satır numarası (1'den başlar) ve açıklama.
+açık yapı CsvHatası uygula HataTürü
+    açık satır: tam
+    açık açıklama: metin
+    açık fonksiyon mesaj(öz) -> metin
+        döndür "CSV hatası ({öz.satır}. satır): {öz.açıklama}"
+    son
+son
+
+fonksiyon ayraçBaytları(ayraç: metin) -> dizi<bayt>
+    eğer ayraç.uzunluk() != 1 veya ayraç == "\"" veya ayraç == "\n" veya ayraç == "\r" ise
+        panik("csv: ayraç tek harf olmalı; tırnak ve satır sonu olamaz")
+    son
+    döndür ayraç.baytlar()
+son
+
+fonksiyon alanMetni(b: dizi<bayt>) -> metin
+    döndür b.metneÇevir() yakala _ => panik("csv: harf sınırı")
+son
+
+// `yerler`: her satırın metindeki satır numarası (boş satır ve çok satırlı alan yüzünden sıradan farklıdır).
+yapı Çözüm
+    tablo: dizi<dizi<metin>> = []
+    yerler: dizi<tam> = []
+
+    fonksiyon ekle(değiştir öz, satır: dizi<metin>, yer: tam)
+        öz.tablo.ekle(satır)
+        öz.yerler.ekle(yer)
+    son
+son
+
+// Bütün satırlar. Boş satırlar atlanır; satırların uzunluğu farklı olabilir.
+açık fonksiyon çözümle(m: metin, ayraç: metin = ",") -> dizi<dizi<metin>> fırlatır CsvHatası
+    döndür (dene çöz(m, ayraç)).tablo
+son
+
+fonksiyon çöz(m: metin, ayraç: metin) -> Çözüm fırlatır CsvHatası
+    değişken a = ayraçBaytları(ayraç)
+    değişken b = m.baytlar()
+    değişken n = b.uzunluk()
+    değişken s = Çözüm()
+    değişken satır: dizi<metin> = []
+    değişken no = 1
+    değişken yer = 1                // satırın başladığı yer
+    değişken i = 0
+    eğer n >= 3 ve b[0] == 0xef ve b[1] == 0xbb ve b[2] == 0xbf ise
+        i = 3
+    son
+    döngü i < n iken
+        // Alanın başı.
+        değişken alan = ""
+        değişken tırnaklı = b[i] == TIRNAK
+        eğer tırnaklı ise
+            değişken ilkSatır = no
+            değişken kod: dizi<bayt> = []
+            i += 1
+            değişken baş = i
+            döngü
+                eğer i >= n ise
+                    fırlat CsvHatası(ilkSatır, "tırnak kapanmadı")
+                son
+                eğer b[i] == TIRNAK ise
+                    kod.ekleHepsi(b.dilim(baş, i))
+                    i += 1
+                    eğer i >= n veya b[i] != TIRNAK ise
+                        dur
+                    son
+                    baş = i
+                yoksa eğer b[i] == SATIR_SONU veya (b[i] == SATIR_BAŞI ve (i + 1 >= n veya b[i + 1] != SATIR_SONU)) ise
+                    no += 1
+                son
+                i += 1
+            son
+            alan = alanMetni(kod)
+        yoksa
+            değişken baş = i
+            döngü i < n ve b[i] != SATIR_SONU ve b[i] != SATIR_BAŞI ve değil ayraçMı(b, i, a) iken
+                eğer b[i] == TIRNAK ise
+                    fırlat CsvHatası(no, "tırnaksız alanın içinde tırnak var; alan bütünüyle tırnağa alınır, içindeki tırnak iki kez yazılır")
+                son
+                i += 1
+            son
+            alan = alanMetni(b.dilim(baş, i))
+        son
+        // Alanın sonu: ayraç, satır sonu ya da metnin sonu.
+        eğer i < n ve ayraçMı(b, i, a) ise
+            satır.ekle(alan)
+            i += a.uzunluk()
+            eğer i == n ise
+                satır.ekle("")
+                s.ekle(satır, yer)
+                satır = []
+            yoksa eğer b[i] == SATIR_SONU veya b[i] == SATIR_BAŞI ise
+                satır.ekle("")
+                s.ekle(satır, yer)
+                satır = []
+                i = satırSonu(b, i)
+                no += 1
+                yer = no
+            son
+            devam
+        son
+        eğer i < n ve b[i] != SATIR_SONU ve b[i] != SATIR_BAŞI ise
+            fırlat CsvHatası(no, "kapanan tırnaktan sonra ayraç ya da satır sonu bekleniyordu")
+        son
+        eğer tırnaklı veya alan != "" veya değil satır.boşMu() ise
+            satır.ekle(alan)
+            s.ekle(satır, yer)
+            satır = []
+        son
+        eğer i < n ise
+            i = satırSonu(b, i)
+            no += 1
+            yer = no
+        son
+    son
+    döndür s
+son
+
+fonksiyon ayraçMı(b: dizi<bayt>, i: tam, a: dizi<bayt>) -> mantık
+    eğer b[i] != a[0] ise
+        döndür yanlış
+    son
+    her k 1..a.uzunluk() içinde
+        eğer i + k >= b.uzunluk() veya b[i + k] != a[k] ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+fonksiyon satırSonu(b: dizi<bayt>, i: tam) -> tam
+    eğer b[i] == SATIR_BAŞI ve i + 1 < b.uzunluk() ve b[i + 1] == SATIR_SONU ise
+        döndür i + 2
+    son
+    döndür i + 1
+son
+
+// Başlık satırındaki adlar farklı, satırların boyu başlığınki kadar.
+fonksiyon başlıklı(m: metin, ayraç: metin) -> Çözüm fırlatır CsvHatası
+    sabit ç = dene çöz(m, ayraç)
+    dene başlıkDenetle(ç)
+    her i 1..ç.tablo.uzunluk() içinde
+        sabit fark = boyFarkı(ç, i)
+        eğer fark != yok ise
+            fırlat CsvHatası(ç.yerler[i], fark)
+        son
+    son
+    döndür ç
+son
+
+fonksiyon başlıkDenetle(ç: Çözüm) fırlatır CsvHatası
+    eğer ç.tablo.boşMu() ise
+        döndür
+    son
+    sabit başlık = ç.tablo[0]
+    her i, ad başlık içinde
+        eğer başlık.bul(ad) != i ise
+            fırlat CsvHatası(ç.yerler[0], "'{ad}' başlığı iki kez geçiyor")
+        son
+    son
+son
+
+fonksiyon boyFarkı(ç: Çözüm, i: tam) -> metin?
+    sabit n = ç.tablo[0].uzunluk()
+    sabit k = ç.tablo[i].uzunluk()
+    döndür eğer k != n ise "{n} alan bekleniyordu, {k} alan var" yoksa yok son
+son
+
+// İlk satırı başlık sayar; öbür satırlar başlık adıyla okunan kayıtlardır.
+açık fonksiyon kayıtlar(m: metin, ayraç: metin = ",") -> dizi<harita<metin, metin>> fırlatır CsvHatası
+    sabit t = (dene başlıklı(m, ayraç)).tablo
+    değişken s: dizi<harita<metin, metin>> = []
+    her i 1..t.uzunluk() içinde
+        değişken k: harita<metin, metin> = [:]
+        her j, ad t[0] içinde
+            k[ad] = t[i][j]
+        son
+        s.ekle(k)
+    son
+    döndür s
+son
+
+// Tablonun CSV yazımı; satırlar \r\n ile biter. İçinde ayraç, tırnak ya da satır sonu olan alan tırnaklanır.
+açık fonksiyon metni(tablo: dizi<dizi<metin>>, ayraç: metin = ",") -> metin
+    ayraçBaytları(ayraç)
+    değişken s: dizi<metin> = []
+    her satır tablo içinde
+        değişken alanlar: dizi<metin> = []
+        her x satır içinde
+            eğer x.içerir(ayraç) veya x.içerir("\"") veya x.içerir("\n") veya x.içerir("\r") veya (x == "" ve satır.uzunluk() == 1) ise
+                alanlar.ekle("\"" + x.değiştir("\"", "\"\"") + "\"")
+            yoksa
+                alanlar.ekle(x)
+            son
+        son
+        s.ekle(alanlar.birleştir(ayraç) + "\r\n")
+    son
+    döndür s.birleştir("")
+son
+
+// ==================================================================== kendi tipiniz (öneri 022)
+
+fonksiyon sığmaz(alan: metin) -> metin
+    döndür "csv: '{alan}' alanı tek hücreye sığmaz; satırın alanları sayı, metin, mantık, alansız durum ya da bunların '?' biçimi olabilir"
+son
+
+sabit DOĞAL = "0 ile 18446744073709551615 arasında tam sayı"
+sabit SAATSİZ = "T00:00:00"
+sabit YAPI_DEĞİL = "csv: satırın tipi yapı olmalı"
+
+yapı Okuyucu
+    başlık: dizi<metin>
+    satır: dizi<metin> = []
+    j: tam = 0
+    içeride: mantık = yanlış
+
+    fonksiyon hücre(öz) -> metin
+        eğer değil öz.içeride ise
+            panik(YAPI_DEĞİL)
+        son
+        döndür öz.satır[öz.j - 1]
+    son
+
+    fonksiyon başka(öz, beklenen: metin) -> KayıtHatası
+        sabit h = öz.hücre()
+        döndür KayıtHatası("", "{beklenen} bekleniyordu, {eğer h == "" ise "boş hücre" yoksa "'{h}'" son} bulundu")
+    son
+
+    // Tek hücreye sığmayan alan veriyle değil tiple ilgilidir: hata değil panik.
+    fonksiyon olmaz(öz)
+        panik(eğer öz.içeride ise sığmaz(öz.başlık[öz.j - 1]) yoksa YAPI_DEĞİL son)
+    son
+
+    fonksiyon yokMu(öz) -> mantık fırlatır KayıtHatası
+        döndür öz.hücre() == ""
+    son
+
+    fonksiyon okuTam(öz, alt: tam, üst: tam) -> tam fırlatır KayıtHatası
+        sabit ne = eğer alt == -9_223_372_036_854_775_807 - 1 ise "tam sayı" yoksa "{alt} ile {üst} arasında tam sayı" son
+        sabit x = öz.hücre().tam() yakala _ => fırlat öz.başka(ne)
+        eğer x < alt veya x > üst ise
+            fırlat öz.başka(ne)
+        son
+        döndür x
+    son
+
+    fonksiyon okuDoğal(öz) -> doğal64 fırlatır KayıtHatası
+        sabit x = öz.hücre().tam() yakala _ => -1
+        eğer x >= 0 ise
+            döndür x.doğal64()
+        son
+        // `tam`a sığmayan büyük sayı.
+        sabit b = öz.hücre().kırp().baytlar()
+        değişken s: doğal64 = 0
+        her c b içinde
+            sabit d = c.doğal64()
+            eğer d < 48 veya d > 57 veya s > (18_446_744_073_709_551_615 - (d - 48)) / 10 ise
+                fırlat öz.başka(DOĞAL)
+            son
+            s = s * 10 + (d - 48)
+        son
+        eğer b.boşMu() ise
+            fırlat öz.başka(DOĞAL)
+        son
+        döndür s
+    son
+
+    fonksiyon okuOndalık(öz) -> ondalık fırlatır KayıtHatası
+        döndür öz.hücre().ondalık() yakala _ => fırlat öz.başka("sayı")
+    son
+
+    fonksiyon okuMantık(öz) -> mantık fırlatır KayıtHatası
+        sabit h = öz.hücre()
+        eğer h != "doğru" ve h != "yanlış" ise
+            fırlat öz.başka("doğru ya da yanlış")
+        son
+        döndür h == "doğru"
+    son
+
+    fonksiyon okuMetin(öz) -> metin fırlatır KayıtHatası
+        döndür öz.hücre()
+    son
+
+    fonksiyon okuBaytlar(öz) -> dizi<bayt> fırlatır KayıtHatası
+        öz.olmaz()
+        döndür []
+    son
+
+    fonksiyon diziAç(öz) fırlatır KayıtHatası
+        öz.olmaz()
+    son
+
+    fonksiyon sıradakiÖğe(öz) -> mantık fırlatır KayıtHatası
+        döndür yanlış
+    son
+
+    fonksiyon haritaAç(öz) fırlatır KayıtHatası
+        öz.olmaz()
+    son
+
+    fonksiyon sıradakiMetin(öz) -> metin? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiTam(öz, _alt: tam, _üst: tam) -> tam? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiDoğal(öz) -> doğal64? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon sıradakiMantık(öz) -> mantık? fırlatır KayıtHatası
+        döndür yok
+    son
+
+    fonksiyon nesneAç(değiştir öz) fırlatır KayıtHatası
+        eğer öz.içeride ise
+            öz.olmaz()
+        son
+        öz.içeride = doğru
+        öz.j = 0
+    son
+
+    fonksiyon sıradakiAlan(değiştir öz) -> metin? fırlatır KayıtHatası
+        eğer öz.j == öz.başlık.uzunluk() ise
+            öz.içeride = yanlış
+            döndür yok
+        son
+        öz.j += 1
+        döndür öz.başlık[öz.j - 1]
+    son
+
+    fonksiyon atla(öz) fırlatır KayıtHatası
+    son
+
+    fonksiyon durumAç(öz) -> metin fırlatır KayıtHatası
+        döndür öz.hücre()
+    son
+
+    fonksiyon durumAlanı(öz, gerekli: mantık, _ad: metin) fırlatır KayıtHatası
+        eğer gerekli ise
+            öz.olmaz()
+        son
+    son
+
+    fonksiyon durumKapat(öz) fırlatır KayıtHatası
+    son
+son
+
+// İlk satırı alan adlarıdır; öbür satırların her biri bir `T`. Sütunların sırası önemsizdir, fazlası atlanır. Boş hücre `T?` alanda `yok`tur.
+// Sayılar `metin.ondalık()` kuralıyla okunur: `12.50` da `12,50` de olur.
+açık fonksiyon oku<T: Kaydedilebilir>(m: metin, ayraç: metin = ",") -> dizi<T> fırlatır CsvHatası
+    sabit ç = dene başlıklı(m, ayraç)
+    değişken s: dizi<T> = []
+    eğer ç.tablo.boşMu() ise
+        döndür s
+    son
+    değişken o = Okuyucu(ç.tablo[0])
+    her i 1..ç.tablo.uzunluk() içinde
+        o.satır = ç.tablo[i]
+        s.ekle(kayıt.kayıttan<T, Okuyucu>(değiştir o) yakala h => fırlat CsvHatası(ç.yerler[i], h.mesaj()))
+    son
+    döndür s
+son
+
+// `ayıkla`nın ayırdığı satır: yeri, ilk kusuru ve okunduğu gibi hücreleri.
+açık yapı BozukSatır
+    açık satır: tam
+    açık açıklama: metin
+    açık hücreler: dizi<metin>
+son
+
+açık yapı Ayıklanan<T: Kaydedilebilir>
+    açık başlık: dizi<metin> = []
+    açık satırlar: dizi<T> = []
+    açık bozuklar: dizi<BozukSatır> = []
+son
+
+// `oku` gibi, ama `T`ye çevrilemeyen satırda durmaz: onu `bozuklar`a koyup sürdürür.
+// Satırların değil tablonun kusuru yine hatadır: kapanmayan tırnak, yinelenen başlık, eksik sütun.
+açık fonksiyon ayıkla<T: Kaydedilebilir>(m: metin, ayraç: metin = ",") -> Ayıklanan<T> fırlatır CsvHatası
+    sabit ç = dene çöz(m, ayraç)
+    dene başlıkDenetle(ç)
+    değişken s = Ayıklanan<T>()
+    eğer ç.tablo.boşMu() ise
+        döndür s
+    son
+    s.başlık = ç.tablo[0]
+    değişken o = Okuyucu(ç.tablo[0])
+    her i 1..ç.tablo.uzunluk() içinde
+        sabit fark = boyFarkı(ç, i)
+        eğer fark != yok ise
+            s.bozuklar.ekle(BozukSatır(ç.yerler[i], fark, ç.tablo[i]))
+            devam
+        son
+        o.satır = ç.tablo[i]
+        eşle kayıt.kayıttan<T, Okuyucu>(değiştir o)
+            Tamam(x) => s.satırlar.ekle(x)
+            Hatalı(h) =>
+                // Hücrelerin hepsi okunduysa kusur satırda değil başlıktadır: gereken sütun yok.
+                eğer değil o.içeride ise
+                    fırlat CsvHatası(ç.yerler[0], h.mesaj())
+                son
+                o.içeride = yanlış
+                s.bozuklar.ekle(BozukSatır(ç.yerler[i], h.mesaj(), ç.tablo[i]))
+        son
+    son
+    döndür s
+son
+
+yapı Yazıcı
+    kesir: metin
+    başlık: dizi<metin> = []
+    satır: dizi<metin> = []
+    ad: metin = ""
+    ilk: mantık = doğru
+    içeride: mantık = yanlış
+    günler: harita<tam, mantık> = [:]    // tarih sütunu → şimdiye dek hepsinin saati 00:00:00 mı
+
+    fonksiyon koy(değiştir öz, m: metin)
+        eğer değil öz.içeride ise
+            panik(YAPI_DEĞİL)
+        son
+        öz.satır.ekle(m)
+    son
+
+    fonksiyon olmaz(öz)
+        panik(eğer öz.içeride ise sığmaz(öz.ad) yoksa YAPI_DEĞİL son)
+    son
+
+    fonksiyon yazYok(değiştir öz)
+        öz.koy("")
+    son
+
+    fonksiyon yazTam(değiştir öz, x: tam)
+        öz.koy("{x}")
+    son
+
+    fonksiyon yazDoğal(değiştir öz, x: doğal64)
+        öz.koy("{x}")
+    son
+
+    fonksiyon yazOndalık(değiştir öz, x: ondalık)
+        // NaN ve sonsuz: karşılığı yok, boş hücre.
+        öz.koy(eğer x - x != 0.0 ise "" yoksa "{x}".değiştir(".", öz.kesir) son)
+    son
+
+    fonksiyon yazMantık(değiştir öz, x: mantık)
+        öz.koy("{x}")
+    son
+
+    fonksiyon yazMetin(değiştir öz, x: metin)
+        öz.koy(x)
+    son
+
+    fonksiyon yazTarih(değiştir öz, x: metin)
+        sabit j = öz.satır.uzunluk()
+        öz.koy(x.değiştir("T", " "))
+        öz.günler[j] = (öz.günler.al(j) ?? doğru) ve x.ileBiter(SAATSİZ)
+    son
+
+    fonksiyon yazBaytlar(öz, _x: dizi<bayt>)
+        öz.olmaz()
+    son
+
+    fonksiyon diziAç(öz, _n: tam)
+        öz.olmaz()
+    son
+
+    fonksiyon yeniÖğe(öz)
+    son
+
+    fonksiyon diziKapat(öz)
+    son
+
+    fonksiyon haritaAç(öz, _n: tam)
+        öz.olmaz()
+    son
+
+    fonksiyon anahtarMetin(öz, _k: metin)
+    son
+
+    fonksiyon anahtarTam(öz, _k: tam)
+    son
+
+    fonksiyon anahtarDoğal(öz, _k: doğal64)
+    son
+
+    fonksiyon anahtarMantık(öz, _k: mantık)
+    son
+
+    fonksiyon haritaKapat(öz)
+    son
+
+    fonksiyon nesneAç(değiştir öz, _n: tam)
+        eğer öz.içeride ise
+            öz.olmaz()
+        son
+        öz.içeride = doğru
+        öz.satır = []
+    son
+
+    fonksiyon yazAlan(değiştir öz, ad: metin)
+        öz.ad = ad
+        eğer öz.ilk ise
+            öz.başlık.ekle(ad)
+        son
+    son
+
+    fonksiyon nesneKapat(değiştir öz)
+        öz.içeride = yanlış
+        öz.ilk = yanlış
+    son
+
+    fonksiyon yazDurum(değiştir öz, ad: metin)
+        öz.koy(ad)
+    son
+
+    fonksiyon durumAç(öz, _ad: metin, _n: tam)
+        öz.olmaz()
+    son
+
+    fonksiyon durumKapat(öz)
+    son
+son
+
+// İlk satıra alan adlarını, sonra her değeri bir satıra yazar; `yok` boş hücredir. Satır yoksa boş metin.
+// Türkçe hesap tabloları için: `csv.yaz(ürünler, ayraç: ";", kesirAyracı: ",")`.
+açık fonksiyon yaz<T: Kaydedilebilir>(satırlar: dizi<T>, ayraç: metin = ",", kesirAyracı: metin = ".") -> metin
+    eğer kesirAyracı != "." ve kesirAyracı != "," ise
+        panik("csv: kesir ayracı '.' ya da ',' olmalı")
+    son
+    değişken y = Yazıcı(kesirAyracı)
+    değişken t: dizi<dizi<metin>> = []
+    her x satırlar içinde
+        kayıt.kayda(x, değiştir y)
+        eğer t.boşMu() ise
+            t.ekle(y.başlık)
+        son
+        t.ekle(y.satır)
+    son
+    // Hiçbir satırında saat olmayan tarih sütununa yalnız gün yazılır; birinde varsa hepsi saatlidir.
+    her j, saatsiz y.günler içinde
+        eğer değil saatsiz ise
+            devam
+        son
+        her i 1..t.uzunluk() içinde
+            t[i][j] = t[i][j].parça(0, enBüyük(0, t[i][j].uzunluk() - SAATSİZ.uzunluk()))
+        son
+    son
+    döndür metni(t, ayraç)
+son

@@ -1,0 +1,11 @@
+değişken toplam = 0
+her tur 0..10 içinde
+    değişken d: dizi<tam> = []
+    her i 0..1000000 içinde
+        d.ekle(i)
+    son
+    her x d içinde
+        toplam += x
+    son
+son
+yaz(toplam)

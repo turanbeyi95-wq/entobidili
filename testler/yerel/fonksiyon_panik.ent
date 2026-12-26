@@ -1,0 +1,9 @@
+// Değer olarak çağrılan fonksiyondaki panik
+fonksiyon al(d: dizi<tam>) -> fonksiyon(tam) -> tam
+    döndür fonksiyon(i: tam) -> tam
+        döndür d[i]
+    son
+son
+değişken f = al([4, 5])
+yaz(f(1))
+yaz(f(2))

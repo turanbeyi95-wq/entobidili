@@ -1,0 +1,31 @@
+// B3: 'tam / tam' sonucu ondalık beklenen yere (tipli değişken, dönüş, parametre, alan, ondalık hedefe
+// bileşik atama) girince kesir önce atılır: 7 / 2 → 3.0. U012 uyarır; öneri ve makine düzeltmesi bir tarafa
+// '.ondalık()' ekler. Anlam değişmez. Beklenenler Python ile (// ve float) üretildi.
+değişken t = 7
+değişken n = 2
+değişken o: ondalık = t / n
+fonksiyon ort(a: tam, b: tam) -> ondalık
+    döndür a / b
+son
+fonksiyon aynen(x: ondalık) -> ondalık
+    döndür x
+son
+yapı Ölçü
+    değer: ondalık
+son
+değişken ö = Ölçü(t / n)
+değişken toplam = 0.0
+toplam += t / n
+yaz(o, ort(7, 2), aynen((t + 1) / n), ö.değer, toplam)
+// Bilerek tam kalan bölme uyarı vermez: tam yerde, dizinde, açık çevirmeyle; ondalık bölme ve bölmesiz
+// genişleme de vermez.
+değişken orta = (t + n) / 2
+değişken d = [10, 20, 30]
+yaz(orta, d[d.uzunluk() / 2], (t / n).ondalık(), t.ondalık() / n, karekök(16))
+//> 3.0 3.0 4.0 3.0 3.0
+//> 4 20 3.0 3.5 4.0
+//! uyarı: U012
+//! uyarı: U012
+//! uyarı: U012
+//! uyarı: U012
+//! uyarı: U012

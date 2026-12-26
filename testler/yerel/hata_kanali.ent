@@ -1,0 +1,47 @@
+çeşit E uygula HataTürü
+    Sıfır
+    Eksi
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+sabit KAT = 3
+değişken sayaç = 0
+fonksiyon böl(a: tam, b: tam) -> tam fırlatır E
+    eğer b == 0 ise
+        fırlat E.Sıfır
+    son
+    eğer b < 0 ise
+        fırlat E.Eksi
+    son
+    sayaç += 1
+    döndür a / b * KAT
+son
+fonksiyon iki(a: tam) -> tam fırlatır E
+    döndür dene böl(100, a) + dene böl(50, a - 1)
+son
+fonksiyon kod(h: E) -> tam
+    eşle h
+        Sıfır => döndür -100
+        Eksi => döndür -200
+    son
+son
+fonksiyon ad(n: tam) -> metin
+    eşle n
+        0 => döndür "sıfır"
+        1..5 => döndür "az"
+        yoksa => döndür "çok"
+    son
+son
+her i -1..=6 içinde
+    değişken x = iki(i) yakala h => kod(h)
+    yaz("i={i}", x, x > 10 ve i % 2 == 0, ad(i))
+son
+yaz(-7 / 2, -7 % 3, 7 % -3, sayaç, "Türkçe: ğüşiöç")
+fonksiyon derin(n: tam) -> tam
+    eğer n == 0 ise
+        döndür 9223372036854775807 + sayaç
+    son
+    döndür derin(n - 1) + 1
+son
+yaz(derin(3))

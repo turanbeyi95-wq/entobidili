@@ -1,0 +1,288 @@
+// Entobi standart kütüphanesi: zaman (tarih ve saat)
+//
+// Kullanım:
+//   kullan standart/zaman
+//   değişken t = zaman.şimdikiTarih()
+//   yaz(t.biçimle())                       // 30.10.2026 14:05
+//   yaz(t.biçimle("gg AY yyyy, GÜN"))      // 30 Ekim 2026, Cuma
+//
+// Takvim: proleptik Gregoryen. Gün sayısı algoritması: Howard Hinnant,
+// "chrono-Compatible Low-Level Date Algorithms". Türkiye 2016'dan beri yaz saati
+// uygulamadan UTC+3 kullanır; saat farkı varsayılanı bu yüzden 3'tür.
+
+açık sabit TÜRKİYE_SAAT_FARKI = 3
+
+// Kütüphane sabiti tek bir skaler değer olabilir (öneri 002, 4.5); ad listeleri fonksiyonla verilir.
+fonksiyon ayAdıMetni(ay: tam) -> metin
+    döndür ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][ay - 1]
+son
+
+fonksiyon günAdıMetni(g: tam) -> metin
+    döndür ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"][g - 1]
+son
+
+// 1970-01-01'den bu tarihe gün sayısı (öncesi negatif).
+fonksiyon günSayısı(yıl: tam, ay: tam, gün: tam) -> tam
+    değişken y = yıl
+    eğer ay <= 2 ise
+        y -= 1
+    son
+    değişken çağ = y / 400
+    değişken yoe = y - çağ * 400
+    değişken mp = (ay + 9) % 12
+    değişken doy = (153 * mp + 2) / 5 + gün - 1
+    değişken doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    döndür çağ * 146097 + doe - 719468
+son
+
+açık fonksiyon artıkYılMı(yıl: tam) -> mantık
+    döndür yıl % 4 == 0 ve (yıl % 100 != 0 veya yıl % 400 == 0)
+son
+
+açık fonksiyon aydakiGünSayısı(yıl: tam, ay: tam) -> tam
+    eşle ay
+        4, 6, 9, 11 => döndür 30
+        2 =>
+            eğer artıkYılMı(yıl) ise
+                döndür 29
+            son
+            döndür 28
+        yoksa => döndür 31
+    son
+son
+
+açık fonksiyon geçerliTarihMi(yıl: tam, ay: tam, gün: tam) -> mantık
+    döndür ay >= 1 ve ay <= 12 ve gün >= 1 ve gün <= aydakiGünSayısı(yıl, ay)
+son
+
+fonksiyon ikiHane(n: tam) -> metin
+    eğer n < 10 ise
+        döndür "0{n}"
+    son
+    döndür n.metin()
+son
+
+// ISO 8601 yılı dört rakamdır: 26 → "0026" (Python isoformat, Java ve JavaScript de böyle yazar). 0000–9999
+// dışındaki yıl olduğu gibi yazılır; tarihÇözümle zaten yalnız dört rakamlı yılı okur.
+fonksiyon dörtHane(n: tam) -> metin
+    değişken m = n.metin()
+    eğer n >= 0 ve m.uzunluk() < 4 ise
+        döndür "0".tekrarla(4 - m.uzunluk()) + m
+    son
+    döndür m
+son
+
+// Metnin başındaki biçimleme kalıbı parçası; yoksa "".
+fonksiyon kalıpParçası(m: metin) -> metin
+    her p ["yyyy", "aa", "gg", "ss", "dd", "sn", "AY", "GÜN"] içinde
+        eğer m.ileBaşlar(p) ise
+            döndür p
+        son
+    son
+    döndür ""
+son
+
+// Kayıtta (`json`, `csv`, `veritabanı`) tek metindir: `iso()` yazılır, `tarihÇözümle` ile okunur (iç/kayıt).
+açık yapı Tarih uygula Kaydedilebilir
+    açık yıl: tam
+    açık ay: tam
+    açık gün: tam
+    açık saat: tam = 0
+    açık dakika: tam = 0
+    açık saniye: tam = 0
+
+    // Unix zamanı (1970-01-01 00:00 UTC'den beri saniye).
+    açık fonksiyon unixSaniye(öz, saatFarkı: tam = TÜRKİYE_SAAT_FARKI) -> tam
+        döndür günSayısı(öz.yıl, öz.ay, öz.gün) * 86400 + öz.saat * 3600 + öz.dakika * 60 + öz.saniye - saatFarkı * 3600
+    son
+
+    // 1 = Pazartesi ... 7 = Pazar
+    açık fonksiyon haftanınGünü(öz) -> tam
+        döndür (günSayısı(öz.yıl, öz.ay, öz.gün) + 3) % 7 + 1
+    son
+
+    açık fonksiyon günAdı(öz) -> metin
+        döndür günAdıMetni(öz.haftanınGünü())
+    son
+
+    açık fonksiyon ayAdı(öz) -> metin
+        döndür ayAdıMetni(öz.ay)
+    son
+
+    // Kalıp: yyyy yıl, aa ay, gg gün, ss saat, dd dakika, sn saniye,
+    //        AY ay adı, GÜN gün adı. Varsayılan: "gg.aa.yyyy ss:dd"
+    // Kalıp sözcük sözcük okunur (sözcük: bitişik harfler). Yalnız baştan sona parçalardan oluşan sözcük
+    // değişir ("ggaayyyy" de); "Saat", "Maaş", "GÜNÜ", "ggTss" gibi diğerleri olduğu gibi kalır.
+    açık fonksiyon biçimle(öz, kalıp: metin = "gg.aa.yyyy ss:dd") -> metin
+        değişken s = ""
+        değişken sözcük = ""
+        her c kalıp içinde
+            eğer c.büyükHarf() != c.küçükHarf() ise   // harf; rakam, boşluk, noktalama ve ' sözcüğü bitirir
+                sözcük += c
+            yoksa
+                s += öz.sözcükBiçimle(sözcük) + c
+                sözcük = ""
+            son
+        son
+        döndür s + öz.sözcükBiçimle(sözcük)
+    son
+
+    // Sözcük baştan sona kalıp parçalarına bölünüyorsa parçaların değeri, bölünmüyorsa sözcüğün kendisi.
+    fonksiyon sözcükBiçimle(öz, sözcük: metin) -> metin
+        değişken s = ""
+        değişken kalan = sözcük
+        döngü değil kalan.boşMu() iken
+            değişken p = kalıpParçası(kalan)
+            eşle p
+                "yyyy" => s += öz.yıl.metin()
+                "aa" => s += ikiHane(öz.ay)
+                "gg" => s += ikiHane(öz.gün)
+                "ss" => s += ikiHane(öz.saat)
+                "dd" => s += ikiHane(öz.dakika)
+                "sn" => s += ikiHane(öz.saniye)
+                "AY" => s += öz.ayAdı()
+                "GÜN" => s += öz.günAdı()
+                yoksa => döndür sözcük
+            son
+            kalan = kalan.parça(p.uzunluk(), kalan.uzunluk())
+        son
+        döndür s
+    son
+
+    // ISO 8601 biçimi: 2026-10-30T14:05:00. Yıl dört rakamdır (26 yılı 0026-03-15T…), tarihÇözümle geri okur;
+    // biçimle kalıbındaki yyyy ise sıfır eklemez.
+    açık fonksiyon iso(öz) -> metin
+        döndür "{dörtHane(öz.yıl)}-{ikiHane(öz.ay)}-{ikiHane(öz.gün)}T{ikiHane(öz.saat)}:{ikiHane(öz.dakika)}:{ikiHane(öz.saniye)}"
+    son
+
+    açık fonksiyon saniyeEkle(öz, n: tam) -> Tarih
+        döndür tarihten(öz.unixSaniye() + n)
+    son
+
+    açık fonksiyon günEkle(öz, n: tam) -> Tarih
+        döndür öz.saniyeEkle(n * 86400)
+    son
+
+    // b'den bu tarihe tam gün sayısı (saatler dikkate alınmaz).
+    açık fonksiyon günFarkı(öz, b: Tarih) -> tam
+        döndür günSayısı(öz.yıl, öz.ay, öz.gün) - günSayısı(b.yıl, b.ay, b.gün)
+    son
+
+    açık fonksiyon öncesindeMi(öz, b: Tarih) -> mantık
+        döndür öz.unixSaniye() < b.unixSaniye()
+    son
+son
+
+// Unix zamanından tarih (varsayılan Türkiye saati).
+açık fonksiyon tarihten(unix: tam, saatFarkı: tam = TÜRKİYE_SAAT_FARKI) -> Tarih
+    değişken s = unix + saatFarkı * 3600
+    değişken günler = s / 86400
+    değişken kalan = s % 86400
+    değişken z = günler + 719468
+    değişken çağ = z / 146097
+    değişken doe = z - çağ * 146097
+    değişken yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    değişken doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    değişken mp = (5 * doy + 2) / 153
+    değişken gün = doy - (153 * mp + 2) / 5 + 1
+    değişken ay = mp + 3
+    eğer mp >= 10 ise
+        ay = mp - 9
+    son
+    değişken yıl = yoe + çağ * 400
+    eğer ay <= 2 ise
+        yıl += 1
+    son
+    döndür Tarih(yıl, ay, gün, kalan / 3600, kalan % 3600 / 60, kalan % 60)
+son
+
+açık fonksiyon şimdikiTarih(saatFarkı: tam = TÜRKİYE_SAAT_FARKI) -> Tarih
+    döndür tarihten(şimdi().taban(), saatFarkı)
+son
+
+// Tarih ya da saat metni çözümlenemedi (girdi olduğu gibi saklanır).
+açık çeşit TarihHatası genişler uygula HataTürü
+    TarihBiçimi(girdi: metin)
+    GeçersizTarih(girdi: metin)
+    SaatBiçimi(girdi: metin)
+    GeçersizSaat(girdi: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            TarihBiçimi(g) => döndür "tarih çözümlenemedi: \"{g}\" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)"
+            GeçersizTarih(g) => döndür "geçersiz tarih: \"{g}\""
+            SaatBiçimi(g) => döndür "saat çözümlenemedi: \"{g}\" (beklenen: ss:dd ya da ss:dd:sn)"
+            GeçersizSaat(g) => döndür "geçersiz saat: \"{g}\""
+        son
+    son
+son
+
+// Parçaları tam sayıya çevirir: her parça bir ya da iki rakam, `yılSırası`ndaki parça dört rakam
+// ("+1", "1_0" ve yıl yerine "26" geçmez). Parça sayısı [enAz, enÇok] dışındaysa ya da biri uymazsa yok.
+fonksiyon sayıParçaları(p: dizi<metin>, enAz: tam, enÇok: tam, yılSırası: tam = -1) -> dizi<tam>?
+    eğer p.uzunluk() < enAz veya p.uzunluk() > enÇok ise
+        döndür yok
+    son
+    değişken s: dizi<tam> = []
+    her i, x p içinde
+        değişken uzunluk = x.uzunluk()
+        eğer (i == yılSırası ve uzunluk != 4) veya (i != yılSırası ve (uzunluk < 1 veya uzunluk > 2)) ise
+            döndür yok
+        son
+        değişken n = 0
+        her c x içinde
+            değişken rakam = "0123456789".bul(c)
+            eğer rakam == yok ise
+                döndür yok
+            son
+            n = n * 10 + rakam
+        son
+        s.ekle(n)
+    son
+    döndür s
+son
+
+// "2026-10-30", "2026-10-30 14:05[:09]", "2026-10-30T14:05:09", "30.10.2026", "30.10.2026 14:05[:09]".
+// Yıl dört rakam; ay, gün, saat, dakika, saniye bir ya da iki rakam. Başka her yazım hatadır.
+açık fonksiyon tarihÇözümle(m: metin) -> Tarih fırlatır TarihHatası
+    değişken parçalar = m.kırp().böl(" ")
+    eğer parçalar.uzunluk() == 1 ve parçalar[0].içerir("-") ise
+        parçalar = parçalar[0].böl("T")   // ISO: tarih ile saat arasında T
+    son
+    değişken tireli = parçalar[0].içerir("-")
+    değişken ayraç = "."
+    değişken yılSırası = 2
+    eğer tireli ise
+        ayraç = "-"
+        yılSırası = 0
+    son
+    değişken p = sayıParçaları(parçalar[0].böl(ayraç), 3, 3, yılSırası)
+    eğer p == yok veya parçalar.uzunluk() > 2 ise
+        fırlat TarihHatası.TarihBiçimi(m)
+    son
+    // yyyy-aa-gg ya da gg.aa.yyyy
+    değişken y = p[0]
+    değişken g = p[2]
+    eğer değil tireli ise
+        y = p[2]
+        g = p[0]
+    son
+    eğer değil geçerliTarihMi(y, p[1], g) ise
+        fırlat TarihHatası.GeçersizTarih(m)
+    son
+    değişken t = Tarih(y, p[1], g)
+    eğer parçalar.uzunluk() > 1 ise
+        değişken s = sayıParçaları(parçalar[1].böl(":"), 2, 3)
+        eğer s == yok ise
+            fırlat TarihHatası.SaatBiçimi(m)
+        son
+        t.saat = s[0]
+        t.dakika = s[1]
+        eğer s.uzunluk() > 2 ise
+            t.saniye = s[2]
+        son
+        eğer t.saat > 23 veya t.dakika > 59 veya t.saniye > 59 veya t.saat < 0 veya t.dakika < 0 veya t.saniye < 0 ise
+            fırlat TarihHatası.GeçersizSaat(m)
+        son
+    son
+    döndür t
+son

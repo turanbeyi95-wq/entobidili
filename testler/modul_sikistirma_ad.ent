@@ -1,0 +1,4 @@
+// Zip'e güvenli olmayan ad konmaz: açan program klasörünün dışına yazardı.
+kullan standart/sıkıştırma
+yaz(sıkıştırma.zip(["a/../../b": [1]]).uzunluk())
+//! hata: sıkıştırma.zip: 'a/../../b' uygun bir ad değil; göreli yazın, '/' ile ayırın, '..' kullanmayın

@@ -1,0 +1,47 @@
+{
+  "kimlik": "genel_03_labirent_yolu",
+  "kategori": "genel",
+  "baslik": "Labirentte en kısa yol",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "genel_yapi",
+    "yontem",
+    "yok_guvenligi",
+    "daraltma",
+    "iki_boyutlu_dizi",
+    "dongu_iken",
+    "dur_devam",
+    "harita",
+    "fonksiyon",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Genişlik öncelikli arama; başvuru çözümü genel Kuyruk<T> yapısını (al() -> T?, tipin yazılması gereken yer: 'değişken kuyruk: Kuyruk<Nokta> = Kuyruk()') kullanır, ama program görevi olduğu için genel yapı zorunlu değildir. Seçim kuralı (en kısa yollar arasında öncelik sırasına göre en küçük hamle dizisi), başlangıçtan k-d-g-b sırasıyla komşu açan ve ilk bulanı ebeveyn sayan aramayla da, çıkışlardan uzaklık + açgözlü yürüyüşle de aynı sonucu verir. Gizli vakalar farklı komşu sıralarını (23 yanlış sıranın hepsi; k-d-b-g yalnız vaka 8'de yakalanır, vaka 8 tek başına 23'ünü de ve satır sırasıyla ilk çıkışı seçen 24 varyantı ayırır), satır sırasıyla ilk çıkışa gitmeyi, ızgara dışına taşmayı (Python'da ve Entobi'de [-1] sondan sayar: sessiz yanlış yol; sınır dışında d[i] panik) ve ulaşılamayan çıkışı yakalar; 60x59 zikzakta 1769 hamlelik yol.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "bilgi.json notu 'gizli vakalar farklı komşu sıralarını yakalar' diyordu, ama k-d-b-g sırasıyla arayan yanlış çözüm 7 vakanın hepsini geçiyordu. Öteki yanlış sıraların ve 'satır sırasıyla ilk çıkışı seç' varyantlarının çoğu yalnız tek bir vakada (4 ya da 5) yakalanıyordu. Kategori uyumu da zayıf: program görevi genel tip, yapı ya da yok kullanmadan çözülebiliyor (kör Entobi çözümüm hiçbirini kullanmadı).",
+    "degisiklik": "vakalar/8 eklendi: rastgele aramayla bulunmuş 6×8 ızgara. Tek başına 23 yanlış yön sırasını ve 24 'satır sırası' varyantını ayırıyor, ayrıca ulaşılamayan bir çıkış ve çerçevesiz bir kenar içeriyor. Artık 48 varyanttan yalnız doğrusu geçiyor. bilgi.json notundaki yanlış iddia düzeltildi. Kategori uyumu değiştirilmedi, bulgu olarak bildirildi.",
+    "son_dogrulama": "✓ genel_03_labirent_yolu (8 vaka), uyarı yok",
+    "icerik_sha": "9b79391a902d"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "731565bca07d"
+  }
+}

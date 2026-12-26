@@ -1,0 +1,4 @@
+// Öneri 002: standart modül tırnaksız yazılır (eski yazım hata, düzeltme önerir)
+kullan "json"
+yaz(1)
+//! hata: kullan standart/json

@@ -1,0 +1,44 @@
+değişken m = "İstanbul ılık"
+yaz(m.büyükHarf(), m.küçükHarf())
+yaz("ışık".büyükHarf(), "IŞIK".küçükHarf())
+yaz(m.uzunluk(), m[0], m[-1])
+yaz("a,b,,c".böl(","))
+yaz("  boşluk  ".kırp() + "|")
+yaz("merhaba".içerir("hab"), "merhaba".ileBaşlar("mer"), "merhaba".ileBiter("x"))
+yaz("kalem".bul("le"), "kalem".bul("z"))
+yaz("ab".tekrarla(3), "çiçek".ters())
+yaz(dene "42".tam() + 1, dene "3,5".ondalık() * 2)
+yaz("Türkçe".parça(1, 4))
+değişken isimler = ["Şule", "Can", "Çağrı", "İlker", "Ilgaz", "Ömer", "Oya", "Zeynep", "Ümit"]
+isimler.sırala()
+yaz(isimler)
+yaz("cam" < "çay", "ılık" < "ilk")
+değişken s = ""
+her i 0..5 içinde
+    s += i.metin()
+son
+yaz(s)
+her h "çağ" içinde
+    yazBitişik(h + ".")
+son
+yaz()
+yaz("satır1\nsatır2".satırlar())
+yaz("Fiyat: \{indirimli\}")
+yaz("{1 + 2} ve {"iç {3 * 3}"}")
+//> İSTANBUL ILIK istanbul ılık
+//> IŞIK ışık
+//> 13 İ k
+//> ["a", "b", "", "c"]
+//> boşluk|
+//> doğru doğru yanlış
+//> 2 yok
+//> ababab keçiç
+//> 43 7.0
+//> ürk
+//> ["Can", "Çağrı", "Ilgaz", "İlker", "Oya", "Ömer", "Şule", "Ümit", "Zeynep"]
+//> doğru doğru
+//> 01234
+//> ç.a.ğ.
+//> ["satır1", "satır2"]
+//> Fiyat: {indirimli}
+//> 3 ve iç 9

@@ -1,0 +1,12 @@
+// En dış düzeyde 'dene' ile iletilen hata programı bitirir.
+fonksiyon oku(ad: metin) -> metin fırlatır Hata
+    eğer ad == "" ise
+        fırlat "ad boş"
+    son
+    döndür ad
+son
+yaz(dene oku("a"))
+yaz(dene oku(""))
+yaz("buraya gelinmez")
+//> a
+//! hata: hata: ad boş

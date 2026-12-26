@@ -1,0 +1,37 @@
+// Genişleyebilir çeşidin tanıları (öneri 015).
+kullan "moduller/m_genisler" olarak m
+fonksiyon anlat(o: m.Olay) -> metin
+    eşle o
+    //! hata: 'm.Olay' genişleyebilir bir çeşit: 'yoksa =>' kolu gerekli
+        m.Olay.Başladı => döndür "ilk"
+        m.Olay.Bitti(s) => döndür "son {s}"
+    son
+    döndür ""
+son
+fonksiyon eksik(o: m.Olay)
+    eşle o
+    //! hata: 'm.Olay' genişleyebilir bir çeşit: 'yoksa =>' kolu gerekli
+    //! hata: ele alınmayan: Bitti
+        m.Olay.Başladı => yaz(1)
+    son
+son
+fonksiyon genel(k: m.Kutu<tam>)
+    eşle k
+    //! hata: 'yoksa =>' kolu gerekli
+        m.Kutu.Dolu(x) => yaz(x)
+        m.Kutu.Boş => yaz(0)
+    son
+son
+değişken a = m.çalış(5) yakala
+//! hata: 'm.İşHatası' genişleyebilir bir çeşit: 'yoksa =>' kolu gerekli
+    m.İşHatası.Yoruldu(k) => k
+    m.İşHatası.Sıkıldı => 0
+son
+değişken b = dosyaOku("yok") yakala
+//! hata: 'DosyaHatası' genişleyebilir bir çeşit: 'yoksa =>' kolu gerekli
+    Bulunamadı(y) => y
+    İzinYok(y) => y
+    ZatenVar(y) => y
+    Diğer(y, _) => y
+son
+//! hata sayısı: 5

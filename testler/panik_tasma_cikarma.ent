@@ -1,0 +1,6 @@
+// Sabitle çıkarmada taşma iletisi "çıkarma" der (eskiden "toplama: x ve -2" yazıyordu; yerel derleme sınaması buldu).
+değişken x = -9223372036854775807
+yaz(x - 1)
+yaz(x - 2)
+//> -9223372036854775808
+//! hata: panik: tam sayı taşması (çıkarma): -9223372036854775807 ve 2

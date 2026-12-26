@@ -1,0 +1,9 @@
+fonksiyon al(s: metin, i: tam) -> metin
+    döndür s.parça(i, i + 2) + s[i]
+son
+fonksiyon ana()
+    değişken s = "ığ{1}"
+    yaz(al(s, 0), al(s, 1))
+    yaz(al(s, 2))
+son
+ana()

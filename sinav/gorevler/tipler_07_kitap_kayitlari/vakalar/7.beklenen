@@ -1,0 +1,7 @@
+Kitap(ad: "Şu Çılgın Türkler", yazar: "Turgut Özakman", yıl: 2005, fiyat: 0.1, etiketler: ["tarih"])
+Kitap(ad: "şu çılgın türkler", yazar: "Turgut Özakman", yıl: 2005, fiyat: 0.1, etiketler: ["tarih"])
+Kitap(ad: "Nutuk", yazar: "Atatürk", yıl: 1927, fiyat: 120.0, etiketler: ["Tarih"])
+Kitap(ad: "Nutuk", yazar: "Atatürk", yıl: 1927, fiyat: 120.0, etiketler: ["tarih"])
+Kitap(ad: "Nutuk", yazar: "ATATÜRK", yıl: 1927, fiyat: 120.0, etiketler: ["Tarih"])
+tekrar: Nutuk
+kitap: 5, tekrar: 1

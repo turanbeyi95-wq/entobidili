@@ -1,0 +1,16 @@
+sayılar: [] (0) en küçük yok, en büyük yok
+kelimeler: [] (0) en küçük yok, en büyük yok
+sil 3: yanlış
+sil a: yanlış
+sayılar: [-7, -7, 0, 3, 3] (5) en küçük -7, en büyük 3
+kelimeler: ["a"] (1) en küçük a, en büyük a
+sil -7: doğru
+sil -7: doğru
+sil -7: yanlış
+sil A: yanlış
+sil a: doğru
+sayılar: [0, 3, 3] (3) en küçük 0, en büyük 3
+kelimeler: [] (0) en küçük yok, en büyük yok
+küçük: 1 0
+küçük: 0 0
+küçük: 3 0

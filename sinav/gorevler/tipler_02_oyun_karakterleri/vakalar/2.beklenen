@@ -1,0 +1,18 @@
+Karakter(ad: "Ali", can: 100, güç: 0, zırh: 0, galibiyet: 0)
+Karakter(ad: "Can", can: 3, güç: 10, zırh: 50, galibiyet: 0)
+hata: 'Yok' yok
+hata: 'Hiç' yok
+hata: 'Hiç' yok
+Ali → Can: 1 hasar, kalan can 2
+Ali → Can: 1 hasar, kalan can 1
+Ali → Can: 1 hasar, kalan can 0
+Can yenildi
+hata: 'Can' savaş dışı
+hata: 'Can' savaş dışı
+hata: kendine saldıramaz
+Karakter(ad: "Can", can: 0, güç: 10, zırh: 50, galibiyet: 0)
+Karakter(ad: "Ali", can: 100, güç: 0, zırh: 0, galibiyet: 1)
+hata: 'Veli' yok
+hata: kendine saldıramaz
+ayakta: Ali
+en çok galibiyet: Ali (1)

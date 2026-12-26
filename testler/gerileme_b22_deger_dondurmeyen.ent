@@ -1,0 +1,17 @@
+// b22: değer döndürmeyen çağrının sonucu değer olarak kullanılamaz (önceden sessizce 'yok' oluyordu).
+fonksiyon f(x: tam)
+    yaz(x)
+son
+fonksiyon g() -> tam?
+    döndür f(6)
+son
+değişken a: tam? = f(1)
+değişken l = [f(2), 3]
+yaz(f(4) == yok)
+değişken d: dizi<tam> = []
+değişken e: tam? = d.ekle(1)
+yaz("{f(5)}")
+
+//! hata: 'f' değer döndürmüyor; sonucu bir değer olarak kullanılamaz
+//! hata: 'ekle' değer döndürmüyor
+//! hata: T079

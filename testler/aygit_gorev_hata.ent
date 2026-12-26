@@ -1,0 +1,57 @@
+// Aygıt göreve ulaşmaz: argüman (öneri 009, §7.3/1).
+//! hata: argüman görev sınırını geçemez: değer aygıt taşıyor; iki görev aynı kayıtlara yazabilirdi
+//! hata sayısı: 1
+bitler D: doğal32
+    boş: 1 bit
+    n: 31 bit
+    fonksiyon m(öz) -> tam
+        döndür 1
+    son
+    fonksiyon kur(değiştir öz)
+        öz.boş = 1
+    son
+son
+yapı Ç yerleşim 8
+    v: doğal32
+    d: D
+    fonksiyon f(öz) -> tam
+        döndür 1
+    son
+son
+yapı K yerleşim 24
+    v: doğal32
+    d: D
+    c: dizi<Ç, 1>
+    b: dizi<büyükUçlu doğal16, 4>
+son
+yapı Düz
+    x: tam
+son
+yapı Kötü yerleşim 6
+    a: doğal16
+    b: doğal32
+son
+yapı KötüDizi yerleşim 12
+    a: dizi<Kötü2, 2>
+son
+yapı Kötü2 yerleşim 6
+    a: doğal32
+    b: doğal16
+son
+fonksiyon oku(k: aygıt<K>) -> tam
+    döndür k.v.tam()
+son
+fonksiyon ver(k: aygıt<K>) -> aygıt<K>
+    döndür k
+son
+fonksiyon art(değiştir x: doğal32)
+    x = 1
+son
+fonksiyon di(d: dilim<doğal16>) -> tam
+    döndür 1
+son
+fonksiyon kap(k: aygıt<K>)
+    değişken a = 0
+    değişken g = başlat oku(k)
+    yaz(g.sonuç())
+son

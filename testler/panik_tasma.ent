@@ -1,0 +1,7 @@
+// Tam sayı taşması panik olur (öneri 001, 4.9).
+değişken x = 9223372036854775807
+yaz(x)
+yaz(x + 1)
+//> 9223372036854775807
+//! hata: panik: tam sayı taşması (toplama): 9223372036854775807 ve 1
+//! hata: ; 'tam' 64 bittir (en çok 9223372036854775807), ara sonuç da sığmalı

@@ -1,0 +1,67 @@
+// BMP resminin başlığını ve bir noktasının rengini yazar.
+//   entobi bmp.ent resim.bmp [sütun satır]
+// Denetim: sinav/deney/dosya_basliklari.py (ffmpeg ile).
+
+yapı BmpBaşlığı yerleşim 54
+    imza: dizi<bayt, 2>       // "BM"
+    dosyaBoyu: doğal32        // C'de bu alan hizasızdır; burada olağan
+    _: doğal32
+    noktalar: doğal32         // renklerin dosyadaki yeri
+    bilgiBoyu: doğal32
+    genişlik: tam32
+    yükseklik: tam32          // eksi: ilk satır en üstte
+    katman: doğal16
+    bit: doğal16
+    sıkıştırma: doğal32
+    noktaBoyu: doğal32
+    yatay: tam32
+    dikey: tam32
+    renkSayısı: doğal32
+    önemliRenk: doğal32
+son
+
+yapı Renk yerleşim 3
+    mavi: bayt
+    yeşil: bayt
+    kırmızı: bayt
+son
+
+fonksiyon oku(yol: metin, x: tam, y: tam) fırlatır DosyaHatası
+    değişken veri = dene dosyaBaytOku(yol)
+    değişken b = BmpBaşlığı.baytlardan(veri)
+    eğer b == yok ise
+        yaz("dosya kısa")
+        döndür
+    son
+    eğer b.imza != [0x42, 0x4d] ise
+        yaz("BMP değil")
+        döndür
+    son
+    yaz(b.dosyaBoyu, b.noktalar, b.bilgiBoyu, b.genişlik, b.yükseklik, b.katman, b.bit, b.sıkıştırma)
+    eğer b.bit < 24 veya x < 0 veya x >= b.genişlik veya y < 0 veya y >= b.yükseklik.mutlak() ise
+        döndür
+    son
+    // Satırlar 4 baytın katına tamamlanır.
+    değişken satırBoyu = (b.genişlik * b.bit + 31) / 32 * 4
+    değişken satır = y
+    eğer b.yükseklik > 0 ise
+        satır = b.yükseklik - 1 - y
+    son
+    değişken r = Renk.baytlardan(veri, b.noktalar + satır * satırBoyu + x * (b.bit / 8))
+    eğer r != yok ise
+        yaz(r.kırmızı, r.yeşil, r.mavi)
+    son
+son
+
+değişken a = argümanlar()
+eğer a.uzunluk() == 0 ise
+    yaz("kullanım: entobi bmp.ent resim.bmp [sütun satır]")
+yoksa
+    değişken x = 0
+    değişken y = 0
+    eğer a.uzunluk() > 2 ise
+        x = a[1].tam() yakala _ => 0
+        y = a[2].tam() yakala _ => 0
+    son
+    oku(a[0], x, y) yakala h => yaz(h.mesaj())
+son

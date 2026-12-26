@@ -1,0 +1,10 @@
+{
+  "başlık": "Merhaba",
+  "yazar": {"ad": "Ayşe", "eposta": "ayse@ornek.com"},
+  "etiketler": ["ilk", "deneme"],
+  "taslak": true
+}
+---
+{"başlık": "Merhaba Dünya", "yazar": {"eposta": null}, "taslak": null}
+---
+{"etiketler": ["son"], "puan": 4.50}

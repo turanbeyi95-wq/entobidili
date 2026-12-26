@@ -1,0 +1,115 @@
+// Ayar dosyası çözümleyici: "alan = değer" satırları; '#' ile başlayan satırlar yorumdur.
+// Hata katmanları: DeğerHatası → SatırHatası.Değer → AyarHatası.Satır (sarar ile kendiliğinden).
+
+açık yapı Ayar
+    açık ad: metin
+    açık port: tam
+    açık işçi: tam = 4
+    açık kip: metin = "geliştirme"
+son
+
+açık yapı DeğerHatası uygula HataTürü
+    açık satır: tam
+    açık alan: metin
+    açık açıklama: metin
+
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz.satır}. satır: '{öz.alan}' {öz.açıklama}"
+    son
+son
+
+açık çeşit SatırHatası uygula HataTürü
+    sarar Değer(hata: DeğerHatası)
+    Biçim(satır: tam)
+    Bilinmeyen(satır: tam, alan: metin)
+    Tekrar(satır: tam, alan: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Değer(_) => döndür "geçersiz değer"
+            Biçim(s) => döndür "{s}. satır: '=' yok"
+            Bilinmeyen(s, a) => döndür "{s}. satır: bilinmeyen alan '{a}'"
+            Tekrar(s, a) => döndür "{s}. satır: '{a}' daha önce yazılmış"
+        son
+    son
+son
+
+açık çeşit AyarHatası uygula HataTürü
+    sarar Satır(hata: SatırHatası)
+    Eksik(alan: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Satır(_) => döndür "ayar dosyası hatalı"
+            Eksik(a) => döndür "zorunlu alan eksik: {a}"
+        son
+    son
+son
+
+fonksiyon tamDeğer(satır: tam, alan: metin, m: metin, alt: tam, üst: tam) -> tam fırlatır DeğerHatası
+    değişken aralık = "{alt}-{üst} aralığında olmalı"
+    değişken x = m.tam() yakala h
+        Taşma(_) => fırlat DeğerHatası(satır, alan, aralık)
+        yoksa => fırlat DeğerHatası(satır, alan, "tam sayı olmalı")
+    son
+    eğer x < alt veya x > üst ise
+        fırlat DeğerHatası(satır, alan, aralık)
+    son
+    döndür x
+son
+
+fonksiyon değerAta(değiştir a: Ayar, satır: tam, alan: metin, değer: metin) fırlatır DeğerHatası
+    eşle alan
+        "ad" =>
+            eğer değer.boşMu() ise
+                fırlat DeğerHatası(satır, alan, "boş olamaz")
+            son
+            a.ad = değer
+        "port" => a.port = dene tamDeğer(satır, alan, değer, 1, 65535)
+        "işçi" => a.işçi = dene tamDeğer(satır, alan, değer, 1, 64)
+        yoksa =>
+            değişken k = değer.küçükHarf()
+            eğer k != "geliştirme" ve k != "üretim" ise
+                fırlat DeğerHatası(satır, alan, "'geliştirme' ya da 'üretim' olmalı")
+            son
+            a.kip = k
+    son
+son
+
+fonksiyon satırÇöz(değiştir a: Ayar, değiştir görülen: dizi<metin>, no: tam, ham: metin) fırlatır SatırHatası
+    değişken s = ham.kırp()
+    eğer s.boşMu() veya s.ileBaşlar("#") ise
+        döndür
+    son
+    değişken i = s.bul("=")
+    eğer i == yok ise
+        fırlat Biçim(no)
+    son
+    değişken alan = s.parça(0, i).kırp()
+    değişken değer = s.parça(i + 1, s.uzunluk()).kırp()
+    eğer alan.boşMu() ise
+        fırlat Biçim(no)
+    son
+    eğer değil ["ad", "port", "işçi", "kip"].içerir(alan) ise
+        fırlat Bilinmeyen(no, alan)
+    son
+    eğer görülen.içerir(alan) ise
+        fırlat Tekrar(no, alan)
+    son
+    görülen.ekle(alan)
+    dene değerAta(değiştir a, no, alan, değer) // DeğerHatası → SatırHatası.Değer
+son
+
+açık fonksiyon çözümle(satırlar: dizi<metin>) -> Ayar fırlatır AyarHatası
+    değişken a = Ayar("", 0)
+    değişken görülen: dizi<metin> = []
+    her i, s satırlar içinde
+        dene satırÇöz(değiştir a, değiştir görülen, i + 1, s) // SatırHatası → AyarHatası.Satır
+    son
+    her alan ["ad", "port"] içinde
+        eğer değil görülen.içerir(alan) ise
+            fırlat Eksik(alan)
+        son
+    son
+    döndür a
+son

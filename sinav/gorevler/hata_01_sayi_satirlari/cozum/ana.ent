@@ -1,0 +1,24 @@
+değişken satırNo = 0
+değişken geçerli = 0
+değişken toplam = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    satırNo += 1
+    değişken s = satır.kırp()
+    eşle s.tam()
+        Tamam(değer) =>
+            geçerli += 1
+            toplam += değer
+            yaz("{satırNo}: {değer}")
+        Hatalı(h) =>
+            eşle h
+                Boş => yaz("{satırNo}: boş satır")
+                Geçersiz(g, _) => yaz("{satırNo}: sayı değil \"{g}\"")
+                Taşma(g) => yaz("{satırNo}: aralık dışında \"{g}\"")
+            son
+    son
+son
+yaz("geçerli: {geçerli}, toplam: {toplam}")

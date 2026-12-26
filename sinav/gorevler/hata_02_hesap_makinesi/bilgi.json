@@ -1,0 +1,43 @@
+{
+  "kimlik": "hata_02_hesap_makinesi",
+  "kategori": "hata",
+  "baslik": "Hatalarını söyleyen hesap makinesi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "cesit",
+    "hata_cesit",
+    "hata_firlatir",
+    "dene",
+    "yakala_cok_kol",
+    "sonuc_esle",
+    "esle_metin",
+    "tam_bolme",
+    "oku_dosya_sonu",
+    "metin_yontemleri"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Sıfıra bölme Entobi'de paniktir, yakala tutamaz: önceden denetlenmeli (Python'daki try/except ZeroDivisionError alışkanlığı derleme hatası verir). Taşma (64 bite sığmayan metin) 'sayı çok büyük' olmalı, 'sayı değil' değil. İşlenen sınırı 10^9 olduğu için çarpma taşamaz. Gizli vakalar: işaretli bölme/kalan, art arda boşluk (boş işleç), denetim sırası, sınır değerleri, boş girdi, boş satırların numarası. Kör inceleme (2026-11-01): vaka 7 eklendi — Unicode rakamlar ve tek başına '-' işlenen; int() tabanlı Python çözümü önceden bütün vakaları geçiyordu.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin 'yalnız rakamlar (`0`–`9`)' diyor, ama int() ile işleneni denetleyen Python çözümü 6 vakanın 6'sını da geçiyordu (ölçüldü). Bunun dışında görev kesin: denetim sırası, art arda boşluktan doğan boş işleç, taşma ve sıfıra bölme kapsanıyor.",
+    "degisiklik": "Gizli vaka 7 eklendi: `١٢ + 1`, `5 * ５`, `3 - ²`, `1 + -`, `-1000000000 / 1000000000`. int() tabanlı çözüm artık düşüyor, kör çözümlerim geçiyor. bilgi.json'a not eki ve inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ hata_02_hesap_makinesi (7 vaka), uyarı yok",
+    "icerik_sha": "a0d982d678ee",
+    "gorev_md_sha256": "7efe41bf2e4f",
+    "ozet": "Sorun yok; int() ile sayı denetleyen Python çözümü bütün vakaları geçiyordu (metin yalnız 0–9 der). Değişiklik: vaka 7 (Unicode rakamlar, tek başına '-' işlenen) eklendi."
+  }
+}

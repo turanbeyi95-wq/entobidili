@@ -1,0 +1,42 @@
+// Kolların tipi yerin tipine uyar; iç içe bloklarda `son`lar karışmaz (öneri 017).
+fonksiyon ad(b: mantık) -> metin
+    döndür eşle b
+        doğru => "evet"
+        yanlış => "hayır"
+    son
+son
+fonksiyon belki(n: tam) -> tam?
+    değişken x: tam? = eğer n > 0 ise n yoksa yok son
+    döndür x
+son
+fonksiyon kesir(n: tam) -> ondalık
+    değişken x: ondalık = eğer n > 0 ise n yoksa 0.5 son
+    döndür x
+son
+fonksiyon daralır(x: tam?) -> tam
+    değişken y = eğer x != yok ise x yoksa 7 son
+    eğer x == yok ise
+        döndür y
+    son
+    döndür x + y
+son
+fonksiyon içiçe(n: tam) -> tam
+    döndür eğer n > 0 ise
+        eşle n
+            1 => 10
+            yoksa => eğer n > 5 ise 50 yoksa 20 son
+        son
+    yoksa
+        0
+    son
+son
+yaz(ad(doğru), ad(yanlış))
+yaz(belki(3), belki(-3))
+yaz(kesir(2), kesir(-2))
+yaz(daralır(4), daralır(yok))
+yaz(içiçe(1), içiçe(2), içiçe(9), içiçe(0))
+//> evet hayır
+//> 3 yok
+//> 2.0 0.5
+//> 8 7
+//> 10 20 50 0

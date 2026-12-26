@@ -1,0 +1,124 @@
+// Küçük anahtar-değer deposu: veri tek dosyada durur, her yazma dosyanın sonuna eklenir.
+// Depo dosyasının tek sahibidir: depo nereden bitirse bitsin dosya kapanır, kapanmış depo kullanılamaz.
+// Çalıştırmak için boş bir klasörde: entobi depo.ent
+
+kullan standart/dosya
+
+// Dosyadaki kayıt: başlık, anahtar, değer. Silinen anahtarın kaydında `silindi` 1'dir ve değer yoktur.
+yapı Başlık yerleşim 9
+    silindi: bayt
+    anahtarBoyu: doğal32
+    değerBoyu: doğal32
+son
+
+yapı Yer
+    konum: tam
+    boy: tam
+son
+
+kopyasız yapı Depo
+    yol: metin
+    dosya: dosya.Dosya
+    boy: tam = 0                       // sıradaki kaydın yeri
+    yerler: harita<metin, Yer> = [:]   // anahtar → değerinin dosyadaki yeri
+
+    fonksiyon yaz(değiştir öz, anahtar: metin, değer: metin) fırlatır DosyaHatası
+        değişken yer = dene öz.ekle(anahtar, değer.baytlar(), 0)
+        öz.yerler[anahtar] = yer
+    son
+
+    fonksiyon oku(öz, anahtar: metin) -> metin? fırlatır DosyaHatası
+        değişken yer = öz.yerler.al(anahtar)
+        eğer yer == yok ise
+            döndür yok
+        son
+        değişken b: dizi<bayt> = [0; yer.boy]
+        dene öz.dosya.oku(yer.konum, değiştir b)
+        döndür b.metneÇevir() yakala _ => fırlat DosyaHatası.Diğer(öz.yol, "'{anahtar}' değeri bozuk")
+    son
+
+    fonksiyon sil(değiştir öz, anahtar: metin) fırlatır DosyaHatası
+        eğer öz.yerler.al(anahtar) != yok ise
+            dene öz.ekle(anahtar, [], 1)
+            öz.yerler.sil(anahtar)
+        son
+    son
+
+    // Depoyu bitirir; dönünce veri disktedir. Çağrılmazsa dosya yine kapanır, yalnız diske inme anı belli olmaz.
+    fonksiyon bitir(taşı öz) fırlatır DosyaHatası
+        dene öz.dosya.kesinleştir()
+    son
+
+    fonksiyon ekle(değiştir öz, anahtar: metin, değer: dizi<bayt>, silindi: bayt) -> Yer fırlatır DosyaHatası
+        değişken a = anahtar.baytlar()
+        değişken kayıt = Başlık(silindi, a.uzunluk().doğal32(), değer.uzunluk().doğal32()).baytlar()
+        kayıt.ekleHepsi(a)
+        kayıt.ekleHepsi(değer)
+        dene öz.dosya.yaz(öz.boy, kayıt)
+        değişken yer = Yer(öz.boy + Başlık.boy + a.uzunluk(), değer.uzunluk())
+        öz.boy += kayıt.uzunluk()
+        döndür yer
+    son
+son
+
+// Depoyu açar, yoksa oluşturur. Yarım kalmış son kayıt (yazarken elektrik kesilmişse) atılır.
+fonksiyon depoAç(yol: metin) -> Depo fırlatır DosyaHatası
+    değişken d = dene dosya.açYazılır(yol, yoksaOluştur: doğru)
+    değişken boy = dene d.boy()
+    değişken yerler: harita<metin, Yer> = [:]
+    değişken konum = 0
+    döngü konum + Başlık.boy <= boy iken
+        değişken b: dizi<bayt> = [0; Başlık.boy]
+        dene d.oku(konum, değiştir b)
+        değişken başlık = Başlık.baytlardan(b) ?? Başlık.yeni()
+        değişken değerYeri = konum + Başlık.boy + başlık.anahtarBoyu.tam()
+        değişken sonraki = değerYeri + başlık.değerBoyu.tam()
+        eğer sonraki > boy ise
+            dur
+        son
+        değişken a: dizi<bayt> = [0; başlık.anahtarBoyu.tam()]
+        dene d.oku(konum + Başlık.boy, değiştir a)
+        değişken anahtar = a.metneÇevir() yakala _ => fırlat DosyaHatası.Diğer(yol, "{konum}. bayttaki kayıt bozuk")
+        eğer başlık.silindi == 1 ise
+            yerler.sil(anahtar)
+        yoksa
+            yerler[anahtar] = Yer(değerYeri, başlık.değerBoyu.tam())
+        son
+        konum = sonraki
+    son
+    dene d.boyDeğiştir(konum)
+    döndür Depo(yol, taşı d, konum, yerler)
+son
+
+// Yalnız geçerli değerleri yeni dosyaya yazar, eskisinin yerine koyar. `depo`ya yenisi atanınca eskisi kapanır.
+fonksiyon sıkıştır(değiştir depo: Depo) fırlatır DosyaHatası
+    değişken yol = depo.yol
+    değişken yeni = dene depoAç(yol + ".yeni")
+    her anahtar depo.yerler.anahtarlar() içinde
+        dene yeni.yaz(anahtar, (dene depo.oku(anahtar)) ?? "")
+    son
+    dene yeni.bitir()
+    dene dosya.taşı(yol + ".yeni", yol, üzerineYaz: doğru)
+    depo = dene depoAç(yol)
+son
+
+değişken depo = dene depoAç("ayarlar.depo")
+dene depo.yaz("dil", "Türkçe")
+dene depo.yaz("renk", "mavi")
+dene depo.yaz("renk", "turuncu")
+dene depo.yaz("ses", "açık")
+dene depo.sil("ses")
+yaz(dene depo.oku("dil"), dene depo.oku("renk"), dene depo.oku("ses"), dene depo.dosya.boy())
+dene sıkıştır(değiştir depo)
+yaz(dene depo.oku("renk"), dene depo.dosya.boy())
+dene depo.bitir()
+
+// Yarım kalan kayıt: depo son sağlam kayda döner.
+dene yarımBırak("ayarlar.depo")
+depo = dene depoAç("ayarlar.depo")
+yaz(depo.yerler.anahtarlar(), dene depo.dosya.boy())
+
+fonksiyon yarımBırak(yol: metin) fırlatır DosyaHatası
+    değişken d = dene dosya.açYazılır(yol)
+    dene d.yaz(dene d.boy(), [0, 200, 0, 0])
+son

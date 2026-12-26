@@ -1,0 +1,82 @@
+// Kısıt tanıları (öneri 014): eksik kısıt tanımda (T125), uymayan tip kullanım yerinde (T124).
+arayüz Konuşan
+    fonksiyon ses(öz) -> metin
+son
+arayüz Sıralanabilir
+//! hata: 'Sıralanabilir' yerleşik bir kısıt adıdır, arayüze verilemez
+    fonksiyon sıra(öz) -> tam
+son
+yapı Nokta
+    x: tam
+son
+yapı İşli
+    f: fonksiyon(tam) -> tam
+son
+// Kullanılmayan şablon da denetlenir. Aynı eksik bir kez söylenir.
+fonksiyon a<T>(x: T, y: T) -> mantık
+    döndür x < y ve x > y veya [x].içerir(y)
+    //! hata: '<' için 'T' tipine kısıt gerekli
+son
+fonksiyon b<T>(x: T) -> mantık
+    döndür x == x
+    //! hata: '==' için 'T' tipine kısıt gerekli
+son
+fonksiyon c<T>(d: dizi<T>) -> harita<T, tam>
+//! hata: harita anahtarı için 'T' tipine kısıt gerekli
+    döndür [:]
+son
+fonksiyon d<T: Eşitlenebilir>(değiştir d: dizi<T>)
+    d.sırala()
+    //! hata: 'sırala' için 'T' tipine kısıt gerekli
+son
+yapı Sıralı<T: Sıralanabilir>
+    d: dizi<T> = []
+son
+fonksiyon e<T>() -> Sıralı<T>
+//! hata: 'Sıralı' için 'T' tipine kısıt gerekli
+    döndür Sıralı()
+son
+fonksiyon f<T>(x: T) -> metin
+    yaz(x.boy, x + x, x.metin())
+    //! hata: 'T' tipinde 'boy' alanı yok
+    //! hata: '+' işlemi 'T' ve 'T' için tanımlı değil
+    //! hata: 'T' tipinin 'metin' yöntemi yok
+    döndür x.ses()
+    //! hata: 'ses' yöntemi için 'T' tipine kısıt gerekli
+    //! hata: tanımda 'T: Konuşan' yazın
+son
+fonksiyon g<T: Konuşn>(x: T)
+//! hata: 'Konuşn' adında bir kısıt ya da arayüz yok
+    yaz(x)
+son
+fonksiyon iş<T: Aktarılabilir>(x: T) -> T
+    döndür x
+son
+fonksiyon h<T>(x: T)
+    değişken g = başlat iş(x)
+    //! hata: 'iş' için 'T' tipine kısıt gerekli
+    yaz(g.sonuç())
+son
+fonksiyon enAz<T: Sıralanabilir>(x: T, y: T) -> T
+    döndür x
+son
+fonksiyon sesli<T: Konuşan>(x: T) -> metin
+    döndür x.ses()
+son
+fonksiyon eş<T: Eşitlenebilir>(x: T) -> mantık
+    döndür x == x
+son
+yaz(enAz(Nokta(1), Nokta(2)), enAz(doğru, yanlış))
+//! hata: 'enAz' için 'Nokta' tipi uygun değil
+//! hata: 'enAz' için 'mantık' tipi uygun değil
+yaz(sesli(Nokta(1)), sesli(5))
+//! hata: 'sesli' için 'Nokta' tipi uygun değil
+//! hata: yapı Nokta uygula Konuşan
+//! hata: 'sesli' için 'tam' tipi uygun değil
+yaz(eş(İşli(fonksiyon(x: tam) -> tam döndür x son)))
+//! hata: 'eş' için 'İşli' tipi uygun değil
+fonksiyon k(s: Sıralı<Nokta>)
+//! hata: 'Sıralı' için 'Nokta' tipi uygun değil
+    yaz(s)
+son
+//! hata sayısı: 18

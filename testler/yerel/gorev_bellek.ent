@@ -1,0 +1,22 @@
+// Görev kurar, başlatan bırakır: boş parçalar geri dönmezse bellek 500 MB'ı aşar.
+fonksiyon üret(n: tam, d: dizi<metin>) -> dizi<metin>
+    değişken y = d
+    her i 0..50 içinde
+        y.ekle("öğe {n} {i}".tekrarla(100))
+    son
+    döndür y
+son
+değişken t = 0
+değişken d: dizi<metin> = ["a", "b{t}"]
+her n 0..10000 içinde
+    değişken g = başlat üret(n, d)
+    değişken r = g.sonuç()
+    t += r.uzunluk() + r[51].uzunluk()
+son
+yaz(t)
+her satır (dosyaOku("/proc/self/status") yakala _ => "").böl("\n") içinde
+    eğer satır.ileBaşlar("VmHWM:") ise
+        değişken kb = satır.böl(":")[1].değiştir("kB", "").kırp().tam() yakala _ => -1
+        yaz("bellek", kb > 0 ve kb < 200000)
+    son
+son

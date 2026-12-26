@@ -1,0 +1,33 @@
+// Öneri 007: ilgisiz arayüz uygulaması görevi reddettirmez; çağrılan arayüzün uygulaması değişebilen küresele dokunuyorsa reddedilir.
+arayüz Ölçer
+    fonksiyon ölç(öz, x: tam) -> tam
+son
+arayüz Adlı
+    fonksiyon ad(öz) -> metin
+son
+değişken dil = "tr"
+yapı Kat uygula Ölçer
+    k: tam
+    fonksiyon ölç(öz, x: tam) -> tam
+        döndür öz.k * x
+    son
+son
+yapı Dilli uygula Adlı
+    n: tam
+    fonksiyon ad(öz) -> metin
+        döndür dil
+    son
+son
+fonksiyon uygula2(d: dizi<tam>, f: fonksiyon(tam) -> tam) -> dizi<tam>
+    döndür d.dönüştür(f)
+son
+fonksiyon iş(d: dizi<tam>) -> tam
+    değişken ö: Ölçer = Kat(3)
+    döndür uygula2(d, fonksiyon(x: tam) -> tam
+        döndür ö.ölç(x)
+    son).toplam()
+son
+dil = "en"
+değişken g = başlat iş([1, 2, 3])
+yaz(g.sonuç(), Dilli(1).ad())
+//> 18 en

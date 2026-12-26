@@ -1,0 +1,70 @@
+// Öneri 007: değerler görev sınırından kopyalanır; başlatandaki sonraki değişiklik görevi etkilemez.
+yapı Nokta
+    ad: metin
+    k: dizi<tam>
+son
+çeşit E uygula HataTürü
+    Kötü(s: metin)
+    fonksiyon mesaj(öz) -> metin
+        döndür "kötü"
+    son
+son
+sabit ÖLÇEK = [2, 3]
+fonksiyon işle(n: Nokta, h: harita<metin, dizi<tam?>>) -> harita<metin, Nokta>
+    yaz("görevde {n} {h}")
+    değişken y = n
+    y.k.ekle(ÖLÇEK[1])
+    döndür [n.ad: n, "y": y]
+son
+fonksiyon at(x: tam) -> tam fırlatır E
+    eğer x > 1 ise
+        fırlat Kötü("ç{x}")
+    son
+    döndür x
+son
+değişken n = Nokta("şey", [1, 2])
+değişken g = başlat işle(n, ["a": [1, yok, 3]])
+n.k.ekle(99)
+değişken r = g.sonuç()
+r["y"].k.ekle(7)
+yaz(r, g.sonuç(), n)
+değişken a = başlat at(1)
+değişken b = başlat at(5)
+yaz(a.sonuç() yakala _ => -1)
+eşle b.sonuç()
+    Tamam(x) => yaz(x)
+    Hatalı(h) => yaz(h)
+son
+fonksiyon içiçe(d: tam) -> tam
+    eğer d == 0 ise
+        döndür 1
+    son
+    değişken g = başlat içiçe(d - 1)
+    döndür g.sonuç() + 1
+son
+yaz(içiçe(300))
+fonksiyon üç() -> tam
+    her i 0..5 içinde
+        değişken g = başlat içiçe(i)
+        eğer i == 3 ise
+            döndür g.sonuç()
+        son
+    son
+    döndür 0
+son
+yaz(üç())
+fonksiyon değersiz(x: tam)
+    yaz("değersiz", x)
+son
+eğer doğru ise
+    değişken z = başlat değersiz(8)
+son
+yaz("blok sonu")
+//> görevde Nokta(ad: "şey", k: [1, 2]) ["a": [1, yok, 3]]
+//> ["şey": Nokta(ad: "şey", k: [1, 2]), "y": Nokta(ad: "şey", k: [1, 2, 3, 7])] ["şey": Nokta(ad: "şey", k: [1, 2]), "y": Nokta(ad: "şey", k: [1, 2, 3])] Nokta(ad: "şey", k: [1, 2, 99])
+//> 1
+//> Kötü("ç5")
+//> 301
+//> 4
+//> değersiz 8
+//> blok sonu

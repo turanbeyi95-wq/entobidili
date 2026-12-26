@@ -1,0 +1,16 @@
+Karakter(ad: "Kaya", can: 7, güç: 1, zırh: 0, galibiyet: 0)
+hata: bilinmeyen alan 'ad'
+hata: bilinmeyen alan 'galibiyet'
+hata: bilinmeyen alan 'hız'
+hata: 'Deniz' yok
+Karakter(ad: "Deniz", can: 100, güç: 10, zırh: 2, galibiyet: 0)
+hata: 'Kaya' zaten var
+Kaya → Deniz: 1 hasar, kalan can 99
+Deniz → Kaya: 10 hasar, kalan can 0
+Kaya yenildi
+Karakter(ad: "deniz", can: 100, güç: 10, zırh: 0, galibiyet: 0)
+hata: 'Kaya' savaş dışı
+hata: 'Kaya' savaş dışı
+hata: 'Kaya' savaş dışı
+ayakta: Deniz, deniz
+en çok galibiyet: Deniz (1)

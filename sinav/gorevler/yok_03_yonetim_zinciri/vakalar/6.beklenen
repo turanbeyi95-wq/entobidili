@@ -1,0 +1,40 @@
+müdür Gül: Mert
+zincir Doğa: Doğa > Ceren > Barış > Ada
+zincir Tuna: Tuna > Pelin > Ada
+şehir Pelin: bilinmiyor
+şehir Emre: bilinmiyor
+şehir Tuna: İzmir
+zincir Ümit: Ümit > Tuna > Pelin > Ada
+üst Tuna: Ada
+şehir Şahin: bilinmiyor
+müdür Irmak: Mert
+müdür Çağla: Mert
+zincir Selin: Selin > Doğa > Ceren > Barış > Ada
+üst Selin: Ceren
+üst Şahin: yok
+şehir Yağmur: Ankara
+zincir Kaan: Kaan > Gül > Emre > Ada
+üst Barış: yok
+zincir Şahin: Şahin > Öykü
+zincir Ümit: Ümit > Tuna > Pelin > Ada
+müdür Nil: Emre
+zincir Oğuz: Oğuz > Barış > Ada
+zincir Pelin: Pelin > Ada
+üst Doğa: Barış
+şehir Tuna: İzmir
+şehir Ada: Ankara
+zincir Gül: Gül > Emre > Ada
+şehir Mert: İzmir
+şehir Ada: Ankara
+zincir Ceren: Ceren > Barış > Ada
+üst Tuna: Ada
+zincir Rüzgar: Rüzgar > Doğa > Ceren > Barış > Ada
+müdür Tuna: yok
+müdür Çağla: Mert
+şehir Volkan: Ankara
+zincir Hakan: Hakan > Ceren > Barış > Ada
+şehir Zeki: Gebze
+üst İpek: Ceren
+zincir Tuna: Tuna > Pelin > Ada
+şehir Emre: bilinmiyor
+üst Barış: yok

@@ -1,0 +1,44 @@
+// Yerleşim tanılarının tam metni: öneride yersiz boşluk yok, yanlış öğe tipli dizi bayt sayılmaz, yerleşimsiz yapıda olağan tanı.
+yapı A yerleşim 16
+    a: bayt
+    b: doğal16
+    c: doğal16
+    d: doğal64
+son
+yapı B yerleşim 12
+    a: doğal32
+    b: doğal32
+    c: doğal16
+son
+yapı D yerleşim 8
+    a: doğal32
+    b: doğal32
+
+    fonksiyon ilk(öz) -> tam
+        döndür 1
+    son
+    fonksiyon iki(öz) -> tam
+        döndür 2
+    son
+son
+yapı Düz
+    a: tam
+son
+değişken t: dizi<tam, 8> = [0; 8]
+yaz(D.baytlardan(t))
+yaz(D.ilk)
+yaz(D.yeni().yeni())
+yaz(Düz.olmayan)
+yaz(Düz(1).olmayan())
+fonksiyon genel(h: Hata)
+    yaz(h.baytlar())
+son
+//! hata: = öneri: 'a' alanından sonra _: bayt; 'c' alanından sonra _: doğal16
+//! hata: = öneri: 'c' alanından sonra _: doğal16
+//! hata: 'dizi<bayt>' bekleniyordu, 'dizi<tam, 8>' bulundu
+//! hata: = öneri: değişken b = D.yeni(); b.ilk()
+//! hata: 'D' tipinin 'yeni' yöntemi yok
+//! hata: 'Düz' bir tip adıdır, değer olarak kullanılamaz
+//! hata: 'Düz' tipinin 'olmayan' yöntemi yok
+//! hata: 'Hata' tipinin 'baytlar' yöntemi yok
+//! hata sayısı: 8

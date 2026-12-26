@@ -1,0 +1,48 @@
+// A1 önerilerinin harfiyen uygulanmış hâli (hata_kalip_ic_oneri.ent): başka modülün durumu modül ve tip adıyla,
+// 'Renk?' alanında eşle'den önce daraltma. Beklenenler Python karşılıklarıyla üretildi ("x" biçime uymaz,
+// "2024-02-30" geçersiz tarih, "2024-02-03" geçerli; Dolu(yok) hiçbir şey yazmaz).
+kullan standart/zaman
+çeşit Renk
+    Kırmızı
+    Mavi
+son
+çeşit Kutu
+    Dolu(r: Renk?)
+    Boşluk
+son
+her m ["x", "2024-02-30", "2024-02-03"] içinde
+    eşle zaman.tarihÇözümle(m)
+        Tamam(t) => yaz(t.iso())
+        Hatalı(h) =>
+            eşle h
+                zaman.TarihHatası.TarihBiçimi(girdi) => yaz("biçim {girdi}")
+                yoksa => yaz("başka")
+            son
+    son
+    değişken v = zaman.tarihÇözümle(m) yakala h
+        zaman.TarihHatası.GeçersizTarih(girdi) => zaman.Tarih(2000, 1, 1, 0, 0, 0)
+        yoksa => zaman.Tarih(2001, 1, 1, 0, 0, 0)
+    son
+    yaz(v.yıl)
+son
+her k [Kutu.Dolu(Renk.Mavi), Kutu.Dolu(Renk.Kırmızı), Kutu.Dolu(yok), Kutu.Boşluk] içinde
+    eşle k
+        Dolu(h) =>
+            eğer h != yok ise
+                eşle h
+                    Mavi => yaz("mavi")
+                    yoksa => yaz("başka")
+                son
+            son
+        Boşluk => yaz("boş")
+    son
+son
+//> biçim x
+//> 2001
+//> başka
+//> 2000
+//> 2024-02-03T00:00:00
+//> 2024
+//> mavi
+//> başka
+//> boş

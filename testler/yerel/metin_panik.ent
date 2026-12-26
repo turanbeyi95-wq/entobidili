@@ -1,0 +1,6 @@
+fonksiyon f(s: metin) -> tam
+    değişken t = s + "é"
+    t += "{t}"
+    panik("bitti {t} " + s)
+son
+yaz(f("a{1}"))

@@ -1,0 +1,6 @@
+// Sözleşme denetimi: Maç yapısı mac modülünde, dört alanı da dışa açık (ev, deplasman, evGol, depGol).
+// Yapı böyleyse kurulan değeri tam sayıya atamak tip hatası (T002) verir; yapı yoksa ya da alanı gizliyse başka tanı çıkar.
+kullan "moduller/mac"
+
+değişken m: tam = mac.Maç(ev: "Altay", deplasman: "Göztepe", evGol: 1, depGol: 2)
+yaz(m)

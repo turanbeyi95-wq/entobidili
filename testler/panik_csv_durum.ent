@@ -1,0 +1,13 @@
+// Alanlı durum tek hücreye sığmaz; alansızı sığar.
+kullan standart/csv
+çeşit Not uygula Kaydedilebilir
+    Girmedi
+    Puan(p: tam)
+son
+yapı Öğrenci uygula Kaydedilebilir
+    not: Not
+son
+yaz((dene csv.oku<Öğrenci>("not\nGirmedi\n"))[0].not)
+//> Girmedi
+yaz((dene csv.oku<Öğrenci>("not\nPuan\n"))[0].not)
+//! hata: csv: 'not' alanı tek hücreye sığmaz

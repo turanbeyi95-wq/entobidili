@@ -1,0 +1,28 @@
+kullan standart/json
+
+// Kök değerin türü ve boyu.
+fonksiyon tür(j: json.Değer) -> metin
+    eşle j
+        json.Değer.Nesne(a) => döndür "nesne, {a.uzunluk()} alan"
+        json.Değer.Dizi(d) => döndür "dizi, {d.uzunluk()} öğe"
+        json.Değer.Metin(m) => döndür "metin, {m.uzunluk()} harf"
+        json.Değer.Sayı(_) => döndür "sayı"
+        json.Değer.Mantık(_) => döndür "mantık"
+        json.Değer.Yok => döndür "boş"
+    son
+son
+
+fonksiyon rapor(girdi: metin) -> metin
+    değişken j = json.çözümle(girdi) yakala _ => döndür "geçersiz JSON"
+    döndür tür(j) + "\n" + json.metni(j) + "\n" + json.güzel(j)
+son
+
+değişken satırlar: dizi<metin> = []
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    satırlar.ekle(s)
+son
+yaz(rapor(satırlar.birleştir("\n")))

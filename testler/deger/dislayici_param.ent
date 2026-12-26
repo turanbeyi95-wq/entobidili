@@ -1,0 +1,12 @@
+// Öneri 005, 4.4: `değiştir` argümanı sürerken aynı küresele yazmak (denetimsiz hâlde yazma sessizce kayboluyordu).
+değişken t = 5
+fonksiyon f(değiştir p: tam)
+    p += 1
+    yaz("başladı")
+    t = 100
+    p += 1
+son
+f(değiştir t)
+yaz("buraya gelinmez")
+//> başladı
+//! panik: 't' şu anda başka bir yerde değiştiriliyor

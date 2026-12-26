@@ -1,0 +1,21 @@
+kullan standart/desen
+
+değişken d = dene desen.yeni("il: (rakam 2) ' '? h: (['a'..'z' 'A'..'Z'] 1..=3) ' '? n: (rakam 2..=4)")
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    değişken e = d.bütünü(s)
+    eğer e == yok ise
+        yaz("geçersiz")
+        devam
+    son
+    değişken il = e.al("il") ?? ""
+    değişken kod = dene il.tam()
+    eğer kod < 1 veya kod > 81 ise
+        yaz("geçersiz")
+        devam
+    son
+    yaz("geçerli:", il, (e.al("h") ?? "").değiştir("i", "I").büyükHarf(), e.al("n") ?? "")
+son

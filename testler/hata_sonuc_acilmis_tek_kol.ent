@@ -1,0 +1,13 @@
+// D3: yalnız Tamam ya da yalnız Hatalı kolu varken 'dene'/'yakala' silinmez: silmek T040 veren kod üretirdi (tek
+// Tamam kolunda kullanıcı büyük olasılıkla hatayı iletmek istiyordu). Makine düzeltmesi yok (tests/moduller.rs
+// duzelt_tek_sonuc_kolunda_deneyi_silmez); öneri eksik kolu da söyler. Eskiden 'dene'yi silip T040'a götürüyordu.
+kullan standart/json
+eşle dene json.çözümle("1")
+    Tamam(d) => yaz(d)
+son
+eşle json.çözümle("[") yakala _ => json.Değer.Yok
+    Hatalı(h) => yaz("hata")
+son
+//! hata: hata[T043]: 'json.Değer' seçeneğinde 'Tamam' durumu yok
+//! hata: öneri: Sonuç'u eşlemek için 'dene' kelimesini silin ve 'Hatalı(h) => …' kolunu da yazın
+//! hata: öneri: Sonuç'u eşlemek için 'yakala …' kısmını silin ve 'Tamam(v) => …' kolunu da yazın

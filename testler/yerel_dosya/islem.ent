@@ -1,0 +1,45 @@
+// Argümanlardaki işlemleri sırayla yapar: oku yol | yaz yol metin | ekle yol metin | güvenli yol metin | var yol | boy yol
+yaz(argümanlar())
+fonksiyon işlem(ad: metin, yol: metin, m: metin) -> metin fırlatır DosyaHatası
+    eğer ad == "oku" ise
+        döndür dene dosyaOku(yol)
+    yoksa eğer ad == "boy" ise
+        döndür "{(dene dosyaOku(yol)).uzunluk()}"
+    yoksa eğer ad == "yaz" ise
+        dene dosyaYaz(yol, m)
+    yoksa eğer ad == "ekle" ise
+        dene dosyaEkle(yol, m + "+")
+    yoksa eğer ad == "güvenli" ise
+        dene dosyaYazGüvenli(yol, m)
+    yoksa
+        döndür "{dosyaVarMı(yol)}"
+    son
+    döndür "tamam"
+son
+fonksiyon genel(yol: metin) -> tam fırlatır Hata
+    döndür (dene dosyaOku(yol)).uzunluk()
+son
+sabit d = argümanlar()
+değişken i = 0
+döngü i < d.uzunluk() iken
+    sabit ad = d[i]
+    sabit üçlü = ad == "yaz" veya ad == "ekle" veya ad == "güvenli"
+    eğer ad == "son" ise
+        yaz(dene genel(d[i + 1]))
+    son
+    değişken m = ""
+    eğer üçlü ise
+        m = d[i + 2]
+    son
+    eşle işlem(ad, d[i + 1].değiştir("%0", harfKodundan(0)), m)
+        Tamam(x) => yaz("{ad}: {x}")
+        Hatalı(h) =>
+            yaz("{ad}: {h} | {h.mesaj()}")
+            yaz(h.iz())
+    son
+    i += 2
+    eğer üçlü ise
+        i += 1
+    son
+son
+dosyaYaz("bitti.txt", "ü") yakala h => yaz(h.mesaj())

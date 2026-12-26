@@ -1,0 +1,897 @@
+// Entobi standart kütüphanesi: JSON
+//
+// Kullanım:
+//   kullan standart/json
+//   değişken j = dene json.çözümle("{\"ad\": \"Ayşe\", \"yaş\": 30}")
+//   yaz(j.al("ad").metinDeğeri() ?? "?")
+//   yaz(json.metni(j))
+//
+//   yapı Öğrenci uygula Kaydedilebilir … son
+//   sabit m = json.yaz(öğrenci)
+//   sabit ö = dene json.oku<Öğrenci>(m)
+
+kullan standart/iç/kayıt
+
+açık çeşit Değer
+    Yok
+    Mantık(değer: mantık)
+    Sayı(değer: ondalık)
+    Metin(değer: metin)
+    Dizi(öğeler: dizi<Değer>)
+    Nesne(alanlar: harita<metin, Değer>)
+
+    // Nesnenin alanı; nesne değilse ya da alan yoksa Değer.Yok.
+    açık fonksiyon al(öz, anahtar: metin) -> Değer
+        eşle öz
+            Nesne(a) => döndür a.al(anahtar) ?? Değer.Yok
+            yoksa => döndür Değer.Yok
+        son
+    son
+
+    // Dizinin i. öğesi; dizi değilse ya da sınır dışıysa Değer.Yok.
+    açık fonksiyon öğe(öz, i: tam) -> Değer
+        eşle öz
+            Dizi(d) =>
+                eğer i >= 0 ve i < d.uzunluk() ise
+                    döndür d[i]
+                son
+                döndür Değer.Yok
+            yoksa => döndür Değer.Yok
+        son
+    son
+
+    açık fonksiyon metinDeğeri(öz) -> metin?
+        eşle öz
+            Metin(m) => döndür m
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon sayıDeğeri(öz) -> ondalık?
+        eşle öz
+            Sayı(x) => döndür x
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon tamDeğeri(öz) -> tam?
+        eşle öz
+            Sayı(x) =>
+                // Önce aralık: taban() tam sayıya çevirir, büyük sayıda hata verirdi.
+                eğer x.mutlak() < 9.0e15 ve x == x.taban() ise
+                    döndür x.tam()
+                son
+                döndür yok
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon mantıkDeğeri(öz) -> mantık?
+        eşle öz
+            Mantık(b) => döndür b
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon diziDeğeri(öz) -> dizi<Değer>?
+        eşle öz
+            Dizi(d) => döndür d
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon nesneDeğeri(öz) -> harita<metin, Değer>?
+        eşle öz
+            Nesne(a) => döndür a
+            yoksa => döndür yok
+        son
+    son
+
+    açık fonksiyon yokMu(öz) -> mantık
+        eşle öz
+            Yok => döndür doğru
+            yoksa => döndür yanlış
+        son
+    son
+
+    // Dizi ve nesnede öğe sayısı, metinde harf sayısı; diğerlerinde 0.
+    açık fonksiyon uzunluk(öz) -> tam
+        eşle öz
+            Dizi(d) => döndür d.uzunluk()
+            Nesne(a) => döndür a.uzunluk()
+            Metin(m) => döndür m.uzunluk()
+            yoksa => döndür 0
+        son
+    son
+son
+
+// ---------------------------------------------------------------------------
+// Çözümleme
+// ---------------------------------------------------------------------------
+
+// Geçersiz JSON: hatanın bulunduğu harf (1'den başlar) ve açıklama.
+açık yapı ÇözümlemeHatası uygula HataTürü
+    açık konum: tam
+    açık açıklama: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür "JSON hatası ({öz.konum}. harf): {öz.açıklama}"
+    son
+son
+
+// İç içe dizi ve nesne düzeyi sınırı (RFC 8259 §9 izin verir; Jackson 1000, serde_json 128). Çözücü özyinelemelidir;
+// sınır olmasa 100 KB'lık "[[[…" girdisi VM yığınını taşırır ve yakalanamayan panik web sunucusunu tek istekle durdurur.
+sabit EN_ÇOK_DERİNLİK = 1000
+
+// Metnin baytları üzerinde ilerler. `çözümle`nin ve `oku`nun ortak çözücüsü; `sıradaki…` adlı yöntemleri `iç/kayıt` çağırır.
+yapı Okuyucu
+    b: dizi<bayt>
+    i: tam = 0
+    // Açık dizi ve nesne sayısı.
+    derin: tam = 0
+    // En son açılan dizi ya da nesneden henüz öğe okunmadı: virgül beklenmez.
+    ilk: mantık = yanlış
+    // Son okunan durumun alanları var mı.
+    alanlı: mantık = yanlış
+
+    // Hatanın yeri harfle verilir; UTF-8 devam baytları sayılmaz.
+    fonksiyon hata(öz, açıklama: metin) -> ÇözümlemeHatası
+        değişken n = 1
+        her k 0..enKüçük(öz.i, öz.b.uzunluk()) içinde
+            eğer öz.b[k] & 0xc0 != 0x80 ise
+                n += 1
+            son
+        son
+        döndür ÇözümlemeHatası(n, açıklama)
+    son
+
+    fonksiyon bozuk(öz, açıklama: metin) -> KayıtHatası
+        döndür KayıtHatası("", öz.hata(açıklama).mesaj())
+    son
+
+    // Boşluklardan sonraki bayt; metin bittiyse 0 (JSON'da 0 baytı geçerli değildir).
+    fonksiyon bak(değiştir öz) -> bayt
+        döngü öz.i < öz.b.uzunluk() iken
+            sabit c = öz.b[öz.i]
+            eğer c != 32 ve c != 10 ve c != 9 ve c != 13 ise
+                döndür c
+            son
+            öz.i += 1
+        son
+        döndür 0
+    son
+
+    fonksiyon bekle(değiştir öz, c: bayt, ad: metin) fırlatır ÇözümlemeHatası
+        eğer öz.bak() != c veya öz.i >= öz.b.uzunluk() ise
+            fırlat öz.hata("'{ad}' bekleniyordu")
+        son
+        öz.i += 1
+    son
+
+    fonksiyon kelime(değiştir öz, k: metin) fırlatır ÇözümlemeHatası
+        her c k.baytlar() içinde
+            eğer öz.i >= öz.b.uzunluk() veya öz.b[öz.i] != c ise
+                fırlat öz.hata("'{k}' bekleniyordu")
+            son
+            öz.i += 1
+        son
+    son
+
+    // `[` ya da `{`.
+    fonksiyon aç(değiştir öz) fırlatır ÇözümlemeHatası
+        eğer öz.derin >= EN_ÇOK_DERİNLİK ise
+            fırlat öz.hata("iç içe dizi ya da nesne çok derin (en çok {EN_ÇOK_DERİNLİK} düzey)")
+        son
+        öz.i += 1
+        öz.derin += 1
+        öz.ilk = doğru
+    son
+
+    // Dizide ya da nesnede sırada öğe var mı; yoksa kapanır. `kapanış`: `]` ya da `}`.
+    fonksiyon sırada(değiştir öz, kapanış: bayt) -> mantık fırlatır ÇözümlemeHatası
+        sabit c = öz.bak()
+        sabit ilk = öz.ilk
+        öz.ilk = yanlış
+        eğer c == kapanış ise
+            öz.i += 1
+            öz.derin -= 1
+            döndür yanlış
+        son
+        eğer değil ilk ise
+            eğer c != 44 veya öz.i >= öz.b.uzunluk() ise
+                dene öz.bekle(kapanış, eğer kapanış == 93 ise "]" yoksa "\}" son)
+            son
+            öz.i += 1
+        son
+        döndür doğru
+    son
+
+    // Nesnenin sıradaki alan adı, `:` geçilmiş olarak.
+    fonksiyon anahtar(değiştir öz) -> metin? fırlatır ÇözümlemeHatası
+        eğer değil (dene öz.sırada(125)) ise
+            döndür yok
+        son
+        eğer öz.bak() != 34 ise
+            fırlat öz.hata("alan adı (tırnaklı metin) bekleniyordu")
+        son
+        sabit ad = dene öz.tırnaklı()
+        dene öz.bekle(58, ":")
+        döndür ad
+    son
+
+    fonksiyon değer(değiştir öz) -> Değer fırlatır ÇözümlemeHatası
+        sabit c = öz.bak()
+        eğer c == 0 ve öz.i >= öz.b.uzunluk() ise
+            fırlat öz.hata("değer bekleniyordu, metin bitti")
+        son
+        eğer c == 123 ise
+            dene öz.aç()
+            değişken alanlar: harita<metin, Değer> = [:]
+            döngü
+                sabit ad = dene öz.anahtar()
+                eğer ad == yok ise
+                    döndür Değer.Nesne(alanlar)
+                son
+                alanlar[ad] = dene öz.değer()
+            son
+        son
+        eğer c == 91 ise
+            dene öz.aç()
+            değişken öğeler: dizi<Değer> = []
+            döngü (dene öz.sırada(93)) iken
+                öğeler.ekle(dene öz.değer())
+            son
+            döndür Değer.Dizi(öğeler)
+        son
+        eğer c == 34 ise
+            döndür Değer.Metin(dene öz.tırnaklı())
+        son
+        eğer c == 116 veya c == 102 ise
+            döndür Değer.Mantık(dene öz.doğruMu())
+        son
+        eğer c == 110 ise
+            dene öz.kelime("null")
+            döndür Değer.Yok
+        son
+        // Ayrı satırda: tek ifadede alıcının önceki hâli, yani metnin tamamı kopyalanırdı.
+        sabit yazı = dene öz.sayı()
+        döndür Değer.Sayı(dene öz.ondalığı(yazı))
+    son
+
+    fonksiyon doğruMu(değiştir öz) -> mantık fırlatır ÇözümlemeHatası
+        sabit evet = öz.b[öz.i] == 116
+        dene öz.kelime(eğer evet ise "true" yoksa "false" son)
+        döndür evet
+    son
+
+    // Bir değeri denetleyerek geçer.
+    fonksiyon geç(değiştir öz) fırlatır ÇözümlemeHatası
+        sabit c = öz.bak()
+        eğer c == 123 ise
+            dene öz.aç()
+            döngü (dene öz.anahtar()) != yok iken
+                dene öz.geç()
+            son
+        yoksa eğer c == 91 ise
+            dene öz.aç()
+            döngü (dene öz.sırada(93)) iken
+                dene öz.geç()
+            son
+        yoksa
+            sabit _d = dene öz.değer()
+        son
+    son
+
+    fonksiyon onaltılık(değiştir öz) -> tam fırlatır ÇözümlemeHatası
+        değişken kod = 0
+        her _ 0..4 içinde
+            eğer öz.i >= öz.b.uzunluk() ise
+                fırlat öz.hata("\\u kaçışı yarım kaldı")
+            son
+            sabit c = öz.b[öz.i].tam()
+            değişken k = c - 48
+            eğer k < 0 veya k > 9 ise
+                k = (c | 32) - 87
+                eğer k < 10 veya k > 15 ise
+                    fırlat öz.hata("\\u kaçışında geçersiz onaltılık rakam")
+                son
+            son
+            kod = kod * 16 + k
+            öz.i += 1
+        son
+        döndür kod
+    son
+
+    // Açılış tırnağından kapanış tırnağına.
+    fonksiyon tırnaklı(değiştir öz) -> metin fırlatır ÇözümlemeHatası
+        öz.i += 1
+        değişken s = ""
+        değişken baş = öz.i
+        döngü
+            eğer öz.i >= öz.b.uzunluk() ise
+                fırlat öz.hata("metin kapatılmadı")
+            son
+            sabit c = öz.b[öz.i]
+            eğer c >= 32 ve c != 34 ve c != 92 ise
+                öz.i += 1
+                devam
+            son
+            eğer c < 32 ise
+                öz.i += 1
+                fırlat öz.hata("metin içinde kaçışsız denetim karakteri (kod {c}); \\n, \\t ya da \\u00XX yazın")
+            son
+            // Girdi metindi, ayraçlar tek baytlıktır: aradaki parça da geçerli metindir.
+            sabit parça = eğer baş == öz.i ise "" yoksa öz.b.dilim(baş, öz.i).metneÇevir() yakala _ => panik("iç hata: JSON metni") son
+            öz.i += 1
+            eğer c == 34 ise
+                döndür eğer s.boşMu() ise parça yoksa s + parça son
+            son
+            s += parça
+            s += dene öz.kaçış()
+            baş = öz.i
+        son
+    son
+
+    // Ters bölüden sonrası.
+    fonksiyon kaçış(değiştir öz) -> metin fırlatır ÇözümlemeHatası
+        eğer öz.i >= öz.b.uzunluk() ise
+            fırlat öz.hata("kaçış yarım kaldı")
+        son
+        sabit e = öz.b[öz.i]
+        öz.i += 1
+        eşle e
+            34 => döndür "\""
+            92 => döndür "\\"
+            47 => döndür "/"
+            98 => döndür harfKodundan(8)
+            102 => döndür harfKodundan(12)
+            110 => döndür "\n"
+            114 => döndür "\r"
+            116 => döndür "\t"
+            117 =>
+                sabit baş = öz.i - 2   // kaçışın ters bölüsü
+                değişken kod = dene öz.onaltılık()
+                // UTF-16 vekil çifti: \ud83d\ude00 → 😀. Eşi olmayan vekil harf değildir; harfKodundan
+                // ona panik verir, bu yüzden girdi hatası olarak bildirilir.
+                eğer kod >= 0xD800 ve kod < 0xDC00 ve öz.i + 1 < öz.b.uzunluk() ve öz.b[öz.i] == 92 ve öz.b[öz.i + 1] == 117 ise
+                    öz.i += 2
+                    sabit alt = dene öz.onaltılık()
+                    eğer alt >= 0xDC00 ve alt < 0xE000 ise
+                        kod = 0x10000 + (kod - 0xD800) * 0x400 + (alt - 0xDC00)
+                    son
+                son
+                eğer kod >= 0xD800 ve kod < 0xE000 ise
+                    sabit yazı = öz.b.dilim(baş, öz.i).metneÇevir() yakala _ => ""
+                    öz.i = baş
+                    fırlat öz.hata("eşi olmayan UTF-16 vekili '{yazı}' (geçerli çift: \\ud800-\\udbff ardından \\udc00-\\udfff)")
+                son
+                döndür harfKodundan(kod)
+            yoksa =>
+                sabit harf = öz.harf(öz.i - 1)
+                öz.i += harf.baytlar().uzunluk() - 1
+                fırlat öz.hata("geçersiz kaçış '\\{harf}'")
+        son
+    son
+
+    // `k`de başlayan harf.
+    fonksiyon harf(öz, k: tam) -> metin
+        değişken j = k + 1
+        döngü j < öz.b.uzunluk() ve öz.b[j] & 0xc0 == 0x80 iken
+            j += 1
+        son
+        döndür öz.b.dilim(k, j).metneÇevir() yakala _ => "?"
+    son
+
+    fonksiyon rakamlar(değiştir öz) -> mantık
+        sabit baş = öz.i
+        döngü öz.i < öz.b.uzunluk() ve öz.b[öz.i] >= 48 ve öz.b[öz.i] <= 57 iken
+            öz.i += 1
+        son
+        döndür öz.i > baş
+    son
+
+    fonksiyon varMı(öz, c: tam, d: tam) -> mantık
+        döndür öz.i < öz.b.uzunluk() ve (öz.b[öz.i].tam() == c veya öz.b[öz.i].tam() == d)
+    son
+
+    // Sayının yazımı. RFC 8259: -? (0 | [1-9][0-9]*) (.[0-9]+)? ([eE][+-]?[0-9]+)?
+    fonksiyon sayı(değiştir öz) -> metin fırlatır ÇözümlemeHatası
+        sabit baş = öz.i
+        eğer öz.varMı(45, 45) ise
+            öz.i += 1
+        son
+        değişken uygun = doğru
+        eğer öz.varMı(48, 48) ise
+            öz.i += 1
+        yoksa
+            uygun = öz.rakamlar()
+        son
+        eğer uygun ve öz.varMı(46, 46) ise
+            öz.i += 1
+            uygun = öz.rakamlar()
+        son
+        eğer uygun ve öz.varMı(101, 69) ise
+            öz.i += 1
+            eğer öz.varMı(43, 45) ise
+                öz.i += 1
+            son
+            uygun = öz.rakamlar()
+        son
+        // Ardından sayı gibi süren her şey aynı hatanın parçasıdır: "01", "1.e5", "1-2".
+        sabit bitiş = öz.i
+        döngü öz.i < öz.b.uzunluk() ve sayıBaytı(öz.b[öz.i]) iken
+            öz.i += 1
+        son
+        eğer öz.i == baş ise
+            fırlat öz.hata("beklenmeyen karakter '{öz.harf(öz.i)}'")
+        son
+        sabit yazı = öz.b.dilim(baş, öz.i).metneÇevir() yakala _ => ""
+        eğer değil uygun veya bitiş != öz.i ise
+            öz.i = baş
+            fırlat öz.hata("geçersiz sayı '{yazı}' (JSON: baştaki sıfır, sondaki nokta ve '+' işareti yazılmaz)")
+        son
+        döndür yazı
+    son
+
+    fonksiyon ondalığı(öz, yazı: metin) -> ondalık fırlatır ÇözümlemeHatası
+        döndür yazı.ondalık() yakala _ => fırlat öz.hata("sayı ondalık sınırını aşıyor '{yazı}'")
+    son
+
+    fonksiyon bitti(değiştir öz) fırlatır ÇözümlemeHatası
+        sabit _c = öz.bak()
+        eğer öz.i < öz.b.uzunluk() ise
+            fırlat öz.hata("değerden sonra fazladan karakter")
+        son
+    son
+
+    // ---- `oku`: beklenen tipe göre (iç/kayıt) ----
+
+    // Beklenenin yerinde duran değer; önce değerin kendisi geçerli mi diye okunur.
+    fonksiyon başka(değiştir öz, beklenen: metin) -> KayıtHatası
+        sabit c = öz.bak()
+        eğer c == 123 veya c == 91 ise
+            döndür KayıtHatası("", "{beklenen} bekleniyordu, {eğer c == 91 ise "dizi" yoksa "nesne" son} bulundu")
+        son
+        sabit d = öz.değer() yakala h => döndür KayıtHatası("", h.mesaj())
+        sabit bulunan = eşle d
+            Yok => "yok (null)"
+            Mantık(x) => eğer x ise "true" yoksa "false" son
+            Metin(_) => "metin"
+            yoksa => "sayı"
+        son
+        döndür KayıtHatası("", "{beklenen} bekleniyordu, {bulunan} bulundu")
+    son
+
+    fonksiyon sayıYazısı(değiştir öz, beklenen: metin) -> metin fırlatır KayıtHatası
+        sabit c = öz.bak()
+        eğer c != 45 ve (c < 48 veya c > 57) ise
+            fırlat öz.başka(beklenen)
+        son
+        döndür öz.sayı() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon yokMu(değiştir öz) -> mantık fırlatır KayıtHatası
+        eğer öz.bak() != 110 ise
+            döndür yanlış
+        son
+        öz.kelime("null") yakala h => fırlat KayıtHatası("", h.mesaj())
+        döndür doğru
+    son
+
+    fonksiyon okuTam(değiştir öz, alt: tam, üst: tam) -> tam fırlatır KayıtHatası
+        döndür dene tamSayı(dene öz.sayıYazısı("tam sayı"), alt, üst)
+    son
+
+    fonksiyon okuDoğal(değiştir öz) -> doğal64 fırlatır KayıtHatası
+        döndür dene doğalSayı(dene öz.sayıYazısı("tam sayı"))
+    son
+
+    fonksiyon okuOndalık(değiştir öz) -> ondalık fırlatır KayıtHatası
+        sabit yazı = dene öz.sayıYazısı("sayı")
+        döndür öz.ondalığı(yazı) yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon okuMantık(değiştir öz) -> mantık fırlatır KayıtHatası
+        sabit c = öz.bak()
+        eğer c != 116 ve c != 102 ise
+            fırlat öz.başka("true ya da false")
+        son
+        döndür öz.doğruMu() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon okuMetin(değiştir öz) -> metin fırlatır KayıtHatası
+        eğer öz.bak() != 34 ise
+            fırlat öz.başka("metin")
+        son
+        döndür öz.tırnaklı() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon okuBaytlar(değiştir öz) -> dizi<bayt> fırlatır KayıtHatası
+        değişken r: dizi<bayt> = []
+        dene öz.diziAç()
+        döngü (dene öz.sıradakiÖğe()) iken
+            r.ekle((öz.okuTam(0, 255) yakala h => fırlat h.yolda("[{r.uzunluk()}]")).bayt())
+        son
+        döndür r
+    son
+
+    fonksiyon diziAç(değiştir öz) fırlatır KayıtHatası
+        eğer öz.bak() != 91 ise
+            fırlat öz.başka("dizi")
+        son
+        öz.aç() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon sıradakiÖğe(değiştir öz) -> mantık fırlatır KayıtHatası
+        döndür öz.sırada(93) yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon nesneAç(değiştir öz) fırlatır KayıtHatası
+        eğer öz.bak() != 123 ise
+            fırlat öz.başka("nesne")
+        son
+        öz.aç() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon sıradakiAlan(değiştir öz) -> metin? fırlatır KayıtHatası
+        döndür öz.anahtar() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon atla(değiştir öz) fırlatır KayıtHatası
+        öz.geç() yakala h => fırlat KayıtHatası("", h.mesaj())
+    son
+
+    fonksiyon haritaAç(değiştir öz) fırlatır KayıtHatası
+        dene öz.nesneAç()
+    son
+
+    fonksiyon sıradakiMetin(değiştir öz) -> metin? fırlatır KayıtHatası
+        döndür dene öz.sıradakiAlan()
+    son
+
+    // JSON'da anahtar yalnız metindir: sayı ve mantık tırnak içinde yazılır.
+    fonksiyon sıradakiTam(değiştir öz, alt: tam, üst: tam) -> tam? fırlatır KayıtHatası
+        sabit k = dene öz.sıradakiAlan()
+        eğer k == yok ise
+            döndür yok
+        son
+        döndür tamSayı(k, alt, üst) yakala h => fırlat h.yolda("[{k}]")
+    son
+
+    fonksiyon sıradakiDoğal(değiştir öz) -> doğal64? fırlatır KayıtHatası
+        sabit k = dene öz.sıradakiAlan()
+        eğer k == yok ise
+            döndür yok
+        son
+        döndür doğalSayı(k) yakala h => fırlat h.yolda("[{k}]")
+    son
+
+    fonksiyon sıradakiMantık(değiştir öz) -> mantık? fırlatır KayıtHatası
+        sabit k = dene öz.sıradakiAlan()
+        eğer k == yok ise
+            döndür yok
+        son
+        eğer k != "true" ve k != "false" ise
+            fırlat KayıtHatası("[{k}]", "true ya da false bekleniyordu")
+        son
+        döndür k == "true"
+    son
+
+    // Çeşidin durumu: alansızsa "Ad", alanlıysa {"Ad": {…}}.
+    fonksiyon durumAç(değiştir öz) -> metin fırlatır KayıtHatası
+        öz.alanlı = öz.bak() == 123
+        eğer değil öz.alanlı ise
+            eğer öz.bak() != 34 ise
+                fırlat öz.başka("durum adı")
+            son
+            döndür dene öz.okuMetin()
+        son
+        dene öz.nesneAç()
+        sabit ad = dene öz.sıradakiAlan()
+        eğer ad == yok ise
+            fırlat KayıtHatası("", "durum adı bekleniyordu, boş nesne bulundu")
+        son
+        döndür ad
+    son
+
+    fonksiyon durumAlanı(değiştir öz, gerekli: mantık, ad: metin) fırlatır KayıtHatası
+        eğer gerekli ve değil öz.alanlı ise
+            fırlat KayıtHatası(ad, "bu durumun alanları verilmemiş")
+        son
+        eğer değil gerekli ve öz.alanlı ise
+            fırlat KayıtHatası(ad, "bu durumun alanı yok; yalnız adı yazılır")
+        son
+    son
+
+    fonksiyon durumKapat(değiştir öz) fırlatır KayıtHatası
+        eğer (dene öz.sıradakiAlan()) != yok ise
+            fırlat KayıtHatası("", "tek durum bekleniyordu, birden çok ad bulundu")
+        son
+    son
+son
+
+fonksiyon sayıBaytı(c: bayt) -> mantık
+    döndür c >= 48 ve c <= 57 veya c == 45 veya c == 43 veya c == 46 veya c == 101 veya c == 69
+son
+
+// JSON'da yazılmış tam sayı, tipin sınırları içinde.
+fonksiyon tamSayı(yazı: metin, alt: tam, üst: tam) -> tam fırlatır KayıtHatası
+    sabit n = eğer sadeMi(yazı) ise (yazı.tam() yakala _ => yok) yoksa yok son
+    eğer n == yok veya n < alt veya n > üst ise
+        sabit ne = eğer alt == -9_223_372_036_854_775_808 ise "tam sayı" yoksa "{alt} ile {üst} arasında tam sayı" son
+        fırlat KayıtHatası("", "{ne} bekleniyordu, {yazı} bulundu")
+    son
+    döndür n
+son
+
+fonksiyon doğalSayı(yazı: metin) -> doğal64 fırlatır KayıtHatası
+    // Son basamağı ayrılınca `tam`a sığar: 18446744073709551615 en büyüğüdür.
+    sabit n = yazı.uzunluk()
+    eğer sadeMi(yazı) ve değil yazı.ileBaşlar("-") ve n <= 20 ise
+        sabit üst = eğer n == 1 ise 0 yoksa yazı.parça(0, n - 1).tam() yakala _ => 9_223_372_036_854_775_807 son
+        sabit son1 = yazı.parça(n - 1, n).tam() yakala _ => 0
+        eğer üst < 1_844_674_407_370_955_161 veya üst == 1_844_674_407_370_955_161 ve son1 <= 5 ise
+            döndür üst.doğal64() * 10 + son1.doğal64()
+        son
+    son
+    fırlat KayıtHatası("", "0 ile 18446744073709551615 arasında tam sayı bekleniyordu, {yazı} bulundu")
+son
+
+// -? (0 | [1-9][0-9]*): `tam()` boşluğu ve alt çizgiyi de kabul eder.
+fonksiyon sadeMi(yazı: metin) -> mantık
+    sabit b = yazı.baytlar()
+    sabit baş = eğer b.uzunluk() > 0 ve b[0] == 45 ise 1 yoksa 0 son
+    eğer b.uzunluk() == baş veya b[baş] == 48 ve b.uzunluk() > baş + 1 ise
+        döndür yanlış
+    son
+    her i baş..b.uzunluk() içinde
+        eğer b[i] < 48 veya b[i] > 57 ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// JSON metnini çözümler; geçersizse konumlu ÇözümlemeHatası.
+açık fonksiyon çözümle(m: metin) -> Değer fırlatır ÇözümlemeHatası
+    değişken o = Okuyucu(m.baytlar())
+    sabit d = dene o.değer()
+    dene o.bitti()
+    döndür d
+son
+
+// JSON metninden değer (öneri 022): `dene json.oku<Öğrenci>(m)`. Alanlar adıyla eşlenir; fazlası atlanır, eksiği varsa varsayılanı alır.
+açık fonksiyon oku<T: Kaydedilebilir>(m: metin) -> T fırlatır KayıtHatası
+    değişken o = Okuyucu(m.baytlar())
+    sabit x = dene kayıt.kayıttan<T, Okuyucu>(değiştir o)
+    o.bitti() yakala h => fırlat KayıtHatası("", h.mesaj())
+    döndür x
+son
+
+// ---------------------------------------------------------------------------
+// Yazma
+// ---------------------------------------------------------------------------
+
+fonksiyon jsonKaçış(m: metin) -> metin
+    değişken düz = doğru
+    her b m.baytlar() içinde
+        eğer b < 32 veya b == 34 veya b == 92 ise
+            düz = yanlış
+            dur
+        son
+    son
+    eğer düz ise
+        döndür "\"" + m + "\""
+    son
+    değişken s = "\""
+    her c m içinde
+        eşle c
+            "\"" => s += "\\\""
+            "\\" => s += "\\\\"
+            "\n" => s += "\\n"
+            "\r" => s += "\\r"
+            "\t" => s += "\\t"
+            yoksa =>
+                değişken k = c.harfKodu()
+                eğer k < 32 ise
+                    değişken h = "0123456789abcdef"
+                    s += "\\u00" + h[k / 16] + h[k % 16]
+                yoksa
+                    s += c
+                son
+        son
+    son
+    döndür s + "\""
+son
+
+fonksiyon jsonSayı(x: ondalık) -> metin
+    eğer x != x veya x == 1.0 / 0.0 veya x == -1.0 / 0.0 ise
+        döndür "null"
+    son
+    eğer x.mutlak() < 1.0e16 ve x == x.taban() ise
+        döndür x.tam().metin()
+    son
+    döndür x.metin()
+son
+
+// `yaz`ın biriktirdiği metin.
+yapı Yazıcı
+    girinti: tam
+    m: metin = ""
+    derin: tam = 0
+    // Açılan son dizi ya da nesne henüz boş.
+    ilk: mantık = yanlış
+
+    fonksiyon satır(değiştir öz)
+        eğer öz.girinti > 0 ise
+            öz.m += "\n"
+            öz.m += " ".tekrarla(öz.girinti * öz.derin)
+        son
+    son
+
+    fonksiyon aç(değiştir öz, ayraç: metin)
+        öz.m += ayraç
+        öz.derin += 1
+        öz.ilk = doğru
+    son
+
+    fonksiyon kapat(değiştir öz, ayraç: metin)
+        öz.derin -= 1
+        eğer değil öz.ilk ise
+            öz.satır()
+        son
+        öz.ilk = yanlış
+        öz.m += ayraç
+    son
+
+    fonksiyon yeniÖğe(değiştir öz)
+        eğer değil öz.ilk ise
+            öz.m += ","
+        son
+        öz.ilk = yanlış
+        öz.satır()
+    son
+
+    fonksiyon yazAlan(değiştir öz, ad: metin)
+        öz.yeniÖğe()
+        öz.yazMetin(ad)
+        öz.m += eğer öz.girinti > 0 ise ": " yoksa ":" son
+    son
+
+    fonksiyon yazYok(değiştir öz)
+        öz.m += "null"
+    son
+
+    fonksiyon yazTam(değiştir öz, x: tam)
+        öz.m += "{x}"
+    son
+
+    fonksiyon yazDoğal(değiştir öz, x: doğal64)
+        öz.m += "{x}"
+    son
+
+    fonksiyon yazOndalık(değiştir öz, x: ondalık)
+        öz.m += jsonSayı(x)
+    son
+
+    fonksiyon yazMantık(değiştir öz, x: mantık)
+        öz.m += eğer x ise "true" yoksa "false" son
+    son
+
+    fonksiyon yazMetin(değiştir öz, x: metin)
+        öz.m += jsonKaçış(x)
+    son
+
+    fonksiyon yazTarih(değiştir öz, x: metin)
+        öz.yazMetin(x)
+    son
+
+    fonksiyon yazBaytlar(değiştir öz, x: dizi<bayt>)
+        öz.aç("[")
+        her b x içinde
+            öz.yeniÖğe()
+            öz.m += "{b}"
+        son
+        öz.kapat("]")
+    son
+
+    fonksiyon diziAç(değiştir öz, _n: tam)
+        öz.aç("[")
+    son
+
+    fonksiyon diziKapat(değiştir öz)
+        öz.kapat("]")
+    son
+
+    fonksiyon nesneAç(değiştir öz, _n: tam)
+        öz.aç("\{")
+    son
+
+    fonksiyon nesneKapat(değiştir öz)
+        öz.kapat("\}")
+    son
+
+    fonksiyon haritaAç(değiştir öz, _n: tam)
+        öz.aç("\{")
+    son
+
+    fonksiyon haritaKapat(değiştir öz)
+        öz.kapat("\}")
+    son
+
+    fonksiyon anahtarMetin(değiştir öz, k: metin)
+        öz.yazAlan(k)
+    son
+
+    fonksiyon anahtarTam(değiştir öz, k: tam)
+        öz.yazAlan("{k}")
+    son
+
+    fonksiyon anahtarDoğal(değiştir öz, k: doğal64)
+        öz.yazAlan("{k}")
+    son
+
+    fonksiyon anahtarMantık(değiştir öz, k: mantık)
+        öz.yazAlan(eğer k ise "true" yoksa "false" son)
+    son
+
+    fonksiyon yazDurum(değiştir öz, ad: metin)
+        öz.yazMetin(ad)
+    son
+
+    fonksiyon durumAç(değiştir öz, ad: metin, _n: tam)
+        öz.aç("\{")
+        öz.yazAlan(ad)
+        öz.aç("\{")
+    son
+
+    fonksiyon durumKapat(değiştir öz)
+        öz.kapat("\}")
+        öz.kapat("\}")
+    son
+son
+
+// Değerin JSON metni (öneri 022): `json.yaz(öğrenci)`. `girinti` boşluk sayısıdır; 0: tek satır. NaN ve sonsuz `null` yazılır.
+açık fonksiyon yaz<T: Kaydedilebilir>(x: T, girinti: tam = 0) -> metin
+    değişken y = Yazıcı(enBüyük(0, girinti))
+    kayıt.kayda(x, değiştir y)
+    döndür y.m
+son
+
+fonksiyon değerYaz(j: Değer, değiştir y: Yazıcı)
+    eşle j
+        Yok => y.yazYok()
+        Mantık(b) => y.yazMantık(b)
+        Sayı(x) => y.yazOndalık(x)
+        Metin(m) => y.yazMetin(m)
+        Dizi(d) =>
+            y.aç("[")
+            her x d içinde
+                y.yeniÖğe()
+                değerYaz(x, değiştir y)
+            son
+            y.kapat("]")
+        Nesne(a) =>
+            y.aç("\{")
+            her k, v a içinde
+                y.yazAlan(k)
+                değerYaz(v, değiştir y)
+            son
+            y.kapat("\}")
+    son
+son
+
+fonksiyon jsonYaz(j: Değer, girinti: tam) -> metin
+    değişken y = Yazıcı(girinti)
+    değerYaz(j, değiştir y)
+    döndür y.m
+son
+
+// Sıkışık JSON metni.
+açık fonksiyon metni(j: Değer) -> metin
+    döndür jsonYaz(j, 0)
+son
+
+// İki boşluk girintili, okunur JSON metni.
+açık fonksiyon güzel(j: Değer) -> metin
+    döndür jsonYaz(j, 2)
+son

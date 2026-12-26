@@ -1,0 +1,51 @@
+{
+  "kimlik": "is_06_sepet_kampanyasi",
+  "kategori": "is",
+  "baslik": "Sepet kampanyaları",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "cesit",
+    "esle",
+    "esle_metin",
+    "yapi",
+    "dizi",
+    "yok_guvenligi",
+    "daraltma",
+    "yuvarlama",
+    "tam_bolme",
+    "sayi_bicim",
+    "metin_yontemleri",
+    "suz_donustur_indirge",
+    "fonksiyon",
+    "hata_firlatir",
+    "dene",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Kampanya kuralları çeşit olarak; uygulama sırası ÇOKLU → YÜZDE → SEPET. Gizli vakalar: kampanyaların ürünlerden sonra gelmesi (satır satır işleyen çözüm yanlış), aynı kategoride birden çok yüzde (ilk, son ve toplam oran seçenekleri ayrı ayrı yanlış çıkar), yarım kuruş eşitlikleri (1,25×%10 = 0,125 → 0,13; 0,25×%10 → 0,03; 2,50×%25 → 0,63; bankacı yuvarlaması 0,12 / 0,02 / 0,62 verir) ve 26,75×%10 = 2,675 (ikili gösterim sınırı: yalnız yazımda yuvarlayan çözüm 2,67 yazar), adet < x (ÇOKLU yok), oranlı 'x al y öde' (adet×y/x) yanlışı, sıfıra yuvarlanan indirim yazılmaz, birden çok SEPET eşiği (ilk uyan, en büyük eşik ve en büyük indirim farklı), eşik = ara toplam (dahil), aynı indirimde önce tanımlanan, ara toplamı aşan sepet indirimi (ödenecek 0,00), alanlarda baş/son boşluk, boş ve yalnız boşluklu satırlar, sınırlar (x = 100 ve adet 10000; oran 1 ve 100), boş girdi, binlik ayıraçlı büyük tutarlar. Yarım-yukarı vakaları kayan nokta sırasına dayanıklıdır (kalan*oran/100, kalan*(oran/100.0), kalan*100*oran/100 aynı sonucu verir; sınama düzeneğiyle ölçüldü). Kör incelemede metin 'Boş satırlar atlanır' yerine 'Boş ya da yalnız boşluktan oluşan satırlar atlanır' oldu: vaka 2'de yalnız boşluklu satır var, eski metin onu kayıt sayan okumaya açıktı (öyle okuyan çözüm p[1] ile dizi sınırı paniği verir).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Metin yalnız 'Boş satırlar atlanır' diyordu, ama gizli vaka 2'de yalnız boşluktan oluşan bir satır var. Bu satırı kayıt sayan okuma kalemlerde p[1] ile dizi sınırı paniği veriyor (başvuru Python çözümü de o satırda IndexError verirdi). 20 makul yanlış çözümün 19'u yakalanıyor: YÜZDE'de ilk/son tanım ya da oranları toplama, ÇOKLU'dan önceki tutara yüzde uygulama, bankacı yuvarlaması, kesme, yalnız yazarken yuvarlama, oranlı 'x al y öde', sıfır indirimi yazma, SEPET'te ilk uyan / en büyük eşik / eşitlikte son tanımlanan / eşiği dışlayan / tavansız / hepsini toplayan, satır satır işleme, alanları kırpmama. Kaçan tek okuma bu boş satır okumasıydı.",
+    "degisiklik": "gorev.md: 'Boş ya da yalnız boşluktan oluşan satırlar atlanır' (artık diğer görevlerle de aynı). bilgi.json not alanı güncellendi.",
+    "son_dogrulama": "✓ is_06_sepet_kampanyasi (7 vaka), uyarı yok",
+    "icerik_sha": "575a75f8c7c6"
+  }
+}

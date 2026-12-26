@@ -1,0 +1,46 @@
+// Öneri 005, D0 (3): yöntemde ödünç öz kopyalanınca yazmalar yere ulaşır; bileşik atama yeri korur,
+// indis ifadesi bir kez hesaplanır.
+yapı Sayaç
+    n: tam
+    kayıt: dizi<Sayaç> = []
+    fonksiyon artır(değiştir öz)
+        değişken önceki = öz
+        öz.n += 1
+        öz.kayıt.ekle(önceki)
+    son
+son
+fonksiyon göster(s: Sayaç) -> tam
+    döndür s.n
+son
+yapı Kap
+    s: Sayaç
+    fonksiyon sına(değiştir öz)
+        yaz("içeride", göster(öz.s))
+        öz.s.n += 10
+    son
+son
+değişken a = Sayaç(0)
+a.artır()
+a.artır()
+yaz(a.n, a.kayıt.uzunluk(), a.kayıt[1].n)
+değişken k = Kap(Sayaç(1))
+k.sına()
+yaz(k.s.n)
+yapı Nokta
+    x: tam
+    y: tam
+son
+fonksiyon bir() -> tam
+    yaz("indis")
+    döndür 1
+son
+değişken ns = [Nokta(1, 1), Nokta(2, 2)]
+değişken eski = ns
+ns[1].x += 5
+ns[bir()].y += 1
+yaz(ns[1].x, ns[1].y, eski[1].x, eski[1].y)
+//> 2 2 1
+//> içeride 1
+//> 11
+//> indis
+//> 7 3 2 2

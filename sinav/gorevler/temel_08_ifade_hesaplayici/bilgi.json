@@ -1,0 +1,53 @@
+{
+  "kimlik": "temel_08_ifade_hesaplayici",
+  "kategori": "temel",
+  "baslik": "Tam sayı ifadesi hesaplayıcı",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "ozyineleme",
+    "tam_bolme",
+    "cesit",
+    "esle",
+    "esle_metin",
+    "yapi",
+    "yontem",
+    "hata_firlatir",
+    "genel_hata",
+    "dene",
+    "yakala",
+    "dongu_iken",
+    "dur_devam",
+    "metin_yontemleri",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme",
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Özyinelemeli iniş (beş kurallı dilbilgisi, Python'un ** ve tekli eksi kuralıyla aynı). Başvuru: sabit simge tabloları, çeşit Düğüm ağacı, yapı Ayrıştırıcı, fırlatır Hata + yakala; tam.üs yerleşiği (sözlükte matematik etiketi yok). Python alışkanlığı tuzakları: Entobi'de '//' yorumdur (a // b sessizce a olur), '**' ve '^' işleç değildir; tabana yuvarlama C/Rust kesmesiyle karıştırılırsa -7 / 2 yanlış; sıfıra bölme Entobi'de paniktir, önceden denetlenmeli; kendi yazılan üs döngüsü 1 ^ 10^12 satırında zaman aşımına, hızlı üs alma son karede 2 ^ 59 satırında taşma paniğine düşer; simge sonunu aşan bakış dizi sınırı paniği verir. Söz dizimi önceliği '1 / 0 +' ile, hesap sırası '(1 / 0) + (2 ^ -1)' ve '2 ^ -1 + 1 / 0' ile sınanır; '3²' ASCII dışı rakam (Python isdigit tuzağı). Hatalı satırlarda sayılar küçük tutuldu (hatadan sonra hesaba devam eden çözüm taşmasın). Python sonuçları eval ile çapraz denetlendi (63 sayısal sonuç). İnceleme: vaka 6'daki 200 kat iç içe parantez, varsayılan özyineleme sınırıyla (1000) yazılmış düz Python özyinelemeli inişini RecursionError ile düşürür (P kolunda bu vaka Python'un sınırını da ölçer); Entobi'de çağrı derinliği ~100 000'e kadar sorunsuz (rehber sınırı söylemez). Metne derinlik (≤ 200) ve satır uzunluğu (≤ 2000) sınırı eklendi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Metindeki 'her satırı bir saniyeden kısa sürede' şartı, sınanan 10 sn sınırıyla çelişiyordu; güncel dogrula.py bunun için uyarı veriyordu. İç içe derinlik ve satır uzunluğu da sınırsızdı. Vaka 6'daki 200 kat iç içe parantez, varsayılan özyineleme sınırıyla (1000) yazılmış düz bir Python özyinelemeli iniş çözümünü RecursionError ile düşürüyor (ölçüldü). Rehber Entobi'nin derinlik sınırını hiç söylemiyor (ölçüm: 100 000 sorunsuz, 200 000'de yığın taşması paniği). Mutantların hepsi yakalanıyor: isdigit ('3²'), sağdan önce hesaplamak, kesen bölme, tekli artı, sondaki simgeyi denetlememek, soldan birleşen ^, tek geçişte hesap ('1 / 0 +'), Entobi'de düz üs döngüsü (zaman aşımı), koşulsuz kare alan hızlı üs (2 ^ 59 taşar) ve simge sonunu aşan bakış (panik).",
+    "degisiklik": "gorev.md'de süre cümlesi 'Program her girdide normal biçimde bitmelidir. Her vaka 10 saniye sınırıyla çalıştırılır; üssü 10¹⁸'e kadar olan ifadelerde de bu sürede bitmelidir.' oldu. Girdi bölümüne 'Parantezler en çok 200 kat iç içe olabilir; bir satır en çok 2000 karakterdir.' eklendi; vakalarda en derin iç içelik 200, en uzun satır 1689 karakter. Beklenen çıktılar değişmedi. Not ve inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ temel_08_ifade_hesaplayici (6 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "3ab109cd0eea",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "8e02d24da4c9"
+  }
+}

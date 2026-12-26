@@ -1,0 +1,21 @@
+// `standart/dosya`nın alt katmanı yalnız modülün içindedir; adlar kullanıcıya açık kalır.
+kullan standart/dosya
+
+yaz(klasörOku("."))
+//! hata: 'klasörOku' tanımlı değil
+fonksiyon yolSil(a: metin) -> metin
+    döndür a
+son
+yaz(yolSil("ad serbest"))
+yaz(dosya.klasörMü("."))
+//! hata: 'klasörMü'
+
+// Bütün durumları sayan `eşle`, ZatenVar olmadan eksiktir.
+fonksiyon kısa(h: DosyaHatası) -> metin
+    eşle h
+        Bulunamadı(_) => döndür "yok"
+        İzinYok(_) => döndür "izin"
+        Diğer(_, _) => döndür "diğer"
+    son
+son
+//! hata: ZatenVar

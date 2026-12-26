@@ -1,0 +1,12 @@
+// Öneri 007: hata verebilen görevin sonucu okunmalı (T084).
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon hatalı(x: tam) -> tam fırlatır E
+    fırlat E.A
+son
+değişken t = başlat hatalı(1)
+//! hata: 't' hata taşıyabilir ama hiç okunmuyor

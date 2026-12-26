@@ -1,0 +1,30 @@
+// standart/türkçe (öneri 023). Beklenenler TDK Yazım Kuralları'nın kendi örnekleridir (Sayıların Yazılışı, Kesme İşareti, Kısaltmalar);
+// geniş denetim: sinav/deney/turkce_bulanik.py.
+kullan standart/türkçe
+
+yaz(türkçe.yazıyla(200), türkçe.yazıyla(365), türkçe.yazıyla(1251))
+yaz("{türkçe.yazıyla(650, bitişik: doğru)}TL,{türkçe.yazıyla(35, bitişik: doğru)}kr.")
+yaz(türkçe.yazıyla(0), türkçe.yazıyla(-1001000), türkçe.yazıyla(-9223372036854775807 - 1))
+
+yaz(türkçe.bulunma("1985"), türkçe.birliktelik("657"), türkçe.bulunma("17.30"), türkçe.bulunma("11.00"))
+yaz(türkçe.yönelme("BDT"), türkçe.ayrılma("TDK"), türkçe.bulunma("THY"), türkçe.ayrılma("TRT"), türkçe.tamlayan("TL"), türkçe.tamlayan("TBMM"), türkçe.bulunma("BM"), türkçe.bulunma("ABD"), türkçe.yönelme("TV"))
+yaz(türkçe.bulunma("ASELSAN"), türkçe.tamlayan("BOTAŞ"), türkçe.ayrılma("NATO"), türkçe.yönelme("UNESCO"), türkçe.tamlayan("AGİK"), türkçe.tamlayan("CMUK"), türkçe.yönelme("RTÜK"), türkçe.tamlayan("TÜBİTAK"))
+yaz(türkçe.belirtme("cm"), türkçe.ayrılma("kg"), türkçe.ayrılma("mm"))
+yaz(türkçe.yönelme("Fatih Sultan Mehmet"), türkçe.belirtme("Yunus Emre"), türkçe.birliktelik("Şinasi"), türkçe.yönelme("Avrupa Birliği"))
+yaz(türkçe.yönelme("Türkiye Büyük Millet Meclisi", kesme: yanlış), türkçe.ayrılma("Türk Dil Kurumu", kesme: yanlış), türkçe.tamlayan("Bakanlar Kurulu", kesme: yanlış))
+yaz(türkçe.ayrılma("Mavi Köşe Bakkaliyesi", tamlama: doğru, kesme: yanlış), türkçe.yönelme("Ali Dağı", tamlama: yanlış))
+
+yaz(türkçe.yönelme("Ayşe"), türkçe.yönelme("Can"), türkçe.yönelme("Umut"), türkçe.yönelme("Kemal"), türkçe.belirtme("Resul"), türkçe.yönelme("Vural"), türkçe.yönelme("Google", okunuş: "gugıl"))
+yaz(türkçe.yönelme(""), türkçe.yönelme("日本"), türkçe.yönelme("1.000.000"), türkçe.yönelme("Kapı 6"))
+//> iki yüz üç yüz altmış beş bin iki yüz elli bir
+//> altıyüzelliTL,otuzbeşkr.
+//> sıfır eksi bir milyon bin eksi dokuz kentilyon iki yüz yirmi üç katrilyon üç yüz yetmiş iki trilyon otuz altı milyar sekiz yüz elli dört milyon yedi yüz yetmiş beş bin sekiz yüz sekiz
+//> 1985'te 657'yle 17.30'da 11.00'de
+//> BDT'ye TDK'den THY'de TRT'den TL'nin TBMM'nin BM'de ABD'de TV'ye
+//> ASELSAN'da BOTAŞ'ın NATO'dan UNESCO'ya AGİK'in CMUK'un RTÜK'e TÜBİTAK'ın
+//> cm'yi kg'dan mm'den
+//> Fatih Sultan Mehmet'e Yunus Emre'yi Şinasi'yle Avrupa Birliği'ne
+//> Türkiye Büyük Millet Meclisine Türk Dil Kurumundan Bakanlar Kurulunun
+//> Mavi Köşe Bakkaliyesinden Ali Dağı'ya
+//> Ayşe'ye Can'a Umut'a Kemal'e Resul'ü Vural'a Google'a
+//> 'e 日本'e 1.000.000'a Kapı 6'ya

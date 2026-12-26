@@ -1,0 +1,7 @@
+// Tipi yazılmayan her parametre bir hata; gövde ve 'son' yankı vermez.
+fonksiyon f(a, b)
+    döndür a
+son
+//! hata sayısı: 2
+//! hata: 'a' parametresinin tipi belirtilmeli
+//! hata: 'b' parametresinin tipi belirtilmeli

@@ -1,0 +1,40 @@
+{
+  "kimlik": "is_07_urun_stoklari",
+  "kategori": "is",
+  "baslik": "Ürün stokları",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "harita",
+    "yapi",
+    "esle_metin",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "tam_bolme",
+    "hata_firlatir",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yerinde_guncelleme",
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Haritadaki kaydı yerinde güncelleme. Öneri 005 D3 takma ad sondası (13.12.2026): Python alışkanlığı değer anlamında 'değişken u = ürünler[k]; u.adet -= n' yazar: kopya güncellenir, harita değişmez (U014 yakalar). Kayıt yerine iki ayrı harita ya da yol yazımı (ürünler[k].adet -= n) iki kipte de doğru. Vaka 7: ürünsüz RAPOR, tanımsız koda GİRİŞ, fiyatın 0'a inmesi.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet 5.5 kör inceleme ajanı (öneri 005 D3 takma ad görevleri)",
+    "kaynak": "ana oturumdan alt ajan, 13.12.2026",
+    "tarih": "2026-12-13",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "'bilinmeyen kod' sabit metin gibi okunabiliyordu (örnek çıktı çözüyordu)",
+    "degisiklik": "Çıktı biçimlerindeki yer tutucular metinde açıkça söylendi.",
+    "son_dogrulama": "",
+    "icerik_sha": "776f0375b081"
+  }
+}

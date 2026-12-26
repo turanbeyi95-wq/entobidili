@@ -1,0 +1,153 @@
+arayüz Kural
+    fonksiyon ad(öz) -> metin
+    // Ölçümü görür, alarm varsa doğru döner. Durumlu kurallar her ölçümde kendini günceller.
+    fonksiyon denetle(değiştir öz, v: ondalık) -> mantık
+son
+
+çeşit Sınır uygula Kural
+    Üst(sınır: ondalık)
+    Alt(sınır: ondalık)
+
+    fonksiyon ad(öz) -> metin
+        eşle öz
+            Üst(s) => döndür "üst {s}"
+            Alt(s) => döndür "alt {s}"
+        son
+    son
+
+    fonksiyon denetle(değiştir öz, v: ondalık) -> mantık
+        eşle öz
+            Üst(s) => döndür v > s
+            Alt(s) => döndür v < s
+        son
+    son
+son
+
+yapı Sıçrama uygula Kural
+    eşik: ondalık
+    önceki: ondalık? = yok
+
+    fonksiyon ad(öz) -> metin
+        döndür "sıçrama {öz.eşik}"
+    son
+
+    fonksiyon denetle(değiştir öz, v: ondalık) -> mantık
+        değişken ö = öz.önceki
+        öz.önceki = v
+        döndür ö != yok ve (v - ö).mutlak() > öz.eşik
+    son
+son
+
+yapı KayanOrtalama uygula Kural
+    n: tam
+    sınır: ondalık
+    pencere: dizi<ondalık> = []
+
+    fonksiyon ad(öz) -> metin
+        döndür "ortalama {öz.n}/{öz.sınır}"
+    son
+
+    fonksiyon denetle(değiştir öz, v: ondalık) -> mantık
+        öz.pencere.ekle(v)
+        eğer öz.pencere.uzunluk() > öz.n ise
+            öz.pencere.sil(0)
+        son
+        eğer öz.pencere.uzunluk() < öz.n ise
+            döndür yanlış
+        son
+        değişken toplam = 0.0
+        her x öz.pencere içinde
+            toplam += x
+        son
+        döndür toplam / öz.n > öz.sınır
+    son
+son
+
+// "kural tür değerler..." satırından kural; tür ya da değerler geçersizse yok.
+fonksiyon kuralÇöz(p: dizi<metin>) -> Kural?
+    eğer p.uzunluk() < 3 ise
+        döndür yok
+    son
+    değişken s = p[2].ondalık() yakala _ => döndür yok
+    eşle p[1]
+        "üst" =>
+            eğer p.uzunluk() == 3 ise
+                döndür Üst(s)
+            son
+        "alt" =>
+            eğer p.uzunluk() == 3 ise
+                döndür Alt(s)
+            son
+        "sıçrama" =>
+            eğer p.uzunluk() == 3 ise
+                döndür Sıçrama(s)
+            son
+        "ortalama" =>
+            eğer p.uzunluk() == 4 ise
+                değişken n = p[2].tam() yakala _ => döndür yok
+                değişken sınır = p[3].ondalık() yakala _ => döndür yok
+                eğer n >= 1 ise
+                    döndür KayanOrtalama(n, sınır)
+                son
+            son
+    son
+    döndür yok
+son
+
+fonksiyon sayı(m: metin) -> ondalık?
+    döndür m.ondalık() yakala _ => döndür yok
+son
+
+değişken kurallar: dizi<Kural> = []
+değişken alarmSayısı: dizi<tam> = []
+değişken ölçüm = 0
+değişken alarmlı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    eğer p[0] == "kural" ise
+        değişken k = kuralÇöz(p)
+        eğer k == yok ise
+            yaz("hata: geçersiz kural: {s}")
+        yoksa
+            kurallar.ekle(k)
+            alarmSayısı.ekle(0)
+        son
+        devam
+    son
+    değişken v = sayı(s)
+    eğer v == yok ise
+        yaz("hata: geçersiz ölçüm '{s}'")
+        devam
+    son
+    ölçüm += 1
+    // Bütün kurallar sırayla görür; biri alarm verse de ötekilerin durumu güncellenir.
+    değişken çalanlar: dizi<metin> = []
+    her i, değiştir k kurallar içinde
+        eğer k.denetle(v) ise
+            çalanlar.ekle(k.ad())
+            alarmSayısı[i] += 1
+        son
+    son
+    eğer çalanlar.boşMu() ise
+        yaz("#{ölçüm} {v}: normal")
+    yoksa
+        yaz("#{ölçüm} {v}: " + çalanlar.birleştir(", "))
+        alarmlı += 1
+    son
+son
+
+eğer kurallar.boşMu() ise
+    yaz("kural yok")
+son
+her i, k kurallar içinde
+    yaz("{k.ad()}: {alarmSayısı[i]} alarm")
+son
+yaz("ölçüm: {ölçüm}, alarmlı: {alarmlı}")

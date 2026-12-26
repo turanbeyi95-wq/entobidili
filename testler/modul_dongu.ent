@@ -1,0 +1,4 @@
+// Öneri 002: modül döngüsü (D002)
+kullan "moduller/m_dx"
+yaz(m_dx.fx())
+//! hata: modüller birbirini kullanıyor: moduller/m_dx → moduller/m_dy → moduller/m_dx

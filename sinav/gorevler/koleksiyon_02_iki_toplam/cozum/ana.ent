@@ -1,0 +1,49 @@
+fonksiyon sayılarıOku(satır: metin) -> dizi<tam> fırlatır SayıHatası
+    değişken d: dizi<tam> = []
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        döndür d
+    son
+    her parça s.böl(" ") içinde
+        d.ekle(dene parça.tam())
+    son
+    döndür d
+son
+
+// Tek geçiş: her j için tümleyenin ilk konumu ve o ana dek kaç kez görüldüğü haritalardan okunur.
+fonksiyon cevapla(d: dizi<tam>, hedef: tam) -> metin
+    değişken ilkYer: harita<tam, tam> = [:]
+    değişken adet: harita<tam, tam> = [:]
+    değişken çiftSayısı = 0
+    değişken bulunan = ""
+    her j, x d içinde
+        değişken tümleyen = hedef - x
+        çiftSayısı += adet.al(tümleyen) ?? 0
+        değişken i = ilkYer.al(tümleyen)
+        eğer bulunan.boşMu() ve i != yok ise
+            bulunan = "{i} {j}"
+        son
+        eğer değil ilkYer.içerir(x) ise
+            ilkYer[x] = j
+        son
+        adet[x] = (adet.al(x) ?? 0) + 1
+    son
+    eğer bulunan.boşMu() ise
+        döndür "{hedef}: yok"
+    son
+    döndür "{hedef}: {bulunan} ({çiftSayısı} çift)"
+son
+
+değişken ilkSatır = oku() ?? ""
+değişken liste = dene sayılarıOku(ilkSatır)
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    yaz(cevapla(liste, dene s.tam()))
+son

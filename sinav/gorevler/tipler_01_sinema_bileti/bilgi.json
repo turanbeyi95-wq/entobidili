@@ -1,0 +1,42 @@
+{
+  "kimlik": "tipler_01_sinema_bileti",
+  "kategori": "tipler",
+  "baslik": "Sinema bileti",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "esle",
+    "esle_aralik",
+    "esle_metin",
+    "yok_guvenligi",
+    "turkce_harf",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "harita",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "eşle aralık kolları (sınırlar 0/6/7/17/18/64/65/120, -1, 121) ve çoklu değerli metin kolları. Gün adı Türkçe kuralla küçültülür: SALI → salı, PAZARTESİ → pazartesi, CUMARTESİ → cumartesi (Python str.lower 'sali' ve 'pazartesi̇' verir; vaka 2, 4). 'sali', 'cumartesı' gibi yazımlar geçersiz. Bebeğe hafta sonu farkı eklenmez (vaka 3).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (tipler kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:tipler",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görev metninde belirsizlik bulunmadı. 10 makul yanlış çözüm denendi (str.lower, bebeğe hafta sonu farkı, günü yaştan önce denetlemek, sınır kaymaları, eksi yaşı bebek saymak, salı yarısını ondalık yazmak, ücretsiz bileti saymamak, günü girdideki gibi yazmak, ASCII katlama); hepsi bir vakada yakalanıyor. Zorluk etiketi satır ölçütüne uymuyordu: Python başvurusu 46, Entobi başvurusu 66 satır, oysa 1. düzey 10–25 satır. Not: başvuru hiç kullanıcı tipi tanımlamıyor (eşle/harita); 'tipler' kategorisine uyumu zayıf, ama doğruluk sorunu değil.",
+    "degisiklik": "bilgi.json: zorluk 1 → 2; inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ (6 vaka), uyarısız; --incelenmis ile de geçti",
+    "icerik_sha": "3002382bc0e3",
+    "gorev_md_sha256": "156662837554",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

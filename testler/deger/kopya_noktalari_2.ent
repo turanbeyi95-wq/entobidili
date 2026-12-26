@@ -1,0 +1,70 @@
+// Öneri 005, D0 (2): arayüz alıcısı, genel fonksiyon, alan varsayılanı, karşılaştırıcılı sırala.
+arayüz Sayaç
+    fonksiyon artır(değiştir öz)
+    fonksiyon değer(öz) -> tam
+son
+
+yapı Basit uygula Sayaç
+    n: tam
+    geçmiş: dizi<tam> = []
+    fonksiyon artır(değiştir öz)
+        öz.n += 1
+        öz.geçmiş.ekle(öz.n)
+    son
+    fonksiyon değer(öz) -> tam
+        döndür öz.n
+    son
+son
+
+fonksiyon ikiKez(s: Sayaç) -> tam
+    değişken k = s
+    k.artır()
+    k.artır()
+    döndür k.değer()
+son
+
+fonksiyon arayüzler()
+    değişken b = Basit(0)
+    değişken eski = b
+    b.artır()
+    değişken s: Sayaç = b
+    s.artır()
+    yaz("arayüz", b.n, eski.n, s.değer(), ikiKez(b), b.n, b.geçmiş, eski.geçmiş)
+son
+
+fonksiyon ilki<T>(d: dizi<T>) -> T
+    döndür d[0]
+son
+
+fonksiyon genel()
+    değişken d = [[1], [2]]
+    değişken x = ilki(d)
+    x.ekle(5)
+    yaz("genel", d, x)
+son
+
+fonksiyon varsayılan()
+    değişken a = Basit(0)
+    değişken b = Basit(0)
+    a.geçmiş.ekle(1)
+    yaz("varsayılan", a.geçmiş, b.geçmiş)
+son
+
+fonksiyon sıralama()
+    değişken d = [[3], [1], [2]]
+    değişken eski = d
+    d.sırala(fonksiyon(a: dizi<tam>, b: dizi<tam>) -> mantık
+        döndür a[0] < b[0]
+    son)
+    d[0].ekle(9)
+    yaz("sırala", d, eski)
+son
+
+arayüzler()
+genel()
+varsayılan()
+sıralama()
+//> arayüz 1 0 2 3 1 [1] []
+//> genel [[1], [2]] [1, 5]
+//> varsayılan [1] []
+//> sırala [[1, 9], [2], [3]] [[3], [1], [2]]

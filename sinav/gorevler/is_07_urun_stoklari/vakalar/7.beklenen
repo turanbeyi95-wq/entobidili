@@ -1,0 +1,10 @@
+--- rapor
+toplam 0
+bilinmeyen A
+--- rapor
+A ataş 0 x 1 = 0
+toplam 0
+yetersiz A: istenen 1, var 0
+--- rapor
+A ataş 0 x 0 = 0
+toplam 0

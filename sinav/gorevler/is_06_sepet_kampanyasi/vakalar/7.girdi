@@ -1,0 +1,10 @@
+ÜRÜN;Pil;elektrik;2;2,50
+KAMPANYA;ÇOKLU;Pil;2;1
+KAMPANYA;YÜZDE;elektrik;25
+ÜRÜN;Ampul;elektrik;4;26,75
+KAMPANYA;ÇOKLU;Ampul;5;4
+KAMPANYA;YÜZDE;aydınlatma;10
+ÜRÜN;Priz;elektrik;9;6,25
+KAMPANYA;ÇOKLU;Priz;4;3
+ÜRÜN;Numune;promosyon;3;4,99
+KAMPANYA;YÜZDE;promosyon;100

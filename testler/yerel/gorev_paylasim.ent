@@ -1,0 +1,92 @@
+// Paylaşılan kutular (DAG), sabit metinler, uzun liste ve sabitler görev sınırında yalıtılır.
+çeşit L
+    Son
+    Halka(d: tam, ad: metin, sonra: L)
+son
+çeşit A
+    Yaprak(m: metin)
+    Dal(sol: A, sağ: A)
+son
+yapı K
+    a: A
+    b: A
+    m: dizi<metin>
+    h: harita<metin, A>
+    o: L?
+son
+fonksiyon kur(n: tam) -> L
+    değişken l: L = Son
+    her i 0..n içinde
+        l = Halka(i, "d{i % 7}", l)
+    son
+    döndür l
+son
+fonksiyon topla(l: L) -> tam
+    değişken t = 0
+    değişken x = l
+    döngü doğru iken
+        eşle x
+            Son => döndür t
+            Halka(d, ad, s) =>
+                t += d + ad.uzunluk()
+                x = s
+        son
+    son
+    döndür t
+son
+fonksiyon dag(n: tam) -> A
+    değişken a: A = Yaprak("yaprak{n}")
+    her i 0..n içinde
+        a = Dal(a, a)
+    son
+    döndür a
+son
+fonksiyon sol(a: A) -> metin
+    değişken x = a
+    döngü doğru iken
+        eşle x
+            Yaprak(m) => döndür m
+            Dal(s, g) => x = g
+        son
+    son
+    döndür ""
+son
+sabit ORTAK = dag(40)
+sabit ADLAR = ["bir", "iki{1 + 1}", "ü"]
+sabit LİSTE = kur(1000)
+fonksiyon iş(k: K, l: L, e: metin) -> K
+    değişken y = k
+    y.m.ekle(e + ADLAR[1])
+    y.h["yeni"] = ORTAK
+    y.h["eski"] = k.a
+    y.o = l
+    döndür y
+son
+fonksiyon geri(l: L) -> L
+    döndür Halka(-1, "baş", l)
+son
+fonksiyon say(l: L) -> tam
+    döndür topla(l) + topla(LİSTE)
+son
+değişken u = "uzun metin {5}"
+değişken d = dag(45)
+değişken k = K(d, d, [u, u, "x", "", u], ["p": d, "q{1}": ORTAK], yok)
+değişken l = kur(5000)
+değişken g1 = başlat iş(k, l, u)
+değişken g2 = başlat iş(k, l, u)
+değişken g3 = başlat geri(l)
+değişken g4 = başlat say(kur(300000))
+değişken g5 = başlat say(l)
+u += "!"
+k.m[0] += "?"
+değişken r1 = g1.sonuç()
+değişken r2 = g2.sonuç()
+yaz(r1.m, r2.m, k.m, u)
+yaz(sol(r1.a), sol(r2.b), sol(r1.h["yeni"]), sol(r1.h["q1"]), r1.h.uzunluk())
+yaz(topla(g3.sonuç()), topla(l), g4.sonuç(), g5.sonuç())
+değişken o = r1.o
+eğer o != yok ise
+    yaz(topla(o))
+son
+r1.m.ekle("son")
+yaz(g1.sonuç().m.uzunluk(), r1.m.uzunluk())

@@ -1,0 +1,16 @@
+hata: geri alınacak değişiklik yok
+hata: yinelenecek değişiklik yok
+hata: geçersiz konum 0
+hata: geçersiz aralık 0 1
+hata: geçersiz konum 1
+"a b c" (3 kelime)
+hata: geçersiz konum 4
+hata: geçersiz konum -1
+hata: geçersiz aralık 0 0
+hata: geçersiz aralık -1 2
+hata: geçersiz aralık 1 3
+hata: geçersiz konum 3
+hata: geçersiz konum -1
+"" (0 kelime)
+"a b c" (3 kelime)
+son: "a b c" (3 kelime), geri: 3, ileri: 1

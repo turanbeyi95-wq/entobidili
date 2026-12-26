@@ -1,0 +1,5 @@
+// Öneri 002: döngü testi (m_dy ile)
+kullan "moduller/m_dy"
+açık fonksiyon fx() -> tam
+    döndür 1
+son

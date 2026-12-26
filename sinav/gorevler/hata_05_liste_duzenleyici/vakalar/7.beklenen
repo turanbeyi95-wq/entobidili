@@ -1,0 +1,60 @@
+liste: armut | ıhlamur | ıhlamur
+11. satır: sıra dışı: "0" (uzunluk 4)
+1. öğe: armut
+2. öğe: ıhlamur
+liste: armut | ıhlamur | çilek | ıhlamur dut | ıhlamur | çilek | üzüm | ıhlamur | çilek | üzüm | çilek ayva
+8. öğe: çilek
+31. satır: bilinmeyen komut: "tasi"
+32. satır: sıra dışı: "0" (uzunluk 13)
+5. öğe: ıhlamur
+4. öğe: çilek
+59. satır: biçim hatası
+2. öğe: armut
+8. öğe: şeftali
+liste: ıhlamur | çilek | ayva | çilek | armut | dut | şeftali | armut | dut | çilek | çilek | armut | kiraz | kiraz | çilek | şeftali | ıhlamur | elma | elma | çilek | şeftali | elma | incir çilek | kiraz | ıhlamur | şeftali
+11. öğe: çilek
+liste: ıhlamur | çilek | ayva | çilek | armut | dut | şeftali | dut | çilek | çilek | armut | incir | kiraz | kiraz | çilek | şeftali | ıhlamur | elma | elma | çilek | şeftali | elma | incir çilek | kiraz | ıhlamur | şeftali | armut
+liste: ıhlamur | ayva | çilek | armut | dut | şeftali | dut | çilek | çilek | armut | incir | kiraz | kiraz | çilek | çilek | şeftali | ıhlamur | elma | elma | çilek | şeftali | elma | incir çilek | dut | ıhlamur | şeftali | armut
+5. öğe: dut
+22. öğe: elma
+91. satır: sıra dışı: "99999999999999999999" (uzunluk 28)
+6. öğe: şeftali
+5. öğe: dut
+18. öğe: elma
+113. satır: sıra dışı: "99999999999999999999" (uzunluk 35)
+12. öğe: şeftali
+7. öğe: ıhlamur
+liste: ıhlamur | çilek | armut | dut | üzüm | şeftali | ıhlamur | şeftali | çilek | incir | kiraz | ayva | şeftali | kiraz | çilek | incir | ıhlamur | çilek | elma | ıhlamur | elma | üzüm | çilek | ıhlamur | incir çilek | üzüm | dut | ıhlamur | şeftali | kiraz | şeftali | armut | incir | dut dut | üzüm | incir | kiraz | elma | şeftali | incir | elma | üzüm elma
+liste: ıhlamur | çilek | armut | dut | üzüm | şeftali | ıhlamur | şeftali | çilek | incir | kiraz | ayva | şeftali | çilek | incir | ıhlamur | çilek | ıhlamur | elma | üzüm | çilek | ıhlamur | üzüm | çilek | ıhlamur | şeftali | kiraz | şeftali | armut | incir | dut dut | üzüm | incir | kiraz | elma | şeftali | elma | kiraz | üzüm elma | incir
+133. satır: bilinmeyen komut: "tasi"
+140. satır: biçim hatası
+liste: ıhlamur | çilek | elma | armut | dut | şeftali | ıhlamur | şeftali | çilek | incir | üzüm | şeftali | kiraz | ayva | ıhlamur | şeftali | çilek | incir | ıhlamur | çilek | ıhlamur | elma | üzüm | çilek | ıhlamur | üzüm | çilek | ıhlamur | şeftali | kiraz | şeftali | armut | incir | dut dut | üzüm | incir | elma | elma | şeftali | şeftali | elma | kiraz | üzüm elma | incir | dut
+liste: ıhlamur | çilek | elma | armut | dut | şeftali | ıhlamur | şeftali | çilek | incir | üzüm | şeftali | kiraz | ayva | ıhlamur | şeftali | çilek | armut | incir | ıhlamur | çilek | ıhlamur | elma | üzüm | çilek | ıhlamur | üzüm | çilek | armut | şeftali | kiraz | şeftali | armut | incir | dut dut | üzüm | incir | elma | elma | şeftali | şeftali | elma | kiraz | üzüm elma | incir | dut | ayva | ıhlamur
+35. öğe: dut dut
+162. satır: bilinmeyen komut: "tasi"
+42. öğe: elma
+45. öğe: incir
+35. öğe: dut dut
+24. öğe: üzüm
+liste: ıhlamur | çilek | elma | kiraz | çilek | üzüm | armut | dut | şeftali | ıhlamur | elma | incir | üzüm | şeftali | kiraz | ıhlamur | üzüm | armut | armut | incir | ıhlamur | elma | üzüm | ıhlamur | üzüm | çilek | armut | şeftali | şeftali | armut | incir | dut dut | üzüm | ayva | elma | şeftali | ayva | şeftali | elma | kiraz | incir | dut | ayva | ıhlamur | incir | üzüm | incir üzüm | kiraz | çilek | dut armut | kiraz | şeftali | dut incir | kiraz | şeftali çilek | kiraz | ayva
+26. öğe: çilek
+liste: ıhlamur | çilek | elma | kiraz | çilek | üzüm | armut | dut | şeftali | ıhlamur | elma | incir | üzüm | şeftali | kiraz | ıhlamur | üzüm | armut | armut | incir | ıhlamur | elma | üzüm | ıhlamur | üzüm | çilek | armut | şeftali | şeftali | armut | incir | dut dut | üzüm | ayva | elma | şeftali | ayva | şeftali | elma | kiraz | incir | üzüm | dut | ayva | ıhlamur | incir | üzüm | incir üzüm | kiraz | çilek | dut armut | kiraz | şeftali | dut incir | kiraz | şeftali çilek | kiraz | ayva
+203. satır: sıra sayı değil: "x"
+56. öğe: kiraz
+38. öğe: şeftali
+211. satır: biçim hatası
+liste: ıhlamur | çilek | elma | kiraz | çilek | üzüm | ayva | armut | dut | şeftali | ıhlamur | elma | şeftali | kiraz | ıhlamur | üzüm | armut | armut | incir | ıhlamur | elma | ıhlamur | ıhlamur | üzüm | ıhlamur | çilek | armut | şeftali | şeftali | armut | ıhlamur | incir | dut dut | üzüm | elma | şeftali | ayva | şeftali | elma | kiraz | incir | üzüm | dut | kiraz | ayva | incir | kiraz | üzüm | incir üzüm | kiraz | çilek | dut armut | kiraz | şeftali | incir | şeftali çilek | kiraz | ayva | ayva | ayva | armut | şeftali
+59. öğe: ayva
+219. satır: biçim hatası
+32. öğe: incir
+229. satır: biçim hatası
+liste: ıhlamur | elma | elma | kiraz | çilek | üzüm | ayva | armut | dut | şeftali | ıhlamur | elma | şeftali | kiraz | ıhlamur | üzüm | armut | armut | incir | ıhlamur | elma | ıhlamur | ıhlamur | üzüm | ıhlamur | çilek | armut | şeftali | şeftali | armut | ıhlamur | incir | dut | elma | şeftali | ayva | şeftali | elma | kiraz | incir | üzüm | dut | ayva | incir | kiraz | üzüm | incir üzüm | kiraz | çilek | dut armut | kiraz | şeftali | incir | şeftali çilek | kiraz | ayva | ayva | ayva | armut | şeftali | üzüm | kiraz | çilek | çilek şeftali | kiraz | üzüm | armut | ayva
+233. satır: sıra sayı değil: "1.5"
+38. öğe: şeftali
+240. satır: sıra dışı: "71" (uzunluk 70)
+liste: ıhlamur | elma | elma | kiraz | çilek | üzüm | ayva | armut | dut | kiraz | şeftali | ıhlamur | incir | elma | şeftali | kiraz | ıhlamur | üzüm | armut | incir | üzüm | ıhlamur | elma | ıhlamur | ıhlamur | üzüm | ıhlamur | çilek | armut | şeftali | şeftali | armut | ıhlamur | incir | dut | elma | şeftali | ayva | şeftali | elma | kiraz | incir | üzüm | dut | ayva | incir | kiraz | incir üzüm | kiraz | çilek | ıhlamur | dut armut | kiraz | şeftali | incir | şeftali çilek | kiraz | ayva | ayva | ayva | armut | şeftali | üzüm | çilek | çilek şeftali | kiraz | üzüm | armut | ayva | incir | şeftali
+246. satır: bilinmeyen komut: "tasi"
+liste: ıhlamur | elma | elma | kiraz | çilek | üzüm | ayva | armut | dut | kiraz | şeftali | ıhlamur | incir | elma | şeftali | kiraz | ıhlamur | üzüm | armut | incir | üzüm | ıhlamur | elma | ıhlamur | ıhlamur | üzüm | ıhlamur | çilek | armut | şeftali | şeftali | armut | ıhlamur | incir | dut | elma | şeftali | ayva | şeftali | şeftali | elma | kiraz | incir | üzüm | dut | ayva | incir | kiraz | incir üzüm | kiraz | çilek | ıhlamur | dut armut | kiraz | şeftali | incir | şeftali çilek | kiraz | ayva | ayva | ayva | armut | şeftali | üzüm | çilek | çilek şeftali | kiraz | üzüm | armut | ayva | incir | şeftali | çilek | ayva | ıhlamur
+250. satır: biçim hatası
+liste: ıhlamur | elma | elma | kiraz | çilek | üzüm | ayva | armut | dut | kiraz | şeftali | ıhlamur | incir | elma | şeftali | kiraz | ıhlamur | üzüm | armut | incir | üzüm | ıhlamur | elma | ıhlamur | ıhlamur | üzüm | ıhlamur | çilek | armut | şeftali | şeftali | armut | ıhlamur | incir | dut | elma | şeftali | ayva | şeftali | şeftali | elma | kiraz | incir | üzüm | dut | ayva | incir | kiraz | incir üzüm | kiraz | çilek | ıhlamur | dut armut | kiraz | şeftali | incir | şeftali çilek | kiraz | ayva | ayva | ayva | armut | şeftali | üzüm | çilek | çilek şeftali | kiraz | üzüm | armut | ayva | incir | şeftali | çilek | ayva | ıhlamur
+hatalı satır: 17, öğe sayısı: 75

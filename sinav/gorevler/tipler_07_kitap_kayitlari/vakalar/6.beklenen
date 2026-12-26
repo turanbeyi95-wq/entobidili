@@ -1,0 +1,8 @@
+Kitap(ad: "İnce Memed", yazar: "Yaşar Kemal", yıl: 1955, fiyat: 75.25, etiketler: ["roman", "klasik"])
+Kitap(ad: "Şu Çılgın Türkler", yazar: "Turgut Özakman", yıl: 2005, fiyat: 0.1, etiketler: ["tarih"])
+tekrar: İnce Memed
+tekrar: Şu Çılgın Türkler
+Kitap(ad: "İnce Memed", yazar: "Yaşar  Kemal", yıl: 1955, fiyat: 75.25, etiketler: ["roman", "klasik"])
+Kitap(ad: "ince memed", yazar: "Yaşar Kemal", yıl: 1955, fiyat: 75.25, etiketler: ["roman", "klasik"])
+tekrar: İnce Memed
+kitap: 4, tekrar: 3

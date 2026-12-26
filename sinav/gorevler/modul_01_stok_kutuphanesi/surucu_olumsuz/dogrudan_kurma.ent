@@ -1,0 +1,6 @@
+// Sözleşme denetimi: Depo dışarıdan doğrudan kurulamamalı (iç tablosu gizli).
+kullan "moduller/stok"
+
+değişken d = stok.Depo()
+d.ekle("A", 1)
+yaz(d.adet("A"))

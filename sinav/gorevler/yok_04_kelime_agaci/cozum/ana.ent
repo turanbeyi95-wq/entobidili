@@ -1,0 +1,83 @@
+yapı Düğüm
+    kelime: metin
+    sayı: tam = 1
+    sol: Düğüm? = yok
+    sağ: Düğüm? = yok
+son
+
+değişken kök: Düğüm? = yok
+
+// Kelimeyi 'd' ile başlayan ağaca ekler; 'd' ağacın kendi yeridir (kök, sol ya da sağ).
+fonksiyon kelimeEkle(değiştir d: Düğüm?, kelime: metin)
+    eğer d == yok ise
+        d = Düğüm(kelime)
+    yoksa eğer kelime == d.kelime ise
+        d.sayı += 1
+    yoksa eğer kelime < d.kelime ise
+        kelimeEkle(değiştir d.sol, kelime)
+    yoksa
+        kelimeEkle(değiştir d.sağ, kelime)
+    son
+son
+
+// Arama yolunda sola dönülen son düğüm sonraki, sağa dönülen son düğüm önceki kelimedir.
+fonksiyon ara(kelime: metin) -> metin
+    değişken d = kök
+    değişken derinlik = 0
+    değişken önceki: metin? = yok
+    değişken sonraki: metin? = yok
+    döngü d != yok iken
+        eğer kelime == d.kelime ise
+            döndür "{kelime}: {d.sayı} kez, derinlik {derinlik}"
+        son
+        eğer kelime < d.kelime ise
+            sonraki = d.kelime
+            d = d.sol
+        yoksa
+            önceki = d.kelime
+            d = d.sağ
+        son
+        derinlik += 1
+    son
+    döndür "{kelime} yok (önceki: {önceki ?? "-"}, sonraki: {sonraki ?? "-"})"
+son
+
+fonksiyon sıralıTopla(d: Düğüm?, değiştir parçalar: dizi<metin>)
+    eğer d == yok ise
+        döndür
+    son
+    sıralıTopla(d.sol, değiştir parçalar)
+    parçalar.ekle("{d.kelime}({d.sayı})")
+    sıralıTopla(d.sağ, değiştir parçalar)
+son
+
+fonksiyon yükseklik(d: Düğüm?) -> tam
+    eğer d == yok ise
+        döndür 0
+    son
+    döndür 1 + enBüyük(yükseklik(d.sol), yükseklik(d.sağ))
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.böl(" ")
+    eşle p[0]
+        "ekle" =>
+            her kelime p.dilim(1, p.uzunluk()) içinde
+                kelimeEkle(değiştir kök, kelime)
+            son
+        "ara" => yaz(ara(p[1]))
+        "sıralı" =>
+            değişken parçalar: dizi<metin> = []
+            sıralıTopla(kök, değiştir parçalar)
+            eğer parçalar.boşMu() ise
+                yaz("boş")
+            yoksa
+                yaz(parçalar.birleştir(" "))
+            son
+        "yükseklik" => yaz(yükseklik(kök))
+    son
+son

@@ -1,0 +1,7 @@
+//! panik: bellek: adres 18446744073709551614; 2 öğe 64 bitlik adrese sığmıyor
+//> 1
+fonksiyon al(d: dilim<bayt>) -> tam
+    döndür d.uzunluk()
+son
+yaz(güvensiz "okunmuyor" al(bellek<bayt>(18446744073709551614, 1)))
+yaz(güvensiz "okunmuyor" al(bellek<bayt>(18446744073709551614, 2)))

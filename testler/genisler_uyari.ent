@@ -1,0 +1,11 @@
+// Açık olmayan çeşitte `genişler` gereksizdir (öneri 015).
+çeşit Renk genişler
+//! uyarı: "kod":"U015"
+    Kırmızı
+    Mavi
+son
+eşle Mavi
+    Kırmızı => yaz("k")
+    Mavi => yaz("m")
+son
+//> m

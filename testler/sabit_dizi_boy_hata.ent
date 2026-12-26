@@ -1,0 +1,30 @@
+// `dizi<T, N>`de boyun hesabı: sıfıra bölen, kendine dönen, taşan ve sınırı aşan sabit derleyiciyi durdurmaz, tanı verir.
+sabit SIFIRA = 4 / 0
+sabit DÖNGÜ1 = DÖNGÜ2 + 1
+//! hata: 'DÖNGÜ2' tanımlı değil
+sabit DÖNGÜ2 = DÖNGÜ1
+sabit TAŞAN = 1 << 63
+//! hata: 9223372036854775808, 'tam' tipine sığmıyor
+sabit ÜST = 1 << 30
+
+fonksiyon f1(a: dizi<bayt, SIFIRA>)
+son
+//! hata: dizinin boyu derlemede belli değil
+fonksiyon f2(a: dizi<bayt, DÖNGÜ1>)
+son
+//! hata: dizinin boyu derlemede belli değil
+fonksiyon f3(a: dizi<bayt, TAŞAN>)
+son
+//! hata: dizinin boyu derlemede belli değil
+fonksiyon f4(a: dizi<bayt, 1073741825>)
+son
+//! hata: dizinin boyu 1073741825 olamaz
+//! hata: 1 ile 1073741824 arası olmalı
+fonksiyon f5(a: dizi<bayt, ÜST>)
+son
+değişken tek: dizi<tam, 1> = [5; 1]
+yaz(tek[1], tek[-2], [bilinmez; 3])
+//! hata: 1 sırası dizinin dışında
+//! hata: -2 sırası dizinin dışında
+//! hata: 'bilinmez' tanımlı değil
+//! hata sayısı: 9

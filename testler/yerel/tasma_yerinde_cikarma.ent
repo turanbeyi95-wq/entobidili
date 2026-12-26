@@ -1,0 +1,9 @@
+// Yazmaçta yerinde çıkarma taşınca iletide işlenenin taşmadan önceki değeri yazar.
+fonksiyon say() -> tam
+    değişken x = -9223372036854775000
+    döngü doğru iken
+        x -= 100
+    son
+    döndür x
+son
+yaz(say())

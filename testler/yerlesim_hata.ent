@@ -1,0 +1,178 @@
+// `yapı Ad yerleşim n` ve baytlarla alışveriş (öneri 009, 5.2, 5.5, 5.7): tanılar.
+
+yapı Nokta
+    x: tam
+son
+yapı Kısa yerleşim 8
+//! hata: 'Kısa' alanları 5 bayt tutuyor, 8 yazıldı
+//! hata: 'a' alanından sonra _: dizi<bayt, 3>
+    a: bayt
+    b: doğal32
+son
+yapı Az yerleşim 9
+//! hata: 'Az' alanları 5 bayt tutuyor, 9 yazıldı
+//! hata: yer ayrılmışsa: _: dizi<bayt, 4>
+    a: bayt
+    b: doğal32
+son
+yapı Çok yerleşim 4
+//! hata: alanların başladığı bayt: a: 0, b: 1
+//! hata: 1 bayt fazla
+    a: bayt
+    b: doğal32
+son
+yapı Sıfır yerleşim 0
+//! hata: yerleşim 0 bayt olamaz
+    a: bayt
+son
+yapı Dev yerleşim 65537
+//! hata: yerleşim 65537 bayt olamaz
+    a: dizi<bayt, 65537>
+son
+yapı Adsız yerleşim 4
+//! hata: 'Adsız' en az bir adlı alan ister
+    _: doğal32
+son
+yapı Tipler yerleşim 40
+    a: mantık
+    //! hata: 'mantık' yerleşimli yapının alanı olamaz
+    b: metin
+    //! hata: 'metin' yerleşimli yapının alanı olamaz
+    c: dizi<bayt>
+    //! hata: öğe sayısını yazın: dizi<bayt, 16>
+    d: Nokta
+    //! hata: yapı Nokta yerleşim 16
+    e: ondalık
+    //! hata: bitlerini tutan sayıyı yazın: doğal64
+    f: tam?
+    //! hata: 'tam?' yerleşimli yapının alanı olamaz
+    g: harita<metin, tam>
+    //! hata: 'harita<metin, tam>' yerleşimli yapının alanı olamaz
+son
+yapı İkiz yerleşim 2
+    a: bayt
+    a: bayt
+son
+yapı Uç yerleşim 13
+    a: büyükUçlu bayt
+    //! hata: tek baytın uç sırası olmaz
+    b: büyükUçlu İkiz
+    //! hata: 'İkiz' içindeki alanlara yazın
+    c: büyükUçlu dizi<bayt, 2>
+    //! hata: 'büyükUçlu' 'bayt' önüne yazılamaz
+    d: dizi<büyükUçlu tam8, 8>
+    //! hata: 'büyükUçlu' 'tam8' önüne yazılamaz
+son
+yapı Genel<T> yerleşim 1
+//! hata: yerleşimli yapı tip parametresi alamaz
+    a: bayt
+son
+yapı Boş yerleşim 3
+    a: bayt
+    _: doğal16 = 5
+    //! hata: ayrılmış alana varsayılan verilemez
+    fonksiyon baytlar(öz) -> tam
+    //! hata: 'baytlar' her yerleşimli yapıda hazır gelir
+        döndür 1
+    son
+son
+yapı Kendi yerleşim 4
+//! hata: yerleşimli yapı yalnız başka tipleri içerir
+    a: Kendi
+son
+yapı KendiDizi yerleşim 4
+//! hata: 'KendiDizi' yapısı kendini doğrudan içeriyor
+    a: dizi<KendiDizi, 1>
+son
+yapı İyi yerleşim 4
+    a: doğal16
+    _: bayt
+    b: bayt
+    fonksiyon topla(öz) -> tam
+        döndür öz.a + öz.b
+    son
+son
+değişken x: büyükUçlu doğal16 = 1
+//! hata: 'büyükUçlu' burada yazılamaz
+fonksiyon f(a: büyükUçlu doğal16)
+//! hata: alanda: kapı: büyükUçlu doğal16
+son
+değişken i = İyi.yeni()
+yaz(i._)
+//! hata: okunamaz ve yazılamaz, değeri korunur
+i._ = 3
+yaz(İyi(1, 2, 3))
+//! hata: 'İyi' yapısının 2 alanı var
+yaz(İyi(1))
+//! hata: eksik alan: b
+yaz(İyi(a: 1, _: 2, b: 3))
+//! hata: ayrılmış alan kurucuda yazılmaz, 0 olur
+yaz(İyi.a, İyi.topla, İyi.topla(), İyi.boyut, İyi.baytlardan)
+//! hata: değişken b = İyi.yeni(); b.a
+//! hata: değişken b = İyi.yeni(); b.topla()
+//! hata: tipte bulunanlar: İyi.yeni(), İyi.baytlardan(veri, sıra), İyi.boy
+//! hata: 'baytlardan' çağrılır
+yaz(İyi.yeni(1))
+//! hata: 'yeni' 0 argüman alır
+yaz(İyi.baytlardan())
+//! hata: 'baytlardan' çağrısında eksik argüman
+yaz(İyi.baytlardan("a"))
+//! hata: 'dizi<bayt>' bekleniyordu, 'metin' bulundu
+yaz(İyi.baytlardan([1], "a"))
+//! hata: 'tam' bekleniyordu, 'metin' bulundu
+yaz(İyi.baytlardan([1], 1, 2))
+//! hata: 'baytlardan' 2 argüman alır, 3 verildi
+yaz(İyi.baytlardan(veri: [1]))
+//! hata: 'baytlardan' adlandırılmış argüman almaz
+yaz(Nokta(1).baytlar())
+//! hata: 'Nokta' yapısında 'baytlar' yok
+yaz(Nokta.yeni())
+//! hata: 'Nokta' yapısında 'yeni' yok
+yaz(Nokta.baytlardan([1]))
+//! hata: 'Nokta' yapısında 'baytlardan' yok
+yaz(Nokta.boy)
+//! hata: 'Nokta' yapısında 'boy' yok
+değişken d: dizi<Nokta, 4> = []
+//! hata: yapının yerleşimini yazın (yapı Nokta yerleşim 16)
+i.a = 70000
+//! hata: 70000, 'doğal16' tipine sığmıyor
+yaz(i.baytlar(1))
+//! hata: 'baytlar' 0 argüman alır
+yaz(Kendi.yeni(), KendiDizi.yeni())
+yaz(i.sayı(), İyi.sayıdan(3))
+//! hata: 'İyi' tipinin 'sayı' yöntemi yok
+//! hata: 'İyi' tipinin 'sayıdan' üyesi yok
+yaz(İyi.baytlardan([1], sıra: 1))
+yaz(İyi.baytlardan(yokAd).a)
+//! hata: 'yokAd' tanımlı değil
+yaz(Nokta(1).yokÜye)
+//! hata: 'Nokta' yapısında 'yokÜye' alanı yok
+
+// İçteki yapının C'deki hizası bilinmez: boşluk önerilmez.
+yapı İçli yerleşim 6
+    a: bayt
+    b: Dörtlük
+son
+//! hata: 'İçli' alanları 5 bayt tutuyor, 6 yazıldı
+//! hata: yer ayrılmışsa: _: dizi<bayt, 1>
+yapı Dörtlük yerleşim 4
+    a: doğal32
+son
+yapı Boşluk1 yerleşim 8
+    a: bayt
+    b: doğal16
+    c: doğal32
+son
+//! hata: 'a' alanından sonra _: bayt
+yapı Boşluk3 yerleşim 12
+    a: doğal32
+    b: doğal32
+    c: bayt
+son
+//! hata: 'c' alanından sonra _: dizi<bayt, 3>
+yapı TekBayt yerleşim 1
+    a: bayt
+    b: bayt
+son
+//! hata: 'TekBayt' alanları 2 bayt tutuyor, 1 yazıldı
+//! hata sayısı: 57

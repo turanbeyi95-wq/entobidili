@@ -1,0 +1,45 @@
+{
+  "kimlik": "is_02_fatura_dokumu",
+  "kategori": "is",
+  "baslik": "Fatura dökümü",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yuvarlama",
+    "sayi_bicim",
+    "ondalik",
+    "tam_bolme",
+    "harita",
+    "metin_yontemleri",
+    "suz_donustur_indirge",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "dene",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme",
+    "harita_sira",
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Satır bazında yarım-yukarı kuruş yuvarlaması. Gizli vakalar: iki ayrı 0,125'lik satır (satırda 0,13+0,13; oran toplamında yeniden yuvarlama 0,25 verirdi), 2,675 TL KDV (ikili gösterim sınırı: 2.675.yerelBiçim(2) '2,67' verir; açık kuruş yuvarlaması 2,68), 0,29 TL birim fiyat ((0.29*100).tam() = 28), oran sırası karışık girdi + %0 + %8 (oranları metin olarak sıralayan çözüm 1, 10, 20, 8 yazar) + %100, adet 100000, binlik ayıraçlı büyük tutarlar, boş ve yalnız boşluklu satırlar, boş girdi, çok küçük tutarlar (0,02 × %20). Yarım-yukarı vakaları kayan nokta sırasına dayanıklıdır: tutar*oran/100, tutar*(oran/100.0), tutar*100*oran/100 ve kuruş tam sayı çözümlerinin hepsi aynı çıktıyı verir (sınama düzeneğiyle ölçüldü); bankacı yuvarlaması, kesme, oran bazında yuvarlama, yalnız yazımda yuvarlama, fiyat kuruşunu kesme ve tam bölme (taban) çözümlerinin her biri en az bir gizli vakada yanlış çıkar. Python tuzağı: round() ve '%.2f' bankacı/ikili sonuç verir (0,125 → 0,12). Kör incelemede metne 'Adet ve oran ayıraçsız tam sayı olarak yazılır' eklendi: gizli vaka 3'te adet 100000 ('100000 x 0,99'); 'Türkçe biçim' diye adede de binlik ayıracı koyan okuma önceden dışlanmıyordu.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Hesap kuralları kesin. 13 makul yanlış çözümün hepsi gizli vakalarda yakalanıyor: bankacı yuvarlaması, kesme, oran özetinde ya da toplamda yeniden yuvarlama, oranları metin olarak ya da girdi sırasıyla dizme, fiyatın kuruşunu kesme, TL'yi kayan noktayla tutup yalnız yazarken yuvarlama, birim KDV × adet, binlik ayıracı olmaması. Başvuru çözümü doğru. Kayan noktalı TL'yi ×100 sonra yuvarla() ile hesaplayan Entobi çeşidini de denedim, bütün vakaları geçti; yani o yol da doğru. Küçük belirsizlik: gizli vaka 3'te adet 100000. Metin yalnız 'tutarlar' için para biçimi tanımlıyordu, adede ('100.000 x') binlik ayıracı konup konmayacağını açıkça dışlamıyordu.",
+    "degisiklik": "gorev.md'ye şu cümle eklendi: 'Adet ve oran ayıraçsız tam sayı olarak yazılır (`2500 x 1,50`).' bilgi.json not alanı güncellendi.",
+    "son_dogrulama": "✓ is_02_fatura_dokumu (6 vaka), uyarı yok",
+    "icerik_sha": "51e248cf0f79"
+  }
+}

@@ -1,0 +1,6 @@
+// Sözleşme denetimi: satranc modülü çözümle(satır: metin) -> Hamle? fonksiyonunu dışa açmalı.
+// Fonksiyon varsa sonucunu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/satranc"
+
+değişken h: tam = satranc.çözümle(satır: "beyaz at b1 c3")
+yaz(h)

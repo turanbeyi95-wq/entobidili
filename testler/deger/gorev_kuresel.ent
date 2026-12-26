@@ -1,0 +1,11 @@
+// Öneri 007: görev değişebilen küresele çağırdığı fonksiyon üzerinden de dokunamaz.
+değişken sayaç = 0
+fonksiyon oku() -> tam
+    döndür sayaç
+son
+fonksiyon ara() -> tam
+    döndür oku() + 1
+son
+değişken a = başlat ara()
+yaz(a.sonuç())
+//! hata: ara → oku

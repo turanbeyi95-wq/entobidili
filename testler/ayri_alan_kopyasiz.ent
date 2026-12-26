@@ -1,0 +1,55 @@
+// Aynı adlı alanı olan iki ayrı değer aynı çağrıda; taşınan argümandan sonra yarıda kesilen toplama (öneri 006).
+kopyasız yapı K
+    ad: metin
+    n: tam = 0
+    fonksiyon kapanırken(değiştir öz)
+        yaz("kapandı", öz.ad)
+    son
+son
+kopyasız yapı İki
+    x: K
+    y: K
+son
+yapı Arıza uygula HataTürü
+    fonksiyon mesaj(öz) -> metin
+        döndür "h"
+    son
+son
+fonksiyon değiş(değiştir a: K, b: K)
+    a.n += b.n + 1
+son
+fonksiyon al(taşı k: K, n: tam)
+    yaz("al", k.ad, n)
+son
+fonksiyon belki(n: tam) -> tam fırlatır Arıza
+    eğer n > 1 ise
+        fırlat Arıza()
+    son
+    döndür n
+son
+fonksiyon dene_(n: tam) -> tam fırlatır Arıza
+    değişken k = K("k{n}")
+    al(taşı k, 1 + dene belki(n))
+    al(K("adsız{n}"), 1 + dene belki(n + 1))
+    döndür n
+son
+fonksiyon ana()
+    değişken a = İki(K("ax"), K("ay"))
+    değişken b = İki(K("bx", 5), K("by"))
+    değiş(değiştir a.x, b.x)
+    yaz(a.x.n)
+    yaz(dene_(1) yakala _ => -1)
+    yaz(dene_(2) yakala _ => -1)
+son
+ana()
+//> 6
+//> al k1 2
+//> kapandı k1
+//> kapandı adsız1
+//> -1
+//> kapandı k2
+//> -1
+//> kapandı by
+//> kapandı bx
+//> kapandı ay
+//> kapandı ax

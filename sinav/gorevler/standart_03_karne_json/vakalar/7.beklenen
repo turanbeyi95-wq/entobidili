@@ -1,0 +1,28 @@
+{
+  "öğrenciler": [
+    {
+      "ad": "Kaan",
+      "notlar": [
+        90,
+        90,
+        90,
+        90
+      ],
+      "ortalama": 90,
+      "durum": "geçti"
+    },
+    {
+      "ad": "Lale",
+      "notlar": [
+        90,
+        90,
+        90,
+        71
+      ],
+      "ortalama": 85.25,
+      "durum": "geçti"
+    }
+  ],
+  "sınıfOrtalaması": 87.63,
+  "hatalıSatır": 2
+}

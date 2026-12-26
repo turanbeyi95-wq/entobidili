@@ -1,0 +1,6 @@
+yaz(1234567.891.yerelBiçim(2), (-1234.5).yerelBiçim(2), 999.0.yerelBiçim(0), 0.5.yerelBiçim(3))
+yaz(1000000.yerelBiçim(), (-12).yerelBiçim(), 123.yerelBiçim(), 1234.yerelBiçim())
+yaz("{(4500.0 * 1.2).yerelBiçim(2)} ₺")
+//> 1.234.567,89 -1.234,50 999 0,500
+//> 1.000.000 -12 123 1.234
+//> 5.400,00 ₺

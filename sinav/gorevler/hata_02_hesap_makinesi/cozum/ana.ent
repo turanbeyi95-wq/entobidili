@@ -1,0 +1,80 @@
+sabit SINIR = 1_000_000_000
+
+çeşit HesapHatası uygula HataTürü
+    Biçim
+    SayıDeğil(parça: metin)
+    ÇokBüyük(parça: metin)
+    Bilinmeyenİşleç(işleç: metin)
+    SıfıraBölme
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Biçim => döndür "biçim hatası"
+            SayıDeğil(p) => döndür "sayı değil: \"{p}\""
+            ÇokBüyük(p) => döndür "sayı çok büyük: \"{p}\""
+            Bilinmeyenİşleç(i) => döndür "bilinmeyen işleç: \"{i}\""
+            SıfıraBölme => döndür "sıfıra bölme"
+        son
+    son
+son
+
+fonksiyon sayıÇöz(m: metin) -> tam fırlatır HesapHatası
+    değişken x = m.tam() yakala h
+        Taşma(_) => fırlat ÇokBüyük(m)
+        yoksa => fırlat SayıDeğil(m)
+    son
+    eğer x > SINIR veya x < -SINIR ise
+        fırlat ÇokBüyük(m)
+    son
+    döndür x
+son
+
+fonksiyon hesapla(satır: metin) -> tam fırlatır HesapHatası
+    değişken p = satır.böl(" ")
+    eğer p.uzunluk() != 3 ise
+        fırlat Biçim
+    son
+    değişken a = dene sayıÇöz(p[0])
+    değişken işleç = p[1]
+    eğer değil ["+", "-", "*", "/", "%"].içerir(işleç) ise
+        fırlat Bilinmeyenİşleç(işleç)
+    son
+    değişken b = dene sayıÇöz(p[2])
+    eşle işleç
+        "+" => döndür a + b
+        "-" => döndür a - b
+        "*" => döndür a * b
+        yoksa =>
+            eğer b == 0 ise
+                fırlat SıfıraBölme
+            son
+    son
+    eğer işleç == "/" ise
+        döndür a / b
+    son
+    döndür a % b
+son
+
+değişken satırNo = 0
+değişken başarılı = 0
+değişken hatalı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    satırNo += 1
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    eşle hesapla(s)
+        Tamam(v) =>
+            başarılı += 1
+            yaz("{satırNo}: {v}")
+        Hatalı(h) =>
+            hatalı += 1
+            yaz("{satırNo}: hata: {h.mesaj()}")
+    son
+son
+yaz("başarılı: {başarılı}, hatalı: {hatalı}")

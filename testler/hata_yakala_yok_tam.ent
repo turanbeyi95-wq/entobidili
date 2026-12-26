@@ -1,0 +1,9 @@
+// Öneri 004 (C7, T1): 'yok' kolu 'yok' alamayan yere giriyor. Tek, yerinde tanı ve doğru öneri (varsayılan değer
+// ya da yerin tipini 'T?' yazmak); ardıl uyuşmazlık çıkmaz.
+değişken n: tam = "x".tam() yakala _ => yok
+fonksiyon f(m: metin) -> metin
+    döndür m.tam() yakala _ => yok
+son
+//! hata: hata[T002]: 'yakala' kolu 'yok' veriyor, burada 'tam' bekleniyor
+//! hata: öneri: bir 'tam' değeri verin: yakala _ => 0
+//! hata: 'metin' bekleniyordu, 'tam?' bulundu

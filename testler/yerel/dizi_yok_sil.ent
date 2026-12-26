@@ -1,0 +1,6 @@
+değişken d = ["a", "b"]
+fonksiyon çıkarıcı(değiştir d: dizi<metin>, i: tam) -> metin
+    döndür d.sil(i)
+son
+yaz(çıkarıcı(değiştir d, -2), d)
+yaz(çıkarıcı(değiştir d, 1))

@@ -1,0 +1,51 @@
+yapı Kalem
+    ad: metin
+    kuruş: tam
+son
+
+fonksiyon tutarYazımı(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+fonksiyon solaYasla(m: metin, genişlik: tam) -> metin
+    döndür m + " ".tekrarla(genişlik - m.uzunluk())
+son
+
+fonksiyon sağaYasla(m: metin, genişlik: tam) -> metin
+    döndür " ".tekrarla(genişlik - m.uzunluk()) + m
+son
+
+fonksiyon kalemOku(satır: metin) -> Kalem fırlatır SayıHatası
+    değişken alanlar = satır.böl(";")
+    değişken miktar = dene alanlar[1].kırp().ondalık()
+    değişken fiyat = dene alanlar[2].kırp().ondalık()
+    döndür Kalem(alanlar[0].kırp(), (miktar * fiyat * 100).yuvarla())
+son
+
+değişken kalemler: dizi<Kalem> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    kalemler.ekle(dene kalemOku(satır))
+son
+
+değişken toplam = 0
+değişken adGenişliği = "TOPLAM".uzunluk()
+değişken tutarGenişliği = 0
+her k kalemler içinde
+    toplam += k.kuruş
+    adGenişliği = enBüyük(adGenişliği, k.ad.uzunluk())
+    tutarGenişliği = enBüyük(tutarGenişliği, tutarYazımı(k.kuruş).uzunluk())
+son
+tutarGenişliği = enBüyük(tutarGenişliği, tutarYazımı(toplam).uzunluk())
+
+her k kalemler içinde
+    yaz(solaYasla(k.ad, adGenişliği) + "  " + sağaYasla(tutarYazımı(k.kuruş), tutarGenişliği))
+son
+yaz("-".tekrarla(adGenişliği + 2 + tutarGenişliği))
+yaz(solaYasla("TOPLAM", adGenişliği) + "  " + sağaYasla(tutarYazımı(toplam), tutarGenişliği))

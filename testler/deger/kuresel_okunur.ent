@@ -1,0 +1,62 @@
+// Öneri 005, 4.3: küresel kökten okunur argüman. Çağrılan fonksiyon o küresele (doğrudan, dolaylı,
+// geri çağrıyla ya da fonksiyon değeriyle) yazabiliyorsa argüman çağrı anının görüntüsüdür; yazamıyorsa
+// paylaşım kurulmaz ve sonraki yazma kopya yapmaz (erisim::global_writes).
+değişken d = [1, 2]
+değişken başka = [0]
+
+fonksiyon uzunluk(p: dizi<tam>) -> tam
+    döndür p.uzunluk()
+son
+
+fonksiyon doğrudan(p: dizi<tam>) -> tam
+    d.ekle(9)
+    döndür p.uzunluk()
+son
+
+fonksiyon ekleD()
+    d.ekle(7)
+son
+
+fonksiyon dolaylı(p: dizi<tam>) -> tam
+    ekleD()
+    döndür p.uzunluk()
+son
+
+fonksiyon geriÇağrı(p: dizi<tam>) -> tam
+    [1].herBiri(fonksiyon(x: tam)
+        d.ekle(x)
+    son)
+    döndür p.uzunluk()
+son
+
+fonksiyon değerle(p: dizi<tam>, f: fonksiyon()) -> tam
+    f()
+    döndür p.uzunluk()
+son
+
+fonksiyon değiştirerek(p: dizi<tam>) -> tam
+    eklemeYap(değiştir d)
+    döndür p.uzunluk()
+son
+
+fonksiyon eklemeYap(değiştir x: dizi<tam>)
+    x.ekle(5)
+son
+
+fonksiyon başkasına(p: dizi<tam>) -> tam
+    başka.ekle(1)
+    döndür p.uzunluk()
+son
+
+yaz(uzunluk(d), doğrudan(d), d.uzunluk())
+//> 2 2 3
+yaz(dolaylı(d), d.uzunluk())
+//> 3 4
+yaz(geriÇağrı(d), d.uzunluk())
+//> 4 5
+yaz(değerle(d, ekleD), d.uzunluk())
+//> 5 6
+yaz(değiştirerek(d), d.uzunluk())
+//> 6 7
+yaz(başkasına(d), d.uzunluk(), başka)
+//> 7 7 [0, 1]

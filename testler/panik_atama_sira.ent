@@ -1,0 +1,8 @@
+// Yalın sağ tarafta yerin üst basamağı önce denetlenir (öneri 005, §6); iki yolda da aynı.
+fonksiyon ana()
+    değişken v = [[1]]
+    değişken w = [1]
+    v[5][0] = w[8]
+son
+ana()
+//! hata: panik: dizi sınırı aşıldı: indeks 5, dizinin uzunluğu 1

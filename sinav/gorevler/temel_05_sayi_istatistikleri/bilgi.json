@@ -1,0 +1,44 @@
+{
+  "kimlik": "temel_05_sayi_istatistikleri",
+  "kategori": "temel",
+  "baslik": "Sayı istatistikleri",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "dizi",
+    "ondalik",
+    "tam_bolme",
+    "sayi_bicim",
+    "yuvarlama",
+    "fonksiyon",
+    "dur_devam",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme",
+    "yuvarlama_yarim",
+    "ondalik_yazim",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Matematik yerleşiği karekök kullanılır (sözlükte etiketi yok). Python alışkanlığı tuzakları: tam / tam tabana yuvarlar (ortalama 17/8 → 2, medyan (-2 + -1) / 2 → -2) ve 'değişken o: ondalık = t / n' hiçbir uyarı vermeden 2.0 olur (sessiz yanlış); biçimle yarımı sıfırdan uzağa yuvarlar (2.125 → 2.13), Python format/round 2.12 verir; medyan tam değerde de '2.0' yazılır; boş dizi tipsiz yazılamaz. Gizli vakalar: boş girdi, tek sayı (sapma 0.00), ortalamada tam yarım (±2.125), çift adetli eksi medyan (-1.5), sırasız 10 000 sayı. Standart sapma iki geçiş, kareler toplamı, tam sayı kesin formül, Welford ve sıralı toplamla aynı iki basamağı verir (yuvarlama sınırına en yakın vaka 0.13 yüzdelik uzakta); kesin değer Decimal ile denetlendi. cozum.py ondalık toplamı düz döngüyle yapar: Python 3.12+ sum() telafili toplar. İnceleme uyarısı (vaka eklerken): biçimle ondalığın ikili değerini yuvarlar; ondalıkta tam yarım olup ikilide olmayan ortalama (ör. 3/200 = 0.015 → Entobi '0.01', metnin düz okuması '0.02') ve (-0.005, 0) aralığındaki ortalama (Entobi ve Python '-0.00' yazar, metin tanımlamaz) metni belirsizleştirir; böyle vaka eklemeyin. Mevcut vakalarda kesin kesirli hesap ile ikili hesap aynı sonucu verir (kör inceleme ölçtü).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Vakalarda sorun yok. cozum.py'deki Decimal(x) + ROUND_HALF_UP, Entobi'nin fmt_fixed uygulamasıyla aynı (kaynaktan okundu). Python format/round, floor(x+0.5), tam bölmeli ortalama ya da medyan, örneklem sapması ve sıralamadan medyan mutantları yakalanıyor. Metnin kendisinde iki belirsizlik var. Birincisi: 'tam ortadaki değer' ikili değeri mi kesin değeri mi kastediyor? 3/200 = 0.015 için Entobi '0.01', metnin düz okuması '0.02' verir. İkincisi: (-0.005, 0) aralığındaki bir ortalamada '-0.00' çıkar ve metin bunu tanımlamıyor. Mevcut vakalar bu sınırlara düşmüyor: kesin kesirli hesaplayan kör çözümüm bütün vakalarda aynı çıktıyı verdi.",
+    "degisiklik": "Yalnız bilgi.json notu (bu iki sınıra düşen vaka eklenmemesi uyarısı) ve inceleme kaydı.",
+    "son_dogrulama": "✓ temel_05_sayi_istatistikleri (7 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "cbfa12001681",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

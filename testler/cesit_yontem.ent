@@ -1,0 +1,33 @@
+çeşit SiparişDurumu
+    Bekliyor
+    Kargoda(takipNo: metin)
+    Teslim(gün: tam)
+    İptal(sebep: metin)
+
+    fonksiyon açıklama(öz) -> metin
+        eşle öz
+            Bekliyor => döndür "hazırlanıyor"
+            Kargoda(no) => döndür "kargoda ({no})"
+            Teslim(g) => döndür "{g} günde teslim edildi"
+            İptal(s) => döndür "iptal: {s}"
+        son
+    son
+
+    fonksiyon bittiMi(öz) -> mantık
+        eşle öz
+            Teslim(_), İptal(_) => döndür doğru
+            yoksa => döndür yanlış
+        son
+    son
+son
+
+değişken siparişler = [Bekliyor, Kargoda("TR123"), Teslim(2), İptal("stok yok")]
+her s siparişler içinde
+    yaz("{s.açıklama()} — bitti mi: {s.bittiMi()}")
+son
+yaz(siparişler[1] == SiparişDurumu.Kargoda("TR123"), siparişler[1] == Kargoda("X"))
+//> hazırlanıyor — bitti mi: yanlış
+//> kargoda (TR123) — bitti mi: yanlış
+//> 2 günde teslim edildi — bitti mi: doğru
+//> iptal: stok yok — bitti mi: doğru
+//> doğru yanlış

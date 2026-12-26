@@ -1,0 +1,4 @@
+// Öneri 002: açık varsayılanda gizli ad (T095)
+kullan "moduller/m_vars"
+yaz(m_vars.f())
+//! hata: açık bir varsayılan değer gizli 'İÇ' adına başvuruyor

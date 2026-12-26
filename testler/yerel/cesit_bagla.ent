@@ -1,0 +1,76 @@
+// Kol adlarının kaynağı kol içinde değişince ad eski değeri korur; Sonuç değeri; NaN.
+çeşit Ç
+    A(ad: metin, d: dizi<tam>)
+    B(o: ondalık, x: tam, ad: metin)
+    C
+son
+yapı K
+    ç: Ç
+    n: ondalık?
+son
+yapı H uygula HataTürü
+    neden: metin
+    kod: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz.neden}{öz.kod}"
+    son
+son
+fonksiyon f(x: tam) -> metin? fırlatır H
+    eğer x < 0 ise
+        fırlat H("eksi{x}", x)
+    son
+    eğer x == 0 ise
+        döndür yok
+    son
+    döndür "f{x}"
+son
+fonksiyon g(x: tam) -> dizi<metin> fırlatır H
+    değişken s = dene f(x)
+    döndür [s ?? "boş", "g{x}"]
+son
+fonksiyon boz(değiştir k: K, s: Ç) -> tam
+    k.ç = Ç.C
+    eşle s
+        Ç.A(a, d) => döndür a.uzunluk() + d.uzunluk()
+        yoksa => döndür 0
+    son
+son
+değişken kür = K(Ç.A("küre{1}", [7]), yok)
+fonksiyon değiş()
+    kür.ç = Ç.B(0.5, 3, "yeni{2}")
+son
+fonksiyon ana()
+    değişken k = K(Ç.A("ad{1}", [1, 2]), 2.5)
+    eşle k.ç
+        Ç.A(a, d) =>
+            k.ç = Ç.B(1.5, 2, "b{3}")
+            yaz(a, d, k)
+        yoksa => yaz("olmaz")
+    son
+    eşle kür.ç
+        Ç.A(a, d) =>
+            değiş()
+            yaz(a, d, kür)
+        yoksa => yaz("olmaz")
+    son
+    değişken m = K(Ç.A("uzun{12}", [1, 2, 3]), yok)
+    yaz(boz(değiştir m, m.ç), m)
+    değişken nan = 0.0 / 0.0
+    k.n = nan
+    yaz(k == k, k.n == k.n, k.n == yok, K(Ç.C, -0.0) == K(Ç.C, 0.0))
+    k.n = yok
+    yaz(k == k, k.n ?? 1.25)
+    her i -1..2 içinde
+        eşle f(i)
+            Tamam(s) => yaz("t", s)
+            Hatalı(h) => yaz("h", h)
+        son
+        eşle g(i)
+            Tamam(s) => yaz("t", s)
+            Hatalı(h) => yaz("h", h.mesaj())
+        son
+        değişken r = g(i)
+        yaz(r)
+    son
+son
+ana()

@@ -1,0 +1,327 @@
+// T071 sayıya değil iç içeliğe bakar: 80 farklı tiple kullanılan genel fonksiyon olağandır.
+fonksiyon aynı<T>(x: T) -> T fırlatır Hata
+    döndür x
+son
+yapı Y0
+    a: tam
+son
+yapı Y1
+    a: tam
+son
+yapı Y2
+    a: tam
+son
+yapı Y3
+    a: tam
+son
+yapı Y4
+    a: tam
+son
+yapı Y5
+    a: tam
+son
+yapı Y6
+    a: tam
+son
+yapı Y7
+    a: tam
+son
+yapı Y8
+    a: tam
+son
+yapı Y9
+    a: tam
+son
+yapı Y10
+    a: tam
+son
+yapı Y11
+    a: tam
+son
+yapı Y12
+    a: tam
+son
+yapı Y13
+    a: tam
+son
+yapı Y14
+    a: tam
+son
+yapı Y15
+    a: tam
+son
+yapı Y16
+    a: tam
+son
+yapı Y17
+    a: tam
+son
+yapı Y18
+    a: tam
+son
+yapı Y19
+    a: tam
+son
+yapı Y20
+    a: tam
+son
+yapı Y21
+    a: tam
+son
+yapı Y22
+    a: tam
+son
+yapı Y23
+    a: tam
+son
+yapı Y24
+    a: tam
+son
+yapı Y25
+    a: tam
+son
+yapı Y26
+    a: tam
+son
+yapı Y27
+    a: tam
+son
+yapı Y28
+    a: tam
+son
+yapı Y29
+    a: tam
+son
+yapı Y30
+    a: tam
+son
+yapı Y31
+    a: tam
+son
+yapı Y32
+    a: tam
+son
+yapı Y33
+    a: tam
+son
+yapı Y34
+    a: tam
+son
+yapı Y35
+    a: tam
+son
+yapı Y36
+    a: tam
+son
+yapı Y37
+    a: tam
+son
+yapı Y38
+    a: tam
+son
+yapı Y39
+    a: tam
+son
+yapı Y40
+    a: tam
+son
+yapı Y41
+    a: tam
+son
+yapı Y42
+    a: tam
+son
+yapı Y43
+    a: tam
+son
+yapı Y44
+    a: tam
+son
+yapı Y45
+    a: tam
+son
+yapı Y46
+    a: tam
+son
+yapı Y47
+    a: tam
+son
+yapı Y48
+    a: tam
+son
+yapı Y49
+    a: tam
+son
+yapı Y50
+    a: tam
+son
+yapı Y51
+    a: tam
+son
+yapı Y52
+    a: tam
+son
+yapı Y53
+    a: tam
+son
+yapı Y54
+    a: tam
+son
+yapı Y55
+    a: tam
+son
+yapı Y56
+    a: tam
+son
+yapı Y57
+    a: tam
+son
+yapı Y58
+    a: tam
+son
+yapı Y59
+    a: tam
+son
+yapı Y60
+    a: tam
+son
+yapı Y61
+    a: tam
+son
+yapı Y62
+    a: tam
+son
+yapı Y63
+    a: tam
+son
+yapı Y64
+    a: tam
+son
+yapı Y65
+    a: tam
+son
+yapı Y66
+    a: tam
+son
+yapı Y67
+    a: tam
+son
+yapı Y68
+    a: tam
+son
+yapı Y69
+    a: tam
+son
+yapı Y70
+    a: tam
+son
+yapı Y71
+    a: tam
+son
+yapı Y72
+    a: tam
+son
+yapı Y73
+    a: tam
+son
+yapı Y74
+    a: tam
+son
+yapı Y75
+    a: tam
+son
+yapı Y76
+    a: tam
+son
+yapı Y77
+    a: tam
+son
+yapı Y78
+    a: tam
+son
+yapı Y79
+    a: tam
+son
+değişken t = 0
+t += (aynı(Y0(0)) yakala _ => Y0(0)).a
+t += (aynı(Y1(1)) yakala _ => Y1(0)).a
+t += (aynı(Y2(2)) yakala _ => Y2(0)).a
+t += (aynı(Y3(3)) yakala _ => Y3(0)).a
+t += (aynı(Y4(4)) yakala _ => Y4(0)).a
+t += (aynı(Y5(5)) yakala _ => Y5(0)).a
+t += (aynı(Y6(6)) yakala _ => Y6(0)).a
+t += (aynı(Y7(7)) yakala _ => Y7(0)).a
+t += (aynı(Y8(8)) yakala _ => Y8(0)).a
+t += (aynı(Y9(9)) yakala _ => Y9(0)).a
+t += (aynı(Y10(10)) yakala _ => Y10(0)).a
+t += (aynı(Y11(11)) yakala _ => Y11(0)).a
+t += (aynı(Y12(12)) yakala _ => Y12(0)).a
+t += (aynı(Y13(13)) yakala _ => Y13(0)).a
+t += (aynı(Y14(14)) yakala _ => Y14(0)).a
+t += (aynı(Y15(15)) yakala _ => Y15(0)).a
+t += (aynı(Y16(16)) yakala _ => Y16(0)).a
+t += (aynı(Y17(17)) yakala _ => Y17(0)).a
+t += (aynı(Y18(18)) yakala _ => Y18(0)).a
+t += (aynı(Y19(19)) yakala _ => Y19(0)).a
+t += (aynı(Y20(20)) yakala _ => Y20(0)).a
+t += (aynı(Y21(21)) yakala _ => Y21(0)).a
+t += (aynı(Y22(22)) yakala _ => Y22(0)).a
+t += (aynı(Y23(23)) yakala _ => Y23(0)).a
+t += (aynı(Y24(24)) yakala _ => Y24(0)).a
+t += (aynı(Y25(25)) yakala _ => Y25(0)).a
+t += (aynı(Y26(26)) yakala _ => Y26(0)).a
+t += (aynı(Y27(27)) yakala _ => Y27(0)).a
+t += (aynı(Y28(28)) yakala _ => Y28(0)).a
+t += (aynı(Y29(29)) yakala _ => Y29(0)).a
+t += (aynı(Y30(30)) yakala _ => Y30(0)).a
+t += (aynı(Y31(31)) yakala _ => Y31(0)).a
+t += (aynı(Y32(32)) yakala _ => Y32(0)).a
+t += (aynı(Y33(33)) yakala _ => Y33(0)).a
+t += (aynı(Y34(34)) yakala _ => Y34(0)).a
+t += (aynı(Y35(35)) yakala _ => Y35(0)).a
+t += (aynı(Y36(36)) yakala _ => Y36(0)).a
+t += (aynı(Y37(37)) yakala _ => Y37(0)).a
+t += (aynı(Y38(38)) yakala _ => Y38(0)).a
+t += (aynı(Y39(39)) yakala _ => Y39(0)).a
+t += (aynı(Y40(40)) yakala _ => Y40(0)).a
+t += (aynı(Y41(41)) yakala _ => Y41(0)).a
+t += (aynı(Y42(42)) yakala _ => Y42(0)).a
+t += (aynı(Y43(43)) yakala _ => Y43(0)).a
+t += (aynı(Y44(44)) yakala _ => Y44(0)).a
+t += (aynı(Y45(45)) yakala _ => Y45(0)).a
+t += (aynı(Y46(46)) yakala _ => Y46(0)).a
+t += (aynı(Y47(47)) yakala _ => Y47(0)).a
+t += (aynı(Y48(48)) yakala _ => Y48(0)).a
+t += (aynı(Y49(49)) yakala _ => Y49(0)).a
+t += (aynı(Y50(50)) yakala _ => Y50(0)).a
+t += (aynı(Y51(51)) yakala _ => Y51(0)).a
+t += (aynı(Y52(52)) yakala _ => Y52(0)).a
+t += (aynı(Y53(53)) yakala _ => Y53(0)).a
+t += (aynı(Y54(54)) yakala _ => Y54(0)).a
+t += (aynı(Y55(55)) yakala _ => Y55(0)).a
+t += (aynı(Y56(56)) yakala _ => Y56(0)).a
+t += (aynı(Y57(57)) yakala _ => Y57(0)).a
+t += (aynı(Y58(58)) yakala _ => Y58(0)).a
+t += (aynı(Y59(59)) yakala _ => Y59(0)).a
+t += (aynı(Y60(60)) yakala _ => Y60(0)).a
+t += (aynı(Y61(61)) yakala _ => Y61(0)).a
+t += (aynı(Y62(62)) yakala _ => Y62(0)).a
+t += (aynı(Y63(63)) yakala _ => Y63(0)).a
+t += (aynı(Y64(64)) yakala _ => Y64(0)).a
+t += (aynı(Y65(65)) yakala _ => Y65(0)).a
+t += (aynı(Y66(66)) yakala _ => Y66(0)).a
+t += (aynı(Y67(67)) yakala _ => Y67(0)).a
+t += (aynı(Y68(68)) yakala _ => Y68(0)).a
+t += (aynı(Y69(69)) yakala _ => Y69(0)).a
+t += (aynı(Y70(70)) yakala _ => Y70(0)).a
+t += (aynı(Y71(71)) yakala _ => Y71(0)).a
+t += (aynı(Y72(72)) yakala _ => Y72(0)).a
+t += (aynı(Y73(73)) yakala _ => Y73(0)).a
+t += (aynı(Y74(74)) yakala _ => Y74(0)).a
+t += (aynı(Y75(75)) yakala _ => Y75(0)).a
+t += (aynı(Y76(76)) yakala _ => Y76(0)).a
+t += (aynı(Y77(77)) yakala _ => Y77(0)).a
+t += (aynı(Y78(78)) yakala _ => Y78(0)).a
+t += (aynı(Y79(79)) yakala _ => Y79(0)).a
+yaz(t)
+//> 3160

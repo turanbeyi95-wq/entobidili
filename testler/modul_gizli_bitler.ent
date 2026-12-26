@@ -1,0 +1,13 @@
+kullan "moduller/m_bitler" olarak m
+değişken g = m.gizliKur()
+yaz(g.iç)
+//! hata: 'Gizli' tipinin 'iç' alanı gizli
+yaz(g.sayı())
+//! hata: 'sayı' başka dosyada kullanılamaz
+yaz(m.Gizli.sayıdan(1))
+//! hata: 'sayıdan' başka dosyada kullanılamaz
+yaz(m.Gizli.yeni())
+//! hata: 'yeni' başka dosyada kullanılamaz
+yaz(m.Gizli(1, 2))
+//! hata: başka dosyada oluşturulamaz
+//! hata sayısı: 5

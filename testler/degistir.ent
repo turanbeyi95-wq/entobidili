@@ -1,0 +1,198 @@
+// Öneri 005, 4.3: `değiştir` parametresi, `değiştir öz`, `her değiştir`, `değiştir m = yer`.
+// Olağan kipte ve değer kipinde (tests/deger.rs ORTAK) aynı çıktı.
+yapı Nokta
+    x: tam
+    y: tam
+    fonksiyon kaydır(değiştir öz, d: tam)
+        öz.x += d
+        öz.y += d
+    son
+    fonksiyon toplam(öz) -> tam
+        döndür öz.x + öz.y
+    son
+son
+
+arayüz Sayaç
+    fonksiyon artır(değiştir öz)
+    fonksiyon değer(öz) -> tam
+son
+
+yapı Adım uygula Sayaç
+    n: tam
+    fonksiyon artır(değiştir öz)
+        öz.n += 1
+    son
+    fonksiyon değer(öz) -> tam
+        döndür öz.n
+    son
+son
+
+fonksiyon artır(değiştir n: tam)
+    n += 1
+son
+
+fonksiyon ikiKez(değiştir n: tam)
+    artır(değiştir n)
+    artır(değiştir n)
+son
+
+fonksiyon sıfırla(değiştir d: dizi<tam>)
+    d = [0]
+son
+
+fonksiyon ekle(değiştir d: dizi<tam>, x: tam)
+    d.ekle(x)
+son
+
+fonksiyon takasEt(değiştir a: tam, değiştir b: tam)
+    değişken t = a
+    a = b
+    b = t
+son
+
+fonksiyon genelEkle<T>(değiştir d: dizi<T>, x: T)
+    d.ekle(x)
+son
+
+fonksiyon geriSay(değiştir d: dizi<tam>, n: tam)
+    eğer n == 0 ise
+        döndür
+    son
+    d.ekle(n)
+    geriSay(değiştir d, n - 1)
+son
+
+fonksiyon böl(a: tam, b: tam) -> tam fırlatır Hata
+    eğer b == 0 ise
+        fırlat Hata("sıfıra bölme")
+    son
+    döndür a / b
+son
+
+// Hata yolunda da geri yazılır (Swift inout gibi): sayaç iki çağrıda da artar.
+fonksiyon sayVeBöl(değiştir sayaç: tam, a: tam, b: tam) -> tam fırlatır Hata
+    sayaç += 1
+    döndür dene böl(a, b)
+son
+
+değişken küresel = [1]
+
+fonksiyon küreseleEkle()
+    ekle(değiştir küresel, 2)
+son
+
+fonksiyon yerelBağlama()
+    değişken h = ["a": Nokta(1, 2), "b": Nokta(3, 4)]
+    değişken k = "a"
+    değiştir m = h[k]
+    k = "b"
+    m.x = 10
+    m.kaydır(1)
+    yaz("bağlama", h["a"].x, h["a"].y, h["b"].x, k)
+    değiştir ilk = h["b"].y
+    ilk *= 3
+    yaz("bağlama2", h["b"].y)
+son
+
+değişken n = 5
+artır(değiştir n)
+ikiKez(değiştir n)
+yaz("tam", n)
+//> tam 8
+
+değişken d = [1, 2]
+ekle(değiştir d, 3)
+genelEkle(değiştir d, 4)
+yaz("dizi", d)
+//> dizi [1, 2, 3, 4]
+sıfırla(değiştir d)
+yaz("sıfır", d)
+//> sıfır [0]
+
+değişken a = 1
+değişken b = 2
+takasEt(değiştir a, değiştir b)
+yaz("takas", a, b)
+//> takas 2 1
+
+değişken iç = [[1, 2], [3]]
+artır(değiştir iç[0][1])
+ekle(değiştir iç[1], 9)
+yaz("iç", iç)
+//> iç [[1, 3], [3, 9]]
+
+değişken p = Nokta(1, 1)
+artır(değiştir p.x)
+p.kaydır(10)
+yaz("nokta", p.x, p.y, p.toplam())
+//> nokta 12 11 23
+
+değişken noktalar = [Nokta(0, 0), Nokta(5, 5)]
+noktalar[1].kaydır(1)
+yaz("öğe", noktalar[1].x, noktalar[0].x)
+//> öğe 6 0
+
+değişken s: Sayaç = Adım(0)
+s.artır()
+s.artır()
+yaz("arayüz", s.değer())
+//> arayüz 2
+
+değişken g: dizi<tam> = []
+geriSay(değiştir g, 3)
+yaz("özyineleme", g)
+//> özyineleme [3, 2, 1]
+
+değişken sayaç = 0
+değişken r1 = sayVeBöl(değiştir sayaç, 10, 2) yakala _ => -1
+değişken r2 = sayVeBöl(değiştir sayaç, 10, 0) yakala _ => -1
+yaz("hata yolu", sayaç, r1, r2)
+//> hata yolu 2 5 -1
+
+küreseleEkle()
+yaz("küresel", küresel)
+//> küresel [1, 2]
+
+değişken sayılar = [1, 2, 3]
+her değiştir x sayılar içinde
+    x *= 10
+son
+her i, değiştir x sayılar içinde
+    x += i
+son
+yaz("her", sayılar)
+//> her [10, 21, 32]
+
+değişken stok = ["elma": [1], "armut": [2]]
+her ad, değiştir liste stok içinde
+    liste.ekle(ad.uzunluk())
+son
+yaz("harita", stok)
+//> harita ["elma": [1, 4], "armut": [2, 5]]
+
+her değiştir q noktalar içinde
+    q.kaydır(2)
+    q.y = 0
+son
+yaz("her nokta", noktalar[0].x, noktalar[0].y, noktalar[1].x)
+//> her nokta 2 0 8
+
+yerelBağlama()
+//> bağlama 11 3 3 b
+//> bağlama2 12
+
+// Okunur argüman, aynı çağrıdaki değiştirilen yerin çağrı öncesi değerini görür.
+fonksiyon ekleUzunluk(değiştir d: dizi<tam>, n: tam)
+    d.ekle(n)
+son
+değişken e = [7, 7]
+ekleUzunluk(değiştir e, e.uzunluk())
+yaz("sıra", e)
+//> sıra [7, 7, 2]
+
+// `indirge` biriktiricisi `değiştir` ile yerinde büyür (öneri 005 S-9).
+değişken sayım = ["a", "b", "a"].indirge(["": 0], fonksiyon(değiştir h: harita<metin, tam>, k: metin)
+    h[k] = (h.al(k) ?? 0) + 1
+son)
+yaz("biriktir", sayım["a"], sayım["b"])
+//> biriktir 2 1

@@ -1,0 +1,21 @@
+// `her değiştir` ile yerinde güncelleme ve geri çağrılı yerleşikler (öğe okunur argüman).
+yapı Parça
+    a: tam
+    b: dizi<tam>
+son
+değişken d: dizi<Parça> = []
+her i 0..10000 içinde
+    d.ekle(Parça(i, [i]))
+son
+değişken t = 0
+her tur 0..300 içinde
+    her değiştir p d içinde
+        p.a += 1
+        p.b[0] += 1
+    son
+    değişken toplamlar = d.dönüştür(fonksiyon(p: Parça) -> tam döndür p.a + p.b[0] son)
+    t += toplamlar[tur]
+    değişken büyükler = d.süz(fonksiyon(p: Parça) -> mantık döndür p.a % 2 == 0 son)
+    t += büyükler.uzunluk()
+son
+yaz(t, d[3].a, d[3].b)

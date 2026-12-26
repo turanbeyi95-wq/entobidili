@@ -1,0 +1,41 @@
+{
+  "kimlik": "koleksiyon_01_tekrar_silme",
+  "kategori": "koleksiyon",
+  "baslik": "Tekrarları silme: ilk ve son geçiş",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "dizi",
+    "harita",
+    "fonksiyon",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "baslangic_tipsiz_dizi",
+    "harita_sira",
+    "yerinde_guncelleme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Sıra korumalı tekrar silme. Son geçişi koruyan sonuç, ilk geçiş sırasıyla (harita ekleme sırası) yazılırsa yanlış olur; d.ters() yerinde çalıştığı için girdiyi ters çevirip ilk sonucu ondan hesaplamak da yanlıştır. Boş satır, boş girdi, 64 bit sınır değerleri ve 10 000 sayılık satır gizli vakalarda. Kör inceleme: zorluk 1 → 2 (başvuru 39, kör çözüm 48 kod satırı; 25–60 aralığı); başvuru diziyi rehberde olmayan {d} biçimiyle değil birleştir ile yazar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görev metninde belirsizlik yok; iki kör çözüm de 6 vakanın hepsinde beklenenle aynı. Başvuru (cozum/ana.ent) diziyi rehberde anlatılmayan {d} metin biçimiyle yazdırıyordu. Zorluk etiketi satır ölçütüne uymuyordu (başvuru 39, kör çözüm 48 kod satırı; bu 25–60 aralığı, yani 2). Not, d.ters()'in yerinde çalışmasından doğan tuzağı anlatıyor ama sözlüğe yeni eklenen yerinde_guncelleme etiketi yoktu. Denenen 8 makul yanlış çözümün hepsi gizli vakalarla yakalanıyor: son = ilk'in tersi, geri çevrilmemiş son, ilk geçiş sırasıyla yazmak, boş satırı atlamak, sıralı küme, silineni farklı değer saymak, yerinde ters, sondaki satır sonunu fazladan satır saymak.",
+    "degisiklik": "cozum/ana.ent: yaz satırı artık \"[\" + d.birleştir(\", \") + \"]\" ile yazıyor. bilgi.json: zorluk 1→2, tuzak listesine yerinde_guncelleme eklendi, nota kör inceleme cümlesi, inceleme kaydı.",
+    "son_dogrulama": "✓ koleksiyon_01_tekrar_silme (6 vaka), uyarısız; --incelenmis ile de ✓",
+    "icerik_sha": "d787c5d8d78c",
+    "gorev_md_sha256": "e3bd7b38c470",
+    "ozet": "Sorun: başvuru diziyi rehberde olmayan {d} metin biçimiyle yazdırıyordu; zorluk satır ölçütüne uymuyordu; ters() yerinde güncelleme tuzağı etiketsizdi. Değişiklik: cozum/ana.ent birleştir ile yazar, zorluk 1→2, tuzak'a yerinde_guncelleme."
+  }
+}

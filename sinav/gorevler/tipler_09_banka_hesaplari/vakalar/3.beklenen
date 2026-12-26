@@ -1,0 +1,55 @@
+zaten açık: deniz
+yetersiz bakiye: gül
+yetersiz bakiye: gül
+--- döküm
+gül: 1 (işlem 4)
+deniz: 644 (işlem 1)
+fırat: 254 (işlem 0)
+yetersiz bakiye: gül
+--- döküm
+gül: 1 (işlem 4)
+deniz: 714 (işlem 1)
+fırat: 281 (işlem 0)
+zaten açık: hakan
+--- döküm
+gül: 1 (işlem 4)
+deniz: 652 (işlem 2)
+fırat: 482 (işlem 1)
+hakan: 164 (işlem 1)
+yetersiz bakiye: hakan
+--- döküm
+gül: 1 (işlem 4)
+deniz: 337 (işlem 3)
+fırat: 482 (işlem 1)
+hakan: 164 (işlem 1)
+zaten açık: deniz
+--- döküm
+gül: 1 (işlem 4)
+deniz: 337 (işlem 3)
+fırat: 449 (işlem 2)
+hakan: 197 (işlem 2)
+ece: 21 (işlem 0)
+yetersiz bakiye: ece
+yetersiz bakiye: gül
+yetersiz bakiye: ece
+yetersiz bakiye: ece
+--- döküm
+gül: 743 (işlem 8)
+deniz: 300 (işlem 4)
+fırat: 304 (işlem 4)
+hakan: 18 (işlem 4)
+ece: 21 (işlem 0)
+ayşe: 10 (işlem 1)
+yetersiz bakiye: fırat
+yetersiz bakiye: ayşe
+yetersiz bakiye: hakan
+yetersiz bakiye: hakan
+zaten açık: deniz
+zaten açık: deniz
+--- döküm
+gül: 781 (işlem 9)
+deniz: 300 (işlem 4)
+fırat: 234 (işlem 5)
+hakan: 18 (işlem 4)
+ece: 125 (işlem 2)
+ayşe: 10 (işlem 1)

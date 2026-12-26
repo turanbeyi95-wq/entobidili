@@ -1,0 +1,7 @@
+//! çıkış: 5
+yaz(güvensiz "saat yongası: saniye, 0-59 (BCD)" kapıOku8(0x71) < 0x60)
+güvensiz "sıra" kapıYaz32(0xcf8, 0x80000000)
+yaz(güvensiz "PCI: ilk aygıtın üreticisi" kapıOku16(0xcfc) == 0x8086, güvensiz "PCI" kapıOku32(0xcfc) & 0xffff == 0x8086)
+çık(5)
+//> doğru
+//> doğru doğru

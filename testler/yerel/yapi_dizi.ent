@@ -1,0 +1,158 @@
+// Değer yapı ve dizi: yerleşim, kopya, 'değiştir', iç içe diziler, hata yolunda bırakma, eşitlik.
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+yapı Nokta
+    x: tam
+    y: tam
+    fonksiyon kaydır(değiştir öz, dx: tam, dy: tam)
+        öz.x += dx
+        öz.y += dy
+    son
+    fonksiyon toplam(öz) -> tam
+        döndür öz.x + öz.y
+    son
+son
+yapı Şekil
+    ad: metin
+    merkez: Nokta
+    köşeler: dizi<Nokta>
+    kapalı: mantık
+son
+yapı Düğüm
+    değer: tam
+    çocuklar: dizi<Düğüm>
+son
+değişken küresel = [Nokta(1, 2)]
+sabit SABİT = Nokta(100, 200)
+fonksiyon kare(b: tam) -> Şekil
+    döndür Şekil("kare", Nokta(0, 0), [Nokta(0, 0), Nokta(b, 0), Nokta(b, b), Nokta(0, b)], doğru)
+son
+fonksiyon büyüt(s: Şekil, k: tam) -> Şekil
+    değişken t = s
+    her i 0..t.köşeler.uzunluk() içinde
+        t.köşeler[i].x *= k
+        t.köşeler[i].y *= k
+    son
+    döndür t
+son
+fonksiyon alan2(s: Şekil) -> tam
+    değişken a = 0
+    her i 0..s.köşeler.uzunluk() içinde
+        değişken p = s.köşeler[i]
+        değişken q = s.köşeler[(i + 1) % s.köşeler.uzunluk()]
+        a += p.x * q.y - q.x * p.y
+    son
+    döndür a
+son
+fonksiyon ağaç(d: tam) -> Düğüm
+    değişken n = Düğüm(d, [])
+    her i 0..d içinde
+        n.çocuklar.ekle(ağaç(i))
+    son
+    döndür n
+son
+fonksiyon say(n: Düğüm) -> tam
+    değişken t = 1
+    her c n.çocuklar içinde
+        t += say(c)
+    son
+    döndür t
+son
+fonksiyon artır(değiştir n: tam) -> tam
+    n += 1
+    döndür n
+son
+fonksiyon kısmi(n: tam) -> dizi<Nokta> fırlatır E
+    değişken d = [Nokta(n, n)]
+    eğer n > 2 ise
+        fırlat E.A
+    son
+    d.ekle(Nokta(n, 0))
+    döndür d
+son
+fonksiyon ikiKısmi(n: tam) -> Şekil fırlatır E
+    döndür Şekil("ş", Nokta(n, n), dene kısmi(n), (dene kısmi(n + 1)).uzunluk() == 2)
+son
+fonksiyon küreselOku(p: Nokta) -> tam
+    küresel[0].x = 50
+    döndür p.x
+son
+fonksiyon sırala(değiştir d: dizi<tam>)
+    her i 1..d.uzunluk() içinde
+        değişken x = d[i]
+        değişken j = i
+        döngü j > 0 ve d[j - 1] > x iken
+            d[j] = d[j - 1]
+            j -= 1
+        son
+        d[j] = x
+    son
+son
+fonksiyon ana()
+    değişken s = kare(3)
+    değişken b = büyüt(s, 2)
+    yaz(s.ad, alan2(s), alan2(b), b.köşeler[2].x, s.köşeler[-1].y, s.kapalı)
+    yaz(s == b, s.köşeler == kare(3).köşeler, s.merkez == b.merkez, s.köşeler[1] != b.köşeler[1])
+    b.merkez.kaydır(5, 6)
+    b.köşeler[0].kaydır(1, 1)
+    yaz(b.merkez.toplam(), s.merkez.toplam(), b.köşeler[0].x, SABİT.y)
+    değişken a = ağaç(6)
+    değişken a2 = a
+    a2.çocuklar[5].çocuklar[0].değer = 99
+    yaz(say(a), a2.çocuklar[5].çocuklar[0].değer, a.çocuklar[5].çocuklar[0].değer)
+    a.çocuklar.ekle(a)
+    yaz(say(a), say(a2), a.çocuklar.çıkar().değer, a.çocuklar.uzunluk())
+    her n 0..4 içinde
+        değişken k = kısmi(n) yakala _ => [Nokta(-1, -1)]
+        yaz(n, k.uzunluk(), k[0].x)
+        değişken m = ikiKısmi(n) yakala _ => kare(1)
+        yaz(m.ad, m.köşeler.uzunluk())
+    son
+    değişken m = [[1, 2], [3], []]
+    m[2] = m[0]
+    m[0].ekle(7)
+    m[1] = m[m[1][0] - 1]
+    m.ekle(m[0])
+    her i, satır m içinde
+        değişken t = 0
+        her x satır içinde
+            t = t * 10 + x
+        son
+        yaz(i, t, satır.boşMu())
+        m[0].ekle(i)
+    son
+    yaz(m[0].uzunluk(), m.uzunluk())
+    değişken d = [5, 3, 9, -1, 0]
+    sırala(değiştir d)
+    yaz(d[0], d[1], d[2], d[3], d[4], d.çıkar(), d.uzunluk())
+    değişken i = 0
+    d[i] = artır(değiştir i) + artır(değiştir d[1])
+    yaz(i, d[0], d[1], i + artır(değiştir i))
+    d.temizle()
+    yaz(d.uzunluk(), d == [], d.boşMu())
+    yaz(küreselOku(küresel[0]), küresel[0].x)
+    değişken büyük: dizi<tam> = []
+    her tur 0..3 içinde
+        büyük = []
+        her i 0..200000 içinde
+            büyük.ekle(i * tur)
+        son
+        değişken yarı = büyük.kopya()
+        yarı[199999] = 1
+        yaz(büyük[199999], yarı[199999], büyük == yarı)
+    son
+    her tur 0..200000 içinde
+        değişken geçici = [Nokta(tur, 1), Nokta(2, tur)]
+        eğer tur % 2 == 0 ise
+            devam
+        son
+        geçici.ekle(geçici[0])
+        i += geçici[2].x - tur
+    son
+    yaz(i, d[büyük.uzunluk() - 200001])
+son
+ana()

@@ -1,0 +1,72 @@
+// Öneri 005, 4.9: `her x d içinde` değişkeni öğeyi ödünç alır (gövde `d`'ye yazmıyorsa bit kurulmaz);
+// ondan alınan kopya, döndürülen ve yakalanan değer kaynaktan bağımsızdır. Gövde `d`'ye yazıyorsa öğe
+// paylaşılır ve değişken eski değeri görür. Yerel değişken döndürülürken taşınır.
+yapı Nokta
+    x: tam
+    d: dizi<tam>
+son
+
+fonksiyon ilkBüyük(ns: dizi<Nokta>, s: tam) -> Nokta
+    her n ns içinde
+        eğer n.x > s ise
+            döndür n
+        son
+    son
+    döndür Nokta(0, [])
+son
+
+fonksiyon yap(n: tam) -> dizi<tam>
+    değişken d: dizi<tam> = []
+    her i 0..n içinde
+        d.ekle(i)
+    son
+    döndür d
+son
+
+fonksiyon ana()
+    değişken ns = [Nokta(1, [1]), Nokta(5, [5]), Nokta(9, [9])]
+    değişken b = ilkBüyük(ns, 3)
+    b.x = 50
+    b.d.ekle(6)
+    yaz(ns[1].x, ns[1].d, b.x, b.d)
+    değişken kopyalar: dizi<Nokta> = []
+    değişken işler: dizi<fonksiyon() -> tam> = []
+    her n ns içinde
+        değişken k = n
+        k.x += 100
+        kopyalar.ekle(n)
+        işler.ekle(fonksiyon() -> tam döndür n.x son)
+    son
+    kopyalar[0].d.ekle(7)
+    her değiştir n ns içinde
+        n.x *= 2
+        n.d.ekle(0)
+    son
+    yaz(ns[0].x, ns[0].d, kopyalar[0].x, kopyalar[0].d, işler[2]())
+    // Gövde kaba yazıyor: döngü kabın giriş anındaki değerinde gezer (eklenenler ve yazılanlar görünmez).
+    her i, n ns içinde
+        ns[2].x = 1000
+        ns.ekle(Nokta(i, []))
+        yaz(n.x)
+    son
+    yaz(ns.uzunluk(), ns[2].x)
+    değişken h = ["a": [1], "b": [2]]
+    her ad, liste h içinde
+        h["b"].ekle(3)
+        yaz(ad, liste)
+    son
+    değişken y = yap(3)
+    y.ekle(9)
+    yaz(y, yap(2))
+son
+
+ana()
+//> 5 [5] 50 [5, 6]
+//> 2 [1, 0] 1 [1, 7] 9
+//> 2
+//> 10
+//> 18
+//> 6 1000
+//> a [1]
+//> b [2]
+//> [0, 1, 2, 9] [0, 1]

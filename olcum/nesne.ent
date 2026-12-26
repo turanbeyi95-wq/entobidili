@@ -1,0 +1,19 @@
+yapı Vektör
+    x: ondalık
+    y: ondalık
+    fonksiyon ekle(değiştir öz, d: Vektör)
+        öz.x += d.x
+        öz.y += d.y
+    son
+    fonksiyon uzunlukKare(öz) -> ondalık
+        döndür öz.x * öz.x + öz.y * öz.y
+    son
+son
+değişken konum = Vektör(0, 0)
+değişken hız = Vektör(0.5, 0.25)
+değişken t = 0.0
+her i 0..3000000 içinde
+    konum.ekle(hız)
+    t += konum.uzunlukKare() * 0.000001
+son
+yaz(t.biçimle(3))

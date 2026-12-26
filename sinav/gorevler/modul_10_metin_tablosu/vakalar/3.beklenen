@@ -1,0 +1,19 @@
+ürün                | adet | tutar
+------------------------------------------
+çikolatalı-gofret   | 2    | 14,50
+şeker               | 1    | 1.250.000,00
+İçecekler           |      |
+ığdır kayısısı      |      |
+üzüm                | 1000 | 18.999.990,00
+bir iki üç dört beş |      |
+TOPLAM              | 1003 | 20.250.004,50
+
+ürün                :: adet
+---------------------------
+çikolatalı-gofret   :: 2
+şeker               :: 1
+İçecekler           ::
+ığdır kayısısı      ::
+üzüm                :: 1000
+bir iki üç dört beş ::
+TOPLAM              :: 1003

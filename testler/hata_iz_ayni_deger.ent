@@ -1,0 +1,19 @@
+// Aynı hata değerinin ikinci fırlatılışı ayrı bir oluşumdur: saklanmış ilk hatanın izini de küresel değeri de değiştirmez.
+// Eskiden 'a'nın izi "m" fonksiyonunu gösteriyordu.
+değişken ortak = Hata("m")
+fonksiyon k() -> tam fırlatır Hata
+    fırlat ortak
+son
+fonksiyon m() -> tam fırlatır Hata
+    fırlat ortak
+son
+değişken a = k()
+yaz(m() yakala h => h.iz().uzunluk())
+eşle a
+    Tamam(x) => yaz(x)
+    Hatalı(h) => yaz(h.iz(), h == ortak)
+son
+yaz("[{ortak.iz()}]")
+//> 39
+//> fırlatıldı  hata_iz_ayni_deger.ent:5  k doğru
+//> []

@@ -1,0 +1,47 @@
+fonksiyon sayı(m: metin) -> tam
+    döndür m.tam() yakala _ => panik("geçersiz sayı: {m}")
+son
+
+değişken ilk = (oku() ?? "").kırp().böl(" ")
+değişken g = sayı(ilk[0])
+değişken y = sayı(ilk[1])
+değişken ızgara: dizi<dizi<metin>> = []
+her _ 0..y içinde
+    değişken r: dizi<metin> = []
+    her _ 0..g içinde
+        r.ekle(".")
+    son
+    ızgara.ekle(r)
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ")
+    eşle p[0]
+        "YAZ" => ızgara[sayı(p[1])][sayı(p[2])] = p[3]
+        "SATIR" =>
+            her s 0..g içinde
+                ızgara[sayı(p[1])][s] = p[2]
+            son
+        "KOPYALA" => ızgara[sayı(p[2])] = ızgara[sayı(p[1])].kopya()
+        "TAKAS" =>
+            değişken a = sayı(p[1])
+            değişken b = sayı(p[2])
+            değişken t = ızgara[a]
+            ızgara[a] = ızgara[b]
+            ızgara[b] = t
+        "SÜTUN" =>
+            her r 0..y içinde
+                ızgara[r][sayı(p[1])] = p[2]
+            son
+        "GÖSTER" =>
+            her r ızgara içinde
+                yaz(r.birleştir(""))
+            son
+            yaz("--")
+        yoksa => panik("bilinmeyen komut: {p[0]}")
+    son
+son

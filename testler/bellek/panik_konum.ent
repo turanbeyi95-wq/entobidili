@@ -1,0 +1,2 @@
+//! panik: dosyaEşle: konum eksi olamaz: -1
+yaz(dosyaEşle("veri.bin", -1, 3) yakala _ => 0)

@@ -1,0 +1,50 @@
+{
+  "kimlik": "standart_02_uye_kartlari",
+  "kategori": "standart",
+  "baslik": "Üye kartları",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "json",
+    "yok_guvenligi",
+    "daraltma",
+    "harita",
+    "dizi",
+    "yuvarlama",
+    "sayi_bicim",
+    "metin_ici_ifade",
+    "oku_dosya_sonu",
+    "yakala",
+    "dur_devam"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme",
+    "ondalik_yazim",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [
+    "json.Değer.tamDeğeri() kesirli sayıda (27.5) yok döner; rehber yalnız 'tip uymazsa yok' diyor (sayıDeğeri ve taban() karşılaştırmasıyla da kurulabilir)"
+  ],
+  "not": "al/metinDeğeri/tamDeğeri/mantıkDeğeri/diziDeğeri ile tip güvenli okuma ve ?? varsayılanları. Vaka 2 ortalaması tam 30.25: Python round ve f-string 30.2, tam bölme 30.0 verir; doğrusu 30.3. Vaka 3: yaş true (Python'da bool bir int'tir), 1e1 → 10, 27.5 → ?, aktif \"true\" metni, yinelenen ad, ortalama 10.0 (tek basamak her zaman yazılır). Vaka 6 tek tırnak (geçersiz JSON). Zorluk 3: başvuru 64, bağımsız kör çözüm 83 dolu satır (kör incelemede 2'den yükseltildi). Ortalama ikili değeriyle yuvarlanır (biçimle): matematikte tam yarım olup ikili değeri yarımın altında kalan ortalama (603/20 = 30.15 → 30.1) vakaya konmamalı, metin 'tam yarım' der.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin. Vakalar makul yanlışları yakalıyor (ölçüldü: Python round 30.25 → 30.2 vaka 2'de yakalanıyor; bool yaş ve tam bölme de yakalanıyor). Zorluk etiketi ölçüte uymuyordu: başvuru 68 satır (64 dolu), bağımsız kör çözüm 87 satır, oysa zorluk 2 25–60 satır demek. Rehber, tamDeğeri()'nin kesirli sayıda (27.5) yok döndüğünü söylemiyor. Not: yarım, ikili değere göre bulunuyor. Matematikte tam yarım olup ikili değeri altta kalan bir ortalama (603/20 = 30.15) 30.1 çıkar (ölçüldü), metin ise 'tam yarım' diyor. Vakalarda böyle bir girdi yok.",
+    "degisiklik": "bilgi.json: zorluk 2 → 3. rehber_disi'ne tamDeğeri notu eklendi, not'a yuvarlama uyarısı eklendi. Vaka ve metin değişmedi.",
+    "son_dogrulama": "✓ standart_02_uye_kartlari (7 vaka), uyarısız",
+    "icerik_sha": "29dd85735676"
+  }
+}

@@ -1,0 +1,43 @@
+// Her değerin ilk geçişini sırasıyla toplar; görülenler harita ile izlenir.
+fonksiyon ilkGeçişler(d: dizi<tam>) -> dizi<tam>
+    değişken görülen: harita<tam, mantık> = [:]
+    değişken sonuç: dizi<tam> = []
+    her x d içinde
+        eğer değil görülen.içerir(x) ise
+            görülen[x] = doğru
+            sonuç.ekle(x)
+        son
+    son
+    döndür sonuç
+son
+
+// Son geçişler: ters çevrilmiş kopyanın ilk geçişleri, yeniden ters çevrilir.
+fonksiyon sonGeçişler(d: dizi<tam>) -> dizi<tam>
+    değişken tersi = d.kopya()
+    tersi.ters()
+    değişken sonuç = ilkGeçişler(tersi)
+    sonuç.ters()
+    döndür sonuç
+son
+
+değişken satırSayısı = 0
+değişken silinen = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken d: dizi<tam> = []
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        her parça s.böl(" ") içinde
+            d.ekle(dene parça.tam())
+        son
+    son
+    değişken ilk = ilkGeçişler(d)
+    değişken sonlar = sonGeçişler(d)
+    satırSayısı += 1
+    silinen += d.uzunluk() - ilk.uzunluk()
+    yaz("ilk: [" + ilk.birleştir(", ") + "] son: [" + sonlar.birleştir(", ") + "]")
+son
+yaz("satır: {satırSayısı}, silinen: {silinen}")

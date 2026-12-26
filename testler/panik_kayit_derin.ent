@@ -1,0 +1,33 @@
+// Kaydedilen değer en çok 1000 düzey iç içe olabilir (yapı, dizi, harita ve alanlı durum birer düzey); aşan paniktir.
+// Önce kapanan kardeşler sayılmaz. Diske dokunmaz: `koy` yalnız çevirir.
+kullan standart/veritabanı
+
+çeşit Renk uygula Kaydedilebilir
+    Karışım(oran: tam)
+son
+yapı Kutu uygula Kaydedilebilir
+    x: tam
+son
+yapı Dal uygula Kaydedilebilir
+    h: harita<tam, tam> = [1: 1]
+    r: Renk = Renk.Karışım(1)
+    k: Kutu = Kutu(1)
+    boş: dizi<tam> = []
+    alt: dizi<Dal> = []
+son
+
+fonksiyon zincir(n: tam) -> Dal
+    değişken d = Dal()
+    her _ 1..n içinde
+        d = Dal(alt: [d])
+    son
+    döndür d
+son
+
+sabit t = veritabanı.tablo<tam, Dal>("dallar")
+değişken d = veritabanı.değişiklik()
+t.koy(değiştir d, 1, zincir(500))
+yaz("500 dal sığdı")
+//> 500 dal sığdı
+veritabanı.tablo<tam, dizi<Dal>>("dallar").koy(değiştir d, 1, [zincir(500)])
+//! hata: kaydedilecek değer çok derin (en çok 1000 düzey)

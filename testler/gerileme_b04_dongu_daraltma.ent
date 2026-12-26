@@ -1,0 +1,12 @@
+// b04: döngüde 'yok' atanınca ikinci turda daraltma geçersiz
+fonksiyon f(x: metin?)
+    değişken y = x
+    eğer y != yok ise
+        her i 0..2 içinde
+            yaz(y.uzunluk())
+            y = yok
+        son
+    son
+son
+f("abc")
+//! hata: 'yok' olabilen

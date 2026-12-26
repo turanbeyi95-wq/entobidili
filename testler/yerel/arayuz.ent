@@ -1,0 +1,217 @@
+// Arayüz değeri: kutu, paylaşım ve yazmadan ayırma, uygulayana göre çağrı, eşitlik, gösterim.
+arayüz A
+    fonksiyon ad(öz) -> metin
+    fonksiyon değer(öz, n: tam) -> tam
+    fonksiyon oran(öz) -> ondalık
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+son
+yapı K1 uygula A
+    x: tam
+    fonksiyon ad(öz) -> metin
+        döndür "k1"
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.x + n
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.x.ondalık() / 4
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür [m, "{öz.x}"]
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.x += n
+        döndür öz.x
+    son
+son
+yapı K2 uygula A
+    s: metin
+    d: dizi<tam>
+    o: ondalık
+    fonksiyon ad(öz) -> metin
+        döndür öz.s
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.d.uzunluk() * n
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.o
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür öz.d.dönüştür(fonksiyon(x: tam) -> metin
+            döndür "{m}{x}"
+        son)
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.d.ekle(n)
+        öz.s = öz.s + "+"
+        öz.o += 0.5
+        döndür öz.d.uzunluk()
+    son
+son
+çeşit K3 uygula A
+    Boş
+    Tek(n: tam)
+    İç(m: metin, a: A)
+    fonksiyon ad(öz) -> metin
+        eşle öz
+            Boş => döndür "boş"
+            Tek(n) => döndür "tek" + "{n}"
+            İç(m, a) => döndür m + a.ad()
+        son
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        eşle öz
+            İç(_, a) => döndür a.değer(n) + 1
+            yoksa => döndür n
+        son
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür -0.0
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        eşle öz
+            İç(k, a) => döndür a.liste(k + m)
+            yoksa => döndür []
+        son
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        yaz("büyümez", n)
+        döndür n
+    son
+son
+çeşit K5 uygula A
+    Kuzey
+    Güney
+    fonksiyon ad(öz) -> metin
+        döndür "{öz}"
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür n - 1
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür 1.5
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür [m]
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        yaz(öz)
+        döndür -n
+    son
+son
+yapı K4 uygula A
+    a: A
+    b: A?
+    fonksiyon ad(öz) -> metin
+        döndür öz.a.ad() + (öz.b?.ad() ?? "-")
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.a.değer(n) + (öz.b?.değer(n) ?? 0)
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.a.oran() + 1
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür öz.a.liste(m) + öz.a.liste("4")
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.b = öz.a
+        döndür öz.a.büyüt(n)
+    son
+son
+değişken gA: A = K1(1)
+değişken gL: dizi<A> = []
+değişken gS: dizi<metin> = []
+fonksiyon göster(a: A, n: tam)
+    yaz(a, a.ad(), a.değer(n), a.oran(), a.liste("m"))
+son
+fonksiyon eş(a: A, b: A) -> mantık
+    döndür a == b
+son
+fonksiyon artır(değiştir a: A, n: tam)
+    yaz(a.büyüt(n), a)
+son
+
+değişken a: A = K1(5)
+değişken b = a
+yaz(a.büyüt(2), a, b)
+göster(a, 1)
+göster(K2("ü" + "z", [1, 2], 2.5), 3)
+göster(K3.Boş, 4)
+göster(K3.Tek(-7), 4)
+göster(K3.İç("m", K2("k", [9], -0.0)), 4)
+göster(K5.Güney, 4)
+göster(K4(a, b), 2)
+göster(K4(K3.Boş, yok), 2)
+değişken c: A = K2("s", [], 0.5)
+gL = [a, c, K3.Boş, c, K5.Kuzey, K4(c, a)]
+artır(değiştir c, 8)
+artır(değiştir gL[1], 9)
+artır(değiştir gL[5], 3)
+artır(değiştir gA, 1)
+yaz(c, gL)
+her x gL içinde
+    her z gL içinde
+        yazBitişik(eş(x, z), " ")
+    son
+    yaz(eş(x, c), eş(x, K2("s+", [9], 1.0)))
+son
+yapı Kap
+    değer: A
+    belki: A?
+    adlı: harita<metin, A>
+son
+değişken k = Kap(c, yok, ["a": a])
+değişken k2 = k
+yaz(k == k2, k.belki == yok)
+k.belki = K1(1)
+k.adlı["b"] = k.değer
+artır(değiştir k.değer, 4)
+artır(değiştir k.adlı["b"], 5)
+yaz(k, k2, k == k2, k.belki?.ad())
+// Uzun arayüz zinciri özyinelemesiz bırakılır.
+değişken zincir: A = K3.Boş
+her i 0..200000 içinde
+    zincir = K3.İç("z", zincir)
+son
+yaz("kuruldu")
+zincir = K1(1)
+yaz(zincir)
+fonksiyon üret(n: tam) -> A
+    eğer n == 0 ise
+        döndür K1(n)
+    son
+    döndür K3.İç("ü{n}", üret(n - 1))
+son
+// Alıcı ve argümanlar soldan sağa; argüman alıcıyı değiştirirse alıcının eski değeri kullanılır.
+fonksiyon değiştirGA(n: tam) -> tam
+    gA = K1(100 * n)
+    döndür n
+son
+gA = K1(1)
+yaz(gA.değer(değiştirGA(5)), gA, üret(3), üret(2).liste("q"))
+// Alıcının yolu argümanlardan önce hesaplanır.
+değişken sıra = 0
+fonksiyon ilerlet() -> tam
+    sıra += 1
+    döndür sıra
+son
+gL = [K1(10), K1(20), K1(30)]
+yaz(gL[sıra].büyüt(ilerlet()), gL)
+// SayıDeğil taşıyan kutu kendisiyle bile eşit değildir.
+değişken sd: A = K2("n", [], 0.0 / 0.0)
+değişken sd2 = sd
+yaz(eş(sd, sd2), eş(K4(sd, yok), K4(sd2, yok)), eş(c, c))
+fonksiyon artırTam(değiştir n: tam) -> tam
+    n += 1
+    döndür n
+son
+fonksiyon yerelSıra() -> metin
+    değişken i = 0
+    değişken l: dizi<A> = [K1(10), K1(20), K1(30)]
+    sabit r = l[i].büyüt(artırTam(değiştir i))
+    döndür "{r} {l}"
+son
+yaz(yerelSıra())

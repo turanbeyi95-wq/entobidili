@@ -1,0 +1,33 @@
+// Yazılan parçalar soldan sağa okunur: kap, sonraki parça onu değiştirmeden önceki hâliyle yazılır.
+fonksiyon arttır(değiştir d: dizi<tam>) -> tam
+    d.ekle(77)
+    döndür 1
+son
+fonksiyon iki(a: dizi<tam>, b: tam) -> metin
+    döndür "{a} {b}"
+son
+fonksiyon ana()
+    değişken m = [1, 2, 3, 4, 5, 6, 7, 8]
+    yaz(m, m.sil(0))
+//> [1, 2, 3, 4, 5, 6, 7, 8] 1
+    yaz(m, m.çıkar())
+//> [2, 3, 4, 5, 6, 7, 8] 8
+    yaz(m, arttır(değiştir m))
+//> [2, 3, 4, 5, 6, 7] 1
+    yaz("{m} {m.çıkar()}")
+//> [2, 3, 4, 5, 6, 7, 77] 77
+    yaz(iki(m, m.çıkar()))
+//> [2, 3, 4, 5, 6, 7] 7
+    yaz(m, [m.çıkar()], m)
+//> [2, 3, 4, 5, 6] [6] [2, 3, 4, 5]
+    yaz(m.uzunluk(), m.çıkar(), m)
+//> 4 5 [2, 3, 4]
+    yaz(m.uzunluk() * 10 + m.sil(0), m)
+//> 32 [3, 4]
+    değişken h = ["a": 1, "b": 2]
+    yaz(h, h.sil("a"), h)
+//> ["a": 1, "b": 2] doğru ["b": 2]
+    yaz(h.uzunluk(), h.sil("b"), h)
+//> 1 doğru [:]
+son
+ana()

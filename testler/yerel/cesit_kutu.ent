@@ -1,0 +1,46 @@
+// Kutulu tipler: paylaşılan alt yapı (2^40 yapraklı ağaç), dizi içinden özyineleme, iç içe T?.
+çeşit G
+    U(n: tam)
+    Dal(sol: G, sağ: G)
+son
+yapı İ
+    d: dizi<G>
+    g: G
+son
+çeşit O
+    Y
+    X(a: O?, n: tam)
+    Z(d: dizi<O>)
+son
+çeşit T
+    Y(o: ondalık)
+    D(s: T, m: metin, t: tam, r: T)
+son
+fonksiyon ana()
+    // SayıDeğil taşıyan paylaşılan kutu kendine eşit değildir; öbürü eşittir. Her alanın farkı görülür.
+    değişken nan = T.Y(0.0 / 0.0)
+    değişken bir = T.Y(1.5)
+    değişken k = nan
+    yaz(nan == k, bir == bir, T.D(bir, "a", 1, nan) == T.D(bir, "a", 1, nan))
+    değişken temel = T.D(bir, "a", 1, bir)
+    her x [T.D(bir, "a", 1, bir), T.D(k, "a", 1, bir), T.D(bir, "b", 1, bir), T.D(bir, "a", 2, bir), T.D(bir, "a", 1, T.Y(2.5)), bir] içinde
+        yazBitişik(temel == x, x != temel, "")
+    son
+    yaz("")
+    değişken g = G.U(1)
+    her _ 0..40 içinde
+        g = G.Dal(g, g)
+    son
+    değişken h = g
+    yaz(g == h, G.Dal(g, g) == G.Dal(h, h))
+    değişken i = İ([g, G.U(2)], G.U(3))
+    değişken j = i
+    j.d.ekle(j.g)
+    j.g = j.d[1]
+    i.d[0] = i.d[1]
+    yaz(i, j.d.uzunluk(), j.g)
+    değişken o = O.X(O.X(yok, 1), 2)
+    değişken p = O.Z([o, O.Y, O.X(o, 3)])
+    yaz(o, p, p == O.Z([o, O.Y, O.X(O.X(O.X(yok, 1), 2), 3)]))
+son
+ana()

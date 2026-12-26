@@ -1,0 +1,177 @@
+// Aylık satış raporu: hatalı satırlar bildirilir; geçerli satırlar aya, müşteriye ve ürüne göre toplanır.
+// Tutarlar kuruş cinsinden tam sayıdır.
+
+kullan standart/zaman
+
+yapı Satış
+    dönem: tam // yıl * 100 + ay
+    müşteri: metin
+    ürün: metin
+    adet: tam
+    fiyat: tam
+son
+
+yapı AyÖzeti
+    satış: tam = 0
+    tutar: tam = 0
+son
+
+fonksiyon tl(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+fonksiyon rakamMı(m: metin) -> mantık
+    eğer m.boşMu() ise
+        döndür yanlış
+    son
+    her h m içinde
+        eğer değil "0123456789".içerir(h) ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// "GG.AA.YYYY" → yıl * 100 + ay; biçim ya da takvim tutmazsa yok.
+fonksiyon dönemÇöz(m: metin) -> tam?
+    değişken p = m.böl(".")
+    eğer p.uzunluk() != 3 veya p[0].uzunluk() != 2 veya p[1].uzunluk() != 2 veya p[2].uzunluk() != 4 ise
+        döndür yok
+    son
+    eğer değil (rakamMı(p[0]) ve rakamMı(p[1]) ve rakamMı(p[2])) ise
+        döndür yok
+    son
+    değişken gün = p[0].tam() yakala _ => döndür yok
+    değişken ay = p[1].tam() yakala _ => döndür yok
+    değişken yıl = p[2].tam() yakala _ => döndür yok
+    eğer değil zaman.geçerliTarihMi(yıl, ay, gün) ise
+        döndür yok
+    son
+    döndür yıl * 100 + ay
+son
+
+fonksiyon adetÇöz(m: metin) -> tam?
+    eğer değil rakamMı(m) ise
+        döndür yok
+    son
+    değişken n = m.tam() yakala _ => döndür yok
+    eğer n < 1 veya n > 10000 ise
+        döndür yok
+    son
+    döndür n
+son
+
+// "12", "12,5", "12,50" → kuruş. Virgülden sonra bir ya da iki rakam; değer 0'dan büyük.
+fonksiyon fiyatÇöz(m: metin) -> tam?
+    değişken p = m.böl(",")
+    eğer p.uzunluk() > 2 veya değil rakamMı(p[0]) ise
+        döndür yok
+    son
+    değişken kuruş = (p[0].tam() yakala _ => döndür yok) * 100
+    eğer p.uzunluk() == 2 ise
+        değişken k = p[1]
+        eğer k.uzunluk() > 2 veya değil rakamMı(k) ise
+            döndür yok
+        son
+        eğer k.uzunluk() == 1 ise
+            k += "0"
+        son
+        kuruş += k.tam() yakala _ => döndür yok
+    son
+    eğer kuruş <= 0 ise
+        döndür yok
+    son
+    döndür kuruş
+son
+
+fonksiyon satırÇöz(p: dizi<metin>) -> Satış fırlatır Hata
+    eğer p.uzunluk() != 5 ise
+        fırlat "alan sayısı yanlış"
+    son
+    değişken dönem = dönemÇöz(p[0])
+    eğer dönem == yok ise
+        fırlat "geçersiz tarih '{p[0]}'"
+    son
+    değişken adet = adetÇöz(p[3])
+    eğer adet == yok ise
+        fırlat "geçersiz adet '{p[3]}'"
+    son
+    değişken fiyat = fiyatÇöz(p[4])
+    eğer fiyat == yok ise
+        fırlat "geçersiz fiyat '{p[4]}'"
+    son
+    döndür Satış(dönem, p[1], p[2], adet, fiyat)
+son
+
+değişken aylar: harita<tam, AyÖzeti> = [:]
+değişken müşteriler: harita<metin, tam> = [:]
+değişken ürünler: harita<metin, tam> = [:]
+değişken genelToplam = 0
+değişken geçerli = 0
+değişken hatalı = 0
+
+fonksiyon ekle(s: Satış)
+    değişken tutar = s.adet * s.fiyat
+    değişken ay = aylar.al(s.dönem) ?? AyÖzeti()
+    ay.satış += 1
+    ay.tutar += tutar
+    aylar[s.dönem] = ay
+    müşteriler[s.müşteri] = (müşteriler.al(s.müşteri) ?? 0) + tutar
+    ürünler[s.ürün] = (ürünler.al(s.ürün) ?? 0) + s.adet
+    genelToplam += tutar
+    geçerli += 1
+son
+
+değişken no = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    no += 1
+    eğer no == 1 veya satır.kırp().boşMu() ise
+        devam // ilk satır başlıktır
+    son
+    değişken p = satır.böl(";").dönüştür(fonksiyon(x: metin) -> metin
+        döndür x.kırp()
+    son)
+    eşle satırÇöz(p)
+        Tamam(s) => ekle(s)
+        Hatalı(h) =>
+            hatalı += 1
+            yaz("satır {no}: {h.mesaj()}")
+    son
+son
+
+değişken ayAdları = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+yaz("aylar:")
+değişken dönemler = aylar.anahtarlar()
+dönemler.sırala()
+her d dönemler içinde
+    değişken ay = aylar[d]
+    yaz("{ayAdları[d % 100 - 1]} {d / 100}: {ay.satış} satış, {tl(ay.tutar)} TL")
+son
+
+yaz("müşteriler:")
+değişken adlar = müşteriler.anahtarlar()
+adlar.sırala() // Türk alfabesi sırası
+her ad adlar içinde
+    yaz("{ad}: {tl(müşteriler[ad])} TL")
+son
+
+// Geçerli satırda adet en az 1 olduğu için enÇok == 0 hiç satış olmadığı anlamına gelir.
+değişken enİyi = ""
+değişken enÇok = 0
+her ad, adet ürünler içinde
+    eğer adet > enÇok veya (adet == enÇok ve ad < enİyi) ise
+        enİyi = ad
+        enÇok = adet
+    son
+son
+eğer enÇok == 0 ise
+    yaz("en çok satan ürün: yok")
+yoksa
+    yaz("en çok satan ürün: {enİyi} ({enÇok} adet)")
+son
+yaz("genel toplam: {tl(genelToplam)} TL")
+yaz("geçerli satır: {geçerli}, hatalı satır: {hatalı}")

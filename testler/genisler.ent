@@ -1,0 +1,29 @@
+// Genişleyebilir çeşit (öneri 015): dışarıda `yoksa` kolu vardır; kurmak, `==`, `dene` değişmez.
+kullan "moduller/m_genisler" olarak m
+fonksiyon anlat(o: m.Olay) -> metin
+    eşle o
+        m.Olay.Başladı => döndür "ilk"
+        m.Olay.Bitti(s) => döndür "son {s}"
+        yoksa => döndür "bilinmeyen"
+    son
+son
+yaz(anlat(m.Olay.Başladı), anlat(m.Olay.Bitti(3)), m.Olay.Bitti(3) == m.Olay.Bitti(3), m.Olay.Bitti(4).ad())
+//> ilk son 3 doğru bitti 4
+fonksiyon dene_(n: tam) -> tam
+    döndür m.çalış(n) yakala
+        m.İşHatası.Yoruldu(k) => -k
+        yoksa => 0
+    son
+son
+yaz(dene_(5), dene_(12), dene_(-1))
+//> 5 -12 0
+// İşareti olmayan açık çeşit eskisi gibi eksiksiz eşlenir.
+eşle m.Yön.Sol
+    m.Yön.Sağ => yaz("sağ")
+    m.Yön.Sol => yaz("sol")
+son
+//> sol
+// `genişler` sıradan ad olarak kalır.
+değişken genişler = 1
+yaz(genişler + 1)
+//> 2

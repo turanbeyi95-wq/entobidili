@@ -1,0 +1,27 @@
+// Kendini doğrudan içeren yapının hiçbir değeri oluşturulamaz (T111); `T?`, dizi ve harita üzerinden içerme serbesttir.
+yapı A
+    a: A
+son
+yapı B
+    c: C
+son
+yapı C
+    x: tam
+    b: B
+son
+yapı Kutu<T>
+    t: T
+son
+yapı D
+    k: Kutu<D>
+son
+yapı Düğüm
+    d: dizi<Düğüm>
+    y: Düğüm?
+    h: harita<tam, Düğüm>
+son
+
+//! hata: hata[T111]: 'A' yapısı kendini doğrudan içeriyor
+//! hata: A.a yine 'A' ister
+//! hata: B.c → C.b yine 'B' ister
+//! hata: D.k → Kutu<D>.t yine 'D' ister

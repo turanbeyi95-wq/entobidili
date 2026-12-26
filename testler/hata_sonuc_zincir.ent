@@ -1,0 +1,99 @@
+// Öneri 001: dene zinciri (argümana sızmaz), genel tip, yöntem, isimsiz fonksiyon, dur/devam/döndür kolları.
+fonksiyon oku(ad: metin) -> metin fırlatır Hata
+    eğer ad == "" ise
+        fırlat "ad boş"
+    son
+    döndür ad + "!"
+son
+fonksiyon kimlik<T>(x: T) -> T
+    döndür x
+son
+fonksiyon ilk<T>(d: dizi<T>) -> T fırlatır Hata
+    eğer d.boşMu() ise
+        fırlat "dizi boş"
+    son
+    döndür d[0]
+son
+yapı Kasa
+    para: tam
+    fonksiyon çek(değiştir öz, n: tam) -> tam fırlatır Hata
+        eğer n > öz.para ise
+            fırlat "yetersiz bakiye: {öz.para}"
+        son
+        öz.para = öz.para - n
+        döndür öz.para
+    son
+son
+fonksiyon zincir() -> tam fırlatır Hata
+    değişken a = dene oku("abc").uzunluk()
+    değişken s = kimlik(oku(""))          // argüman açılmaz: s Sonuç
+    eşle s
+        Tamam(v) => yaz("olmaz", v)
+        Hatalı(h) => yaz("s hatalı:", h.mesaj())
+    son
+    değişken b = dene kimlik(oku("x"))    // kimlik'in sonucu açılır
+    yaz(a, b)
+    değişken k = Kasa(10)
+    yaz(dene k.çek(3), dene k.çek(4))
+    değişken c = dene k.çek(100)
+    döndür c
+son
+yaz(zincir() yakala h => -1)
+yaz(zincir() yakala _ => 0)
+değişken boş: dizi<tam> = []
+yaz(ilk([5, 6]) yakala _ => 0, ilk(boş) yakala _ => -1)
+değişken sonuçlar = ["a", "", "c"].dönüştür(fonksiyon(x: metin) -> metin fırlatır Hata
+    döndür dene oku(x)
+son)
+her s sonuçlar içinde
+    eşle s
+        Tamam(m) => yaz("ok", m)
+        Hatalı(h) => yaz("hata", h.mesaj())
+    son
+son
+fonksiyon say(d: dizi<metin>) -> tam
+    değişken n = 0
+    her x d içinde
+        değişken m = oku(x) yakala _ => devam
+        eğer m == "dur!" ise
+            değişken z = oku(x) yakala _ => dur
+            yaz(z)
+            dur
+        son
+        n += 1
+    son
+    döndür n
+son
+yaz(say(["a", "", "b", "dur", "c"]))
+fonksiyon erken(x: metin) -> metin
+    değişken m = oku(x) yakala h => döndür "erken: " + h.mesaj()
+    döndür m
+son
+yaz(erken(""), erken("q"))
+fonksiyon boşİş(x: tam) fırlatır Hata
+    eğer x == 0 ise
+        döndür
+    son
+    eğer x < 0 ise
+        fırlat "eksi"
+    son
+son
+dene boşİş(0)
+dene boşİş(1)
+boşİş(-1) yakala h => yaz("boşİş:", h.mesaj())
+//> s hatalı: ad boş
+//> 4 x!
+//> 7 3
+//> -1
+//> s hatalı: ad boş
+//> 4 x!
+//> 7 3
+//> 0
+//> 5 -1
+//> ok a!
+//> hata ad boş
+//> ok c!
+//> dur!
+//> 2
+//> erken: ad boş q!
+//> boşİş: eksi

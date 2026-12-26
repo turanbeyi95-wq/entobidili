@@ -1,0 +1,5 @@
+Kitap(ad: "\"Kürk Mantolu\" Madonna", yazar: "Sabahattin Ali", yıl: 1943, fiyat: 65.0, etiketler: ["roman"])
+Kitap(ad: "C:\\Belgeler", yazar: "Bilinmeyen Yazar", yıl: yok, fiyat: 9.99, etiketler: ["teknik", "\"alıntı\""])
+tekrar: "Kürk Mantolu" Madonna
+Kitap(ad: "Kürk Mantolu Madonna", yazar: "Sabahattin Ali", yıl: 1943, fiyat: 65.0, etiketler: ["roman"])
+kitap: 3, tekrar: 1

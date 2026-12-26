@@ -1,0 +1,57 @@
+// Öğelerini küçükten büyüğe sıralı tutan genel liste. İç dizi gizli; liste yeniListe() ile kurulur.
+
+açık yapı SıralıListe<T: Sıralanabilir>
+    öğeler: dizi<T> = []
+
+    açık fonksiyon ekle(değiştir öz, x: T)
+        değişken i = 0
+        döngü i < öz.öğeler.uzunluk() ve değil (x < öz.öğeler[i]) iken
+            i += 1
+        son
+        öz.öğeler.araya(i, x)
+    son
+
+    açık fonksiyon sil(değiştir öz, x: T) -> mantık
+        değişken i = öz.öğeler.bul(x)
+        eğer i == yok ise
+            döndür yanlış
+        son
+        öz.öğeler.sil(i)
+        döndür doğru
+    son
+
+    açık fonksiyon uzunluk(öz) -> tam
+        döndür öz.öğeler.uzunluk()
+    son
+
+    açık fonksiyon enKüçük(öz) -> T?
+        döndür öz.öğeler.al(0)
+    son
+
+    açık fonksiyon enBüyük(öz) -> T?
+        döndür öz.öğeler.al(öz.öğeler.uzunluk() - 1)
+    son
+
+    açık fonksiyon küçükSayısı(öz, x: T) -> tam
+        değişken n = 0
+        her y öz.öğeler içinde
+            eğer y < x ise
+                n += 1
+            son
+        son
+        döndür n
+    son
+
+    açık fonksiyon ilkler(öz, n: tam) -> dizi<T>
+        değişken kaç = enKüçük(enBüyük(n, 0), öz.öğeler.uzunluk())
+        döndür öz.öğeler.dilim(0, kaç)
+    son
+
+    açık fonksiyon hepsi(öz) -> dizi<T>
+        döndür öz.öğeler.kopya()
+    son
+son
+
+açık fonksiyon yeniListe<T: Sıralanabilir>() -> SıralıListe<T>
+    döndür SıralıListe()
+son

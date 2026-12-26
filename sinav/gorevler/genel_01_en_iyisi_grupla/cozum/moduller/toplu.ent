@@ -1,0 +1,35 @@
+// Her tipte dizi için seçme ve gruplama yardımcıları.
+
+// En iyi öğe: aday a iken sıradaki x için dahaİyi(x, a) doğruysa x aday olur; boş dizide yok.
+açık fonksiyon enİyisi<T>(d: dizi<T>, dahaİyi: fonksiyon(T, T) -> mantık) -> T?
+    değişken en: T? = yok
+    her x d içinde
+        eğer en == yok veya dahaİyi(x, en) ise
+            en = x
+        son
+    son
+    döndür en
+son
+
+// Koşulu sağlayan ilk öğe; yoksa yok.
+açık fonksiyon ilkUyan<T>(d: dizi<T>, koşul: fonksiyon(T) -> mantık) -> T?
+    her x d içinde
+        eğer koşul(x) ise
+            döndür x
+        son
+    son
+    döndür yok
+son
+
+// Anahtarlar ilk görülme sırasıyla, her gruptaki öğeler dizideki sırayla.
+açık fonksiyon grupla<T>(d: dizi<T>, anahtar: fonksiyon(T) -> metin) -> harita<metin, dizi<T>>
+    değişken gruplar: harita<metin, dizi<T>> = [:]
+    her x d içinde
+        değişken k = anahtar(x)
+        eğer değil gruplar.içerir(k) ise
+            gruplar[k] = []
+        son
+        gruplar[k].ekle(x)
+    son
+    döndür gruplar
+son

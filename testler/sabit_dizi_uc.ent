@@ -1,0 +1,41 @@
+// Boyu hesaplanan dizi: sınırdaki kaydırma ve bölme, tek öğeli dizi, tam sayı tipinden büyük harita anahtarı.
+kullan "moduller/m_boy" olarak m
+
+sabit BİR = 1
+sabit KAY = 3 << 0
+sabit SIFIR = (0 << 2) + 2
+sabit BÖL = 0 / 5 + 2
+sabit BÖL1 = 4 / BİR
+yapı A
+    a: dizi<tam, KAY>
+    b: dizi<tam, SIFIR>
+    c: dizi<tam, BÖL>
+    d: dizi<tam, BÖL1>
+    e: dizi<tam, BİR>
+son
+değişken a = A([1; 3], [2; 2], [3; 2], [4; 4], [5; 1])
+yaz(a)
+a.e = [6; BİR]
+yaz(a.e, a.e[0], a.e[-1], a.e.uzunluk())
+değişken t: dizi<tam, 1> = [7; 1]
+yaz(t)
+değişken u: dizi<tam, 1> = [8]
+yaz(u)
+değişken k: doğal64 = 18446744073709551615
+değişken h: harita<doğal64, tam> = [k: 5]
+h[k] += 1
+yaz(h, h[k])
+// Başka bir sabite eşitlenen sabit.
+sabit EŞ = KAY
+sabit DIŞ = m.BOY
+yapı Eşler
+    a: dizi<tam, EŞ>
+    b: dizi<tam, DIŞ>
+son
+yaz(Eşler([1, 2, 3], [1; DIŞ]))
+//> A(a: [1, 1, 1], b: [2, 2], c: [3, 3], d: [4, 4, 4, 4], e: [5])
+//> [6] 6 6 1
+//> [7]
+//> [8]
+//> [18446744073709551615: 6] 6
+//> Eşler(a: [1, 2, 3], b: [1, 1, 1, 1])

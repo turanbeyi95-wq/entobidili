@@ -1,0 +1,90 @@
+// Bir dosyanın baytları aygıt kayıtları gibi okunur ve yazılır; erişimlerin sayısı ve sırası `sinav/deney/aygit_bulanik.py`de izlenir.
+bitler Durum: doğal32
+    boş: 1 bit
+    tür: 7 bit
+    sayı: 24 bit
+    fonksiyon hazırMı(öz) -> mantık
+        döndür öz.boş == 1
+    son
+son
+yapı Kanal yerleşim 8
+    veri: doğal16
+    ek: büyükUçlu tam16
+    durum: Durum
+son
+yapı Kart yerleşim 64
+    veri: doğal32
+    durum: Durum
+    kanal: dizi<Kanal, 3>
+    kapılar: dizi<büyükUçlu doğal16, 4>
+    uzun: büyükUçlu doğal64
+    b: bayt
+    _: dizi<bayt, 7>
+    t: tam
+son
+yapı Sürücü
+    kart: aygıt<Kart>
+    ad: metin
+    fonksiyon yaz1(öz, x: doğal32)
+        öz.kart.veri = x
+    son
+son
+fonksiyon kur(k: aygıt<Kanal>, i: tam)
+    k.veri = (100 + i).doğal16()
+    k.ek = (-i - 1).tam16()
+son
+fonksiyon ver(k: aygıt<Kart>) -> aygıt<Kart>
+    döndür k
+son
+fonksiyon ana() fırlatır Hata
+    değişken a = dene dosyaEşle("veri.bin", 0, 64)
+    değişken k = güvensiz "eşlendi" aygıt<Kart>(a)
+    yaz(k.veri, k.durum, k.durum.boş, k.durum.hazırMı())
+    her i 0..3 içinde
+        kur(k.kanal[i], i)
+    son
+    yaz(k.kanal[1].veri, k.kanal[-1].ek, k.kanal[0].durum.tür)
+    k.kapılar[2] = 0x1234
+    k.uzun = 1
+    k.b = 0xab
+    k.t = -2
+    yaz(k.kapılar[2], k.uzun, k.b, k.t)
+    değişken s = Sürücü(k, "x")
+    s.yaz1(7)
+    yaz(s.kart.veri, s.kart == k, s.kart.kanal == k.kanal, k.kanal[0] == k.kanal[1])
+    yaz(k.adres() == a, k.kanal.adres() - a)
+    değişken ds = [k.kanal[0], k.kanal[2]]
+    ds[1].veri = 9
+    yaz(ds[1].veri, "{ds[0].veri}")
+    yaz("{k}" == "{a}")
+    k.veri
+    // `T?`, harita ve isimsiz fonksiyon içinden; yol çağrıyla da başlar.
+    değişken olabilir: aygıt<Kart>? = k
+    yaz(olabilir?.b)
+    eğer olabilir != yok ise
+        olabilir.b = 1
+    son
+    değişken h = ["ilk": k.kanal[0]]
+    h["ilk"].veri = 21
+    yaz([1].dönüştür(fonksiyon(x: tam) -> tam
+        döndür x + h["ilk"].veri.tam()
+    son), k.b)
+    ver(k).kanal[1].durum = Durum(1, 2, 3)
+    eşle k.kanal[1].durum.tür
+        2 => yaz("iki")
+        yoksa => yaz("başka")
+    son
+son
+dene ana()
+//> 50462976 Durum(boş: 0, tür: 2, sayı: 460293) 0 yanlış
+//> 101 -3 6
+//> 4660 1 171 -2
+//> 7 doğru doğru yanlış
+//> doğru 8
+//> 9 100
+//> doğru
+//> 171
+//> [22] 1
+//> iki
+//! dosya: 0 07000000040506071500ffff0c0d0e0f6500fffe
+//! dosya: 20 050300000900fffd

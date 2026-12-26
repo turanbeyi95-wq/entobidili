@@ -1,0 +1,40 @@
+{
+  "kimlik": "hata_08_ip_adresi",
+  "kategori": "hata",
+  "baslik": "IPv4 adresini sayıya çevirme",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "genel_hata",
+    "hata_firlatir",
+    "dene",
+    "yakala",
+    "sonuc_esle",
+    "oku_dosya_sonu",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "metin_kacis"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "fırlatır Hata + fırlat \"metin\" + dene ile iki katman. Makul ama yanlış çözüm: parçayı yalnız metinden sayıya çevirmeyle denetlemek; Entobi'nin tam()'ı (Python int() gibi) '+1', ' 2' ve '1_0'ı kabul eder ve başta sıfıra bakmaz, oysa görev yalnız rakam ister. Uzun rakam dizisi tam()'da taşar: 'sayı değil' değil '255'ten büyük' olmalı. Gizli vakalar: uç değerler, sondaki/baştaki nokta, boş parça, işaret/boşluk/alt çizgi/Arapça rakam/virgül, başta sıfır (00, 099), taşan parça, boş girdi, yalnız boş satırlar. Kör inceleme (2026-11-01): metin 'boşluklar' diyordu ama vaka 2'de iki ucu sekmeli satır var; metne 'boşluk ve sekmeler' yazıldı. Zorluk 1→2 (Python başvurusu 35, Entobi başvurusu 50 dolu satır).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Belirsizlik: metin 'baş ve sondaki boşluklar atılır' diyordu, ama vaka 2'de iki ucu sekmeli bir satır var (`\\t172.16.254.1\\t`) ve beklenen çıktı sekmelerin de atıldığını varsayıyor. Yalnız boşluk karakterini kırpan okuma (strip(\" \")) bu vakada düşüyordu (ölçüldü). hata_01 aynı durumu açıkça 'boşluk ve sekmeler' diye yazıyor. Zorluk etiketi 1'di, oysa Python başvurusu 35, Entobi başvurusu 50 dolu satır; ikisi de 25–60 bandında.",
+    "degisiklik": "gorev.md'de iki cümle düzeltildi: 'baş ve sonundaki boşluk ve sekmeler atılır' ve '(ADRES, baştaki ve sondaki boşluk ve sekmeleri atılmış satırdır)'. Görünür örnek değişmedi. bilgi.json'da zorluk 1 → 2 yapıldı; not eki ve inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ hata_08_ip_adresi (6 vaka), uyarı yok",
+    "icerik_sha": "ce11d0aa7e80",
+    "gorev_md_sha256": "d9b05054849d",
+    "ozet": "Sorun: metin 'baş ve sondaki boşluklar atılır' diyordu ama vaka 2'de iki ucu sekmeli satır vardı; yalnız boşluk karakterini kırpan okuma o vakada düşüyordu. Değişiklik: metne 'boşluk ve sekmeler' yazıldı; zorluk 1→2."
+  }
+}

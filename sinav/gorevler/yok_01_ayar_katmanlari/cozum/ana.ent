@@ -1,0 +1,43 @@
+// Katmanlar öncelik sırasıyla: ilk bakılan en yüksek öncelikli olandır.
+değişken sıra = ["oturum", "kullanıcı", "varsayılan"]
+değişken katman: harita<metin, harita<metin, metin>> = [:]
+her ad sıra içinde
+    katman[ad] = [:]
+son
+
+// Anahtarı içeren en yüksek öncelikli katmanın adı; hiçbirinde yoksa yok.
+fonksiyon bulunduğuKatman(anahtar: metin) -> metin?
+    her ad sıra içinde
+        eğer katman[ad].içerir(anahtar) ise
+            döndür ad
+        son
+    son
+    döndür yok
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken boşluk = satır.bul(" ") ?? satır.uzunluk()
+    değişken komut = satır.parça(0, boşluk)
+    değişken kalan = satır.parça(boşluk + 1, satır.uzunluk())
+    eğer komut == "sor" ise
+        değişken k = bulunduğuKatman(kalan)
+        eğer k == yok ise
+            yaz("{kalan} tanımsız")
+        yoksa
+            yaz("{kalan} = {katman[k][kalan]} ({k})")
+        son
+        devam
+    son
+    değişken eşit = kalan.bul("=") ?? kalan.uzunluk()
+    değişken anahtar = kalan.parça(0, eşit)
+    değişken değer = kalan.parça(eşit + 1, kalan.uzunluk())
+    eğer değer.boşMu() ise
+        katman[komut].sil(anahtar)
+    yoksa
+        katman[komut][anahtar] = değer
+    son
+son

@@ -1,0 +1,58 @@
+kullan "moduller/form"
+
+fonksiyon alanlar(satır: metin) -> harita<metin, metin>
+    değişken h: harita<metin, metin> = [:]
+    her parça satır.böl(";") içinde
+        değişken i = parça.bul("=")
+        eğer i != yok ise
+            h[parça.parça(0, i)] = parça.parça(i + 1, parça.uzunluk())
+        son
+    son
+    döndür h
+son
+
+fonksiyon puanlar(m: metin?) -> form.Cevap<dizi<tam>>
+    eğer m == yok ise
+        döndür form.Cevap.Oldu([])
+    son
+    değişken d: dizi<form.Cevap<tam>> = []
+    her p m.böl(",") içinde
+        d.ekle(form.tamAl(p, 1, 5))
+    son
+    döndür form.hepsi(d)
+son
+
+değişken şehirler = ["Ankara", "İstanbul", "İzmir", "Bursa"]
+değişken alanAdları = ["ad", "yaş", "şehir", "üyelik", "puanlar"]
+değişken no = 0
+değişken geçerli = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    no += 1
+    değişken h = alanlar(satır)
+    değişken ad = form.metinAl(h.al("ad"))
+    değişken yaş = form.tamAl(h.al("yaş"), 18, 120)
+    değişken şehir = form.seçimAl(h.al("şehir"), şehirler)
+    değişken üyelik = form.seçimAl(h.al("üyelik") ?? "standart", ["standart", "altın"])
+    değişken puan = puanlar(h.al("puanlar"))
+    değişken sorunlar: dizi<metin> = []
+    her i, neden [ad.sorun(), yaş.sorun(), şehir.sorun(), üyelik.sorun(), puan.sorun()] içinde
+        eğer neden != yok ise
+            sorunlar.ekle("{alanAdları[i]}: {neden}")
+        son
+    son
+    eğer değil sorunlar.boşMu() ise
+        yaz("{no}: hata: {sorunlar.birleştir("; ")}")
+        devam
+    son
+    geçerli += 1
+    değişken özet = "{ad.değerVeya("?")}, {yaş.değerVeya(0)} yaş, {şehir.değerVeya("?")}, {üyelik.değerVeya("?")}"
+    eşle puan
+        form.Cevap.Oldu(p) => yaz("{no}: {özet}, {p.uzunluk()} puan, toplam {p.toplam()}")
+        form.Cevap.Olmadı(_) => yaz("{no}: {özet}")
+    son
+son
+yaz("geçerli: {geçerli}/{no}")

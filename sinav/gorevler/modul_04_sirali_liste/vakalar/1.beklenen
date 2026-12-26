@@ -1,0 +1,8 @@
+sayılar: [-2, 5, 5, 9] (4) en küçük -2, en büyük 9
+kelimeler: ["cam", "çay", "elma"] (3) en küçük cam, en büyük elma
+küçük: 1 2
+ilk 2: [-2, 5] ["cam", "çay"]
+sil 5: doğru
+sil armut: yanlış
+sayılar: [-2, 5, 9] (3) en küçük -2, en büyük 9
+kelimeler: ["cam", "çay", "elma"] (3) en küçük cam, en büyük elma

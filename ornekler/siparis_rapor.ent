@@ -1,0 +1,225 @@
+// Örnek: siparişleri hesaplayıp tarayıcıda açılacak bir HTML rapor yazar.
+// Kullanım: entobi ornekler/siparis_rapor.ent [çıktı.html]
+
+kullan standart/zaman
+
+sabit KDV = 20
+
+yapı Ürün
+    kod: metin
+    ad: metin
+    fiyat: ondalık
+    stok: tam
+son
+
+çeşit Durum
+    Bekliyor
+    Kargoda(takipNo: metin)
+    Teslim
+    İptal(sebep: metin)
+son
+
+yapı Kalem
+    ürün: Ürün
+    adet: tam
+
+    fonksiyon tutar(öz) -> ondalık
+        döndür öz.ürün.fiyat * öz.adet
+    son
+son
+
+yapı Sipariş
+    no: tam
+    müşteri: metin
+    kalemler: dizi<Kalem> = []
+    durum: Durum = Bekliyor
+    uyarılar: dizi<metin> = []
+
+    fonksiyon araToplam(öz) -> ondalık
+        değişken t = 0.0
+        her k öz.kalemler içinde
+            t += k.tutar()
+        son
+        döndür t
+    son
+
+    fonksiyon kdvTutarı(öz) -> ondalık
+        döndür öz.araToplam() * KDV / 100
+    son
+
+    fonksiyon genelToplam(öz) -> ondalık
+        döndür öz.araToplam() + öz.kdvTutarı()
+    son
+son
+
+fonksiyon tl(x: ondalık) -> metin
+    döndür x.yerelBiçim(2) + " ₺"
+son
+
+// HTML'de özel anlamı olan karakterleri zararsız hale getirir.
+fonksiyon kaçış(m: metin) -> metin
+    döndür m.değiştir("&", "&amp;").değiştir("<", "&lt;").değiştir(">", "&gt;").değiştir("\"", "&quot;")
+son
+
+değişken katalog: harita<metin, Ürün> = [:]
+her ü [
+    Ürün("K-01", "Kalem", 12.5, 100),
+    Ürün("D-02", "Defter", 45, 30),
+    Ürün("Ç-03", "Çanta", 380, 4),
+    Ürün("S-04", "Silgi", 7.9, 60),
+    Ürün("A-05", "Ajanda", 149.9, 12)
+] içinde
+    katalog[ü.kod] = ü
+son
+
+// Stok yetmeyen kalem siparişe eklenmez, uyarı olarak rapora düşer.
+fonksiyon ekle(değiştir s: Sipariş, kod: metin, adet: tam)
+    değişken ü = katalog.al(kod)
+    eğer ü == yok ise
+        s.uyarılar.ekle("'{kod}' kodlu ürün katalogda yok")
+        döndür
+    son
+    eğer ü.stok < adet ise
+        s.uyarılar.ekle("{ü.ad} için stok yetersiz: {ü.stok} var, {adet} istendi")
+        döndür
+    son
+    katalog[kod].stok -= adet
+    s.kalemler.ekle(Kalem(ü, adet))
+son
+
+// İptal edilen siparişin ürünleri stoğa geri döner.
+fonksiyon iptalEt(değiştir s: Sipariş, sebep: metin)
+    her değiştir k s.kalemler içinde
+        katalog[k.ürün.kod].stok += k.adet
+    son
+    s.durum = İptal(sebep)
+son
+
+değişken s1 = Sipariş(no: 1001, müşteri: "Ayşe Yılmaz")
+ekle(değiştir s1, "K-01", 10)
+ekle(değiştir s1, "D-02", 3)
+ekle(değiştir s1, "Ç-03", 5)
+s1.durum = Kargoda("TR-55821")
+
+değişken s2 = Sipariş(no: 1002, müşteri: "Mehmet Öztürk")
+ekle(değiştir s2, "A-05", 2)
+ekle(değiştir s2, "S-04", 12)
+ekle(değiştir s2, "Ç-03", 1)
+s2.durum = Teslim
+
+değişken s3 = Sipariş(no: 1003, müşteri: "Şule Çelik")
+ekle(değiştir s3, "D-02", 25)
+ekle(değiştir s3, "X-99", 1)
+iptalEt(değiştir s3, "müşteri vazgeçti")
+
+değişken siparişler = [s1, s2, s3]
+
+fonksiyon durumRozeti(d: Durum) -> metin
+    eşle d
+        Bekliyor => döndür "<span class=\"rozet bekliyor\">Hazırlanıyor</span>"
+        Kargoda(no) => döndür "<span class=\"rozet kargoda\">Kargoda · {kaçış(no)}</span>"
+        Teslim => döndür "<span class=\"rozet teslim\">Teslim edildi</span>"
+        İptal(neden) => döndür "<span class=\"rozet iptal\">İptal · {kaçış(neden)}</span>"
+    son
+son
+
+fonksiyon iptalMi(d: Durum) -> mantık
+    eşle d
+        İptal(_) => döndür doğru
+        yoksa => döndür yanlış
+    son
+son
+
+// ---- HTML ----
+değişken h = "<!DOCTYPE html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n"
+h += "<title>Sipariş Raporu</title>\n<style>\n"
+h += "body \{ font-family: system-ui, sans-serif; background: #f4f5f7; color: #1d2433; margin: 0; padding: 32px; \}\n"
+h += "main \{ max-width: 860px; margin: 0 auto; \}\n"
+h += "h1 \{ margin: 0 0 4px; font-size: 26px; \} .alt \{ color: #6b7385; margin-bottom: 24px; \}\n"
+h += ".ozet \{ display: flex; gap: 12px; margin-bottom: 24px; \}\n"
+h += ".kutu \{ flex: 1; background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px #0001; \}\n"
+h += ".kutu b \{ display: block; font-size: 22px; margin-top: 4px; \} .kutu span \{ color: #6b7385; font-size: 13px; \}\n"
+h += "section \{ background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px #0001; \}\n"
+h += "section.soluk \{ opacity: .6; \}\n"
+h += ".bas \{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; \}\n"
+h += ".bas h2 \{ margin: 0; font-size: 18px; \}\n"
+h += "table \{ width: 100%; border-collapse: collapse; font-size: 14px; \}\n"
+h += "th, td \{ padding: 7px 4px; border-bottom: 1px solid #eceef2; text-align: left; \}\n"
+h += "th \{ color: #6b7385; font-weight: 500; \} td.s, th.s \{ text-align: right; font-variant-numeric: tabular-nums; \}\n"
+h += "tr.toplam td \{ border-bottom: none; font-weight: 600; \}\n"
+h += ".rozet \{ font-size: 12px; padding: 4px 10px; border-radius: 99px; font-weight: 600; \}\n"
+h += ".kargoda \{ background: #e3edff; color: #1f4fbf; \} .teslim \{ background: #dff5e7; color: #17733d; \}\n"
+h += ".iptal \{ background: #fde4e4; color: #a82222; \} .bekliyor \{ background: #fff2d6; color: #8a5a00; \}\n"
+h += ".uyari \{ background: #fff6e0; border-left: 3px solid #e0a100; padding: 6px 10px; margin-top: 10px; font-size: 13px; \}\n"
+h += ".stok td.az \{ color: #a82222; font-weight: 600; \}\n"
+h += "</style>\n</head>\n<body>\n<main>\n"
+
+h += "<h1>Sipariş Raporu</h1>\n"
+h += "<div class=\"alt\">Oluşturulma: {zaman.şimdikiTarih().biçimle()} · Entobi ile üretildi</div>\n"
+
+// Özet kutuları: iptal edilen sipariş ciroya katılmaz.
+değişken ciro = 0.0
+değişken adetToplam = 0
+değişken geçerli = 0
+her s siparişler içinde
+    eğer değil iptalMi(s.durum) ise
+        ciro += s.genelToplam()
+        geçerli += 1
+        her k s.kalemler içinde
+            adetToplam += k.adet
+        son
+    son
+son
+h += "<div class=\"ozet\">\n"
+h += "<div class=\"kutu\"><span>Sipariş</span><b>{siparişler.uzunluk()}</b></div>\n"
+h += "<div class=\"kutu\"><span>Geçerli sipariş</span><b>{geçerli}</b></div>\n"
+h += "<div class=\"kutu\"><span>Satılan adet</span><b>{adetToplam}</b></div>\n"
+h += "<div class=\"kutu\"><span>Ciro (KDV dahil)</span><b>{tl(ciro)}</b></div>\n"
+h += "</div>\n"
+
+her s siparişler içinde
+    değişken sınıf = ""
+    eğer iptalMi(s.durum) ise
+        sınıf = " class=\"soluk\""
+    son
+    h += "<section{sınıf}>\n<div class=\"bas\"><h2>#{s.no} — {kaçış(s.müşteri)}</h2>{durumRozeti(s.durum)}</div>\n"
+    eğer s.kalemler.uzunluk() > 0 ise
+        h += "<table>\n<tr><th>Ürün</th><th class=\"s\">Birim fiyat</th><th class=\"s\">Adet</th><th class=\"s\">Tutar</th></tr>\n"
+        her k s.kalemler içinde
+            h += "<tr><td>{kaçış(k.ürün.ad)}</td><td class=\"s\">{tl(k.ürün.fiyat)}</td>"
+            h += "<td class=\"s\">{k.adet}</td><td class=\"s\">{tl(k.tutar())}</td></tr>\n"
+        son
+        h += "<tr><td colspan=\"3\" class=\"s\">Ara toplam</td><td class=\"s\">{tl(s.araToplam())}</td></tr>\n"
+        h += "<tr><td colspan=\"3\" class=\"s\">KDV (%{KDV})</td><td class=\"s\">{tl(s.kdvTutarı())}</td></tr>\n"
+        h += "<tr class=\"toplam\"><td colspan=\"3\" class=\"s\">Genel toplam</td><td class=\"s\">{tl(s.genelToplam())}</td></tr>\n"
+        h += "</table>\n"
+    son
+    her u s.uyarılar içinde
+        h += "<div class=\"uyari\">⚠ {kaçış(u)}</div>\n"
+    son
+    h += "</section>\n"
+son
+
+// Stok durumu: Türk alfabesine göre sıralı, 20'nin altı kırmızı.
+değişken ürünler = katalog.değerler()
+ürünler.sırala(fonksiyon(a: Ürün, b: Ürün) -> mantık
+    döndür a.ad < b.ad
+son)
+h += "<section class=\"stok\">\n<div class=\"bas\"><h2>Kalan stok</h2></div>\n<table>\n"
+h += "<tr><th>Kod</th><th>Ürün</th><th class=\"s\">Kalan</th></tr>\n"
+her ü ürünler içinde
+    değişken az = ""
+    eğer ü.stok < 20 ise
+        az = " az"
+    son
+    h += "<tr><td>{kaçış(ü.kod)}</td><td>{kaçış(ü.ad)}</td><td class=\"s{az}\">{ü.stok}</td></tr>\n"
+son
+h += "</table>\n</section>\n</main>\n</body>\n</html>\n"
+
+değişken argüman = argümanlar()
+değişken yol = "siparis_rapor.html"
+eğer argüman.uzunluk() > 0 ise
+    yol = argüman[0]
+son
+dene dosyaYaz(yol, h)
+yaz("Rapor yazıldı: {yol}")

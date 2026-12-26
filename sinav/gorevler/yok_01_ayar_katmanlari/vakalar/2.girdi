@@ -1,0 +1,15 @@
+sor bağlantı
+kullanıcı bağlantı=sunucu=ana;port=80
+sor bağlantı
+kullanıcı bağlantı=yedek sunucu = 2
+sor bağlantı
+oturum bağlantı=
+sor bağlantı
+varsayılan bağlantı=
+sor bağlantı
+oturum ayraç==
+sor ayraç
+kullanıcı durum=tanımsız
+sor durum
+kullanıcı durum=
+sor durum

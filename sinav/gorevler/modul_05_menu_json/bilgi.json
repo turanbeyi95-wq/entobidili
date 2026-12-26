@@ -1,0 +1,60 @@
+{
+  "kimlik": "modul_05_menu_json",
+  "kategori": "modul",
+  "baslik": "JSON menü kütüphanesi",
+  "zorluk": 3,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/menu.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "modul_standart",
+    "json",
+    "json_esle",
+    "json_uret",
+    "hata_cesit",
+    "hata_firlatir",
+    "sarar",
+    "dene",
+    "yapi",
+    "yontem",
+    "harita",
+    "dizi",
+    "yok_guvenligi",
+    "metin_ici_ifade",
+    "sayi_bicim"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "ondalik_yazim",
+    "yuvarlama_yarim",
+    "harita_sira"
+  ],
+  "s1": [
+    "yabanci_durum_kalip",
+    "json_deger_uzun",
+    "modul_tip_adi",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: kütüphane içinde standart modül (kullan standart/json), modülün hata tipiyle yakala (sürücü kalıpları menu.MenüHatası.Biçim(j) / .Yapı(yol, beklenen) / .Değer(yol, açıklama); her kolda mesaj() da yazılır). Biçim durumu json.ÇözümlemeHatası taşımalı: sürücü j.konum okur (sarar ya da elle sarma). Python başvurusu standart/json.ent çözümleyicisinin birebir aktarımı (hata konumu aynı). Gizli vakalar: geçersiz JSON (eksik virgül, tek tırnak, sondaki virgül, fazladan metin, geçersiz kaçış, '-', 012, tru), iç içe yol bildiren yapı hataları (yemekler[1].ad, yemekler[1].etiketler[1]), null = yazılmamış, denetim sırası (lokanta → yemekler → her yemekte ad, tekrar, fiyat, etiketler), bilinmeyen alanların yok sayılması, alan sırasından bağımsızlık, 0,125 tam yarımı (biçimle 0.13; Python '%.2f' 0.12 verir), 99,995 (ikili gösterimde yarımın üstünde: 100.00), eşit en ucuzda ilk, büyük/küçük harf duyarlı etiket ve ad, kaçışlar. hata_04_ayar_zinciri ile çakışmasın diye ayar yerine menü seçildi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "Yalnız bilgi.json'a inceleme kaydı yazıldı. Şu yanlışların hepsi vakalarla yakalanıyor: yinelenen etiketi iki kez sayma, etiket ve adda büyük/küçük harf duyarsızlık, eşitlikte sonuncuyu seçme, null etiketi hata sayma, sıfır fiyatı kabul etme, Python %.2f, ad tekrarını ayrı geçişte denetleme.",
+    "son_dogrulama": "✓ modul_05_menu_json (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "2b67a33c3ee5",
+    "gorev_md_sha256": "2df9fb1d85ef",
+    "ozet": "Sorun bulunmadı; yinelenen etiketi iki kez sayma, harf duyarsız etiket/ad, eşitlikte sonuncu, null etiketi hata sayma, sıfır fiyat, Python %.2f ve ad tekrarını ayrı geçişte denetleme vakalarla yakalanıyor."
+  }
+}

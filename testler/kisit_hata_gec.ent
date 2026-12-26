@@ -1,0 +1,26 @@
+// Bildirimde (şablonların kısıtları çözülmeden) geçen uymayan tip: tek hata, gövdeden yan hata gelmez (öneri 014).
+yapı Raf<T: Sıralanabilir>
+    d: dizi<T> = []
+    fonksiyon küçük(öz, x: T, y: T) -> mantık
+        döndür x < y
+    son
+son
+yapı Nokta
+    x: tam
+son
+yapı Depo
+    r: Raf<Nokta>
+    //! hata: 'Raf' için 'Nokta' tipi uygun değil
+    //! hata: 'Sıralanabilir' olan tipler: tam sayılar, ondalık, metin
+    iyi: Raf<tam>
+son
+fonksiyon f(d: Depo) -> mantık
+    döndür d.r.küçük(Nokta(1), Nokta(2)) ve d.iyi.küçük(1, 2)
+son
+// Yöntemi bildiren tek arayüz giriş modülündeyse de adı söylenir.
+fonksiyon m<T>(x: T) -> metin
+    döndür x.mesaj()
+    //! hata: 'T' tipine kısıt gerekli
+    //! hata: HataTürü
+son
+//! hata sayısı: 2

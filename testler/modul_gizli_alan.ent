@@ -1,0 +1,5 @@
+// Öneri 002: başka modülün gizli alanı
+kullan "moduller/m_a"
+değişken f = m_a.yeniFatura("F1", 1.0)
+yaz(f.tutar)
+//! hata: 'Fatura' yapısının 'tutar' alanı gizli

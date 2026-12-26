@@ -1,0 +1,11 @@
+müdür Ece: Nur
+şehir Ece: bilinmiyor
+üst Ece: yok
+zincir Ece: Ece > Nur
+müdür Can: yok
+üst Can: Nur
+şehir Can: bilinmiyor
+zincir Can: Can > Ece > Nur
+müdür Ece: yok
+zincir Zeynep: Zeynep > Can > Ece > Nur
+üst Zeynep: Ece

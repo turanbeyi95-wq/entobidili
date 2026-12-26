@@ -1,0 +1,8 @@
+Kitap(ad: "Tarih", yazar: "Herodot", yıl: -430, fiyat: 80.0, etiketler: ["tarih"])
+tekrar: Tarih
+Kitap(ad: "Sıfır", yazar: "Yazar", yıl: 0, fiyat: 10.0, etiketler: [])
+Kitap(ad: "Sıfır", yazar: "Yazar", yıl: yok, fiyat: 10.0, etiketler: [])
+tekrar: Sıfır
+Kitap(ad: "Sıfır", yazar: "Yazar", yıl: 0, fiyat: 10.01, etiketler: [])
+tekrar: Sıfır
+kitap: 4, tekrar: 3

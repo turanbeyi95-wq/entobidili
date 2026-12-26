@@ -1,0 +1,37 @@
+{
+  "kimlik": "metin_01_turkce_palindrom",
+  "kategori": "metin",
+  "baslik": "Türkçe palindrom",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "metin_yontemleri",
+    "turkce_harf",
+    "metin_ici_ifade",
+    "fonksiyon"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Büyük I küçük ı'ya, büyük İ küçük i'ye iner. Python str.lower() 'I'yı 'i' yapar ('KILIK' → 'kilik', 'ıI' palindrom çıkmaz); 'İ'yi iki karakterlik 'i̇' yapar (harf süzgecinde düşer). Vaka 2 ve 6 bunu, vaka 4 rakamların atılmasını, vaka 3 q/w/x'i ve harfsiz satırı yakalar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "✓ metin_01_turkce_palindrom (6 vaka), uyarısız. 3 mutant (str.lower, q/w/x'siz 29 harf, boş satırı palindrom sayma) hepsi yakalanıyor. Zorluk 1 sınırda (başvuru 27 satır, kör 28), değiştirmeye gerek görmedim.",
+    "icerik_sha": "9bf7e683fc50"
+  }
+}

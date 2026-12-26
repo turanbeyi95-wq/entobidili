@@ -1,0 +1,30 @@
+[package]
+name = "entobi"
+version = "0.2.0"
+edition = "2024"
+description = "Entobi: tamamen Türkçe, statik tipli, hızlı bir programlama dili"
+license = "Apache-2.0" # ek izinle: LICENSE dosyasının sonu, Türkçe özeti LISANS
+
+# Bilinçli karar: dış bağımlılık yok. Her altyapı (sözcük ayrıştırıcı, tip denetçisi,
+# bayt kodu, sanal makine, Türkçe metin kuralları, hash tablosu) bu depoda yazılır.
+[dependencies]
+
+[[bin]]
+name = "entobi"
+path = "src/main.rs"
+
+[lib]
+name = "entobi"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+
+# Ölçüm/hata ayıklama için sembollü sürüm: cargo build --profile olcum
+[profile.olcum]
+inherits = "release"
+debug = true

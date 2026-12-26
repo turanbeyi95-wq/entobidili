@@ -1,0 +1,17 @@
+bitler Tabansız
+    a: 8 bit
+son
+//! hata: 'Tabansız' bitlerinin taban tipi yazılmalı
+bitler Arayüzlü uygula X: bayt
+    a: 8 bit
+son
+//! hata: 'bitler' arayüz uygulayamaz
+bitler Tipli: bayt
+    a: bayt
+son
+//! hata: 'a' alanının genişliği bekleniyordu
+yapı Yapı
+    a: 4 bit
+son
+//! hata: bit genişliği yalnız 'bitler' tanımında yazılır
+//! hata sayısı: 4

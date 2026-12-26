@@ -1,0 +1,72 @@
+yapı Çalışan
+    ad: metin
+    maaş: tam
+son
+
+yapı Birim
+    alt: dizi<metin> = []
+    kişiler: dizi<Çalışan> = []
+son
+
+değişken birimler: harita<metin, Birim> = [:]
+değişken kökler: dizi<metin> = []
+
+fonksiyon topla(b: metin) -> dizi<tam>
+    değişken n = birimler[b].kişiler.uzunluk()
+    değişken t = 0
+    her k birimler[b].kişiler içinde
+        t += k.maaş
+    son
+    her c birimler[b].alt içinde
+        değişken x = topla(c)
+        n += x[0]
+        t += x[1]
+    son
+    döndür [n, t]
+son
+
+fonksiyon ağaç(b: metin, girinti: metin)
+    yaz("{girinti}{b} ({birimler[b].kişiler.uzunluk()})")
+    her c birimler[b].alt içinde
+        ağaç(c, girinti + "  ")
+    son
+son
+
+fonksiyon işle(p: dizi<metin>) fırlatır SayıHatası
+    eşle p[0]
+        "BİRİM" =>
+            birimler[p[1]] = Birim()
+            eğer p[2] == "-" ise
+                kökler.ekle(p[1])
+            yoksa
+                birimler[p[2]].alt.ekle(p[1])
+            son
+        "KİŞİ" => birimler[p[2]].kişiler.ekle(Çalışan(p[1], dene p[3].tam()))
+        "ZAM" =>
+            değişken y = dene p[2].tam()
+            her i 0..birimler[p[1]].kişiler.uzunluk() içinde
+                birimler[p[1]].kişiler[i].maaş = birimler[p[1]].kişiler[i].maaş * (100 + y) / 100
+            son
+        "TOPLAM" =>
+            değişken x = topla(p[1])
+            yaz("{p[1]}: {x[0]} kişi, toplam {x[1]}")
+        "AĞAÇ" =>
+            her k kökler içinde
+                ağaç(k, "")
+            son
+        yoksa => panik("bilinmeyen komut: {p[0]}")
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ").süz(fonksiyon(s: metin) -> mantık
+        döndür değil s.boşMu()
+    son)
+    eğer değil p.boşMu() ise
+        işle(p) yakala h => panik(h.mesaj())
+    son
+son

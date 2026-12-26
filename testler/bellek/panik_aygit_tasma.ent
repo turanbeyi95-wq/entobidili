@@ -1,0 +1,11 @@
+//! panik: aygıt: adres 18446744073709551612; 8 bayt 64 bitlik adrese sığmıyor
+//> 18446744073709551608
+yapı Sayaç yerleşim 8
+    alt: doğal32
+    üst: doğal32
+son
+fonksiyon kur(a: doğal64) -> aygıt<Sayaç>
+    döndür güvensiz "yalnız kurulur, okunmaz" aygıt<Sayaç>(a)
+son
+yaz(kur(18446744073709551608).adres())
+yaz(kur(18446744073709551612))

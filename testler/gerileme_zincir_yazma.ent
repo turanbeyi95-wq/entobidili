@@ -1,0 +1,45 @@
+// `x?.yöntem()` alıcısını değiştiriyorsa değerin kendi yerine yazar: kopyaya sızmaz, kaybolmaz; indis bir kez hesaplanır.
+yapı K
+    d: dizi<tam>
+    n: tam
+    fonksiyon art(değiştir öz)
+        öz.n += 1
+        öz.d.ekle(öz.n)
+    son
+son
+yapı Dış
+    k: K?
+son
+değişken sayaç = 0
+fonksiyon i() -> tam
+    sayaç += 1
+    döndür sayaç % 2
+son
+fonksiyon ana()
+    değişken s: K? = K([], 0)
+    s?.art()
+    değişken b = s
+    s?.art()
+    yaz(s, b)
+    değişken o = Dış(K([], 5))
+    değişken p = o
+    o.k?.art()
+    p.k?.art()
+    p.k?.art()
+    yaz(o, p)
+    değişken ds: dizi<tam>? = [1]
+    değişken es = ds
+    ds?.ekle(9)
+    yaz(ds, es)
+    değişken ks: dizi<K?> = [K([], 0), K([5], 5), yok]
+    değişken js = ks
+    ks[i()]?.art()
+    ks[i()]?.art()
+    ks[2]?.art()
+    yaz(ks, js, sayaç)
+son
+ana()
+//> K(d: [1, 2], n: 2) K(d: [1], n: 1)
+//> Dış(k: K(d: [6], n: 6)) Dış(k: K(d: [6, 7], n: 7))
+//> [1, 9] [1]
+//> [K(d: [1], n: 1), K(d: [5, 6], n: 6), yok] [K(d: [], n: 0), K(d: [5], n: 5), yok] 2

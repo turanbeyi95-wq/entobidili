@@ -1,0 +1,13 @@
+Karakter(ad: "Ayşe", can: 100, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "Mert", can: 100, güç: 60, zırh: 5, galibiyet: 0)
+hata: 'Ayşe' zaten var
+Ayşe → Mert: 5 hasar, kalan can 95
+Mert → Ayşe: 60 hasar, kalan can 40
+hata: bilinmeyen alan 'hız'
+hata: kendine saldıramaz
+Mert → Ayşe: 60 hasar, kalan can 0
+Ayşe yenildi
+hata: 'Ayşe' savaş dışı
+Karakter(ad: "Mert", can: 95, güç: 60, zırh: 5, galibiyet: 1)
+ayakta: Mert
+en çok galibiyet: Mert (1)

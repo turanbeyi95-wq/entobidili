@@ -1,0 +1,20 @@
+// A1, genel Hata: ad bağlanan yere yazılan hata tipi ya da durum adı, her hatayı tutan yeni bir ad olmaz (T046).
+// Eskiden 'yakala DosyaHatası => 0' metin hatasını da tutup 0 veriyordu; 'DosyaHatası(Bulunamadı)' her
+// DosyaHatası'nı (İzinYok, Diğer) tutuyordu. Doğru yazım 'DosyaHatası.Bulunamadı' (makine düzeltmesi).
+fonksiyon oku() -> tam fırlatır Hata
+    fırlat "olmadı"
+son
+değişken v = oku() yakala DosyaHatası => 0
+yaz(v)
+eşle oku()
+    Tamam(x) => yaz(x)
+    Hatalı(DosyaHatası) => yaz("dosya")
+son
+değişken w = oku() yakala h
+    DosyaHatası(Bulunamadı) => 1
+    yoksa => 2
+son
+//! hata: hata[T046]: 'DosyaHatası' bir hata tipi; tek kollu 'yakala' tip ayırmaz
+//! hata: hata[T046]: 'DosyaHatası' bir hata tipi; kalıbın içinde tip yazılamaz
+//! hata: hata[T046]: 'Bulunamadı' bir 'DosyaHatası' durumu; kalıbın içinde durum yazılamaz
+//! hata: öneri: DosyaHatası.Bulunamadı

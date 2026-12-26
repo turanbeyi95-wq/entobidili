@@ -1,0 +1,662 @@
+// TLS 1.3 istemcisi (RFC 8446): güvenli bağlantının kendisi (öneri 020, adım 3). Programa kapalıdır.
+//
+// Ağı bilmez: gelen baytlar `al` ile verilir, gidecekler `çıkacak`ta birikir. `standart/bağlantı` ikisini sokete bağlar.
+// Anahtar anlaşması X25519; şifre ChaCha20-Poly1305 ya da AES-128-GCM; özet SHA-256. Eski sürüm, yeniden kullanılan oturum ve erken veri yoktur.
+// Kural: beklenmeyen her şey bağlantıyı keser.
+kullan standart/iç/aes
+kullan standart/iç/kilit
+kullan standart/iç/sertifika
+kullan standart/iç/x25519 olarak anlaşma
+kullan standart/özet
+
+sabit CHACHA = 0x1303
+sabit AES = 0x1301
+// Bir kayıttaki açık verinin üst sınırı.
+sabit KAYIT = 16384
+// El sıkışma iletisinin üst sınırı (sertifika zinciri).
+sabit İLETİ = 200_000
+
+// `uyarı`: karşı tarafa bildirilecek neden (RFC 8446 §6); eksi: bildirilmez.
+açık yapı TlsHatası uygula HataTürü
+    açık uyarı: tam
+    açıklama: metin
+
+    açık fonksiyon mesaj(öz) -> metin
+        döndür öz.açıklama
+    son
+son
+
+fonksiyon beklenmedik(ne: metin) -> TlsHatası
+    döndür TlsHatası(10, "sunucu TLS kuralına uymadı ({ne})")
+son
+
+fonksiyon kural(uyarı: tam, ne: metin) -> TlsHatası
+    döndür TlsHatası(uyarı, "sunucu TLS kuralına uymadı ({ne})")
+son
+
+// ---- Anahtar türetme (RFC 5869, RFC 8446 §7.1) ----
+
+fonksiyon türet(gizli: dizi<bayt>, etiket: metin, bağlam: dizi<bayt>, boy: tam) -> dizi<bayt>
+    sabit tamEtiket = ("tls13 " + etiket).baytlar()
+    değişken bilgi: dizi<bayt> = [0, boy.bayt(), tamEtiket.uzunluk().bayt()]
+    bilgi.ekleHepsi(tamEtiket)
+    bilgi.ekle(bağlam.uzunluk().bayt())
+    bilgi.ekleHepsi(bağlam)
+    // Boy en çok bir özet: tek adım yeter.
+    bilgi.ekle(1)
+    döndür özet.imza256(gizli, bilgi).dilim(0, boy)
+son
+
+// ---- Tek yönün şifresi ----
+
+yapı Yön
+    // 0: henüz şifre yok.
+    şifre: tam = 0
+    gizli: dizi<bayt> = []
+    anahtar: dizi<bayt> = []
+    aesli: aes.AesAnahtarı? = yok
+    iv: dizi<bayt> = []
+    sıra: tam = 0
+
+    // Kaydın tek kullanımlık sayısı: iv ^ sıra.
+    fonksiyon tek(öz) -> dizi<bayt>
+        değişken r = öz.iv.kopya()
+        her i 0..8 içinde
+            r[11 - i] = r[11 - i] ^ ((öz.sıra >> (8 * i)) & 255).bayt()
+        son
+        döndür r
+    son
+
+    fonksiyon chachaBaşı(öz) -> dizi<doğal32, 16>
+        değişken s: dizi<bayt> = [0, 0, 0, 0]
+        s.ekleHepsi(öz.tek())
+        döndür kilit.chachaDurumu(öz.anahtar, s)
+    son
+
+    // Kaydın başlığı, şifrelisi ve imzası.
+    fonksiyon kilitle(değiştir öz, tür: tam, veri: dilim<bayt>) -> dizi<bayt>
+        sabit boy = veri.uzunluk() + 17
+        değişken v = veri.dizi()
+        v.ekle(tür.bayt())
+        değişken r: dizi<bayt> = [23, 3, 3, (boy >> 8).bayt(), (boy & 255).bayt()]
+        değişken im: dizi<bayt> = []
+        sabit k = öz.aesli
+        eğer k == yok ise
+            sabit d = öz.chachaBaşı()
+            kilit.akış(değiştir v, d)
+            im = kilit.kutuİmzası(d, r, v)
+        yoksa
+            aes.aesAkışı(değiştir v, k, öz.tek(), 2)
+            im = aes.aesİmzası(k, öz.tek(), r, v)
+        son
+        öz.sıra += 1
+        r.ekleHepsi(v)
+        r.ekleHepsi(im)
+        döndür r
+    son
+
+    // Şifreli kayıt gövdesinden içeriği; imza tutmazsa yok.
+    fonksiyon aç(değiştir öz, başlık: dizi<bayt>, veri: dilim<bayt>) -> dizi<bayt>?
+        sabit n = veri.uzunluk() - 16
+        değişken v = kopyası(veri[0..n])
+        sabit k = öz.aesli
+        eğer k == yok ise
+            sabit d = öz.chachaBaşı()
+            eğer değil özet.aynıMı(kilit.kutuİmzası(d, başlık, v), veri[n..n + 16]) ise
+                döndür yok
+            son
+            kilit.akış(değiştir v, d)
+        yoksa
+            eğer değil özet.aynıMı(aes.aesİmzası(k, öz.tek(), başlık, v), veri[n..n + 16]) ise
+                döndür yok
+            son
+            aes.aesAkışı(değiştir v, k, öz.tek(), 2)
+        son
+        öz.sıra += 1
+        döndür v
+    son
+son
+
+fonksiyon yeniYön(şifre: tam, gizli: dizi<bayt>) -> Yön
+    sabit boy = eğer şifre == AES ise 16 yoksa 32 son
+    sabit k = türet(gizli, "key", [], boy)
+    sabit a: aes.AesAnahtarı? = eğer şifre == AES ise aes.aesAnahtarı(k) yoksa yok son
+    döndür Yön(şifre, gizli, k, a, türet(gizli, "iv", [], 12))
+son
+
+// Anahtar yenileme (§7.2).
+fonksiyon sonrakiYön(y: Yön) -> Yön
+    döndür yeniYön(y.şifre, türet(y.gizli, "traffic upd", [], 32))
+son
+
+fonksiyon kopyası(d: dilim<bayt>) -> dizi<bayt>
+    döndür d.dizi()
+son
+
+fonksiyon bitişKodu(y: Yön, h: dizi<bayt>) -> dizi<bayt>
+    döndür özet.imza256(türet(y.gizli, "finished", [], 32), h)
+son
+
+// ---- İleti yazma ve okuma ----
+
+fonksiyon ekle16(değiştir r: dizi<bayt>, x: tam)
+    r.ekle((x >> 8).bayt())
+    r.ekle((x & 255).bayt())
+son
+
+fonksiyon ekle24(değiştir r: dizi<bayt>, x: tam)
+    r.ekle((x >> 16).bayt())
+    ekle16(değiştir r, x & 0xffff)
+son
+
+fonksiyon uzantı(değiştir r: dizi<bayt>, tür: tam, içi: dizi<bayt>)
+    ekle16(değiştir r, tür)
+    ekle16(değiştir r, içi.uzunluk())
+    r.ekleHepsi(içi)
+son
+
+fonksiyon elİletisi(tür: tam, içi: dizi<bayt>) -> dizi<bayt>
+    değişken r: dizi<bayt> = [tür.bayt()]
+    ekle24(değiştir r, içi.uzunluk())
+    r.ekleHepsi(içi)
+    döndür r
+son
+
+// İletinin gövdesini baştan sona okur; sığmayan her okuma hatadır.
+yapı Okuyucu
+    v: dizi<bayt>
+    i: tam = 0
+
+    fonksiyon sayı(değiştir öz, n: tam) -> tam fırlatır TlsHatası
+        eğer öz.i + n > öz.v.uzunluk() ise
+            fırlat kural(50, "eksik ileti")
+        son
+        değişken x = 0
+        her _j 0..n içinde
+            x = x * 256 + öz.v[öz.i].tam()
+            öz.i += 1
+        son
+        döndür x
+    son
+
+    fonksiyon al(değiştir öz, n: tam) -> dizi<bayt> fırlatır TlsHatası
+        eğer öz.i + n > öz.v.uzunluk() ise
+            fırlat kural(50, "eksik ileti")
+        son
+        öz.i += n
+        döndür öz.v.dilim(öz.i - n, öz.i)
+    son
+
+    // Başında `n` baytlık boyu olan parça.
+    fonksiyon parçası(değiştir öz, n: tam) -> dizi<bayt> fırlatır TlsHatası
+        sabit boy = dene öz.sayı(n)
+        döndür dene öz.al(boy)
+    son
+
+    fonksiyon bittiMi(öz) -> mantık
+        döndür öz.i == öz.v.uzunluk()
+    son
+
+    fonksiyon bitmeli(öz) fırlatır TlsHatası
+        eğer öz.i != öz.v.uzunluk() ise
+            fırlat kural(50, "fazla bayt")
+        son
+    son
+son
+
+yapı Uzantı
+    tür: tam
+    içi: dizi<bayt>
+son
+
+fonksiyon uzantılar(v: dizi<bayt>) -> dizi<Uzantı> fırlatır TlsHatası
+    değişken o = Okuyucu(v)
+    değişken r: dizi<Uzantı> = []
+    döngü değil o.bittiMi() iken
+        sabit tür = dene o.sayı(2)
+        // Yineleme araması karesel iştir; istemci zaten en çok altı uzantı ister.
+        eğer r.uzunluk() >= 100 ise
+            fırlat kural(47, "çok fazla uzantı")
+        son
+        her u r içinde
+            eğer u.tür == tür ise
+                fırlat kural(47, "yinelenen uzantı")
+            son
+        son
+        r.ekle(Uzantı(tür, dene o.parçası(2)))
+    son
+    döndür r
+son
+
+fonksiyon uyarıAdı(kod: tam) -> metin
+    döndür eşle kod
+        // Yalnız eski sürümü bilen sunucuların çoğu da 40 gönderir.
+        40, 71 => "sunucu TLS 1.3 desteklemiyor ya da ortak bir şifreleme yöntemi yok"
+        70 => "sunucu TLS 1.3 desteklemiyor, yalnız daha eski sürümleri biliyor"
+        112 => "sunucu bu adı tanımıyor"
+        116 => "sunucu istemciden sertifika istiyor"
+        yoksa => "sunucu bağlantıyı kesti (TLS uyarısı {kod})"
+    son
+son
+
+// Beklenen ileti.
+çeşit Durum
+    Karşılama
+    Uzantılar
+    SertifikaYaDaİstek
+    Sertifika
+    Kanıt
+    Bitiş
+    Kurulu
+son
+
+// Yeniden denemesi istenen istemciye verilen özel "rastgele" (§4.1.3).
+sabit YENİDEN = "cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c"
+
+açık yapı Tls
+    ad: metin
+    sayısal: dizi<bayt>
+    kökler: metin
+    şimdi: tam
+    gizli: dizi<bayt>       // X25519
+    oturum: dizi<bayt>
+    durum: Durum = Durum.Karşılama
+    kayıt: özet.Sha256      // el sıkışma iletilerinin özeti
+    açık çıkacak: dizi<bayt> = []
+    açık gelen: dizi<bayt> = []
+    // Sunucu "başka verim yok" dedi.
+    açık bitti: mantık = yanlış
+    giriş: dizi<bayt> = []
+    ileti: dizi<bayt> = []
+    okuma: Yön = Yön()
+    yazma: Yön = Yön()
+    // El sıkışma gizlisi, sonra ana gizli.
+    ana: dizi<bayt> = []
+    anahtar: sertifika.Anahtar = sertifika.Anahtar.Başka
+    istek: mantık = yanlış
+    // AES-GCM'de bir anahtarla bundan çok kayıt yazılmaz (§5.5).
+    açık yenile: tam = 8_000_000
+
+    açık fonksiyon kuruldu(öz) -> mantık
+        döndür öz.durum == Durum.Kurulu
+    son
+
+    fonksiyon yazKayıt(değiştir öz, tür: tam, veri: dilim<bayt>)
+        eğer öz.yazma.şifre == 0 ise
+            öz.çıkacak.ekleHepsi([tür.bayt(), 3, 3, (veri.uzunluk() >> 8).bayt(), (veri.uzunluk() & 255).bayt()])
+            öz.çıkacak.ekleHepsi(veri.dizi())
+        yoksa
+            öz.çıkacak.ekleHepsi(öz.yazma.kilitle(tür, veri))
+        son
+    son
+
+    // Program verisini şifreleyip `çıkacak`a koyar. Yalnız bağlantı kurulduktan sonra.
+    açık fonksiyon ver(değiştir öz, veri: dilim<bayt>)
+        değişken i = 0
+        döngü i < veri.uzunluk() iken
+            sabit n = enKüçük(KAYIT, veri.uzunluk() - i)
+            öz.yazKayıt(23, veri[i..i + n])
+            i += n
+            eğer öz.yazma.sıra >= öz.yenile ise
+                öz.yazmayıYenile()
+            son
+        son
+    son
+
+    fonksiyon yazmayıYenile(değiştir öz)
+        öz.yazKayıt(22, elİletisi(24, [0]))
+        öz.yazma = sonrakiYön(öz.yazma)
+    son
+
+    // Karşı tarafa bildirim: 0 olağan kapanış, ötekiler hata.
+    açık fonksiyon bildir(değiştir öz, kod: tam)
+        öz.yazKayıt(21, [eğer kod == 0 ise 1 yoksa 2 son, kod.bayt()])
+    son
+
+    // Ağdan gelen baytları işler. Hatadan sonra bağlantı kullanılamaz.
+    açık fonksiyon al(değiştir öz, veri: dilim<bayt>) fırlatır TlsHatası
+        öz.giriş.ekleHepsi(veri.dizi())
+        değişken i = 0
+        döngü öz.giriş.uzunluk() - i >= 5 ve değil öz.bitti iken
+            sabit tür = öz.giriş[i].tam()
+            sabit boy = öz.giriş[i + 3].tam() * 256 + öz.giriş[i + 4].tam()
+            eğer öz.giriş[i + 1] != 3 veya tür < 20 veya tür > 23 ise
+                fırlat TlsHatası(-1, "karşı taraf TLS konuşmuyor")
+            son
+            eğer boy > (eğer öz.okuma.şifre == 0 ise KAYIT yoksa KAYIT + 256 son) ise
+                fırlat kural(22, "kayıt çok uzun")
+            son
+            eğer öz.giriş.uzunluk() - i < 5 + boy ise
+                dur
+            son
+            dene öz.kayıtİşle(tür, öz.giriş.dilim(i, i + 5), öz.giriş.dilim(i + 5, i + 5 + boy))
+            i += 5 + boy
+        son
+        eğer i > 0 ise
+            öz.giriş = öz.giriş.dilim(i, öz.giriş.uzunluk())
+        son
+    son
+
+    fonksiyon kayıtİşle(değiştir öz, tür: tam, başlık: dizi<bayt>, veri: dizi<bayt>) fırlatır TlsHatası
+        // Eski ağ aygıtları için gönderilen anlamsız kayıt; el sıkışma bitene dek görmezden gelinir (§5).
+        eğer tür == 20 ise
+            eğer veri != [1] veya öz.durum == Durum.Kurulu veya değil öz.ileti.boşMu() ise
+                fırlat beklenmedik("sırasız kayıt")
+            son
+            döndür
+        son
+        eğer öz.okuma.şifre == 0 ise
+            dene öz.içerik(tür, veri)
+            döndür
+        son
+        eğer tür != 23 ise
+            fırlat beklenmedik("şifresiz kayıt")
+        son
+        eğer veri.uzunluk() < 17 ise
+            fırlat kural(20, "bozuk kayıt")
+        son
+        sabit açılmış = öz.okuma.aç(başlık, veri)
+        eğer açılmış == yok ise
+            fırlat TlsHatası(20, "gelen veri yolda değişmiş ya da bozulmuş")
+        son
+        // Sonundaki sıfırlar dolgudur; ondan önceki bayt içeriğin türü.
+        değişken n = açılmış.uzunluk() - 1
+        döngü n >= 0 ve açılmış[n] == 0 iken
+            n -= 1
+        son
+        eğer n < 0 ise
+            fırlat beklenmedik("türsüz kayıt")
+        son
+        eğer n > KAYIT ise
+            fırlat kural(22, "kayıt çok uzun")
+        son
+        dene öz.içerik(açılmış[n].tam(), açılmış.dilim(0, n))
+    son
+
+    fonksiyon içerik(değiştir öz, tür: tam, veri: dizi<bayt>) fırlatır TlsHatası
+        eğer tür != 22 ve değil öz.ileti.boşMu() ise
+            fırlat beklenmedik("yarım ileti")
+        son
+        eşle tür
+            21 =>
+                eğer veri.uzunluk() != 2 ise
+                    fırlat kural(50, "uyarı")
+                son
+                // 90 (kullanıcı vazgeçti) kendi başına bir şey değiştirmez; ardından kapanış gelir.
+                eğer veri[1] == 0 ise
+                    öz.bitti = doğru
+                yoksa eğer veri[1] != 90 ise
+                    fırlat TlsHatası(-1, uyarıAdı(veri[1].tam()))
+                son
+            22 =>
+                eğer veri.boşMu() ise
+                    fırlat beklenmedik("boş ileti")
+                son
+                öz.ileti.ekleHepsi(veri)
+                döngü öz.ileti.uzunluk() >= 4 iken
+                    sabit boy = (öz.ileti[1].tam() << 16) | (öz.ileti[2].tam() << 8) | öz.ileti[3].tam()
+                    eğer boy > İLETİ ise
+                        fırlat kural(50, "ileti çok uzun")
+                    son
+                    eğer öz.ileti.uzunluk() < 4 + boy ise
+                        dur
+                    son
+                    sabit m = öz.ileti.dilim(0, 4 + boy)
+                    öz.ileti = öz.ileti.dilim(4 + boy, öz.ileti.uzunluk())
+                    dene öz.iletiİşle(m)
+                son
+            23 =>
+                eğer öz.durum != Durum.Kurulu ise
+                    fırlat beklenmedik("erken veri")
+                son
+                öz.gelen.ekleHepsi(veri)
+            yoksa => fırlat beklenmedik("kayıt türü {tür}")
+        son
+    son
+
+    // Anahtar değişirken kayıtta başka ileti kalmış olamaz (§5.1).
+    fonksiyon kayıtSonu(öz) fırlatır TlsHatası
+        eğer değil öz.ileti.boşMu() ise
+            fırlat beklenmedik("anahtar değişiminde fazla veri")
+        son
+    son
+
+    fonksiyon iletiİşle(değiştir öz, m: dizi<bayt>) fırlatır TlsHatası
+        sabit tür = m[0].tam()
+        sabit gövde = m.dilim(4, m.uzunluk())
+        eğer öz.durum == Durum.Kurulu ise
+            eğer tür == 24 ise
+                dene öz.kayıtSonu()
+                eğer gövde != [0] ve gövde != [1] ise
+                    fırlat kural(47, "anahtar yenileme")
+                son
+                öz.okuma = sonrakiYön(öz.okuma)
+                eğer gövde == [1] ise
+                    öz.yazmayıYenile()
+                son
+            yoksa eğer tür != 4 ise     // 4: oturum bileti, kullanılmaz
+                fırlat beklenmedik("ileti türü {tür}")
+            son
+            döndür
+        son
+        sabit beklenen = eşle öz.durum
+            Karşılama => 2
+            Uzantılar => 8
+            SertifikaYaDaİstek => eğer tür == 13 ise 13 yoksa 11 son
+            Sertifika => 11
+            Kanıt => 15
+            Bitiş => 20
+            Kurulu => 0
+        son
+        eğer tür != beklenen ise
+            fırlat beklenmedik("ileti türü {tür}")
+        son
+        // İmza ve bitiş, kendilerinden öncekilerin özetini taşır.
+        sabit önce = öz.kayıt.sonuç()
+        öz.kayıt.ekle(m)
+        değişken o = Okuyucu(gövde)
+        eşle tür
+            2 => dene öz.karşılama(değiştir o)
+            8 =>
+                her u dene uzantılar(dene o.parçası(2)) içinde
+                    // İstediklerimizden burada gelebilecekler: sunucu adı ve anlaşma grupları.
+                    eğer u.tür != 0 ve u.tür != 10 ise
+                        fırlat kural(110, "istenmeyen uzantı {u.tür}")
+                    son
+                    // Sunucu adı ancak sorulduysa ve boş onaylanır (RFC 6066 §3).
+                    eğer u.tür == 0 ve (öz.ad.boşMu() veya değil u.içi.boşMu()) ise
+                        fırlat kural(47, "sunucu adı")
+                    son
+                son
+                dene o.bitmeli()
+                öz.durum = Durum.SertifikaYaDaİstek
+            13 =>
+                eğer (dene o.sayı(1)) != 0 ise
+                    fırlat kural(47, "sertifika isteği")
+                son
+                dene uzantılar(dene o.parçası(2))
+                dene o.bitmeli()
+                öz.istek = doğru
+                öz.durum = Durum.Sertifika
+            11 => dene öz.sertifikaAl(değiştir o)
+            15 => dene öz.kanıt(değiştir o, önce)
+            yoksa => dene öz.bitiş(gövde, önce)
+        son
+    son
+
+    fonksiyon karşılama(değiştir öz, değiştir o: Okuyucu) fırlatır TlsHatası
+        sabit sürüm = dene o.sayı(2)
+        sabit rastgele = dene o.al(32)
+        sabit oturum = dene o.parçası(1)
+        sabit şifre = dene o.sayı(2)
+        sabit sıkıştırma = dene o.sayı(1)
+        değişken liste: dizi<Uzantı> = []
+        eğer değil o.bittiMi() ise
+            liste = dene uzantılar(dene o.parçası(2))
+        son
+        dene o.bitmeli()
+        değişken karşı: dizi<bayt> = []
+        değişken yeniSürüm = yanlış
+        her u liste içinde
+            eğer u.tür == 43 ise
+                yeniSürüm = u.içi == [3, 4]
+            son
+        son
+        eğer değil yeniSürüm veya sürüm != 0x0303 ise
+            fırlat TlsHatası(70, uyarıAdı(70))
+        son
+        eğer özet.onaltılı(rastgele) == YENİDEN ise
+            fırlat TlsHatası(40, "sunucu X25519 anahtar anlaşmasını desteklemiyor")
+        son
+        her u liste içinde
+            eğer u.tür == 51 ise
+                değişken p = Okuyucu(u.içi)
+                eğer (dene p.sayı(2)) != 0x001d ise
+                    fırlat kural(47, "anahtar anlaşması")
+                son
+                karşı = dene p.parçası(2)
+                dene p.bitmeli()
+            yoksa eğer u.tür != 43 ise
+                fırlat kural(110, "istenmeyen uzantı {u.tür}")
+            son
+        son
+        eğer oturum != öz.oturum veya sıkıştırma != 0 veya şifre != CHACHA ve şifre != AES veya karşı.uzunluk() != 32 ise
+            fırlat kural(47, "karşılama")
+        son
+        dene öz.kayıtSonu()
+        sabit ortak = anlaşma.x25519(öz.gizli, karşı)
+        değişken hepsi: bayt = 0
+        her b ortak içinde
+            hepsi = hepsi | b
+        son
+        eğer hepsi == 0 ise
+            fırlat kural(47, "anahtar anlaşması")
+        son
+        sabit sıfır: dizi<bayt> = [0; 32]
+        sabit boş = özet.sha256([])
+        sabit erken = özet.imza256(sıfır, sıfır)
+        sabit el = özet.imza256(türet(erken, "derived", boş, 32), ortak)
+        sabit h = öz.kayıt.sonuç()
+        öz.okuma = yeniYön(şifre, türet(el, "s hs traffic", h, 32))
+        // Bundan sonra yazılacaklar (sertifika yanıtı, bitiş, uyarı) da şifrelidir.
+        öz.yazma = yeniYön(şifre, türet(el, "c hs traffic", h, 32))
+        öz.ana = özet.imza256(türet(el, "derived", boş, 32), sıfır)
+        öz.gizli = []
+        öz.durum = Durum.Uzantılar
+    son
+
+    fonksiyon sertifikaAl(değiştir öz, değiştir o: Okuyucu) fırlatır TlsHatası
+        eğer (dene o.sayı(1)) != 0 ise
+            fırlat kural(47, "sertifika")
+        son
+        değişken liste = Okuyucu(dene o.parçası(3))
+        dene o.bitmeli()
+        değişken zincir: dizi<dizi<bayt>> = []
+        döngü değil liste.bittiMi() iken
+            zincir.ekle(dene liste.parçası(3))
+            eğer değil (dene liste.parçası(2)).boşMu() ise
+                fırlat kural(110, "istenmeyen uzantı")
+            son
+        son
+        eşle sertifika.zinciriDenetle(zincir, öz.kökler, öz.ad, öz.sayısal, öz.şimdi)
+            Tamam(a) => öz.anahtar = a
+            Hatalı(h) => fırlat TlsHatası(42, h.mesaj())
+        son
+        öz.durum = Durum.Kanıt
+    son
+
+    // Sunucu, sertifikadaki anahtarın sahibi olduğunu bu bağlantıya özgü bir imzayla gösterir (§4.4.3).
+    fonksiyon kanıt(değiştir öz, değiştir o: Okuyucu, önce: dizi<bayt>) fırlatır TlsHatası
+        sabit yöntem = dene o.sayı(2)
+        sabit imzası = dene o.parçası(2)
+        dene o.bitmeli()
+        değişken m: dizi<bayt> = [0x20; 64]
+        m.ekleHepsi("TLS 1.3, server CertificateVerify".baytlar())
+        m.ekle(0)
+        m.ekleHepsi(önce)
+        değişken tür = "pss"
+        değişken bit = 0
+        eşle yöntem
+            0x0403 =>
+                tür = "ec"
+                bit = 256
+            0x0503 =>
+                tür = "ec"
+                bit = 384
+            0x0804, 0x0805, 0x0806 => bit = 256 + 128 * (yöntem - 0x0804)
+            yoksa => fırlat kural(47, "imza yöntemi")
+        son
+        // TLS 1.3'te ECDSA'nın eğrisi de yöntemin parçasıdır.
+        sabit eğriUyar = eşle öz.anahtar
+            sertifika.Anahtar.Ecdsa(eğri, _nokta) => eğri == bit
+            yoksa => doğru
+        son
+        sabit tamam = eğriUyar ve öz.anahtar.doğruMu(tür, bit, m, imzası)
+        eğer değil tamam ise
+            fırlat TlsHatası(51, "sunucu, sertifikanın sahibi olduğunu kanıtlayamadı")
+        son
+        öz.durum = Durum.Bitiş
+    son
+
+    fonksiyon bitiş(değiştir öz, gövde: dizi<bayt>, önce: dizi<bayt>) fırlatır TlsHatası
+        eğer değil özet.aynıMı(gövde, bitişKodu(öz.okuma, önce)) ise
+            fırlat TlsHatası(51, "el sıkışma yolda değiştirilmiş")
+        son
+        dene öz.kayıtSonu()
+        sabit h = öz.kayıt.sonuç()
+        sabit şifre = öz.okuma.şifre
+        // Eski ağ aygıtları için (§D.4).
+        öz.çıkacak.ekleHepsi([20, 3, 3, 0, 1, 1])
+        eğer öz.istek ise
+            // Sertifikamız yok: boş liste.
+            sabit m = elİletisi(11, [0, 0, 0, 0])
+            öz.kayıt.ekle(m)
+            öz.yazKayıt(22, m)
+        son
+        öz.yazKayıt(22, elİletisi(20, bitişKodu(öz.yazma, öz.kayıt.sonuç())))
+        öz.okuma = yeniYön(şifre, türet(öz.ana, "s ap traffic", h, 32))
+        öz.yazma = yeniYön(şifre, türet(öz.ana, "c ap traffic", h, 32))
+        öz.ana = []
+        öz.durum = Durum.Kurulu
+    son
+son
+
+// Bağlantının ilk iletisi `çıkacak`ta olan yeni durum. `ad`: ağ adı ya da boş; `sayısal`: ad yoksa sayısal adres.
+// `rastgele`: 96 güvenli rastgele bayt. `şimdi`: Unix saniyesi.
+açık fonksiyon başla(ad: metin, sayısal: dizi<bayt>, kökler: metin, şimdi: tam, rastgele: dizi<bayt>) -> Tls
+    sabit gizli = rastgele.dilim(0, 32)
+    sabit oturum = rastgele.dilim(64, 96)
+    değişken u: dizi<bayt> = []
+    eğer sayısal.boşMu() ise
+        sabit a = ad.baytlar()
+        değişken s: dizi<bayt> = []
+        ekle16(değiştir s, a.uzunluk() + 3)
+        s.ekle(0)
+        ekle16(değiştir s, a.uzunluk())
+        s.ekleHepsi(a)
+        uzantı(değiştir u, 0, s)
+    son
+    uzantı(değiştir u, 10, [0, 2, 0, 0x1d])
+    // ECDSA P-256 ve P-384, RSA-PSS; yalnız sertifikalarda RSA PKCS#1.
+    uzantı(değiştir u, 13, [0, 16, 4, 3, 5, 3, 8, 4, 8, 5, 8, 6, 4, 1, 5, 1, 6, 1])
+    uzantı(değiştir u, 43, [2, 3, 4])
+    değişken pay: dizi<bayt> = [0, 36, 0, 0x1d, 0, 32]
+    pay.ekleHepsi(anlaşma.x25519Açığı(gizli))
+    uzantı(değiştir u, 51, pay)
+
+    değişken m: dizi<bayt> = [3, 3]
+    m.ekleHepsi(rastgele.dilim(32, 64))
+    m.ekle(32)
+    m.ekleHepsi(oturum)
+    ekle16(değiştir m, 4)
+    ekle16(değiştir m, CHACHA)
+    ekle16(değiştir m, AES)
+    m.ekleHepsi([1, 0])
+    ekle16(değiştir m, u.uzunluk())
+    m.ekleHepsi(u)
+    sabit ilk = elİletisi(1, m)
+    değişken t = Tls(ad, sayısal, kökler, şimdi, gizli, oturum, kayıt: özet.yeniSha256())
+    t.kayıt.ekle(ilk)
+    t.yazKayıt(22, ilk)
+    döndür t
+son

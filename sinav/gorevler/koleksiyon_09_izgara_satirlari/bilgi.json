@@ -1,0 +1,36 @@
+{
+  "kimlik": "koleksiyon_09_izgara_satirlari",
+  "kategori": "koleksiyon",
+  "baslik": "Izgara satırları",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "iki_boyutlu_dizi",
+    "dizi",
+    "esle_metin",
+    "oku_dosya_sonu",
+    "dongu_her_aralik"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "sig_kopya"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Ters yönlü takma ad sondası (öneri 005 D3): KOPYALA sonrası satırlar bağımsızdır. Başvuru anlamında (olağan kip) 'ızgara[b] = ızgara[a]' iki satırı aynı nesne yapar (Python'daki hata da budur), '.kopya()' gerekir; değer anlamında kendiliğinden doğru. Izgarayı aynı satır nesnesini Y kez ekleyerek kurmak da olağan kipte yanlış.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet 5.5 kör inceleme ajanı (öneri 005 D3 takma ad görevleri)",
+    "kaynak": "ana oturumdan alt ajan, 13.12.2026",
+    "tarih": "2026-12-13",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "",
+    "icerik_sha": "7496269d3f58"
+  }
+}

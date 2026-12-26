@@ -1,0 +1,34 @@
+kullan "moduller/menu"
+
+fonksiyon rapor(m: metin) -> metin
+    değişken okunan = menu.çözümle(m) yakala h
+        menu.MenüHatası.Biçim(j) => döndür "bozuk JSON ({j.konum}. harf): " + h.mesaj()
+        menu.MenüHatası.Yapı(yol, beklenen) => döndür "yapı ({yol}, {beklenen}): " + h.mesaj()
+        menu.MenüHatası.Değer(yol, açıklama) => döndür "değer ({yol}, {açıklama}): " + h.mesaj()
+    son
+    değişken ucuz = "-"
+    değişken e = okunan.enUcuz()
+    eğer e != yok ise
+        ucuz = "{e.ad} {e.fiyat.biçimle(2)}"
+    son
+    değişken etiket = 0
+    her y okunan.yemekler içinde
+        etiket += y.etiketler.uzunluk()
+    son
+    değişken vegan = okunan.etiketli("vegan")
+    değişken özet = "{okunan.lokanta}: {okunan.yemekler.uzunluk()} yemek, {etiket} etiket, en ucuz {ucuz}, vegan {vegan.uzunluk()}"
+    eğer değil vegan.boşMu() ise
+        özet += " (" + vegan.birleştir(", ") + ")"
+    son
+    döndür özet + "\n  " + okunan.jsonMetni()
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer değil satır.kırp().boşMu() ise
+        yaz(rapor(satır))
+    son
+son

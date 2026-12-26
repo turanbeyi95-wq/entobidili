@@ -1,0 +1,7 @@
+1: hata: yaş: sayı değil: ' otuz '
+2: hata: şehir: geçersiz seçim: ' Bursa' (Ankara, İstanbul, İzmir, Bursa)
+3: hata: üyelik: geçersiz seçim: ' altın' (standart, altın)
+4: hata: puanlar: sayı değil: ' x'
+5: Ece, 18 yaş, Ankara, standart, 2 puan, toplam 9
+6: Fikret Ak, 40 yaş, İzmir, altın, 1 puan, toplam 3
+geçerli: 2/6

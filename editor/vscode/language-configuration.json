@@ -1,0 +1,46 @@
+{
+  "comments": {
+    "lineComment": "//",
+    "blockComment": ["/*", "*/"]
+  },
+  "brackets": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"]
+  ],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "[", "close": "]" },
+    { "open": "(", "close": ")" },
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] },
+    { "open": "/*", "close": " */", "notIn": ["string"] }
+  ],
+  "autoCloseBefore": ";:.,=}])> \n\t",
+  "surroundingPairs": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"],
+    ["\"", "\""]
+  ],
+  "wordPattern": {
+    "pattern": "0[xXbB][0-9a-fA-F_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d[\\d_]*)?|[\\p{L}_][\\p{L}\\p{N}_]*",
+    "flags": "u"
+  },
+  "indentationRules": {
+    "increaseIndentPattern": {
+      "pattern": "^\\s*(?!.*(?<![\\p{L}\\p{N}_.])son\\s*(?:\\/\\/.*)?$)(?:(?:yoksa\\s+)?eğer(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])ise|yoksa|döngü(?:(?![\\p{L}\\p{N}_]).*)?|her(?![\\p{L}\\p{N}_]).*(?<![\\p{L}\\p{N}_.])içinde|(?:açık\\s+)?bitler\\s+[\\p{L}_][\\p{L}\\p{N}_]*\\s*:.*|(?:yapı|çeşit|arayüz|eşle|dene|yakala)(?:(?![\\p{L}\\p{N}_]).*)?|(?:.*[^\\p{L}\\p{N}_.])?fonksiyon(?:\\s+[\\p{L}_][\\p{L}\\p{N}_]*)?\\s*(?:<[^>]*>)?\\s*\\(.*\\)(?:\\s*->\\s*[^=]*)?|.*=>)\\s*(?:\\/\\/.*)?$",
+      "flags": "u"
+    },
+    "decreaseIndentPattern": {
+      "pattern": "^\\s*(?:son|yoksa(?!\\s*=>)|yakala)(?![\\p{L}\\p{N}_])",
+      "flags": "u"
+    }
+  },
+  "folding": {
+    "offSide": false,
+    "markers": {
+      "start": "^\\s*//\\s*#?(?:region|bölge)\\b",
+      "end": "^\\s*//\\s*#?(?:endregion|bölgesonu)\\b"
+    }
+  }
+}

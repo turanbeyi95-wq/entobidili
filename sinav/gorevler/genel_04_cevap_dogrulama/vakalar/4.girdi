@@ -1,0 +1,10 @@
+ad=A;yaş= 25 ;şehir=Bursa
+ad=B;yaş=18;şehir=Bursa;puanlar=1,5
+ad=C;yaş=120;şehir=Bursa;puanlar=0
+ad=D;yaş=121;şehir=Bursa
+ad=E;yaş=-5;şehir=Bursa
+ad=F;yaş=12.5;şehir=Bursa
+ad=G;yaş=;şehir=Bursa;puanlar=
+ad=H;yaş=30;şehir=Bursa;puanlar=2,,3
+ad=I;yaş=30;şehir=Bursa;puanlar=9,x
+ad=J;yaş=30;şehir=Bursa;puanlar=x,9

@@ -1,0 +1,4 @@
+// Öneri 002: açık adı olmayan dosya programdır, kullanılamaz (D007)
+kullan "moduller/m_program"
+yaz(1)
+//! hata: moduller/m_program hiçbir adı dışa açmıyor

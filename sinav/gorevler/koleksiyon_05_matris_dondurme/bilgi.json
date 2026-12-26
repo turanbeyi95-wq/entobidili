@@ -1,0 +1,45 @@
+{
+  "kimlik": "koleksiyon_05_matris_dondurme",
+  "kategori": "koleksiyon",
+  "baslik": "Matris döndürme ve aynalama",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "iki_boyutlu_dizi",
+    "dizi",
+    "fonksiyon",
+    "fonksiyon_degeri",
+    "suz_donustur_indirge",
+    "yapisal_esitlik",
+    "esle_metin",
+    "dongu_her_aralik",
+    "oku_dosya_sonu",
+    "hata_firlatir",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "sig_kopya",
+    "yerinde_guncelleme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "dizi<dizi<tam>>, ters, kopya, == ile yapısal eşitlik. Dizi başvuru tipidir ve kopya() sığdır: özgünü m.kopya() ile saklayıp Y'yi satırlarda yerinde ters() ile yapan çözüm özgünün satırlarını da çevirir (gizli 'Y' vakasında 'evet', 'YSTY' vakasında 'hayır' der); özgünü hiç kopyalamadan D'yi yerinde yapan çözüm 'D' vakasında 'evet' der. Tuzaklar: sig_kopya (kopya() sığdır), yerinde_guncelleme (ters() yerinde çevirir, değer döndürmez). Gizli vakalar: boş işlem dizisi, Y, D, 1×4 → 4×1, YSTY (özgüne dönüş), 37×50 matriste 1000 işlem. Kör inceleme ekledi: SS ile merkezce simetrik 3×3 (dönüşüm birim değil ama matris aynı: 'özgün' kararını değerlere değil net dönüşüme göre veren çözüm 'hayır' der) ve 1×1 matriste TYS. Zorluk 3: başvuru 73, kör çözüm 99 kod satırı (60–120 aralığı).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin; kör çözümler bütün vakalarda aynı. Gizli vakalar bir makul yanlışı yakalamıyordu: 'özgün' kararını değerlere değil net dönüşümün birim olup olmamasına göre veren çözüm 7 vakanın hepsini geçti, çünkü birim olmayan bir dönüşümün matrisi değiştirmediği simetrik bir vaka yoktu. bilgi.json notu 'sözlükte sığ kopya etiketi yok, tuzak boş' diyordu, oysa sözlükte artık sig_kopya ve yerinde_guncelleme var. Zorluk satır ölçütüne uymuyordu (başvuru 73, kör çözüm 99 kod satırı; bu 60–120 aralığı, yani 3). Nottaki iki tuzak iddiasını Entobi'de denedim, ikisi de doğru: sığ kopya + yerinde ters 3. ve 6. vakada, kopyasız yerinde D 4. vakada yakalanıyor.",
+    "degisiklik": "İki vaka eklendi ve --uret ile beklenenleri üretildi: vakalar/8.girdi (SS, merkezce simetrik 3×3; beklenen 'özgün: evet', net dönüşüme bakan çözüm 'hayır' der) ve vakalar/9.girdi (1×1 matris, TYS). bilgi.json: tuzak = [sig_kopya, yerinde_guncelleme], zorluk 2→3, not güncellendi, inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ koleksiyon_05_matris_dondurme (9 vaka), uyarısız; --incelenmis ile de ✓",
+    "icerik_sha": "1c24e699d023",
+    "gorev_md_sha256": "8cb57af91917",
+    "ozet": "Sorun: 'özgün' kararını değerlere değil net dönüşüme göre veren yanlış çözüm bütün vakaları geçiyordu; not 'sığ kopya etiketi yok' diyordu (sözlükte sig_kopya/yerinde_guncelleme var); zorluk satır ölçütüne uymuyordu. Değişiklik: 8. (SS, merkezce simetrik 3×3) ve 9. (1×1, TYS) vaka; tuzak = sig_kopya, yerinde_guncelleme; zorluk 2→3."
+  }
+}

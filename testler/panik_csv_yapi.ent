@@ -1,0 +1,4 @@
+// Satırın tipi yapı olmalı: sütun adları onun alanlarıdır.
+kullan standart/csv
+yaz(csv.oku<tam>("x\n5\n") yakala _ => [])
+//! hata: csv: satırın tipi yapı olmalı

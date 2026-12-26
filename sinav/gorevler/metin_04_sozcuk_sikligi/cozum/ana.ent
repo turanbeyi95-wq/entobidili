@@ -1,0 +1,37 @@
+sabit HARFLER = "abcçdefgğhıijklmnoöpqrsştuüvwxyz"
+
+değişken n = (oku() ?? "").kırp().tam() yakala _ => 0
+değişken sayılar: harita<metin, tam> = [:]
+değişken toplam = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken sözcük = ""
+    // Sondaki boşluk son sözcüğü de kapatır.
+    her h (satır + " ").küçükHarf() içinde
+        eğer HARFLER.içerir(h) ise
+            sözcük += h
+        yoksa eğer değil sözcük.boşMu() ise
+            sayılar[sözcük] = (sayılar.al(sözcük) ?? 0) + 1
+            toplam += 1
+            sözcük = ""
+        son
+    son
+son
+
+değişken sözcükler = sayılar.anahtarlar()
+sözcükler.sırala(fonksiyon(a: metin, b: metin) -> mantık
+    eğer sayılar[a] != sayılar[b] ise
+        döndür sayılar[a] > sayılar[b]
+    son
+    döndür a < b
+son)
+yaz("toplam: {toplam} sözcük, {sözcükler.uzunluk()} farklı")
+her i, s sözcükler içinde
+    eğer i >= n ise
+        dur
+    son
+    yaz("{s}: {sayılar[s]}")
+son

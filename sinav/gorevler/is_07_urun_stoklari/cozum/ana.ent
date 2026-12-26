@@ -1,0 +1,59 @@
+yapı Ürün
+    ad: metin
+    adet: tam = 0
+    fiyat: tam
+son
+
+değişken ürünler: harita<metin, Ürün> = [:]
+
+fonksiyon işle(p: dizi<metin>) fırlatır SayıHatası
+    eğer p[0] == "ÜRÜN" ise
+        eğer ürünler.içerir(p[1]) ise
+            yaz("zaten var {p[1]}")
+        yoksa
+            ürünler[p[1]] = Ürün(ad: p[2], fiyat: dene p[3].tam())
+        son
+        döndür
+    son
+    eğer p[0] == "RAPOR" ise
+        yaz("--- rapor")
+        değişken toplam = 0
+        her kod, u ürünler içinde
+            değişken tutar = u.adet * u.fiyat
+            toplam += tutar
+            yaz("{kod} {u.ad} {u.adet} x {u.fiyat} = {tutar}")
+        son
+        yaz("toplam {toplam}")
+        döndür
+    son
+    değişken kod = p[1]
+    değişken n = dene p[2].tam()
+    eğer değil ürünler.içerir(kod) ise
+        yaz("bilinmeyen {kod}")
+        döndür
+    son
+    eşle p[0]
+        "GİRİŞ" => ürünler[kod].adet += n
+        "ÇIKIŞ" =>
+            eğer ürünler[kod].adet < n ise
+                yaz("yetersiz {kod}: istenen {n}, var {ürünler[kod].adet}")
+            yoksa
+                ürünler[kod].adet -= n
+            son
+        "ZAM" => ürünler[kod].fiyat = ürünler[kod].fiyat * (100 + n) / 100
+        yoksa => panik("bilinmeyen komut: {p[0]}")
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ").süz(fonksiyon(s: metin) -> mantık
+        döndür değil s.boşMu()
+    son)
+    eğer değil p.boşMu() ise
+        işle(p) yakala h => panik(h.mesaj())
+    son
+son

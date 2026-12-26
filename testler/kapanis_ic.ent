@@ -1,0 +1,32 @@
+// Her çağrının kapanışı kendi yakaladığı değeri taşır; kaynağın sonradan değişmesi onu etkilemez.
+fonksiyon toplaYap(ilk: tam) -> fonksiyon(tam) -> tam
+    değişken durum = [ilk]
+    değişken f = fonksiyon(x: tam) -> tam
+        döndür durum[0] + x
+    son
+    durum[0] = 100
+    döndür f
+son
+değişken s1 = toplaYap(2)
+değişken s2 = toplaYap(0)
+yaz(s1(1), s2(1))
+
+fonksiyon dış(x: tam) -> tam
+    fonksiyon iç(y: tam) -> tam
+        döndür x * 10 + y
+    son
+    döndür iç(3) + iç(4)
+son
+yaz(dış(2))
+
+// Döngü değişkeni her turda ayrı yakalanır.
+değişken fs: dizi<fonksiyon() -> tam> = []
+her i 0..3 içinde
+    fs.ekle(fonksiyon() -> tam
+        döndür i * i
+    son)
+son
+yaz(fs[0](), fs[1](), fs[2]())
+//> 3 1
+//> 47
+//> 0 1 4

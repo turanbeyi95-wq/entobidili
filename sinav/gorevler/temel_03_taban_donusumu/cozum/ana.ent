@@ -1,0 +1,70 @@
+// Taban dönüşümü: 2–36 tabanları arasında; eksi sayılar ve küçük harf rakamlar kabul edilir.
+sabit RAKAMLAR = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+sabit KÜÇÜK_RAKAMLAR = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+// Rakamın değeri; rakam değilse -1. Küçük harfler ayrı tabloda aranır: büyükHarf() Türkçe kurallıdır
+// ("i" → "İ"), Latin rakamı bozar.
+fonksiyon rakamDeğeri(h: metin) -> tam
+    döndür RAKAMLAR.bul(h) ?? KÜÇÜK_RAKAMLAR.bul(h) ?? -1
+son
+
+fonksiyon geçerliTaban(t: tam) -> mantık
+    döndür 2 <= t ve t <= 36
+son
+
+fonksiyon yazılış(n: tam, taban: tam) -> metin
+    eğer n == 0 ise
+        döndür "0"
+    son
+    değişken kalan = n.mutlak()
+    değişken sonuç = ""
+    döngü kalan > 0 iken
+        sonuç = RAKAMLAR[kalan % taban] + sonuç
+        kalan = kalan / taban
+    son
+    eğer n < 0 ise
+        sonuç = "-" + sonuç
+    son
+    döndür sonuç
+son
+
+fonksiyon çevir(sayı: metin, kaynak: tam, hedef: tam) -> metin
+    eğer değil geçerliTaban(kaynak) veya değil geçerliTaban(hedef) ise
+        döndür "geçersiz taban"
+    son
+    değişken eksi = sayı.ileBaşlar("-")
+    değişken gövde = sayı
+    eğer eksi ise
+        gövde = sayı.parça(1, sayı.uzunluk())
+    son
+    // Önce bütün rakamlar denetlenir: geçersiz bir sayı 10^18'i aşabilir, denetlerken değer biriktirmek taşar.
+    her h gövde içinde
+        değişken d = rakamDeğeri(h)
+        eğer d == -1 veya d >= kaynak ise
+            döndür "geçersiz rakam: {h}"
+        son
+    son
+    değişken değer = 0
+    her h gövde içinde
+        değer = değer * kaynak + rakamDeğeri(h)
+    son
+    eğer eksi ise
+        değer = -değer
+    son
+    döndür yazılış(değer, hedef)
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken kaynak = p[1].tam() yakala _ => 0
+    değişken hedef = p[2].tam() yakala _ => 0
+    yaz(çevir(p[0], kaynak, hedef))
+son

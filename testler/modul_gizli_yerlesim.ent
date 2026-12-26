@@ -1,0 +1,26 @@
+// Gizli alan baytlarla da okunmaz, kurulmaz; iç tipteki de.
+kullan "moduller/m_yerlesim" olarak m
+
+değişken s = m.sarılıKur()
+yaz(s.baytlar())
+//! hata: 'Gizli' yapısının gizli alanları var; 'baytlar' başka dosyada kullanılamaz
+yaz(s.g.baytlar())
+//! hata: gizli alan sayının bitleriyle ya da baytlarla okunur ya da değiştirilirdi
+yaz(m.Sarılı.yeni())
+//! hata: 'yeni' başka dosyada kullanılamaz
+yaz(m.Sarılı.baytlardan([1]))
+//! hata: 'baytlardan' başka dosyada kullanılamaz
+yaz(m.Gizli(1, 2))
+//! hata: 'Gizli' yapısının gizli alanları var; başka dosyada oluşturulamaz
+
+// Alan olarak kullanan yapı da baytlarla alışveriş edemez.
+yapı Dış yerleşim 5
+    a: bayt
+    g: m.Gizli
+son
+değişken d = Dış(1, s.g)
+yaz(d.baytlar())
+//! hata: 'baytlar' başka dosyada kullanılamaz
+değişken aygıtı = güvensiz "derlenmemeli" aygıt<m.Gizli>(4096)
+//! hata: 'aygıt' başka dosyada kullanılamaz
+//! hata sayısı: 7

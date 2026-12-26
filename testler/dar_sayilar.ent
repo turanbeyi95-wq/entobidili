@@ -1,0 +1,141 @@
+// Öneri 009, 1. adım: dar tam sayılar, bit işlemleri, yöntemler. Beklenen değerler Python ile doğrulandı.
+sabit MASKE = 0x0f
+sabit KAYIT: doğal32 = 0xffff_0000
+
+yapı Piksel
+    k: bayt
+    y: bayt = 0
+    m: bayt = 255
+son
+
+çeşit Olay
+    Tuş(kod: doğal16)
+    Boş
+son
+
+fonksiyon topla<T>(d: dizi<T>, ilk: T, işlem: fonksiyon(T, T) -> T) -> T
+    değişken t: T = ilk
+    her x d içinde
+        t = işlem(t, x)
+    son
+    döndür t
+son
+
+fonksiyon enAz<T: Sıralanabilir>(a: T, b: T) -> T
+    eğer a < b ise
+        döndür a
+    son
+    döndür b
+son
+
+fonksiyon iki(x: bayt) -> tam
+    döndür x * 2
+son
+
+fonksiyon adı(b: bayt) -> metin
+    eşle b
+        0 => döndür "sıfır"
+        1..=9 => döndür "rakam"
+        255 => döndür "dolu"
+        yoksa => döndür "başka"
+    son
+son
+
+değişken a: bayt = 200
+değişken b: bayt = 100
+yaz(a + b, b - a, (a + b) / 2, a * b, a / 7, a % 7, -a)
+//> 300 -100 150 20000 28 4 -200
+b += 5
+b -= 5
+b *= 2
+b /= 2
+b |= 1
+b &= ~1
+b ^= 0xff
+b ^= 0xff
+b <<= 1
+b >>= 1
+yaz(b)
+//> 100
+
+// yazılı sayı ve tipsiz sabit her genişliğe uyar
+değişken r: doğal32 = 0xffff_ffff
+r = r & MASKE
+yaz(r, KAYIT >> 16, KAYIT | MASKE, r & ~4)
+//> 15 65535 4294901775 11
+değişken sıcak: tam8 = -5
+yaz(sıcak >> 1, sıcak / 2, ~sıcak, sıcak & 0xff)
+//> -3 -3 4 251
+
+// doğal64
+değişken h: doğal64 = 0xffff_ffff_ffff_ffff
+yaz(h, h / 10, h % 10, h >> 60, h - 1)
+//> 18446744073709551615 1844674407370955161 5 15 18446744073709551614
+yaz(h > 5, h > -1, -1 < h, 5 > h, h == h, h != 0, [h, 3], h == 0xffff_ffff_ffff_ffff)
+//> doğru doğru doğru yanlış doğru doğru [18446744073709551615, 3] doğru
+yaz(h.ondalık(), enBüyük(h, 3), enKüçük(h, 3), "{h}", h.metin().uzunluk())
+//> 1.8446744073709552e+19 18446744073709551615 3 18446744073709551615 20
+yaz((h >> 1).tam(), h.sarmalıTam(), h.sarmalıDoğal16(), h.sarmalıTopla(2))
+//> 9223372036854775807 -1 65535 1
+
+// çevirme, sarma, doyma
+yaz((a + b).doğal16(), 300.sarmalıBayt(), (-1).sarmalıBayt(), a.sarmalıTopla(b), b.sarmalıÇıkar(a), a.sarmalıÇarp(b))
+//> 300 44 255 44 156 32
+yaz(a.sarmalıKaydır(1), a.doyumluTopla(b), b.doyumluÇıkar(a), sıcak.doyumluÇıkar(127), h.doyumluTopla(1))
+//> 144 255 0 -128 18446744073709551615
+sabit EN: tam = 9223372036854775807
+yaz(EN.doyumluTopla(1), (-EN).doyumluÇıkar(5), EN.sarmalıTopla(1))
+//> 9223372036854775807 -9223372036854775808 -9223372036854775808
+
+// bitler
+değişken w: doğal16 = 0x1234
+yaz(w.birSayısı(), w.baştakiSıfır(), w.sondakiSıfır(), w.baytlarıÇevir().onaltılı(), w.bitDöndürSola(4).onaltılı(), w.bitDöndürSağa(4).onaltılı())
+//> 5 3 2 3412 2341 4123
+yaz(sıcak.onaltılı(), sıcak.ikili(), w.onaltılı(8), 5.ikili(4), (-1).onaltılı(), 0.baştakiSıfır(), sıcak.bitDöndürSola(1), sıcak.birSayısı())
+//> fb 11111011 00001234 0101 ffffffffffffffff 64 -9 7
+
+// kaplar, yapı, çeşit, T?, harita, genel
+değişken v: dizi<bayt> = [1, 2, 250]
+v.ekle(b)
+v[0] += 9
+yaz(v, v.toplam(), v.bul(250), v.içerir(3), [a, w], [a, 5])
+//> [10, 2, 250, 100] 362 2 yanlış [200, 4660] [200, 5]
+v.sırala()
+yaz(v, v.dönüştür(iki), v.sonuncu() + 10)
+//> [2, 10, 100, 250] [4, 20, 200, 500] 260
+değişken büyükler: dizi<doğal64> = [h, 1, 9223372036854775808]
+büyükler.sırala()
+yaz(büyükler, büyükler.dilim(0, 2).toplam())
+//> [1, 9223372036854775808, 18446744073709551615] 9223372036854775809
+değişken p = Piksel(10)
+p.k += 5
+yaz(p, p == Piksel(15), p.m)
+//> Piksel(k: 15, y: 0, m: 255) doğru 255
+değişken o: bayt? = yok
+yaz(o, o ?? 7)
+//> yok 7
+o = a
+eğer o != yok ise
+    yaz(o + 1)
+son
+//> 201
+değişken sayaç: harita<bayt, doğal32> = [1: 10]
+sayaç[2] = 5
+sayaç[1] += 1
+yaz(sayaç, sayaç[1] + 1)
+//> [1: 11, 2: 5] 12
+değişken kısa: dizi<bayt> = [1, 2, 3]
+yaz(topla(kısa, 0, fonksiyon(t: bayt, x: bayt) -> bayt döndür t + x son))
+//> 6
+yaz(enAz(a, w), enAz(a, 5), adı(0), adı(7), adı(255), adı(80), Olay.Tuş(w))
+//> 200 5 sıfır rakam dolu başka Tuş(4660)
+her i 0..b içinde
+    eğer i > 1 ise
+        dur
+    son
+    yaz(i, "abc"[i])
+son
+//> 0 a
+//> 1 b
+yaz("abc"[v[0]], a.ondalık() / 3.0, a * 0.5, a.mutlak(), v[0].üs(3))
+//> c 66.66666666666667 100.0 200 8

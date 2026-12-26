@@ -1,0 +1,15 @@
+1: sayı değil "-"
+2: sayı değil "+"
+3: sayı değil "--5"
+4: sayı değil "1.5"
+5: sayı değil "1,5"
+6: sayı değil "12 34"
+7: sayı değil "0x1F"
+8: sayı değil "1e3"
+9: sayı değil "12ş"
+10: 0
+11: 0
+12: 7
+13: sayı değil "beş"
+14: sayı değil "+-3"
+geçerli: 3, toplam: 7

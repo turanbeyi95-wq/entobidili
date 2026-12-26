@@ -1,0 +1,102 @@
+// Izgara dizi<dizi<mantık>>; görülen durumlar metin olarak haritada (durum → ilk görüldüğü adım).
+
+// Izgaranın dışı ölü sayılır: al() sınır dışında (eksi sıra dahil) yok döndürür.
+fonksiyon hücre(ı: dizi<dizi<mantık>>, i: tam, j: tam) -> tam
+    değişken satır = ı.al(i)
+    eğer satır != yok ve (satır.al(j) ?? yanlış) ise
+        döndür 1
+    son
+    döndür 0
+son
+
+// Bütün hücreler aynı anda güncellenir: yeni ızgara ayrı kurulur.
+fonksiyon adım(ı: dizi<dizi<mantık>>) -> dizi<dizi<mantık>>
+    değişken yeni: dizi<dizi<mantık>> = []
+    her i, satır ı içinde
+        değişken yeniSatır: dizi<mantık> = []
+        her j, canlı satır içinde
+            değişken k = 0
+            her di -1..=1 içinde
+                her dj -1..=1 içinde
+                    eğer di != 0 veya dj != 0 ise
+                        k += hücre(ı, i + di, j + dj)
+                    son
+                son
+            son
+            yeniSatır.ekle(k == 3 veya (canlı ve k == 2))
+        son
+        yeni.ekle(yeniSatır)
+    son
+    döndür yeni
+son
+
+fonksiyon satırMetni(satır: dizi<mantık>) -> metin
+    değişken m = ""
+    her canlı satır içinde
+        eğer canlı ise
+            m += "#"
+        yoksa
+            m += "."
+        son
+    son
+    döndür m
+son
+
+fonksiyon metne(ı: dizi<dizi<mantık>>) -> metin
+    döndür ı.dönüştür(satırMetni).birleştir("\n")
+son
+
+değişken n = dene (oku() ?? "").kırp().tam()
+değişken ızgara: dizi<dizi<mantık>> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        ızgara.ekle(s.harfler().dönüştür(fonksiyon(h: metin) -> mantık
+            döndür h == "#"
+        son))
+    son
+son
+
+değişken durumlar = [metne(ızgara)]
+değişken görülen: harita<metin, tam> = [:]
+görülen[durumlar[0]] = 0
+değişken şimdiki = ızgara
+değişken döngüBaşı = -1
+değişken döngüSonu = -1
+değişken t = 0
+döngü t < n iken
+    şimdiki = adım(şimdiki)
+    t += 1
+    değişken anahtar = metne(şimdiki)
+    değişken önceki = görülen.al(anahtar)
+    eğer önceki != yok ise
+        döngüBaşı = önceki
+        döngüSonu = t
+        dur
+    son
+    görülen[anahtar] = t
+    durumlar.ekle(anahtar)
+son
+
+değişken sonDurum = durumlar.sonuncu()
+eğer döngüSonu > 0 ise
+    değişken p = döngüSonu - döngüBaşı
+    sonDurum = durumlar[döngüBaşı + (n - döngüBaşı) % p]
+son
+değişken canlıSayısı = 0
+her h sonDurum içinde
+    eğer h == "#" ise
+        canlıSayısı += 1
+    son
+son
+yaz(sonDurum)
+yaz("canlı: {canlıSayısı}")
+eğer döngüSonu > 0 ise
+    yaz("döngü: durum {döngüBaşı} = durum {döngüSonu} (periyot {döngüSonu - döngüBaşı})")
+yoksa
+    yaz("döngü yok")
+son

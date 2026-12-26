@@ -1,0 +1,188 @@
+// `aygıt<T>` (öneri 009, §7.3): gizli okuma, topluca yazma, parça, hizasız kayıt ve gerekçesiz kurma derlenmez.
+//! hata: 'aygıt<T>(…)' 'güvensiz' ister
+//! hata: 'aygıt<T>(…)' 'güvensiz' ister
+//! hata: bu atama aygıtı önce okur, sonra yazar
+//! hata: bu atama aygıtı önce okur, sonra yazar
+//! hata: bu atama aygıtı önce okur, sonra yazar
+//! hata: 'aygıt<Ç>' topluca yazılamaz
+//! hata: büyük uçlu 'dizi<doğal16, 4>' parça olarak verilemez
+//! hata: 'değiştir' argümanı bir yer olmalı (değişken, alan ya da indis)
+//! hata: 'kur' alıcısını değiştirir; geçici bir değer üzerinde çağrılamaz
+//! hata: 'aygıt<Ç>' değerinin 'f' yöntemi yok
+//! hata: 'K' yapısında 'yok1' alanı yok
+//! hata: 'K' yapısında 'vv' alanı yok
+//! hata: büyük uçlu 'dizi<doğal16, 4>' parça olarak verilemez
+//! hata: büyük uçlu 'dizi<doğal16, 4>' parça olarak verilemez
+//! hata: büyük uçlu 'dizi<doğal16, 4>' parça olarak verilemez
+//! hata: büyük uçlu 'dizi<doğal16, 4>' parça olarak verilemez
+//! hata: aygıtın parçası alınmaz
+//! hata: 'aygıt<dizi<Ç, 1>>' üzerinde dolaşılamaz
+//! hata: 1 sırası dizinin dışında
+//! hata: 'aygıt<dizi<Ç, 1>>' alan taşımaz
+//! hata: 'aygıt<K>' indekslenemez
+//! hata: 'aygıt<dizi<Ç, 1>>' değerinin 'uzunluk' yöntemi yok
+//! hata: 'aygıt<K>' değerinin 'baytlar' yöntemi yok
+//! hata: tip uyuşmazlığı
+//! hata: tip uyuşmazlığı
+//! hata: 'aygıt<tam>' olamaz
+//! hata: 'Düz' yapısının yerleşimi yazılmamış; aygıt olamaz
+//! hata: 'Kötü' aygıt olamaz: 'Kötü.b' 2. baytta başlıyor, 4 bayta hizalı değil
+//! hata: 'KötüDizi' aygıt olamaz: 6 baytlık öğelerin dizisinde 4 baytlık kayıt hizasız kalıyor
+//! hata: 'aygıt<dizi<tam>>' olamaz
+//! hata: 'aygıt<aygıt<K>>' olamaz
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+//! hata: 'büyükUçlu' burada yazılamaz
+//! hata: 'dizi<aygıt<K>>' tipinin 'sırala' yöntemi yok
+//! hata: '<' işlemi 'aygıt<K>' ve 'aygıt<K>' için tanımlı değil
+//! hata: '+' işlemi 'aygıt<K>' ve 'tam' için tanımlı değil
+//! hata: 'aygıt<K>' harita anahtarı olamaz
+//! hata: 'aygıt<K>' ile 'aygıt<dizi<Ç, 1>>' karşılaştırılamaz
+//! hata: 'aygıt' 1 tip parametresi alır
+//! hata: 'aygıt<K>' değerinin 'kopya' yöntemi yok
+//! hata: 'adres' 0 argüman alır, 1 verildi
+//! hata: 'aygıt<T>' tip parametresiyle yazılamaz
+//! hata: 'aygıt<K>' yerleşimli yapının alanı olamaz
+//! hata sayısı: 43
+bitler D: doğal32
+    boş: 1 bit
+    n: 31 bit
+    fonksiyon m(öz) -> tam
+        döndür 1
+    son
+    fonksiyon kur(değiştir öz)
+        öz.boş = 1
+    son
+son
+yapı Ç yerleşim 8
+    v: doğal32
+    d: D
+    fonksiyon f(öz) -> tam
+        döndür 1
+    son
+son
+yapı K yerleşim 24
+    v: doğal32
+    d: D
+    c: dizi<Ç, 1>
+    b: dizi<büyükUçlu doğal16, 4>
+son
+yapı Düz
+    x: tam
+son
+yapı Kötü yerleşim 6
+    a: doğal16
+    b: doğal32
+son
+yapı KötüDizi yerleşim 12
+    a: dizi<Kötü2, 2>
+son
+yapı Kötü2 yerleşim 6
+    a: doğal32
+    b: doğal16
+son
+fonksiyon oku(k: aygıt<K>) -> tam
+    döndür k.v.tam()
+son
+fonksiyon ver(k: aygıt<K>) -> aygıt<K>
+    döndür k
+son
+fonksiyon art(değiştir x: doğal32)
+    x = 1
+son
+fonksiyon di(d: dilim<doğal16>) -> tam
+    döndür 1
+son
+fonksiyon kap(k: aygıt<K>)
+    // iddiasız
+    değişken z0 = aygıt<K>(4096)
+    // isimsiz
+    değişken f = güvensiz "x" fonksiyon() -> aygıt<K>
+        döndür aygıt<K>(4096)
+    son
+    // +=
+    k.v += 1
+    // bit yaz
+    k.d.boş = 1
+    // bit +=
+    k.c[0].d.n += 1
+    // parça yaz
+    k.c[0] = k.c[0]
+    // dizi yaz
+    k.b = [1,2,3,4]
+    // değiştir
+    art(değiştir k.v)
+    // değiştiren yöntem
+    k.d.kur()
+    // yapı yöntemi
+    k.c[0].f()
+    // bilinmeyen alan
+    k.yok1
+    // bilinmeyen yaz
+    k.vv = 1
+    // büyük parça
+    değişken p = k.b
+    // büyük parça ver
+    yaz(k.b == k.b)
+    // parça
+    di(k.b[0..2])
+    // parça2
+    yaz(k.c[0..1])
+    // her
+    her x k.c içinde
+        yaz(x)
+    son
+    // sıra dışı
+    k.c[1].v = 1
+    // dizi alanı
+    k.c.v
+    // indeks
+    k[0]
+    // uzunluk
+    yaz(k.c.uzunluk())
+    // baytlar
+    yaz(k.baytlar())
+    // tip
+    k.v = "a"
+    // tip2
+    k.d = 1
+    // aygıt<tam>
+    değişken z24 = güvensiz "x" aygıt<tam>(4096)
+    // aygıt<Düz>
+    değişken z25 = güvensiz "x" aygıt<Düz>(4096)
+    // aygıt<Kötü>
+    değişken z26 = güvensiz "x" aygıt<Kötü>(4096)
+    // KötüDizi
+    değişken z27 = güvensiz "x" aygıt<KötüDizi>(4096)
+    // dizi<tam>
+    değişken z28 = güvensiz "x" aygıt<dizi<tam>>(4096)
+    // aygıt<aygıt>
+    değişken z29 = güvensiz "x" aygıt<aygıt<K>>(4096)
+    // dilim
+    değişken z30 = güvensiz "x" aygıt<dilim<tam>>(4096)
+    // büyük
+    değişken z31 = güvensiz "x" aygıt<dizi<büyükUçlu doğal16, 4>>(4096)
+    // sırala
+    değişken l = [k]
+    l.sırala()
+    // <
+    yaz(k < k)
+    // +
+    yaz(k + 1)
+    // anahtar
+    değişken h: harita<aygıt<K>, tam> = [:]
+    // başka tip
+    yaz(k == k.c)
+    // iki parametre
+    değişken z37: aygıt<K, K>? = yok
+    // kopya
+    yaz(k.kopya().v)
+    // adres.
+    yaz(k.adres(1))
+son
+fonksiyon gn<T>(x: T)
+    değişken z = güvensiz "x" aygıt<T>(4096)
+son
+gn(K.yeni())
+yapı Z yerleşim 8
+    k: aygıt<K>
+son

@@ -1,0 +1,64 @@
+{
+  "kimlik": "modul_04_sirali_liste",
+  "kategori": "modul",
+  "baslik": "Genel sıralı liste kütüphanesi",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/sirali.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "modul_genel",
+    "genel_yapi",
+    "genel_fonksiyon",
+    "gizli_alan",
+    "kurulum_fonksiyonu",
+    "yontem",
+    "dizi",
+    "turkce_sira",
+    "yok_guvenligi",
+    "dongu_iken"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "turkce_sira",
+    "dizi_sinir_panik",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: modülde genel yapı (sirali.SıralıListe<tam> ve <metin> aynı programda), gizli alan + genel kurulum fonksiyonu (tip beklenen tipten çıkarılır, rehber §11). Gizli vakalar: Türk alfabesi sırası (cam < çay, ılık < ilk, armut < Zeytin, ali < Ali), boş listede enKüçük/enBüyük yok (ilk()/[0] ile panik), ilkler(n) sınırları (dilim taşması panik; vaka 4 sonundaki 'ilk -1' 4 ve 3 öğeli listede eksi n'yi sondan sayan dilimi yakalar, 'ilk -2' iki öğeli listede rastlantıyla boş veriyordu), hepsi() ve ilkler()'in yeni dizi döndürmesi (iç diziyi döndüren çözüm 'değiştir' komutundan sonra bozulur). Sürücü genel fonksiyonla yazılmadı: modülün genel tipini parametre alan genel fonksiyonda T çıkarılamıyor (derleyici hatası, bulgu).",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/dogrudan_kurma.ent",
+      "kod": "A006",
+      "aciklama": "SıralıListe başka dosyada doğrudan kurulabiliyor (sirali.SıralıListe()); iç dizisi gizli olmalı, liste yalnız yeniListe() ile kurulmalı."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Belirsizlik yok. Bir zayıflık vardı: vaka 4'teki 'ilk -2' iki öğeli sayı listesine denk geliyor. Bu yüzden eksi n'yi sondan sayan dilim (Python'daki o[:n]) rastlantıyla boş dizi veriyor ve bu yanlış çözüm bütün vakaları geçiyordu. Entobi'deki dilim(0, enKüçük(n, uzunluk)) yazımı ise tek öğeli kelime listesinde panik verdiği için zaten yakalanıyordu.",
+    "degisiklik": "vakalar/4.girdi sonuna 'ilk -1' eklendi (o noktada listeler 4 ve 3 öğeli); beklenen çıktı yeniden üretildi. bilgi.json notu güncellendi, inceleme kaydı yazıldı. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı. 25.12.2026: öneri 014 kısıtı çözüme yazıldı (<T: Sıralanabilir>); görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ modul_04_sirali_liste (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "e1cfa39bfbec",
+    "gorev_md_sha256": "83967051c848",
+    "ozet": "Sorun: vaka 4'teki 'ilk -2' iki öğeli listeye denk geldiği için eksi n'yi sondan sayan dilim rastlantıyla doğru çıkıyordu (Python o[:n] türevi bütün vakaları geçiyordu). Değişiklik: vaka 4 sonuna 'ilk -1' eklendi. Kod noktası sırası, iç diziyi döndürme, hepsini silme, <= ile sayma, harf duyarsız eşitlik yakalanıyor."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "85f83f2cdb85"
+  }
+}

@@ -1,0 +1,34 @@
+sabit KÜÇÜK = "abcçdefgğhıijklmnoöprsştuüvyz"
+sabit BÜYÜK = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ"
+
+fonksiyon kaydır(h: metin, k: tam) -> metin
+    değişken i = KÜÇÜK.bul(h)
+    eğer i != yok ise
+        döndür KÜÇÜK[(i + k) % 29]
+    son
+    i = BÜYÜK.bul(h)
+    eğer i != yok ise
+        döndür BÜYÜK[(i + k) % 29]
+    son
+    döndür h
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken boşluk = satır.bul(" ")
+    değişken sayı = satır
+    değişken düzMetin = ""
+    eğer boşluk != yok ise
+        sayı = satır.parça(0, boşluk)
+        düzMetin = satır.parça(boşluk + 1, satır.uzunluk())
+    son
+    değişken k = dene sayı.tam()
+    değişken sonuç = ""
+    her h düzMetin içinde
+        sonuç += kaydır(h, k)
+    son
+    yaz(sonuç)
+son

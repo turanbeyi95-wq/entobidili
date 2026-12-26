@@ -1,0 +1,6 @@
+// b09: kendini çağıran varsayılan derleyiciyi yığın taşmasıyla çökertiyordu
+fonksiyon f(a: tam = f()) -> tam
+    döndür a
+son
+yaz(f())
+//! hata: 'a' varsayılanı kendini yeniden gerektiriyor

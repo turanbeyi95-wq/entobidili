@@ -1,0 +1,363 @@
+// AES-128-GCM (FIPS 197, NIST SP 800-38D): güvenli bağlantının ikinci şifresi (öneri 020). Programa kapalıdır.
+//
+// Tablo yoktur: S kutusu, 64 baytı birden işleyen kapı devresidir (Boyar ve Peralta, 2010); süre anahtara ve veriye bağlı değildir.
+// Düzlem biçimi: q[b]'nin i. biti, 64 baytın i.sinin b. bitidir.
+kullan standart/iç/kilit
+
+açık yapı AesAnahtarı
+    // 11 tur anahtarı, her biri 8 düzlem.
+    tur: dizi<doğal64, 88>
+    // GHASH anahtarı ve ters bitlisi.
+    h0: doğal64
+    h1: doğal64
+    h0r: doğal64
+    h1r: doğal64
+son
+
+// 8 sözcük × 8 bayttan 8 bit düzlemine ve geri (kendi tersidir): 8×8 bitlik öbeklerin devriği.
+fonksiyon orta(değiştir q: dizi<doğal64, 8>)
+    değişken adım = 4
+    değişken m: doğal64 = 0x0f0f_0f0f_0f0f_0f0f
+    döngü adım > 0 iken
+        her i 0..8 içinde
+            eğer i & adım == 0 ise
+                sabit a = q[i]
+                sabit b = q[i + adım]
+                q[i] = (a & m) | (b & m).sarmalıKaydır(adım)
+                q[i + adım] = ((a >> adım) & m) | (b & ~m)
+            son
+        son
+        adım = adım / 2
+        m = m ^ m.sarmalıKaydır(adım)
+    son
+son
+
+fonksiyon altBaytlar(değiştir q: dizi<doğal64, 8>)
+    sabit q0 = q[0]
+    sabit q1 = q[1]
+    sabit q2 = q[2]
+    sabit q3 = q[3]
+    sabit q4 = q[4]
+    sabit q5 = q[5]
+    sabit q6 = q[6]
+    sabit q7 = q[7]
+    sabit y14 = q4 ^ q2
+    sabit y13 = q7 ^ q1
+    sabit y9 = q7 ^ q4
+    sabit y8 = q7 ^ q2
+    sabit t0 = q6 ^ q5
+    sabit y1 = t0 ^ q0
+    sabit y4 = y1 ^ q4
+    sabit y12 = y13 ^ y14
+    sabit y2 = y1 ^ q7
+    sabit y5 = y1 ^ q1
+    sabit y3 = y5 ^ y8
+    sabit t1 = q3 ^ y12
+    sabit y15 = t1 ^ q2
+    sabit y20 = t1 ^ q6
+    sabit y6 = y15 ^ q0
+    sabit y10 = y15 ^ t0
+    sabit y11 = y20 ^ y9
+    sabit y7 = q0 ^ y11
+    sabit y17 = y10 ^ y11
+    sabit y19 = y10 ^ y8
+    sabit y16 = t0 ^ y11
+    sabit y21 = y13 ^ y16
+    sabit y18 = q7 ^ y16
+    sabit t2 = y12 & y15
+    sabit t4 = (y3 & y6) ^ t2
+    sabit t6 = (y4 & q0) ^ t2
+    sabit t7 = y13 & y16
+    sabit t9 = (y5 & y1) ^ t7
+    sabit t11 = (y2 & y7) ^ t7
+    sabit t12 = y9 & y11
+    sabit t14 = (y14 & y17) ^ t12
+    sabit t16 = (y8 & y10) ^ t12
+    sabit t21 = t4 ^ t14 ^ y20
+    sabit t22 = t6 ^ t16 ^ y19
+    sabit t23 = t9 ^ t14 ^ y21
+    sabit t24 = t11 ^ t16 ^ y18
+    sabit t25 = t21 ^ t22
+    sabit t26 = t21 & t23
+    sabit t27 = t24 ^ t26
+    sabit t29 = (t25 & t27) ^ t22
+    sabit t30 = t23 ^ t24
+    sabit t31 = t22 ^ t26
+    sabit t33 = (t31 & t30) ^ t24
+    sabit t34 = t23 ^ t33
+    sabit t35 = t27 ^ t33
+    sabit t36 = t24 & t35
+    sabit t37 = t36 ^ t34
+    sabit t38 = t27 ^ t36
+    sabit t39 = t29 & t38
+    sabit t40 = t25 ^ t39
+    sabit t41 = t40 ^ t37
+    sabit t42 = t29 ^ t33
+    sabit t43 = t29 ^ t40
+    sabit t44 = t33 ^ t37
+    sabit t45 = t42 ^ t41
+    sabit z0 = t44 & y15
+    sabit z1 = t37 & y6
+    sabit z2 = t33 & q0
+    sabit z3 = t43 & y16
+    sabit z4 = t40 & y1
+    sabit z5 = t29 & y7
+    sabit z6 = t42 & y11
+    sabit z7 = t45 & y17
+    sabit z8 = t41 & y10
+    sabit z9 = t44 & y12
+    sabit z10 = t37 & y3
+    sabit z11 = t33 & y4
+    sabit z12 = t43 & y13
+    sabit z13 = t40 & y5
+    sabit z14 = t29 & y2
+    sabit z15 = t42 & y9
+    sabit z16 = t45 & y14
+    sabit z17 = t41 & y8
+    sabit t46 = z15 ^ z16
+    sabit t48 = z5 ^ z13
+    sabit t53 = z0 ^ z3
+    sabit t54 = z6 ^ z7
+    sabit t57 = z2 ^ z12 ^ t53
+    sabit t58 = z4 ^ t46
+    sabit t59 = z3 ^ t54
+    sabit t60 = t46 ^ t57
+    sabit t61 = z14 ^ t57
+    sabit t62 = z7 ^ z8 ^ t58
+    sabit t63 = z9 ^ z10 ^ t58
+    sabit t64 = z4 ^ t59
+    sabit t65 = t61 ^ t62
+    sabit t66 = z1 ^ t63
+    sabit s0 = t59 ^ t63
+    sabit s6 = z12 ^ t48 ^ ~t62
+    sabit s7 = t48 ^ ~t60
+    sabit s3 = t53 ^ t66
+    sabit s4 = z2 ^ z5 ^ t66
+    sabit s5 = z10 ^ z11 ^ t65
+    sabit s1 = t64 ^ ~s3
+    sabit s2 = z16 ^ z17 ^ ~(t64 ^ t65)
+    q = [s7, s6, s5, s4, s3, s2, s1, s0]
+son
+
+// Sütun içinde bir ve iki bayt ileri.
+fonksiyon ileri1(x: doğal64) -> doğal64
+    döndür ((x >> 1) & 0x7777_7777_7777_7777) | (x.sarmalıKaydır(3) & 0x8888_8888_8888_8888)
+son
+
+fonksiyon ileri2(x: doğal64) -> doğal64
+    döndür ((x >> 2) & 0x3333_3333_3333_3333) | (x.sarmalıKaydır(2) & 0xcccc_cccc_cccc_cccc)
+son
+
+fonksiyon satırKaydır(x: doğal64) -> doğal64
+    sabit s1 = ((x >> 4) & 0x0222_0222_0222_0222) | ((x & 0x0002_0002_0002_0002) << 12)
+    sabit s2 = ((x >> 8) & 0x0044_0044_0044_0044) | ((x & 0x0044_0044_0044_0044) << 8)
+    sabit s3 = (x.sarmalıKaydır(4) & 0x8880_8880_8880_8880) | ((x >> 12) & 0x0008_0008_0008_0008)
+    döndür (x & 0x1111_1111_1111_1111) | s1 | s2 | s3
+son
+
+fonksiyon anahtarKat(değiştir q: dizi<doğal64, 8>, k: dizi<doğal64, 88>, tur: tam)
+    her i 0..8 içinde
+        q[i] = q[i] ^ k[tur * 8 + i]
+    son
+son
+
+// 4 blok birden: q düzlem biçimindedir.
+fonksiyon şifrele(değiştir q: dizi<doğal64, 8>, k: dizi<doğal64, 88>)
+    anahtarKat(değiştir q, k, 0)
+    her tur 1..11 içinde
+        altBaytlar(değiştir q)
+        her i 0..8 içinde
+            q[i] = satırKaydır(q[i])
+        son
+        eğer tur < 10 ise
+            değişken t: dizi<doğal64, 8> = [0; 8]
+            değişken a: dizi<doğal64, 8> = [0; 8]
+            her i 0..8 içinde
+                a[i] = ileri1(q[i])
+                t[i] = q[i] ^ a[i]
+            son
+            // 2·(b0 ^ b1) ^ b1 ^ b2 ^ b3; ikiyle çarpma düzlem kaydırmaktır (x^8 = x^4 + x^3 + x + 1).
+            q[0] = t[7] ^ a[0] ^ ileri2(t[0])
+            q[1] = t[0] ^ t[7] ^ a[1] ^ ileri2(t[1])
+            q[2] = t[1] ^ a[2] ^ ileri2(t[2])
+            q[3] = t[2] ^ t[7] ^ a[3] ^ ileri2(t[3])
+            q[4] = t[3] ^ t[7] ^ a[4] ^ ileri2(t[4])
+            q[5] = t[4] ^ a[5] ^ ileri2(t[5])
+            q[6] = t[5] ^ a[6] ^ ileri2(t[6])
+            q[7] = t[6] ^ a[7] ^ ileri2(t[7])
+        son
+        anahtarKat(değiştir q, k, tur)
+    son
+son
+
+// 64 bayt → sözcükler: w. sözcükte 8k + w sıralı baytlar durur (orta() onları düzleme çevirir).
+fonksiyon dağıt(v: dizi<bayt, 64>) -> dizi<doğal64, 8>
+    değişken q: dizi<doğal64, 8> = [0; 8]
+    her i 0..64 içinde
+        q[i % 8] = q[i % 8] | (v[i].doğal64() << (i / 8 * 8))
+    son
+    orta(değiştir q)
+    döndür q
+son
+
+açık fonksiyon aesAnahtarı(k: dilim<bayt>) -> AesAnahtarı
+    // Tur anahtarları (FIPS 197 §5.2); S kutusu yine devreyle.
+    değişken w: dizi<bayt> = k.dizi()
+    değişken çarpan = 1
+    her i 4..44 içinde
+        değişken b = w.dilim(i * 4 - 4, i * 4)
+        eğer i % 4 == 0 ise
+            değişken v: dizi<bayt, 64> = [0; 64]
+            her j 0..4 içinde
+                v[j] = b[(j + 1) % 4]
+            son
+            değişken q = dağıt(v)
+            altBaytlar(değiştir q)
+            orta(değiştir q)
+            her j 0..4 içinde
+                b[j] = q[j].sarmalıBayt()
+            son
+            b[0] = b[0] ^ çarpan.bayt()
+            çarpan = eğer çarpan == 128 ise 27 yoksa çarpan * 2 son
+        son
+        her j 0..4 içinde
+            w.ekle(w[i * 4 - 16 + j] ^ b[j])
+        son
+    son
+    değişken tur: dizi<doğal64, 88> = [0; 88]
+    her t 0..11 içinde
+        değişken v: dizi<bayt, 64> = [0; 64]
+        her j 0..64 içinde
+            v[j] = w[t * 16 + j % 16]
+        son
+        sabit q = dağıt(v)
+        her j 0..8 içinde
+            tur[t * 8 + j] = q[j]
+        son
+    son
+    // GHASH anahtarı: sıfır bloğun şifrelisi.
+    değişken q: dizi<doğal64, 8> = [0; 8]
+    şifrele(değiştir q, tur)
+    orta(değiştir q)
+    değişken h: dizi<bayt> = []
+    her i 0..16 içinde
+        h.ekle((q[i % 8] >> (i / 8 * 8)).sarmalıBayt())
+    son
+    sabit h1 = kilit.oku64(h, 0).baytlarıÇevir()
+    sabit h0 = kilit.oku64(h, 8).baytlarıÇevir()
+    döndür AesAnahtarı(tur, h0, h1, tersBit(h0), tersBit(h1))
+son
+
+// `tek`: 12 bayt. Veriyi yerinde anahtar akışıyla XOR'lar; `sayaç`: ilk bloğun sayacı (veri için 2, imza için 1).
+açık fonksiyon aesAkışı(değiştir veri: dilim<bayt>, k: AesAnahtarı, tek: dilim<bayt>, sayaç: tam)
+    değişken v: dizi<bayt, 64> = [0; 64]
+    her i 0..64 içinde
+        eğer i % 16 < 12 ise
+            v[i] = tek[i % 16]
+        son
+    son
+    sabit n = veri.uzunluk()
+    her öbek 0..(n + 63) / 64 içinde
+        her j 0..4 içinde
+            sabit s = sayaç + öbek * 4 + j
+            v[j * 16 + 12] = (s >> 24).sarmalıBayt()
+            v[j * 16 + 13] = (s >> 16).sarmalıBayt()
+            v[j * 16 + 14] = (s >> 8).sarmalıBayt()
+            v[j * 16 + 15] = s.sarmalıBayt()
+        son
+        değişken q = dağıt(v)
+        şifrele(değiştir q, k.tur)
+        orta(değiştir q)
+        sabit baş = öbek * 64
+        her i 0..enKüçük(64, n - baş) içinde
+            veri[baş + i] = veri[baş + i] ^ (q[i % 8] >> (i / 8 * 8)).sarmalıBayt()
+        son
+    son
+son
+
+// ---- GHASH: GF(2^128)'de çarpma, tablosuz ----
+
+fonksiyon tersBit(a: doğal64) -> doğal64
+    değişken x = a
+    x = ((x & 0x5555_5555_5555_5555) << 1) | ((x >> 1) & 0x5555_5555_5555_5555)
+    x = ((x & 0x3333_3333_3333_3333) << 2) | ((x >> 2) & 0x3333_3333_3333_3333)
+    x = ((x & 0x0f0f_0f0f_0f0f_0f0f) << 4) | ((x >> 4) & 0x0f0f_0f0f_0f0f_0f0f)
+    döndür x.baytlarıÇevir()
+son
+
+// Eldesiz çarpımın alt 64 biti. Bitler dörder aralıklı ayrılır: olağan çarpmanın eldeleri aradaki boş bitlerde kalır (en çok 16 terim toplanır; 16. taşma
+// yalnız en üst öbekte olur ve atılır).
+fonksiyon eldesiz(x: doğal64, y: doğal64) -> doğal64
+    sabit x0 = x & 0x1111_1111_1111_1111
+    sabit x1 = x & 0x2222_2222_2222_2222
+    sabit x2 = x & 0x4444_4444_4444_4444
+    sabit x3 = x & 0x8888_8888_8888_8888
+    sabit y0 = y & 0x1111_1111_1111_1111
+    sabit y1 = y & 0x2222_2222_2222_2222
+    sabit y2 = y & 0x4444_4444_4444_4444
+    sabit y3 = y & 0x8888_8888_8888_8888
+    sabit z0 = x0.sarmalıÇarp(y0) ^ x1.sarmalıÇarp(y3) ^ x2.sarmalıÇarp(y2) ^ x3.sarmalıÇarp(y1)
+    sabit z1 = x0.sarmalıÇarp(y1) ^ x1.sarmalıÇarp(y0) ^ x2.sarmalıÇarp(y3) ^ x3.sarmalıÇarp(y2)
+    sabit z2 = x0.sarmalıÇarp(y2) ^ x1.sarmalıÇarp(y1) ^ x2.sarmalıÇarp(y0) ^ x3.sarmalıÇarp(y3)
+    sabit z3 = x0.sarmalıÇarp(y3) ^ x1.sarmalıÇarp(y2) ^ x2.sarmalıÇarp(y1) ^ x3.sarmalıÇarp(y0)
+    döndür (z0 & 0x1111_1111_1111_1111) | (z1 & 0x2222_2222_2222_2222) | (z2 & 0x4444_4444_4444_4444) | (z3 & 0x8888_8888_8888_8888)
+son
+
+// `v`nin 16 baytlık blokları y'ye katılır; sonda kalan parça sıfırla doldurulur.
+fonksiyon özetKat(değiştir y: dizi<doğal64, 2>, k: AesAnahtarı, v: dilim<bayt>)
+    değişken y0 = y[0]
+    değişken y1 = y[1]
+    sabit h2 = k.h0 ^ k.h1
+    sabit h2r = k.h0r ^ k.h1r
+    sabit n = v.uzunluk()
+    değişken son_: dizi<bayt, 16> = [0; 16]
+    her i n / 16 * 16..n içinde
+        son_[i % 16] = v[i]
+    son
+    her blok 0..(n + 15) / 16 içinde
+        sabit bütün = blok < n / 16
+        y1 = y1 ^ (eğer bütün ise kilit.oku64(v, blok * 16) yoksa kilit.oku64(son_, 0) son).baytlarıÇevir()
+        y0 = y0 ^ (eğer bütün ise kilit.oku64(v, blok * 16 + 8) yoksa kilit.oku64(son_, 8) son).baytlarıÇevir()
+        sabit y0r = tersBit(y0)
+        sabit y1r = tersBit(y1)
+        // Karatsuba: üst yarılar ters bitli çarpımdan.
+        sabit a = eldesiz(y0, k.h0)
+        sabit b = eldesiz(y1, k.h1)
+        sabit c = eldesiz(y0 ^ y1, h2) ^ a ^ b
+        sabit ar = eldesiz(y0r, k.h0r)
+        sabit br = eldesiz(y1r, k.h1r)
+        sabit cr = eldesiz(y0r ^ y1r, h2r) ^ ar ^ br
+        değişken v0 = a
+        değişken v1 = (tersBit(ar) >> 1) ^ c
+        değişken v2 = b ^ (tersBit(cr) >> 1)
+        değişken v3 = tersBit(br) >> 1
+        // GCM'in bitleri ters sıralıdır: çarpım bir bit kaydırılır, sonra x^128 + x^7 + x^2 + x + 1'e göre indirgenir.
+        v3 = v3.sarmalıKaydır(1) | (v2 >> 63)
+        v2 = v2.sarmalıKaydır(1) | (v1 >> 63)
+        v1 = v1.sarmalıKaydır(1) | (v0 >> 63)
+        v0 = v0.sarmalıKaydır(1)
+        v2 = v2 ^ v0 ^ (v0 >> 1) ^ (v0 >> 2) ^ (v0 >> 7)
+        v1 = v1 ^ v0.sarmalıKaydır(63) ^ v0.sarmalıKaydır(62) ^ v0.sarmalıKaydır(57)
+        v3 = v3 ^ v1 ^ (v1 >> 1) ^ (v1 >> 2) ^ (v1 >> 7)
+        v2 = v2 ^ v1.sarmalıKaydır(63) ^ v1.sarmalıKaydır(62) ^ v1.sarmalıKaydır(57)
+        y0 = v2
+        y1 = v3
+    son
+    y = [y0, y1]
+son
+
+// Kutunun imzası: ek ve şifreli veri.
+açık fonksiyon aesİmzası(k: AesAnahtarı, tek: dilim<bayt>, ek: dilim<bayt>, veri: dilim<bayt>) -> dizi<bayt>
+    değişken y: dizi<doğal64, 2> = [0, 0]
+    özetKat(değiştir y, k, ek)
+    özetKat(değiştir y, k, veri)
+    değişken boylar: dizi<bayt> = []
+    kilit.ekle64(değiştir boylar, (ek.uzunluk().doğal64() * 8).baytlarıÇevir())
+    kilit.ekle64(değiştir boylar, (veri.uzunluk().doğal64() * 8).baytlarıÇevir())
+    özetKat(değiştir y, k, boylar)
+    değişken r: dizi<bayt> = []
+    kilit.ekle64(değiştir r, y[1].baytlarıÇevir())
+    kilit.ekle64(değiştir r, y[0].baytlarıÇevir())
+    aesAkışı(değiştir r, k, tek, 1)
+    döndür r
+son

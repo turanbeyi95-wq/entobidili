@@ -1,0 +1,114 @@
+// Öneri 005 D4 (sistem şekli): sabit boyutlu yapılardan oluşan sayfa tablosu, `çekirdek` profilinde
+// (ENTOBI_PROFIL=çekirdek). Her güncelleme yerindedir: profil hiçbir örtük kopya tanısı vermez ve çalışma
+// anında tek bir kopya bile yapılmaz. Sabit boyutlu değerin (SayfaGirdisi) kopyası serbesttir.
+sabit SAYFA = 4096
+
+yapı SayfaGirdisi
+    çerçeve: tam = 0
+    var: mantık = yanlış
+    yazılabilir: mantık = yanlış
+    erişildi: mantık = yanlış
+    kirli: mantık = yanlış
+son
+
+çeşit Çeviri
+    Fiziksel(adres: tam)
+    SayfaHatası(sayfa: tam, yazma: mantık)
+son
+
+yapı SayfaTablosu
+    girdiler: dizi<SayfaGirdisi> = []
+
+    fonksiyon bağla(değiştir öz, sayfa: tam, çerçeve: tam, yazılabilir: mantık)
+        öz.girdiler[sayfa] = SayfaGirdisi(çerçeve: çerçeve, var: doğru, yazılabilir: yazılabilir)
+    son
+
+    // Yoldan okuyup yoldan yazar: hiçbir kopya yok.
+    fonksiyon çevir(değiştir öz, adres: tam, yazma: mantık) -> Çeviri
+        değişken s = adres / SAYFA
+        eğer değil öz.girdiler[s].var veya (yazma ve değil öz.girdiler[s].yazılabilir) ise
+            döndür SayfaHatası(s, yazma)
+        son
+        öz.girdiler[s].erişildi = doğru
+        eğer yazma ise
+            öz.girdiler[s].kirli = doğru
+        son
+        döndür Fiziksel(öz.girdiler[s].çerçeve * SAYFA + adres % SAYFA)
+    son
+
+    // Girdinin yazmadan önceki hâlini saklar: sabit boyutlu kopya serbesttir (profil tanı vermez). VM'de
+    // yapı yığında durduğu için öğe sonra yazılınca bir yığın kopyası olur; yerel derlemede yazmaç kopyasıdır.
+    fonksiyon erişVeEski(değiştir öz, s: tam) -> SayfaGirdisi
+        değişken eski = öz.girdiler[s]
+        öz.girdiler[s].erişildi = doğru
+        döndür eski
+    son
+
+    // Saat algoritmasının bir turu: erişilmemiş ilk sayfayı döndürür, geçtiklerinin bitini temizler.
+    fonksiyon kurban(değiştir öz) -> tam
+        her i, değiştir g öz.girdiler içinde
+            eğer g.var ise
+                eğer değil g.erişildi ise
+                    döndür i
+                son
+                g.erişildi = yanlış
+            son
+        son
+        döndür -1
+    son
+
+    fonksiyon kirliSayısı(öz) -> tam
+        değişken n = 0
+        her g öz.girdiler içinde
+            eğer g.kirli ise
+                n += 1
+            son
+        son
+        döndür n
+    son
+son
+
+fonksiyon tabloKur(n: tam) -> SayfaTablosu
+    değişken t = SayfaTablosu()
+    her _ 0..n içinde
+        t.girdiler.ekle(SayfaGirdisi())
+    son
+    döndür t
+son
+
+fonksiyon yazdır(ç: Çeviri)
+    eşle ç
+        Fiziksel(a) => yaz("fiziksel {a}")
+        SayfaHatası(s, w) => yaz("sayfa hatası: sayfa {s}, yazma {w}")
+    son
+son
+
+değişken tablo = tabloKur(512)
+her s 0..8 içinde
+    tablo.bağla(s, 100 + s, s % 2 == 0)
+son
+yazdır(tablo.çevir(5000, yanlış))
+yazdır(tablo.çevir(3 * SAYFA + 7, doğru))
+yazdır(tablo.çevir(2 * SAYFA, doğru))
+yazdır(tablo.çevir(9 * SAYFA, yanlış))
+//> fiziksel 414600
+//> sayfa hatası: sayfa 3, yazma doğru
+//> fiziksel 417792
+//> sayfa hatası: sayfa 9, yazma yanlış
+yaz(tablo.kurban(), tablo.kirliSayısı())
+//> 0 1
+değişken hatalar = 0
+değişken toplam = 0
+her tur 0..20000 içinde
+    eşle tablo.çevir((tur % 9) * SAYFA + tur % 100, tur % 4 == 0)
+        Fiziksel(a) => toplam += a % 1000
+        SayfaHatası(_, _) => hatalar += 1
+    son
+son
+yaz(hatalar, toplam, tablo.kirliSayısı(), tablo.girdiler[6].erişildi, tablo.girdiler[7].kirli)
+//> 4444 7805269 4 doğru yanlış
+tablo.girdiler[1].erişildi = yanlış
+değişken eski = tablo.erişVeEski(1)
+yaz(eski.erişildi, tablo.girdiler[1].erişildi, eski.çerçeve)
+//> yanlış doğru 101
+//! kopya: 1

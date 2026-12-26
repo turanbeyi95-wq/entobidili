@@ -1,0 +1,178 @@
+// Dizi yöntemleri: sıralama, arama, kesme, araya koyma, silme, birleştirme, toplam, aralık.
+yapı Kişi
+    ad: metin
+    yaş: tam
+    notlar: dizi<ondalık>
+son
+
+fonksiyon kişi(n: tam) -> Kişi
+    döndür Kişi(ad: "kişi{n}", yaş: 20 + n, notlar: [n.ondalık(), 0.5])
+son
+
+fonksiyon sıra(n: tam, k: tam, m: tam) -> dizi<tam>
+    değişken d: dizi<tam> = []
+    değişken x = k
+    her i 0..n içinde
+        x = (x * 1103515245 + 12345) % 2147483648
+        d.ekle((x - 1073741824) / 7 * m)
+    son
+    döndür d
+son
+
+fonksiyon düzgünMü(d: dizi<tam>) -> mantık
+    her i 1..d.uzunluk() içinde
+        eğer d[i - 1] > d[i] ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// Sıralama: kısa dizi ekleyerek, uzun dizi bayt bayt dağıtarak; uç değerler ve eksi sayılar.
+değişken uç = [5, -1, 9223372036854775807, 0, -9223372036854775807 - 1, 5, -300]
+uç.sırala()
+yaz(uç)
+her n [0, 1, 2, 47, 48, 49, 50, 1000] içinde
+    her m [1, 30000000] içinde
+        değişken d = sıra(n, n + 7, m)
+        değişken önce = d.toplam()
+        d.sırala()
+        yaz(n, düzgünMü(d), d.toplam() == önce, d.al(0), d.al(n - 1))
+        d.ters()
+        yaz(d.al(0), d.al(1), d.al(n / 2))
+        d.sırala()
+        yaz(düzgünMü(d))
+    son
+son
+değişken karma = sıra(60, 3, 1)
+karma.ekle(9223372036854775807)
+karma.ekle(-9223372036854775807 - 1)
+karma.sırala()
+yaz(karma[0], karma[1], karma[-2], karma[-1])
+
+değişken ond = [2.5, -0.0, 0.0, -1.5, 1.0 / 0.0, -1.0 / 0.0, 0.1, -0.0]
+ond.sırala()
+yaz(ond)
+değişken çokOnd: dizi<ondalık> = []
+her x sıra(100, 11, 1) içinde
+    çokOnd.ekle(x.ondalık() / 1000.0)
+son
+çokOnd.sırala()
+yaz(çokOnd[0], çokOnd[49], çokOnd[50], çokOnd[99])
+
+değişken adlar = ["şeker", "çam", "cam", "ıhlamur", "ilik", "Çam", "", "zor", "öz", "oz", "cam", "ağ", "ag"]
+adlar.sırala()
+yaz(adlar)
+adlar.sırala()
+adlar.ters()
+adlar.sırala()
+yaz(adlar.birleştir(","))
+değişken çokAd: dizi<metin> = []
+her x sıra(77, 5, 1) içinde
+    çokAd.ekle("ad{x % 50}")
+son
+çokAd.sırala()
+yaz(çokAd)
+
+// Arama: sayı, ondalık, metin, yapı, iç içe dizi, yok olabilen.
+yaz(uç.bul(5), uç.bul(6), uç.içerir(-300), uç.içerir(301))
+yaz([0.5, 0.0 / 0.0].bul(0.0 / 0.0), [1.5, -0.0].bul(0.0))
+yaz(adlar.bul("cam"), adlar.bul("c" + "am"), adlar.içerir("yok"))
+değişken kişiler = [kişi(0), kişi(1), kişi(2)]
+yaz(kişiler.bul(kişi(2)), kişiler.içerir(kişi(3)), kişiler.bul(kişiler[1]))
+yaz([[1, 2], [], [3]].bul([]), [[1, 2], [3]].bul([3]), [[1]].içerir([1, 2]))
+değişken belki: dizi<tam?> = [1, yok, 3]
+yaz(belki.bul(yok), belki.bul(3), belki.içerir(4), belki.al(1), belki.al(0), belki.al(7))
+
+// Uçlar ve güvenli okuma.
+yaz(uç.ilk(), uç.sonuncu(), adlar.ilk() + "|", adlar.sonuncu(), kişiler.ilk(), kişiler.sonuncu().ad)
+yaz(kişiler.al(1), kişiler.al(3), kişiler.al(-1), adlar.al(2) ?? "-", adlar.al(99) ?? "boş{1}", uç.al(-1) ?? 42)
+değişken seçilen = kişiler.al(0) ?? kişi(9)
+seçilen.notlar.ekle(9.5)
+yaz(seçilen, kişiler[0])
+
+// Dilim: kopyadır; eksi uçlar sondan sayılır.
+değişken parça = kişiler.dilim(1, -1)
+parça[0].ad += "!"
+yaz(parça, kişiler[1].ad, kişiler.dilim(3, 3), kişiler.dilim(-3, 1).uzunluk(), uç.dilim(2, 5), adlar.dilim(0, 2))
+
+// Araya koyma ve silme: her konumda, büyürken.
+değişken a: dizi<tam> = []
+her i 0..12 içinde
+    a.araya(i / 2, i)
+    a.araya(a.uzunluk(), 100 + i)
+    a.araya(-1, -i)
+son
+yaz(a)
+yaz(a.sil(0), a.sil(-1), a.sil(5), a)
+değişken m = ["b{1}", "b{2}"]
+m.araya(0, "ilk{0}")
+m.araya(1, m[2])
+m.araya(-3, m.sil(0))
+yaz(m, m.sil(1))
+m.sil(-1)
+yaz(m)
+kişiler.araya(1, kişi(7))
+kişiler.araya(0, kişiler[1])
+yaz(kişiler.sil(2).ad, kişiler)
+kişiler.sil(0)
+değişken çıkan = kişiler.sil(-1)
+çıkan.notlar[0] = -1.0
+yaz(çıkan, kişiler)
+kişiler.ters()
+yaz(kişiler)
+
+// Birleştirme.
+değişken k1 = [1, 2]
+değişken k2 = k1 + [3] + k1.dilim(0, 0) + k1
+k1.ekleHepsi(k2)
+k1.ekleHepsi([])
+yaz(k1, k2)
+k1.ekleHepsi(k1.dilim(0, 3))
+k1.ekleHepsi(k1.kopya())
+yaz(k1, k1.toplam())
+değişken boş: dizi<metin> = []
+boş.ekleHepsi(adlar.dilim(1, 3))
+boş.ekleHepsi(boş + ["son{1}"])
+yaz(boş, boş + boş == boş, (boş.dilim(1, 1) + boş).uzunluk())
+değişken içİçe = [[1], [2, 3]]
+içİçe[0].ekleHepsi(içİçe[1])
+içİçe.ekleHepsi([[9]] + içİçe)
+içİçe[1].sırala()
+içİçe[-1].ters()
+yaz(içİçe)
+
+// Toplam ve aralık.
+değişken hiç: dizi<ondalık> = []
+yaz(hiç.toplam(), [0.1, 0.2].toplam(), [9223372036854775807, -5, 5].toplam(), [-9223372036854775807, -1].toplam())
+değişken ar: dizi<tam> = 3..8
+yaz(ar, ar.toplam())
+ar = -2..=2
+yaz(ar)
+ar = 5..5
+yaz(ar, (0..100000).sonuncu(), (9223372036854775806..=9223372036854775807).uzunluk())
+
+// Haritada ve alanda duran dizi yerinde değişir.
+değişken h = ["x": [3, 1, 2]]
+h["x"].sırala()
+h["x"].araya(1, 10)
+yaz(h, h["x"].sil(0), h)
+
+// Yalnız bir baytı değişen ve ilk öğesi en küçük olan uzun diziler.
+değişken dar: dizi<tam> = []
+her i 0..100 içinde
+    dar.ekle(1000000 * 256 + i * 77 % 200)
+son
+yaz(düzgünMü(dar))
+dar.sırala()
+yaz(düzgünMü(dar), dar[0], dar[99], dar.toplam())
+değişken küçükBaş = [-5000000000]
+küçükBaş.ekleHepsi(sıra(80, 21, 1))
+küçükBaş.sırala()
+yaz(düzgünMü(küçükBaş), küçükBaş.uzunluk())
+
+// Boşalmış ama yeri duran diziye ekleme.
+değişken boşalan = [7]
+boşalan.çıkar()
+boşalan.ekleHepsi([8, 9])
+yaz(boşalan)

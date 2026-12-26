@@ -1,0 +1,18 @@
+ÜRÜN;A-1;Bant;2
+
+ÜRÜN;a-1;Bant Mavi;2
+ÜRÜN;A-2;Zımba
+ÜRÜN;A-3;Klips;-1
+ÜRÜN;A-4;Raptiye;x
+ÜRÜN;A-5;Cetvel;0;fazla
+  
+GİRİŞ;A-1
+GİRİŞ;A-1;3;4
+;;
+GİRİŞ
+TRANSFER;A-1;2
+GİRİŞ;A-1;6
+ÇIKIŞ;A-1;6
+ÇIKIŞ;Z-9;sıfır
+ÜRÜN;a-1;Bant;x
+SAYIM

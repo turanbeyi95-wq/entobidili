@@ -1,0 +1,80 @@
+// Öneri 005, 4.10: değer kipinde okunur yerler ve `değiştir` tanıları.
+yapı Nokta
+    x: tam
+    fonksiyon taşı(öz)
+        öz.x += 1
+    son
+    fonksiyon ileri(değiştir öz)
+        öz.x += 1
+    son
+son
+
+arayüz Hareket
+    fonksiyon ileri(öz)
+son
+
+yapı Araba uygula Hareket
+    hız: tam
+    fonksiyon ileri(değiştir öz)
+        öz.hız += 1
+    son
+son
+
+fonksiyon okunur(d: dizi<tam>, n: tam)
+    d.ekle(1)
+    n = 2
+son
+
+fonksiyon ekle(değiştir d: dizi<tam>, x: tam)
+    d.ekle(x)
+son
+
+fonksiyon iki(değiştir a: tam, değiştir b: tam)
+    a = b
+son
+
+fonksiyon varsayılanlı(değiştir d: dizi<tam> = [])
+    d.ekle(1)
+son
+
+fonksiyon yeni() -> Nokta
+    döndür Nokta(0)
+son
+
+fonksiyon ana()
+    değişken d = [1, 2]
+    ekle(d, 3)
+    okunur(değiştir d, 1)
+    ekle(değiştir d.dilim(0, 1), 1)
+    iki(değiştir d[0], değiştir d[1])
+    yeni().ileri()
+    sabit s = Nokta(0)
+    s.x = 1
+    her x d içinde
+        x += 1
+    son
+    her değiştir x d içinde
+        d.ekle(x)
+    son
+    değişken f = fonksiyon(p: Nokta)
+        p.x = 3
+    son
+    değişken g = ekle
+son
+
+ana()
+//! hata: "T100"
+//! hata: "T104"
+//! hata: "T099","mesaj":"'d' parametresi
+//! hata: "T099","mesaj":"'n' parametresi
+//! hata: "T103"
+//! hata: "T096"
+//! hata: "T097"
+//! hata: "T098","mesaj":"'değiştir' argümanı bir yer
+//! hata: "T102","mesaj":"aynı çağrıda
+//! hata: "T098","mesaj":"'ileri' alıcısını
+//! hata: "T101","mesaj":"'s' sabittir
+//! hata: "T101","mesaj":"'x' döngü değişkeni
+//! hata: "T102","mesaj":"bu yer şu anda
+//! hata: "T099","mesaj":"'p' parametresi okunur; isimsiz
+//! hata: "T103"

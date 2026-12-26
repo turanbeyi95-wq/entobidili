@@ -1,0 +1,10 @@
+0.0.0.0 -> 0
+255.255.255.255 -> 4294967295
+127.0.0.1 -> 2130706433
+1.2.3.4. -> hata: 4 parça olmalı, 5 parça var
+.1.2.3 -> hata: 1. parça boş
+1..2.3 -> hata: 2. parça boş
+1.2.3.4.5 -> hata: 4 parça olmalı, 5 parça var
+abc -> hata: 4 parça olmalı, 1 parça var
+172.16.254.1 -> 2886794753
+geçerli: 4, geçersiz: 5

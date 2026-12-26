@@ -1,0 +1,5 @@
+// Başka modülün genel gövdesindeki hata o modülün dosyasına ve konumuna çizilir. Eskiden bu dosyanın
+// (öbür dosyanın bayt konumuna denk gelen) boş satırı gösteriliyordu.
+kullan "moduller/m_genel_hata"
+yaz(m_genel_hata.oku(1))
+//! hata: m_genel_hata.ent:6:23

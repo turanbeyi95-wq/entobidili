@@ -1,0 +1,22 @@
+fonksiyon arttır(değiştir d: dizi<tam>) -> tam
+    d.ekle(77)
+    döndür 1
+son
+fonksiyon iki(a: dizi<tam>, b: tam) -> metin
+    döndür "{a} {b}"
+son
+fonksiyon ana()
+    değişken m = [1, 2, 3, 4, 5, 6, 7, 8]
+    yaz(m, m.sil(0))
+    yaz(m, m.çıkar())
+    yaz(m, arttır(değiştir m))
+    yaz("{m} {m.çıkar()}")
+    yaz(iki(m, m.çıkar()))
+    yaz(m, [m.çıkar()], m)
+    yaz(m.uzunluk(), m.çıkar(), m)
+    yaz(m.uzunluk() * 10 + m.sil(0), m)
+    değişken h = ["a": 1, "b": 2]
+    yaz(h, h.sil("a"), h)
+    yaz(h.uzunluk(), h.sil("b"), h)
+son
+ana()

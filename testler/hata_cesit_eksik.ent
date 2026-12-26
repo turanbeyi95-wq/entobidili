@@ -1,0 +1,13 @@
+çeşit Renk
+    Kırmızı
+    Yeşil
+    Mavi
+son
+fonksiyon ad(r: Renk) -> metin
+    eşle r
+        Kırmızı => döndür "k"
+        Yeşil => döndür "y"
+    son
+    döndür "?"
+son
+//! hata: eksik: Mavi

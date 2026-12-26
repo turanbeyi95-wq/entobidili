@@ -1,0 +1,40 @@
+satır 2: alan sayısı yanlış
+satır 3: alan sayısı yanlış
+satır 5: geçersiz tarih '29.02.2025'
+satır 6: geçersiz tarih '29.02.2100'
+satır 8: geçersiz tarih '15.13.2026'
+satır 9: geçersiz tarih '00.05.2026'
+satır 10: geçersiz tarih 'abc'
+satır 11: geçersiz tarih ''
+satır 12: geçersiz tarih '31.04.2026'
+satır 14: geçersiz adet 'abc'
+satır 15: geçersiz adet '-2'
+satır 16: geçersiz adet '2,5'
+satır 17: geçersiz adet '10001'
+satır 19: geçersiz adet ''
+satır 20: geçersiz fiyat 'abc'
+satır 21: geçersiz fiyat '0'
+satır 22: geçersiz fiyat '0,00'
+satır 23: geçersiz fiyat '-5'
+satır 24: geçersiz fiyat '12,345'
+satır 25: geçersiz fiyat '1.234,50'
+satır 26: geçersiz fiyat ''
+satır 29: geçersiz tarih '1.03.2026'
+satır 30: geçersiz tarih '15.3.2026'
+satır 31: geçersiz tarih '15.03.26'
+satır 32: geçersiz tarih '2026-03-15'
+satır 33: geçersiz tarih '+1.03.2026'
+satır 34: geçersiz adet '+3'
+satır 35: geçersiz fiyat ',5'
+satır 36: geçersiz fiyat '12,'
+satır 37: geçersiz fiyat '1,2,3'
+satır 38: geçersiz fiyat '+5'
+aylar:
+Şubat 2024: 1 satış, 25,00 TL
+Haziran 2026: 2 satış, 125.000,05 TL
+Aralık 2026: 1 satış, 3,30 TL
+müşteriler:
+Ali Rıza: 125.028,35 TL
+en çok satan ürün: Kalem (10003 adet)
+genel toplam: 125.028,35 TL
+geçerli satır: 4, hatalı satır: 31

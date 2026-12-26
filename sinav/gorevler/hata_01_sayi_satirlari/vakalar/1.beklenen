@@ -1,0 +1,7 @@
+1: 42
+2: -17
+3: sayı değil "abc"
+4: boş satır
+5: 8
+6: aralık dışında "12345678901234567890"
+geçerli: 3, toplam: 33

@@ -1,0 +1,21 @@
+// Harf çizelgeleri: çevirme, boşluk ve sıra her harfte sanal makineyle aynı (bütün Unicode elle denendi; burada ilk 9000 ve seçilmişler).
+fonksiyon bak(k: tam)
+    değişken h = harfKodundan(k)
+    değişken b = h.büyükHarf()
+    değişken c = h.küçükHarf()
+    değişken t = (h + "x" + h).kırp().uzunluk()
+    değişken s = h.karşılaştır("m") * 4 + h.karşılaştır("5") * 16 + h.karşılaştır("I") * 64 + "ş".karşılaştır(h)
+    eğer b != h veya c != h veya t != 3 veya s != 81 veya h.uzunluk() != 1 veya h.harfKodu() != k ise
+        yazBitişik(k, " ", b, c, t, " ", s, ";")
+    son
+son
+fonksiyon ana()
+    her k 1..9000 içinde
+        bak(k)
+    son
+    her k [12288, 42560, 43968, 64256, 64262, 65313, 65345, 65535, 65536, 66560, 66600, 125184, 125218, 128512, 1114111] içinde
+        bak(k)
+    son
+    yaz("")
+son
+ana()

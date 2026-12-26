@@ -1,0 +1,82 @@
+// Her işlem yeni bir matris üretir; özgün matris hiç değişmez, sonunda == ile karşılaştırılır.
+fonksiyon saatYönünde(m: dizi<dizi<tam>>) -> dizi<dizi<tam>>
+    değişken sonuç: dizi<dizi<tam>> = []
+    her j 0..m[0].uzunluk() içinde
+        değişken satır: dizi<tam> = []
+        her i 0..m.uzunluk() içinde
+            satır.ekle(m[m.uzunluk() - 1 - i][j])
+        son
+        sonuç.ekle(satır)
+    son
+    döndür sonuç
+son
+
+fonksiyon tersYönde(m: dizi<dizi<tam>>) -> dizi<dizi<tam>>
+    değişken sonuç: dizi<dizi<tam>> = []
+    değişken c = m[0].uzunluk()
+    her j 0..c içinde
+        değişken satır: dizi<tam> = []
+        her s m içinde
+            satır.ekle(s[c - 1 - j])
+        son
+        sonuç.ekle(satır)
+    son
+    döndür sonuç
+son
+
+// ters() diziyi yerinde çevirir: önce kopya alınır.
+fonksiyon tersKopya(d: dizi<tam>) -> dizi<tam>
+    değişken t = d.kopya()
+    t.ters()
+    döndür t
+son
+
+fonksiyon yatayAyna(m: dizi<dizi<tam>>) -> dizi<dizi<tam>>
+    döndür m.dönüştür(tersKopya)
+son
+
+fonksiyon dikeyAyna(m: dizi<dizi<tam>>) -> dizi<dizi<tam>>
+    değişken t = m.kopya()
+    t.ters()
+    döndür t
+son
+
+fonksiyon satırıOku(s: metin) -> dizi<tam> fırlatır SayıHatası
+    değişken satır: dizi<tam> = []
+    her parça s.böl(" ") içinde
+        satır.ekle(dene parça.tam())
+    son
+    döndür satır
+son
+
+değişken işlemler = (oku() ?? "").kırp()
+değişken özgün: dizi<dizi<tam>> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        özgün.ekle(dene satırıOku(s))
+    son
+son
+
+değişken m = özgün
+her harf işlemler içinde
+    eşle harf
+        "S" => m = saatYönünde(m)
+        "T" => m = tersYönde(m)
+        "Y" => m = yatayAyna(m)
+        "D" => m = dikeyAyna(m)
+        yoksa => panik("bilinmeyen işlem: {harf}")
+    son
+son
+her satır m içinde
+    yaz(satır.birleştir(" "))
+son
+eğer m == özgün ise
+    yaz("özgün: evet")
+yoksa
+    yaz("özgün: hayır")
+son

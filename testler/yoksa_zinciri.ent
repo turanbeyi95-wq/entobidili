@@ -1,0 +1,24 @@
+// `a ?? b`, iki yan da `T?` ise sonuç `T?`; zincir istenen yerden okunur.
+fonksiyon f(n: tam) -> tam?
+    yaz("f{n}")
+    eğer n > 1 ise
+        döndür n
+    son
+    döndür yok
+son
+yaz(f(0) ?? f(1), f(2) ?? f(9), (f(0) ?? f(3)) ?? 7)
+//> f0
+//> f1
+//> f2
+//> f0
+//> f3
+//> yok 2 3
+değişken h: harita<metin, metin> = ["a": "x"]
+değişken m: metin? = h.al("b") ?? h.al("a")
+yaz(m, h.al("c") ?? h.al("d"), (h.al("a") ?? m) == "x")
+//> x yok doğru
+değişken d: dizi<dizi<tam>?> = [yok, [1, 2]]
+değişken e = d[0] ?? d[1]
+e = e ?? d[0]
+yaz(e, d, d.al(5) ?? [9])
+//> [1, 2] [yok, [1, 2]] [9]

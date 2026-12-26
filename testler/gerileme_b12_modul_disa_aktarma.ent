@@ -1,0 +1,10 @@
+// b12: kütüphanenin fonksiyonlarında geçmeyen açık sabitleri de dışarıdan okunur.
+// Öneri 002 ile kütüphanede değişken ve dizi sabiti olamaz (D003); yalnız skaler açık sabit.
+kullan "moduller/sabitler"
+yaz(sabitler.A, sabitler.B)
+fonksiyon f() -> tam
+    döndür sabitler.A + sabitler.B
+son
+yaz(f())
+//> 1 2
+//> 3

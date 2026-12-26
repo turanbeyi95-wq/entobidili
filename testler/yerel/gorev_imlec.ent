@@ -1,0 +1,22 @@
+// Harf imleci: başlatanın son baktığı metni görev bırakır, adresi başlatanda başka metne verilir.
+fonksiyon kur(n: tam) -> metin
+    değişken m = "ğü{n}şöçışğüşöçı{n}ğü"
+    eğer m[9] == "?" ise
+        yaz("olmaz")
+    son
+    döndür m
+son
+fonksiyon boy(m: metin) -> tam
+    döndür m.uzunluk()
+son
+değişken t = 0
+değişken s = ""
+her n 10..60 içinde
+    eğer doğru ise
+        değişken g = başlat boy(kur(n))
+        t += g.sonuç()
+    son
+    değişken y = "abcdefgh{n}ijklğüşöçıabcd"
+    s += y[9] + y[12]
+son
+yaz(t, s)

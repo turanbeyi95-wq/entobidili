@@ -1,0 +1,15 @@
+// Büyük harfle başlayan adlar anahtar sözcük sayılmaz.
+çeşit Yön
+    Son
+    Dur
+son
+değişken e = Son
+eşle e
+    Son => yaz("son")
+    Dur => yaz("dur")
+son
+//> son
+değişken Döngü = 4
+Döngü = Döngü + 1
+yaz(Döngü, e == Son)
+//> 5 doğru

@@ -1,0 +1,40 @@
+// `bul` bulamayınca yok verir (öneri 013).
+değişken s = "ad=çiğdem"
+değişken i = s.bul("=")
+eğer i != yok ise
+    yaz(s.parça(0, i), s.parça(i + 1, s.uzunluk()))
+    //> ad çiğdem
+son
+yaz(s.bul("ğ"), s.bul("z"), s.bul(""), "".bul("a"), s.bul("z") ?? s.uzunluk())
+//> 5 yok 0 yok 9
+değişken d = [3, -1, 3]
+yaz(d.bul(3), d.bul(-1), d.bul(7) == yok, d.bul(3) == 0)
+//> 0 1 doğru doğru
+// `bul`dan gelmeyen `tam?` değerin -1 ile karşılaştırılması olağandır.
+değişken en: tam? = d.al(1)
+yaz(en == -1, en != -1)
+//> doğru yanlış
+fonksiyon yer(m: metin, p: metin) -> tam?
+    döndür m.bul(p)
+son
+yaz(yer("abc", "c"), yer("abc", "d"), [yer("abc", "a")])
+//> 2 yok [0]
+// Metin, yapı ve iç içe dizi öğelerinde de ilk uyan yer.
+yapı Nokta
+    x: tam
+    ad: metin
+son
+değişken n = [Nokta(1, "a"), Nokta(2, "b"), Nokta(2, "b")]
+yaz(["a", "b", "b"].bul("b"), n.bul(Nokta(2, "b")), n.bul(Nokta(2, "c")), [[1], [2, 3]].bul([2, 3]), [1.5, 2.5].bul(2.5))
+//> 1 1 yok 1 1
+yaz(["a", "b"].içerir("b"), n.içerir(Nokta(1, "a")), n.içerir(Nokta(3, "a")), "şeker".bul("ker"), "aç aç".bul("ç a"))
+//> doğru doğru yanlış 2 1
+// Sonuç başka bir `tam?` ile karşılaştırılır; çıkarılan öğe artık bulunmaz.
+değişken bir: tam? = 1
+değişken hiç: tam? = yok
+yaz(d.bul(-1) == bir, d.bul(7) == hiç, d.bul(-1) == hiç, "abc".bul("b") == bir, "abc".bul("z") == hiç)
+//> doğru doğru yanlış doğru doğru
+değişken kısalan = [4, 5, 6]
+kısalan.çıkar()
+yaz(kısalan.bul(6), kısalan.bul(5), kısalan.içerir(6))
+//> yok 1 yanlış

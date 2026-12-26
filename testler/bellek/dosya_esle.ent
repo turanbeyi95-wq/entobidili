@@ -1,0 +1,23 @@
+// Hatalar `DosyaHatası`dır; olağan dosyada eşleme dosyanın sonunu aşamaz.
+fonksiyon dene1(yol: metin, konum: tam, boy: tam)
+    eşle dosyaEşle(yol, konum, boy)
+        Tamam(_) => yaz("eşlendi")
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+dene1("yok.bin", 0, 1)
+dene1("veri.bin", 0, 8192)
+dene1("veri.bin", 0, 8193)
+dene1("veri.bin", 8191, 1)
+dene1("veri.bin", 8192, 1)
+dene1("veri.bin", 9000, 1)
+dene1("veri.bin", 9223372036854775807, 9223372036854775807)
+dene1(".", 0, 1)
+//> 'yok.bin' bulunamadı
+//> eşlendi
+//> 'veri.bin': dosya istenen aralıktan kısa
+//> eşlendi
+//> 'veri.bin': dosya istenen aralıktan kısa
+//> 'veri.bin': dosya istenen aralıktan kısa
+//> 'veri.bin': dosya istenen aralıktan kısa
+//> '.': bu bir klasör, dosya değil

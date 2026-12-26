@@ -1,0 +1,6 @@
+// b13: kendini gerektiren alan varsayılanı
+yapı A
+    n: tam = A().n + 1
+son
+yaz(A().n)
+//! hata: T077

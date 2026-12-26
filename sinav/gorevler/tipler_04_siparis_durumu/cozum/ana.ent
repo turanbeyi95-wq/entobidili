@@ -1,0 +1,134 @@
+çeşit Durum
+    Bekliyor
+    Hazırlanıyor
+    Kargoda(takip: metin)
+    Teslim(gün: tam)
+    İptal(neden: metin)
+
+    fonksiyon ad(öz) -> metin
+        eşle öz
+            Bekliyor => döndür "Bekliyor"
+            Hazırlanıyor => döndür "Hazırlanıyor"
+            Kargoda(_) => döndür "Kargoda"
+            Teslim(_) => döndür "Teslim"
+            İptal(_) => döndür "İptal"
+        son
+    son
+
+    fonksiyon açıklama(öz) -> metin
+        eşle öz
+            Bekliyor => döndür "onay bekliyor"
+            Hazırlanıyor => döndür "hazırlanıyor"
+            Kargoda(t) => döndür "kargoda, takip no {t}"
+            Teslim(g) => döndür "{g} günde teslim edildi"
+            İptal(n) => döndür "iptal edildi: {n}"
+        son
+    son
+
+    fonksiyon kapalıMı(öz) -> mantık
+        eşle öz
+            Teslim(_), İptal(_) => döndür doğru
+            yoksa => döndür yanlış
+        son
+    son
+son
+
+yapı Sipariş
+    no: metin
+    durum: Durum = Bekliyor
+    değişiklik: tam = 0
+son
+
+// Komutun bu durumdan götürdüğü yeni durum; geçiş yoksa yok.
+fonksiyon geçiş(d: Durum, komut: metin, p: dizi<metin>) -> Durum?
+    eşle d
+        Bekliyor =>
+            eşle komut
+                "hazırla" => döndür Hazırlanıyor
+                "iptal" => döndür İptal(neden(p))
+            son
+        Hazırlanıyor =>
+            eşle komut
+                "kargola" => döndür Kargoda(p[2])
+                "iptal" => döndür İptal(neden(p))
+            son
+        Kargoda(_) =>
+            eğer komut == "teslim" ise
+                döndür Teslim(p[2].tam() yakala _ => 0)
+            son
+        Teslim(_), İptal(_) => döndür yok
+    son
+    döndür yok
+son
+
+fonksiyon neden(p: dizi<metin>) -> metin
+    eğer p.uzunluk() < 3 ise
+        döndür "belirtilmedi"
+    son
+    döndür p.dilim(2, p.uzunluk()).birleştir(" ")
+son
+
+değişken siparişler: harita<metin, Sipariş> = [:]
+
+fonksiyon bul(no: metin) -> Sipariş?
+    değişken sp = siparişler.al(no)
+    eğer sp == yok ise
+        yaz("hata: {no} bulunamadı")
+    son
+    döndür sp
+son
+
+// 'bul' kaydın kopyasını verir; değişen kopya haritaya geri yazılır.
+fonksiyon ilerlet(komut: metin, p: dizi<metin>)
+    değişken sp = bul(p[1])
+    eğer sp != yok ise
+        eğer sp.durum.kapalıMı() ise
+            yaz("hata: {sp.no} kapalı sipariş")
+        yoksa
+            değişken yeni = geçiş(sp.durum, komut, p)
+            eğer yeni == yok ise
+                yaz("hata: {sp.no} {sp.durum.ad()} durumunda, '{komut}' yapılamaz")
+            yoksa
+                sp.durum = yeni
+                sp.değişiklik += 1
+                siparişler[sp.no] = sp
+            son
+        son
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    eşle p[0]
+        "yeni" =>
+            eğer siparişler.içerir(p[1]) ise
+                yaz("hata: {p[1]} zaten var")
+            yoksa
+                siparişler[p[1]] = Sipariş(no: p[1])
+            son
+        "durum" =>
+            değişken sp = bul(p[1])
+            eğer sp != yok ise
+                yaz("{sp.no}: {sp.durum.açıklama()}")
+            son
+        "hazırla", "kargola", "teslim", "iptal" => ilerlet(p[0], p)
+        yoksa => yaz("hata: bilinmeyen komut '{p[0]}'")
+    son
+son
+
+değişken kapalı = 0
+her sp siparişler.değerler() içinde
+    yaz(sp)
+    eğer sp.durum.kapalıMı() ise
+        kapalı += 1
+    son
+son
+yaz("açık: {siparişler.uzunluk() - kapalı}, kapalı: {kapalı}")

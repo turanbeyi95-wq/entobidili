@@ -1,0 +1,28 @@
+fonksiyon derin(n: tam) -> tam
+    döndür derin(n + 1) + 1
+son
+fonksiyon dip(x: dizi<tam>, i: tam) -> tam
+    döndür x[i]
+son
+fonksiyon orta(n: tam) -> tam
+    eğer n == 0 ise
+        döndür dip([1, 2], 5)
+    son
+    döndür orta(n - 1)
+son
+fonksiyon yavaş() -> tam
+    uyu(30)
+    yaz("yavaş bitti")
+    döndür 1
+son
+fonksiyon dış(n: tam) -> tam
+    yaz("dış ğ")
+    değişken y = başlat yavaş()
+    değişken i = başlat orta(n)
+    döndür i.sonuç() + y.sonuç()
+son
+eğer doğru ise
+    değişken g = başlat orta(2)
+    yaz("blokta")
+son
+yaz("olmaz")

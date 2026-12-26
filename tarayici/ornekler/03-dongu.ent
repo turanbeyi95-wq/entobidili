@@ -1,0 +1,12 @@
+// Döngüler
+// 7'nin çarpım tablosu
+her i 1..=10 içinde
+    yaz("7 x {i} = {7 * i}")
+son
+
+// Koşul tutana dek ikiye katla
+değişken sayı = 1
+döngü sayı < 1000 iken
+    sayı *= 2
+son
+yaz("1000'i geçen ilk katlama: {sayı}")

@@ -1,0 +1,58 @@
+// Öneri 005, 4.4: ödünç adı bütün bir değişkeni gösterebilir, ondan yeni ödünç alınabilir; ayrı alan ayrı yerdir.
+yapı P
+    d: dizi<tam>
+    x: tam
+son
+değişken t = 1
+fonksiyon bas()
+    yaz("t", t)
+son
+fonksiyon f()
+    değişken p = P([1], 2)
+    değişken y: tam? = 1
+    eğer doğru ise
+        değiştir m = p
+        değiştir n = m.d
+        n.ekle(2)
+        n = [4]
+        m.x += 1
+        m.d.ekle(5)
+    son
+    eğer doğru ise
+        değiştir n = p.d
+        n.ekle(6)
+        p.x *= 10
+        n.ekle(7)
+    son
+    değiştir q = y
+    q = 3
+    değiştir r = t
+    r += 1
+    r = r * 5
+    bas()
+    yaz(p, y, t)
+son
+f()
+// Aynı yer iç içe ödünç: içteki çağrı biterken dıştaki erişim açık kalır.
+değişken k = [[1, 2], [3]]
+fonksiyon oku2()
+    eğer t == 0 ise
+        yaz(k)
+    son
+son
+fonksiyon içte()
+    değiştir m = k[1]
+    oku2()
+    m.ekle(9)
+son
+fonksiyon dışta(değiştir a: dizi<tam>)
+    a.ekle(0)
+    içte()
+son
+içte()
+yaz(k)
+dışta(değiştir k[0])
+//> t 10
+//> P(d: [4, 5, 6, 7], x: 30) 3 10
+//> [[1, 2], [3, 9]]
+//! panik: 'k' şu anda başka bir yerde değiştiriliyor

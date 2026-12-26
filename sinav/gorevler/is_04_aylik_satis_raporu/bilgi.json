@@ -1,0 +1,52 @@
+{
+  "kimlik": "is_04_aylik_satis_raporu",
+  "kategori": "is",
+  "baslik": "Aylık satış raporu",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "turkce_sira",
+    "harita",
+    "yapi",
+    "dizi",
+    "hata_firlatir",
+    "genel_hata",
+    "sonuc_esle",
+    "yok_guvenligi",
+    "daraltma",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "sayi_bicim",
+    "modul_standart",
+    "zaman",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "fonksiyon",
+    "suz_donustur_indirge"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_sira",
+    "dizi_sinir_panik",
+    "harita_sira",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "CSV benzeri ayrıştırma + hatalı satır raporu + üç ayrı toplama. Gizli vakalar: kod noktası sırasının Türk sırasından ayrıldığı adlar (Ağaoğlu < Ahmet, Işık < İpek < Jale, Ömer < Pelin, Şule < Tarık, Uğur < Ümit < Volkan, küçük harfli 'deniz market' Ahmet ile Ece arasında; Ayşe < Ayşe Nur < Ayşen: kısa önce, boşluk harften önce), ' Ayşe ' kırpılıp Ayşe ile birleşir, en çok satan üründe eşitlik (Şeker ile Tuz 6'şar: Türk sırasıyla Şeker; ilk görülen ya da kod noktası Tuz verir), aynı ay adının farklı yılları (Ocak 2025 / Ocak 2026), karışık tarih sırası, takvim denetimi (31.04, 29.02.2025, 29.02.2100 geçersiz; 29.02.2024 geçerli; 00.05, 15.13), metindeki biçim şartları (1.03.2026, 15.3.2026, 15.03.26, 2026-03-15, +1.03.2026 geçersiz tarih; +3 geçersiz adet; ,5 / 12, / 1,2,3 / +5 / 12,345 / 1.234,50 / 0 / 0,00 geçersiz fiyat; 1,1 = 1,10), alan sayısı eksik/fazla, denetim sırası (tarih ve adet birlikte bozuk), başlıksız boş girdi, yalnız başlık, binlik ayıraçlı büyük toplamlar, hepsi hatalı satırlar ('yok'). zaman.tarihÇözümle bu biçimlerin bir kısmını kabul ettiği (1.3.2026, 15.03.26 → yıl 26, 2026-03-15, +1.03.2026) için yalnız ona dayanan çözüm yanlış çıkar; başvuru biçimi elle denetler, takvimi zaman.geçerliTarihMi ile (rehber §15). Ay adları dizidedir (zaman.Tarih'in saat/dakika/saniye varsayılanları rehberde yazmadığı için zaman.Tarih(y, a, 1).ayAdı() kullanılmadı). Kör incelemede: eşitlik kuralı 'yukarıdaki sırada' yerine '2. maddedeki sıralamaya göre' diye kesinleştirildi (girdideki sıra diye okunabiliyordu); vaka 8 eklendi: Dut (ilk görülen), Çay, Elma (son görülen) 5'er adet, doğrusu Çay. Vaka 2'deki eşitlikte son görülen ürün Türk sırasıyla da ilk olduğundan '>=' ile son görüleni tutan çözüm kaçıyordu; vaka 8 onu, ilk görüleni ve kod noktası sırasını (Dut) ayrı ayrı yakalar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Belirsizlik: en çok satan üründe eşitlik kuralı 'eşitlikte yukarıdaki sırada önce gelen' diyordu; 'girdide yukarıda olan' diye de okunabiliyordu. Vaka açığı: vaka 2'deki eşitlikte (Tuz ile Şeker, 6'şar) son görülen ürün Şeker, Türk sırasında da ilk o. Bu yüzden girdi sırasıyla gezip '>=' ile son görüleni tutan çözüm bütün gizli vakaları geçiyordu. Bunun dışında 22 makul yanlış çözümün hepsi yakalanıyor: kod noktası sırası, Python'un lower() fonksiyonu, yalnız %4 artık yıl kuralı, gevşek tarih biçimi, tam() ile '+3' kabulü, gevşek fiyat biçimi, 1,1'i 1,01 okuma, başlığı atlamama, boş satırı numaralamama, ay sırası, denetim sırası, boşluğu harften sonra sayma.",
+    "degisiklik": "gorev.md'deki kural 'eşitlikte adı 2. maddedeki sıralamaya göre önce gelen' diye kesinleştirildi. Gizli vaka 8 eklendi: Dut (ilk görülen), Çay, Elma (son görülen) 5'er adet; doğru cevap Çay. İlk görüleni, son görüleni, kod noktası sırasını ve Python max() kullanan çözümler bu vakada ayrı ayrı yanlış çıkıyor. Beklenenler --uret ile üretildi, not alanı güncellendi.",
+    "son_dogrulama": "✓ is_04_aylik_satis_raporu (8 vaka), uyarı yok",
+    "icerik_sha": "566cf24848a5"
+  }
+}

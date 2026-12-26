@@ -1,0 +1,3 @@
+değişken b: bayt = 300
+yaz(b)
+//! hata: 300, 'bayt' tipine sığmıyor

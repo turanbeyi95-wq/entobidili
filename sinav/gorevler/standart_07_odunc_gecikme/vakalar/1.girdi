@@ -1,0 +1,11 @@
+{
+  "bugün": "2026-11-01",
+  "günlükCeza": 2.5,
+  "ödünçler": [
+    {"üye": "Ayşe", "kitap": "Saatleri Ayarlama Enstitüsü", "alış": "2026-10-01", "süre": 14, "iade": "2026-10-20"},
+    {"üye": "Can", "kitap": "Tutunamayanlar", "alış": "05.10.2026", "süre": 21, "iade": null},
+    {"üye": "Deniz", "kitap": "Kürk Mantolu Madonna", "alış": "2026-10-20", "süre": 14},
+    {"üye": "Ece", "kitap": "İnce Memed", "alış": "2026-09-31", "süre": 7},
+    {"üye": "Fikret", "kitap": "Puslu Kıtalar Atlası", "süre": 7}
+  ]
+}

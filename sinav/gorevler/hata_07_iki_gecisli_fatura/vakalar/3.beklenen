@@ -1,0 +1,22 @@
+kalemler:
+  (yok)
+hatalı satırlar:
+  1. satır: adet 1-10000 arasında değil: "0"
+  2. satır: adet 1-10000 arasında değil: "10001"
+  3. satır: adet 1-10000 arasında değil: "-3"
+  4. satır: adet 1-10000 arasında değil: "99999999999999999999"
+  5. satır: adet tam sayı değil: "3.0"
+  6. satır: adet boş
+  7. satır: adet boş
+  8. satır: fiyat sayı değil: "1.234,50"
+  9. satır: fiyat sayı değil: "12.5.0"
+  10. satır: fiyat sayı değil: "abc"
+  11. satır: fiyat negatif: "-0,5"
+  12. satır: 3 alan bekleniyordu, 4 alan var
+  13. satır: 3 alan bekleniyordu, 1 alan var
+  14. satır: ürün adı boş
+  15. satır: adet tam sayı değil: "x"
+  16. satır: fiyat sayı değil: "5,0x"
+  17. satır: adet tam sayı değil: "2,5"
+  18. satır: ürün adı boş
+toplam: 0,00 (0 kalem, 18 hatalı satır)

@@ -1,0 +1,40 @@
+fonksiyon bölenToplamı(n: tam) -> tam
+    eğer n == 1 ise
+        döndür 0
+    son
+    değişken toplam = 1
+    değişken i = 2
+    döngü i * i <= n iken
+        eğer n % i == 0 ise
+            toplam += i
+            eğer n / i != i ise
+                toplam += n / i
+            son
+        son
+        i += 1
+    son
+    döndür toplam
+son
+
+değişken mükemmelSayısı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken n = s.tam() yakala _ => 0
+    değişken t = bölenToplamı(n)
+    değişken tür = "eksik"
+    eğer t == n ise
+        tür = "mükemmel"
+        mükemmelSayısı += 1
+    yoksa eğer t > n ise
+        tür = "artık"
+    son
+    yaz("{n}: {t} {tür}")
+son
+yaz("mükemmel sayısı: {mükemmelSayısı}")

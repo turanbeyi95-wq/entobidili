@@ -1,0 +1,3 @@
+kullan standart/şifre
+yaz(şifre.paroladanAnahtar("gizli", [1, 2, 3]))
+//! hata: tuz en az 16 bayt olmalı

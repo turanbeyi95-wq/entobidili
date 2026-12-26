@@ -1,0 +1,40 @@
+{
+  "kimlik": "temel_04_saat_kaydirma",
+  "kategori": "temel",
+  "baslik": "Saat kaydırma",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "tam_bolme",
+    "dongu_iken",
+    "varsayilan_parametre",
+    "fonksiyon",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "dur_devam",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Eksi sayılarla tabana yuvarlayan bölme (-30 / 1440 = -1) ve bölenin işaretini alan kalan (-30 % 1440 = 1410): Entobi'nin / ve % işleçleri doğrudan doğru sonucu verir. C/Rust alışkanlığıyla eklenen 'eksiyse bir gün düş' düzeltmesi iki kez düzeltir; ondalık bölme + tam() (sıfıra doğru keser) -30 dakikada 0 gün verir; ikisini de gizli vakalar yakalar. Başvuru: sabit GÜNDEKİ_DAKİKA, varsayılan parametreli sıfırlı(x, genişlik = 2). Gizli vakalar: gün sınırları (-1, -1440, -1441, +1439), 10^12 büyüklüğünde k, '+0'/'-0', 99:99. İnceleme: başvuru çözümü '+90'.tam()'ın baştaki artıyı kabul etmesine dayanır; rehber §14 tam()'ın hangi yazımları kabul ettiğini söylemez (artıyı elle atan çözüm de doğrudur).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde sorun yok. Bütün yanlış mutantlar yakalanıyor: sıfıra doğru kesen bölme, çift gün düzeltmesi, eksi gün yazmamak, dakika denetimi yapmamak, gün farkını ±1'e kırpmak. Yalnız şu not edildi: başvuru çözümü '+90'.tam()'ın baştaki artıyı kabul etmesine dayanıyor. Rehber bunu yazmıyor; çalışıyor, artıyı elle atan çözüm de doğru sonuç veriyor.",
+    "degisiklik": "Yalnız bilgi.json notu ve inceleme kaydı.",
+    "son_dogrulama": "✓ temel_04_saat_kaydirma (6 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "1651a7d8c8b2",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

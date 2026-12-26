@@ -1,0 +1,53 @@
+// Çöp toplayıcı: döngüsel yapılar, kapanışlar, geri çağrılar ve iç içe nesneler.
+yapı Düğüm
+    değer: tam
+    sonraki: Düğüm?
+son
+
+değişken toplam = 0
+her tur 0..200 içinde
+    // Döngüsel bağlı liste: Rc ile sızardı, toplayıcı temizler.
+    değişken a = Düğüm(tur, yok)
+    değişken b = Düğüm(tur + 1, a)
+    a.sonraki = b
+    toplam += a.değer + b.değer
+son
+yaz(toplam)
+
+değişken metinler: dizi<metin> = []
+her i 0..300 içinde
+    metinler.ekle("m{i}-" + "x".tekrarla(i % 7))
+son
+değişken uzunluklar = metinler.dönüştür(fonksiyon(m: metin) -> tam
+    değişken geçici = [m, m + "!", m.büyükHarf()]
+    döndür geçici[1].uzunluk()
+son)
+yaz(uzunluklar.toplam())
+
+değişken h: harita<metin, dizi<tam>> = [:]
+her i 0..100 içinde
+    h["k{i % 10}"] = [i, i * 2]
+son
+yaz(h.uzunluk(), h["k3"])
+
+fonksiyon üret(n: tam) -> fonksiyon() -> metin
+    değişken etiket = "üretilen-{n}"
+    döndür fonksiyon() -> metin
+        döndür etiket + "?"
+    son
+son
+değişken fonklar: dizi<fonksiyon() -> metin> = []
+her i 0..50 içinde
+    fonklar.ekle(üret(i))
+son
+yaz(fonklar[49]())
+değişken sıralı = metinler.kopya()
+sıralı.sırala(fonksiyon(x: metin, y: metin) -> mantık
+    döndür x.uzunluk() < y.uzunluk()
+son)
+yaz(sıralı[0], sıralı.sonuncu().uzunluk())
+//> 40000
+//> 2587
+//> 10 [93, 186]
+//> üretilen-49?
+//> m0- 11

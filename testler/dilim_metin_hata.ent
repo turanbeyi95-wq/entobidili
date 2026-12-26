@@ -1,0 +1,5 @@
+// Metnin parçası dilim değildir; öneri metne göredir.
+yaz("abc"[0..2])
+//! hata: metnin parçası köşeli ayraçla alınmaz
+//! hata: m.parça(a, b)
+//! hata sayısı: 1

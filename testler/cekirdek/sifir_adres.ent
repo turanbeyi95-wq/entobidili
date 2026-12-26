@@ -1,0 +1,15 @@
+//! çıkış: 101
+// 0. sayfa eşlenmez: boş adrese erişim sessizce geçmez.
+fonksiyon oku_(d: dilim<bayt>) -> tam
+    döndür d[0].tam()
+son
+fonksiyon dış(a: doğal64) -> tam
+    döndür oku_(güvensiz "bilerek yanlış" bellek<bayt>(a, 1))
+son
+yaz("önce")
+yaz(dış(0x1000) >= 0)
+yaz(dış(0))
+//> önce
+//> doğru
+//> panik: işlemci hatası: eşlenmemiş ya da korunan adrese erişim (adres 0)
+//> çağrı yığını (en son çağrı en üstte):

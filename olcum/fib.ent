@@ -1,0 +1,7 @@
+fonksiyon fib(n: tam) -> tam
+    eğer n < 2 ise
+        döndür n
+    son
+    döndür fib(n - 1) + fib(n - 2)
+son
+yaz(fib(32))

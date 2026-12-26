@@ -1,0 +1,26 @@
+// Not hesapları: dönem ortalaması ve harf notu.
+
+açık sabit GEÇME_NOTU = 60
+
+// a / b, yarım yukarı yuvarlanır (a ≥ 0, b > 0).
+fonksiyon yarımYukarıBöl(a: tam, b: tam) -> tam
+    döndür (2 * a + b) / (2 * b)
+son
+
+açık fonksiyon ortalama(vize: tam, final: tam) -> tam
+    döndür yarımYukarıBöl(3 * vize + 7 * final, 10)
+son
+
+açık fonksiyon harfNotu(puan: tam) -> metin
+    eşle puan
+        90..=100 => döndür "AA"
+        85..90 => döndür "BA"
+        80..85 => döndür "BB"
+        75..80 => döndür "CB"
+        70..75 => döndür "CC"
+        65..70 => döndür "DC"
+        60..65 => döndür "DD"
+        50..60 => döndür "FD"
+        yoksa => döndür "FF"
+    son
+son

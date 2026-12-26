@@ -1,0 +1,8 @@
+// Türkçede doğal olan 'ya da': tek tanı, karşılığıyla.
+değişken a = 3
+eğer a == 1 ya da a == 3 ise
+    yaz("evet")
+son
+yaz(a == 1 yada a == 2)
+//! hata: 'ya da' yerine Entobi'de 'veya' yazılır
+//! hata: 'yada' yerine Entobi'de 'veya' yazılır

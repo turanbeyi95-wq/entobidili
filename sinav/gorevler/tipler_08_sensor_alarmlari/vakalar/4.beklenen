@@ -1,0 +1,18 @@
+hata: geçersiz kural: kural
+hata: geçersiz kural: kural üst
+hata: geçersiz kural: kural üst x
+hata: geçersiz kural: kural ortalama 0 5
+hata: geçersiz kural: kural ortalama 2.5 5
+hata: geçersiz kural: kural ortalama 3
+hata: geçersiz kural: kural ortalama -1 5
+hata: geçersiz kural: kural ortalama 2 y
+hata: geçersiz kural: kural sıçrama 1 2
+hata: geçersiz kural: kural alt 1 2
+hata: geçersiz ölçüm 'Kural üst 3'
+hata: geçersiz ölçüm '12a'
+hata: geçersiz ölçüm '1 2'
+#1 -0.5: normal
+#2 -0.5: alt -0.25
+#3 0.0: normal
+alt -0.25: 1 alarm
+ölçüm: 3, alarmlı: 1

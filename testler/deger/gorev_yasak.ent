@@ -1,0 +1,45 @@
+// Öneri 007: görev sınırını geçemeyenler.
+değişken sayaç = 0
+fonksiyon oku() -> tam
+    döndür sayaç
+son
+fonksiyon ara() -> tam
+    döndür oku() + 1
+son
+fonksiyon uygula2(f: fonksiyon(tam) -> tam) -> tam
+    döndür f(1)
+son
+fonksiyon at() -> tam fırlatır Hata
+    döndür 1
+son
+fonksiyon art(değiştir d: dizi<tam>)
+    d.ekle(1)
+son
+fonksiyon düz(x: tam) -> tam
+    döndür x
+son
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon hatalı(x: tam) -> tam fırlatır E
+    fırlat E.A
+son
+değişken d = [1]
+değişken b = başlat uygula2(düz)
+değişken c = başlat at()
+değişken e = başlat art(değiştir d)
+değişken f = başlat düz(1)
+yaz(f)
+değişken k = fonksiyon() -> tam
+    döndür f.sonuç()
+son
+yaz(b.sonuç(), k())
+yaz(c.sonuç() yakala _ => 0)
+//! hata: argüman görev sınırını geçemez
+//! hata: sonuç görev sınırını geçemez
+//! hata: 'değiştir' parametresi görev sınırını geçemez
+//! hata: 'f' bir görev; değer olarak kullanılamaz
+//! hata: isimsiz fonksiyonun içinden okunamaz

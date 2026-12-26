@@ -1,0 +1,5 @@
+kodla C:\yol\dosya
+çöz C:\\yol\\dosya
+çöz \\u00e7
+kodla \u00e7
+çöz \\\u00e7\\

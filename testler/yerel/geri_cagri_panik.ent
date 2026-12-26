@@ -1,0 +1,11 @@
+// Geri çağrının içindeki panik: yığın satırları tercümanla aynı.
+fonksiyon böl(x: tam) -> tam
+    döndür 100 / x
+son
+fonksiyon hepsi(d: dizi<tam>, ek: tam) -> dizi<tam>
+    döndür d.dönüştür(fonksiyon(x: tam) -> tam
+        döndür böl(x + ek)
+    son)
+son
+yaz(hepsi([1, 2], 0))
+yaz(hepsi([5, 3, 2], -3))

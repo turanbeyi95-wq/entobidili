@@ -1,0 +1,25 @@
+// Kendi tipin: yapı
+yapı Hesap
+    sahip: metin
+    bakiye: tam
+
+    fonksiyon yatır(değiştir öz, tutar: tam)
+        öz.bakiye += tutar
+        yaz("{öz.sahip}: {tutar} TL yattı, bakiye {öz.bakiye} TL")
+    son
+
+    fonksiyon çek(değiştir öz, tutar: tam) -> mantık
+        eğer tutar > öz.bakiye ise
+            yaz("{öz.sahip}: bakiye yetmiyor")
+            döndür yanlış
+        son
+        öz.bakiye -= tutar
+        yaz("{öz.sahip}: {tutar} TL çekildi, bakiye {öz.bakiye} TL")
+        döndür doğru
+    son
+son
+
+değişken h = Hesap("Zeynep", 100)
+h.yatır(50)
+h.çek(30)
+h.çek(500)

@@ -1,0 +1,93 @@
+// Roma rakamları: 1–3999 arası sayılar ve standart yazımları.
+
+açık çeşit RomaHatası uygula HataTürü
+    Aralık(sayı: tam)
+    Boş
+    GeçersizHarf(harf: metin, konum: tam)
+    KuralDışı(yazılan: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Aralık(n) => döndür "1 ile 3999 arasında olmalı: {n}"
+            Boş => döndür "boş metin"
+            GeçersizHarf(h, k) => döndür "geçersiz harf '{h}' ({k}. harf)"
+            KuralDışı(y) => döndür "kurala uymayan yazım: {y}"
+        son
+    son
+son
+
+// Kütüphanede dizi sabiti olmaz; tablolar fonksiyonla verilir.
+fonksiyon değerler() -> dizi<tam>
+    döndür [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]
+son
+
+fonksiyon simgeler() -> dizi<metin>
+    döndür ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
+son
+
+// Tek harfin değeri (büyük ya da küçük); Roma rakamı değilse 0.
+fonksiyon harfDeğeri(h: metin) -> tam
+    eşle h
+        "I", "i" => döndür 1
+        "V", "v" => döndür 5
+        "X", "x" => döndür 10
+        "L", "l" => döndür 50
+        "C", "c" => döndür 100
+        "D", "d" => döndür 500
+        "M", "m" => döndür 1000
+        yoksa => döndür 0
+    son
+son
+
+// Roma harflerini büyütür. büyükHarf() Türkçe kurallıdır ('i' → 'İ'), burada kullanılamaz.
+fonksiyon büyüt(s: metin) -> metin
+    değişken b = s
+    her ç ["i:I", "v:V", "x:X", "l:L", "c:C", "d:D", "m:M"] içinde
+        değişken p = ç.böl(":")
+        b = b.değiştir(p[0], p[1])
+    son
+    döndür b
+son
+
+açık fonksiyon romaya(n: tam) -> metin fırlatır RomaHatası
+    eğer n < 1 veya n > 3999 ise
+        fırlat Aralık(n)
+    son
+    değişken kalan = n
+    değişken s = ""
+    değişken y = simgeler()
+    her i, v değerler() içinde
+        döngü kalan >= v iken
+            s += y[i]
+            kalan -= v
+        son
+    son
+    döndür s
+son
+
+açık fonksiyon sayıya(m: metin) -> tam fırlatır RomaHatası
+    değişken s = m.kırp()
+    eğer s.boşMu() ise
+        fırlat Boş
+    son
+    değişken toplam = 0
+    değişken önceki = 0
+    her i, h s.harfler() içinde
+        değişken v = harfDeğeri(h)
+        eğer v == 0 ise
+            fırlat GeçersizHarf(h, i + 1)
+        son
+        eğer v > önceki ise
+            toplam += v - 2 * önceki
+        yoksa
+            toplam += v
+        son
+        önceki = v
+    son
+    // Yalnız standart yazım geçerlidir: değerin yazımı girilenle aynı olmalı.
+    değişken standart = romaya(toplam) yakala _ => fırlat KuralDışı(s)
+    eğer standart != büyüt(s) ise
+        fırlat KuralDışı(s)
+    son
+    döndür toplam
+son

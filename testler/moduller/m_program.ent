@@ -1,0 +1,5 @@
+// Öneri 002 testi için program dosyası: açık adı yok, kullanılamaz (D007)
+yaz("program")
+fonksiyon f() -> tam
+    döndür 1
+son

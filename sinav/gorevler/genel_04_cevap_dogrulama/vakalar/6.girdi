@@ -1,0 +1,80 @@
+üyelik=Altın;yaş=76;şehir=Ankara;ad=Işık
+üyelik=altın;şehir=İstanbul;ad=Ayşe;yaş=120;puanlar=5,0,1,5,5,0
+ad=Işık;puanlar=5,1;şehir=Konya;üyelik=Altın
+puanlar=4,0,1;şehir=İstanbul;ad=Işık
+şehir=İzmir;yaş=65;ad=Ayşe
+puanlar=0,2,5,6,2;yaş=yirmi;ad=;şehir=izmir
+şehir=Bursa;yaş=120;puanlar=2;ad=Çağlar
+ad= Ece ;puanlar=a,a,a,0,6;şehir=Ankara;yaş=18
+yaş= 44;şehir=Ankara;üyelik=gümüş;ad=Ömer
+yaş=120;şehir=Konya;üyelik=standart;ad=Ayşe
+şehir=Bursa;üyelik=standart;yaş=;ad=İlker
+ad=Gül;şehir=Konya;yaş=60;puanlar=5,2,a,0,5,5
+şehir=İstanbul;ad=Işık;yaş=
+şehir=İstanbul;yaş=yirmi;puanlar=a;ad=Işık
+yaş=;şehir=Konya;ad=Ömer
+puanlar=1,6,4,0,5,0;ad=Çağlar;şehir=Konya;yaş=yirmi
+ad=Gül;yaş=yirmi;üyelik=Altın;şehir=Konya;puanlar=2,3,0
+ad=Fatma;yaş=120;şehir=Ankara;puanlar=5,0,0,5,0,2
+puanlar=a,6;ad=Şule;şehir=İstanbul;yaş=yirmi
+ad=İlker;puanlar=2,6,5,3,0;şehir=
+ad=;üyelik=standart;şehir=izmir
+üyelik=standart;yaş=yirmi;puanlar=2,5,5,1;ad=Gül
+ad=;yaş= 44;puanlar=4,6
+ad=Işık;puanlar=4,5,2,3,5,a;şehir=Bursa
+yaş=yirmi;şehir=izmir;puanlar=3,2,6,6;ad=
+yaş=71;şehir=Ankara;puanlar=a
+üyelik=Altın;ad=Gül
+şehir=İzmir;ad=Gül;yaş=18;puanlar=a,5,3,3,a,5
+ad=;şehir=Konya;puanlar=4
+şehir=İzmir;ad=;üyelik=Altın;puanlar=0,5,2,4;yaş=48
+yaş=99;şehir=İstanbul;puanlar=2,0;ad=İlker
+puanlar=a;ad=Işık;yaş=120;şehir=İzmir
+yaş=yirmi;ad=Şule;puanlar=3,4,0,2,3,1;üyelik=gümüş;şehir=
+yaş=;şehir=İstanbul;ad=Çağlar;üyelik=gümüş;puanlar=0,2,3,4
+yaş=;üyelik=gümüş;ad=Gül;şehir=İstanbul
+yaş=120;ad=Fatma;şehir=Konya;puanlar=2,5,5,0
+puanlar=a,0,4;ad=Işık;şehir=izmir
+puanlar=0,a,3,5,1,6;şehir=İzmir;yaş=120
+şehir=Konya;ad=Işık;puanlar=6,2,3,5;yaş= 44
+şehir=İzmir;ad=;puanlar=1,a,4,5,1,0;yaş=17
+puanlar=6,2,6,5,1,4;üyelik=standart;şehir=İzmir;yaş=120;ad=
+yaş=yirmi;ad=Şule;puanlar=0,5,0,5,a,4
+ad=Çağlar;şehir=İstanbul
+üyelik=Altın;şehir=izmir;puanlar=5;ad=Gül;yaş=
+puanlar=3,a,3,1,2;üyelik=Altın;yaş=;şehir=;ad= Ece 
+şehir=Konya;ad= Ece ;üyelik=Altın;yaş=37;puanlar=6,4
+ad=Ayşe;üyelik=gümüş;puanlar=5,1,6,3;yaş=120;şehir=Ankara
+yaş=51;şehir=;ad=
+yaş=yirmi;şehir=İstanbul
+ad=Gül;puanlar=0,3;şehir=;yaş= 44
+yaş=yirmi;şehir=Bursa
+yaş=;ad=Gül;puanlar=1,5,0,a,1,5;şehir=
+şehir=İstanbul;ad=Ömer;üyelik=gümüş;puanlar=a,3,1,0,4,2;yaş= 44
+ad=Şule;puanlar=0,6,2,6,0,3;yaş=18;şehir=İstanbul
+ad=Işık;puanlar=0;yaş= 44;şehir=İstanbul;üyelik=standart
+şehir=Konya;ad=Işık;yaş=120
+şehir=izmir;puanlar=1;ad=Ömer;üyelik=standart;yaş=120
+ad=Işık;yaş=yirmi;şehir=izmir;üyelik=gümüş;puanlar=3,6,6,5,3,5
+şehir=İzmir;puanlar=5,5;üyelik=Altın;ad=Ömer;yaş=yirmi
+yaş=29;ad=Şule;şehir=Konya
+şehir=Bursa;ad=Çağlar;yaş=18;puanlar=5
+puanlar=5,3,3,a,4;üyelik=Altın;şehir=izmir
+ad=Fatma;şehir=İstanbul;yaş=90
+puanlar=a,3,4;yaş=18;şehir=Bursa;ad=Fatma
+ad=Çağlar;yaş= 44;puanlar=a,3,6,3,4,1;şehir=İzmir
+puanlar=5,0,5,4,5,1;şehir=Bursa;ad=Çağlar;yaş=28
+ad=Fatma;puanlar=2,a,5,5,1;şehir=;yaş=yirmi
+şehir=;ad=Fatma;yaş=;puanlar=5
+yaş=120;şehir=İzmir;puanlar=5,3,0,5,1,0;ad=Işık
+puanlar=5,1,1,6;şehir=İzmir;yaş=18
+üyelik=standart;ad=Gül;şehir=izmir;yaş=18
+üyelik=altın;yaş=18;ad=Işık;şehir=Konya
+şehir=;ad=Fatma;yaş=yirmi;üyelik=altın
+yaş= 44;şehir=Konya;ad=;puanlar=2
+ad=İlker;yaş=yirmi;üyelik=standart;puanlar=3,0,5,4,5,5
+puanlar=6,3,1,0;ad=Şule;şehir=İstanbul
+ad=Ayşe;puanlar=2;yaş=120;şehir=Konya
+puanlar=a,2;şehir=;yaş= 44;ad=Ömer
+yaş=;ad=Işık;şehir=izmir
+şehir=Konya;yaş=;ad=İlker;puanlar=0,6,2,5,a,2

@@ -1,0 +1,42 @@
+kullan "moduller/sirali"
+
+değişken sayılar: sirali.SıralıListe<tam> = sirali.yeniListe()
+değişken kelimeler: sirali.SıralıListe<metin> = sirali.yeniListe()
+
+fonksiyon durum()
+    yaz("sayılar: {sayılar.hepsi()} ({sayılar.uzunluk()}) en küçük {sayılar.enKüçük()}, en büyük {sayılar.enBüyük()}")
+    yaz("kelimeler: {kelimeler.hepsi()} ({kelimeler.uzunluk()}) en küçük {kelimeler.enKüçük()}, en büyük {kelimeler.enBüyük()}")
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ")
+    eşle p[0]
+        "sayı" => sayılar.ekle(dene p[1].tam())
+        "kelime" => kelimeler.ekle(p[1])
+        "sil" =>
+            eğer p[1] == "sayı" ise
+                yaz("sil {p[2]}: {sayılar.sil(dene p[2].tam())}")
+            yoksa
+                yaz("sil {p[2]}: {kelimeler.sil(p[2])}")
+            son
+        "küçük" => yaz("küçük: {sayılar.küçükSayısı(dene p[1].tam())} {kelimeler.küçükSayısı(p[2])}")
+        "ilk" =>
+            değişken n = dene p[1].tam()
+            yaz("ilk {n}: {sayılar.ilkler(n)} {kelimeler.ilkler(n)}")
+        "değiştir" =>
+            değişken d = sayılar.hepsi()
+            d.ekle(-999)
+            d.ters()
+            değişken k = kelimeler.hepsi()
+            k.temizle()
+            değişken i = sayılar.ilkler(sayılar.uzunluk())
+            i.temizle()
+            yaz("kopyalar: {d.uzunluk()} {k.uzunluk()} {i.uzunluk()}")
+        "durum" => durum()
+        yoksa => yaz("bilinmeyen komut: {p[0]}")
+    son
+son

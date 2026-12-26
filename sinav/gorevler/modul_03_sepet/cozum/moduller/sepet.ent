@@ -1,0 +1,74 @@
+// Alışveriş sepeti. Kalemler gizli; sepet yeniSepet() ile kurulur.
+
+yapı Kalem
+    ürün: metin
+    adet: tam
+    fiyat: ondalık
+son
+
+açık fonksiyon tl(tutar: ondalık) -> metin
+    döndür tutar.yerelBiçim(2) + " TL"
+son
+
+açık yapı Sepet
+    kalemler: dizi<Kalem> = []
+
+    // Ürünün sırası; sepette yoksa yok.
+    fonksiyon bul(öz, ürün: metin) -> tam?
+        her i, k öz.kalemler içinde
+            eğer k.ürün == ürün ise
+                döndür i
+            son
+        son
+        döndür yok
+    son
+
+    açık fonksiyon ekle(değiştir öz, ürün: metin, adet: tam, birimFiyat: ondalık)
+        değişken i = öz.bul(ürün)
+        eğer i == yok ise
+            öz.kalemler.ekle(Kalem(ürün, adet, birimFiyat))
+        yoksa
+            öz.kalemler[i].adet += adet
+        son
+    son
+
+    açık fonksiyon sil(değiştir öz, ürün: metin) -> mantık
+        değişken i = öz.bul(ürün)
+        eğer i == yok ise
+            döndür yanlış
+        son
+        öz.kalemler.sil(i)
+        döndür doğru
+    son
+
+    açık fonksiyon boşMu(öz) -> mantık
+        döndür öz.kalemler.boşMu()
+    son
+
+    açık fonksiyon satırlar(öz) -> dizi<metin>
+        değişken s: dizi<metin> = []
+        her k öz.kalemler içinde
+            s.ekle("{k.ürün}: {k.adet} x {tl(k.fiyat)} = {tl(k.adet * k.fiyat)}")
+        son
+        döndür s
+    son
+
+    açık fonksiyon araToplam(öz) -> ondalık
+        değişken t = 0.0
+        her k öz.kalemler içinde
+            t += k.adet * k.fiyat
+        son
+        döndür t
+    son
+
+    açık fonksiyon kargo(öz) -> ondalık
+        eğer öz.araToplam() >= 500 ise
+            döndür 0.0
+        son
+        döndür 49.9
+    son
+son
+
+açık fonksiyon yeniSepet() -> Sepet
+    döndür Sepet()
+son

@@ -1,0 +1,40 @@
+// Kargo ücreti: ücretli ağırlık, yukarı yuvarlanmış desi ile ağırlığın büyüğüdür.
+// Para kuruş cinsinden tam sayıyla tutulur.
+
+fonksiyon ücretKuruş(kg: tam) -> tam
+    eşle kg
+        0..=2 => döndür 3990
+        3..=5 => döndür 5490
+        6..=10 => döndür 7990
+        11..=20 => döndür 12990
+        21..=30 => döndür 17990
+        yoksa => döndür 17990 + (kg - 30) * 650
+    son
+son
+
+fonksiyon tl(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+değişken gönderi = 0
+değişken toplam = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken ağırlık = dene p[1].ondalık().tavan()
+    değişken hacim = dene p[2].tam() * dene p[3].tam() * dene p[4].tam()
+    değişken desi = (hacim + 2999) / 3000
+    değişken ücretli = enBüyük(ağırlık, desi)
+    değişken ücret = ücretKuruş(ücretli)
+    gönderi += 1
+    toplam += ücret
+    yaz("{p[0]}: desi {desi}, ücretli {ücretli} kg, {tl(ücret)} TL")
+son
+yaz("toplam: {gönderi} gönderi, {tl(toplam)} TL")

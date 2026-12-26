@@ -1,0 +1,8 @@
+yarat A can=1
+yarat B can=1
+yarat C
+yarat D can=5
+saldır C A
+saldır D B
+saldır A C
+saldır B A

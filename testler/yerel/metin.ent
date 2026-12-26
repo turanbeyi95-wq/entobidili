@@ -1,0 +1,134 @@
+çeşit Renk
+    Kırmızı
+    Mavi
+son
+çeşit E uygula HataTürü
+    A
+    B
+    fonksiyon mesaj(öz) -> metin
+        döndür "e"
+    son
+son
+yapı N
+    ad: metin
+    x: tam
+    o: ondalık
+    r: Renk
+    k: dizi<N>
+son
+yapı Boş
+son
+yapı Tampon
+    s: metin
+    n: tam
+    fonksiyon yaz1(değiştir öz, t: metin)
+        öz.s += t
+        öz.n += 1
+    son
+son
+değişken küresel = "k"
+fonksiyon uzat(değiştir s: metin, ek: metin) -> metin
+    s = s + ek
+    s += ek
+    döndür s
+son
+fonksiyon kirlet(t: metin) -> metin
+    küresel = "yeni{t}"
+    küresel += t
+    döndür t + küresel
+son
+fonksiyon dene1(n: tam) -> metin fırlatır E
+    eğer n > 1 ise
+        fırlat E.B
+    son
+    döndür "sonuç {n}"
+son
+fonksiyon dene2(n: tam) -> metin fırlatır E
+    değişken s = dene dene1(n)
+    döndür s + "!" + dene dene1(n + 1)
+son
+fonksiyon kod(e: E) -> metin
+    eşle e
+        E.A => döndür "A{1}"
+        E.B => döndür "B{2}"
+    son
+son
+fonksiyon ana()
+    değişken a = "ab"
+    değişken b = a
+    a += "c"
+    a += a
+    a = a + b + a
+    yaz(a, b, a == "abcabcababcabc", b == "ab")
+    değişken u = "x{5}"
+    değişken eski = u
+    yaz(uzat(değiştir u, u), u, eski)
+    yaz(uzat(değiştir u, eski) + u + uzat(değiştir u, "."))
+    yaz(kirlet(küresel), küresel)
+    yaz(küresel + kirlet(küresel) + küresel)
+    yaz("{9223372036854775807} {-9223372036854775808} {0} {-1} {10} {99} {100} {1000000000000000000} {999999999999999999}")
+    değişken t = "{1.5}|{-0.0}|{1e300}|{doğru}|{yanlış}|{1.0 / 0.0}|{2.0 / 3.0}"
+    yaz(t)
+    değişken n = N("kök \"q\" \\ \n\t son", 1, 2.5, Renk.Mavi, [])
+    n.k.ekle(N("çocuk", -2, 0.1, Renk.Kırmızı, []))
+    n.k.ekle(n)
+    yaz(n)
+    değişken m = n
+    m.k[1].ad += "+"
+    m.ad = m.k[1].ad + m.k[0].ad
+    yaz("{m}", n == m, m.k[0] == n.k[0])
+    yaz([1, 2, 3], [[1.5], []], ["a", "ü\""], [Renk.Mavi], [doğru], Boş())
+    değişken tp = Tampon("", 0)
+    her i 0..3000 içinde
+        tp.yaz1("{i}")
+        tp.s += "ğ"
+    son
+    yaz(tp.n, tp.s)
+    değişken d: dizi<metin> = []
+    her i 0..40 içinde
+        d.ekle("öğe{i}")
+        d.ekle(d[0])
+        eğer i % 3 == 0 ise
+            değişken c = d.çıkar()
+            yazBitişik(c, " ")
+        son
+    son
+    d[1] = d[2] + d[1]
+    d[2] = "sabit"
+    değişken top = ""
+    her j, s d içinde
+        top = "{j}{s}" + top
+        eğer s == "öğe7" ise
+            d = ["temiz"]
+        son
+    son
+    yaz(top, d)
+    her i 0..3 içinde
+        yaz(dene2(i) yakala h => kod(h))
+        eşle "s{i}"
+            "s0" => yaz("sıfır")
+            "s1" => yaz("bir" + "")
+            yoksa => yaz("s{i}?")
+        son
+    son
+son
+// Kısa sayının ve kendisiyle büyüyen metnin arkasında artık bayt kalmaz (eşitlik sözcük sözcük bakar).
+fonksiyon artık(n: tam) -> mantık
+    döndür "{n}" == "5" ve "a{n}" == "a5"
+son
+fonksiyon katla() -> mantık
+    değişken s = "abcdefgh{1}"
+    s += s
+    döndür s == "abcdefgh1abcdefgh1"
+son
+yaz(artık(123456789012), artık(5), katla())
+her t 0..2 içinde
+    ana()
+son
+değişken y = N("d", 0, 0.0, Renk.Mavi, [])
+her i 0..60 içinde
+    y = N("d", i, 0.0, Renk.Mavi, [y])
+son
+yaz(y)
+doğrula(y.x == 59, "{y.x}")
+yaz("bitti {y.x} " + küresel)

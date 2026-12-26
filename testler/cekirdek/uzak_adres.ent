@@ -1,0 +1,7 @@
+//! çıkış: 101
+// 4 GB'ın ardı eşlenmez.
+fonksiyon oku_(d: dilim<bayt>) -> tam
+    döndür d[0].tam()
+son
+yaz(oku_(güvensiz "bilerek yanlış" bellek<bayt>(0x100000000, 1)))
+//> panik: işlemci hatası: eşlenmemiş ya da korunan adrese erişim (adres 4294967296)

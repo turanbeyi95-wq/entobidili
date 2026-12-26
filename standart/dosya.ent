@@ -1,0 +1,378 @@
+// Entobi standart kütüphanesi: dosya (klasör ve yol işlemleri)
+//
+// Kullanım:
+//   kullan standart/dosya
+//
+//   dene dosya.klasörOluştur("yedek/2026")
+//   her g dene dosya.listele("yedek") içinde
+//       yaz(g.ad, g.tür)
+//   son
+//
+// Bütün dosyayı okuyup yazan işlevler modülsüzdür: dosyaOku, dosyaYaz, dosyaYazGüvenli… Kararlar: belgeler/oneriler/010-dosya.md.
+
+açık çeşit Tür
+    Dosya
+    Klasör
+    Bağlantı
+    Diğer
+son
+
+açık yapı Bilgi
+    açık tür: Tür
+    // Bayt.
+    açık boy: tam
+    // Son değişme zamanı, şimdi() ile aynı ölçüde (1970'ten bu yana saniye).
+    açık değişme: ondalık
+son
+
+açık yapı Girdi
+    // Yalnız ad, yol değil.
+    açık ad: metin
+    açık tür: Tür
+son
+
+// İşletim sisteminin tür numarası.
+fonksiyon türü(n: tam) -> Tür
+    eşle n
+        8 => döndür Tür.Dosya
+        4 => döndür Tür.Klasör
+        10 => döndür Tür.Bağlantı
+        yoksa => döndür Tür.Diğer
+    son
+son
+
+// Yoldaki şey; bağlantıysa gösterdiği.
+açık fonksiyon bilgi(yol: metin) -> Bilgi fırlatır DosyaHatası
+    değişken b = dene dosyaBilgisi(yol, doğru)
+    döndür Bilgi(türü(b[0]), b[1], b[2].ondalık() + b[3].ondalık() / 1e9)
+son
+
+// Yolun kendisi klasör mü? Bağlantı izlenir; yol yoksa ya da okunamıyorsa hayır.
+fonksiyon klasörMü(yol: metin) -> mantık
+    değişken b = dosyaBilgisi(yol, doğru) yakala _ => döndür yanlış
+    döndür b[0] == 4
+son
+
+// Yolda herhangi bir şey var mı? Hedefi olmayan bağlantı da vardır.
+fonksiyon varMı(yol: metin) -> mantık
+    dosyaBilgisi(yol, yanlış) yakala _ => döndür yanlış
+    döndür doğru
+son
+
+yapı HamGirdi
+    ad: dizi<bayt>
+    tür: tam
+son
+
+// Bayt sırası: Türk alfabesi sırası ileride değişebilir, bu değişmez.
+fonksiyon önceMi(a: HamGirdi, b: HamGirdi) -> mantık
+    değişken n = enKüçük(a.ad.uzunluk(), b.ad.uzunluk())
+    her i 0..n içinde
+        eğer a.ad[i] != b.ad[i] ise
+            döndür a.ad[i] < b.ad[i]
+        son
+    son
+    döndür a.ad.uzunluk() < b.ad.uzunluk()
+son
+
+// UTF-8 olmayan adın iletideki yazımı: yazılabilir ASCII dışındaki baytlar \xff biçiminde.
+fonksiyon kaçışlıAd(b: dizi<bayt>) -> metin
+    değişken m = ""
+    her x b içinde
+        eğer x >= 32 ve x < 127 ve x != 92 ise
+            m += harfKodundan(x.tam())
+        yoksa
+            m += "\\x" + x.onaltılı(2)
+        son
+    son
+    döndür m
+son
+
+// Klasörün doğrudan içindekiler, adların bayt sırasıyla. Adı UTF-8 olmayan girdi atlanmaz, hatadır.
+açık fonksiyon listele(klasör: metin) -> dizi<Girdi> fırlatır DosyaHatası
+    // Kayıt: tür baytı, ad, 0.
+    değişken b = dene klasörOku(klasör)
+    değişken hepsi: dizi<HamGirdi> = []
+    değişken i = 0
+    döngü i < b.uzunluk() iken
+        değişken son_ = i + 1
+        döngü b[son_] != 0 iken
+            son_ += 1
+        son
+        hepsi.ekle(HamGirdi(b.dilim(i + 1, son_), b[i].tam()))
+        i = son_ + 1
+    son
+    hepsi.sırala(önceMi)
+    değişken sonuç: dizi<Girdi> = []
+    her h hepsi içinde
+        değişken ad = h.ad.metneÇevir() yakala _ => fırlat DosyaHatası.Diğer(klasör, "içindeki '{kaçışlıAd(h.ad)}' adı geçerli UTF-8 değil")
+        sonuç.ekle(Girdi(ad, türü(h.tür)))
+    son
+    döndür sonuç
+son
+
+// `ön`: gezilen köke göre `klasör`.
+fonksiyon gezAlt(klasör: metin, ön: metin, değiştir sonuç: dizi<metin>) fırlatır DosyaHatası
+    her g dene listele(klasör) içinde
+        değişken yol = birleştir(ön, g.ad)
+        eğer g.tür == Tür.Klasör ise
+            dene gezAlt(birleştir(klasör, g.ad), yol, değiştir sonuç)
+        yoksa
+            sonuç.ekle(yol)
+        son
+    son
+son
+
+// Bütün alt klasörlerdeki klasör olmayan her şeyin klasöre göre yolu. Bağlantıların içine girilmez.
+açık fonksiyon gez(klasör: metin) -> dizi<metin> fırlatır DosyaHatası
+    değişken sonuç: dizi<metin> = []
+    dene gezAlt(klasör, "", değiştir sonuç)
+    döndür sonuç
+son
+
+fonksiyon klasörDeğilse(yol: metin, h: DosyaHatası) fırlatır DosyaHatası
+    eğer değil klasörMü(yol) ise
+        fırlat h
+    son
+son
+
+// Klasörü ve eksik üst klasörleri oluşturur; zaten klasörse iş yapmaz.
+açık fonksiyon klasörOluştur(yol: metin) fırlatır DosyaHatası
+    eğer klasörMü(yol) ise
+        döndür
+    son
+    değişken ü = üst(yol)
+    eğer ü != "" ve ü != yol ve değil varMı(ü) ise
+        dene klasörOluştur(ü)
+    son
+    // Arada başka program oluşturmuş olabilir.
+    klasörAç(yol) yakala h => dene klasörDeğilse(yol, h)
+son
+
+// Klasördeki adların kendisi (yeni, taşınmış, silinmiş dosya) diske geçer: `Dosya.kesinleştir` yalnız dosyanın içini kesinleştirir.
+açık fonksiyon klasörüKesinleştir(yol: metin) fırlatır DosyaHatası
+    sabit k = Dosya(dene dosyaAç(eğer yol == "" ise "." yoksa yol son, 4), yanlış, yol)
+    dene k.kesinleştir()
+son
+
+// Dosyayı ya da klasörü taşır, adını değiştirir. Hedef varsa ZatenVar; `üzerineYaz: doğru` hedefteki dosyayı ezer.
+açık fonksiyon taşı(eski: metin, yeni: metin, üzerineYaz: mantık = yanlış) fırlatır DosyaHatası
+    değişken eksik = eski
+    eğer varMı(eski) ise
+        eksik = yeni
+    son
+    yolTaşı(eski, yeni, üzerineYaz) yakala h
+        ZatenVar(_) => fırlat DosyaHatası.ZatenVar(yeni)
+        Bulunamadı(_) => fırlat DosyaHatası.Bulunamadı(eksik)
+        yoksa => fırlat h
+    son
+son
+
+// Dosyayı ya da bağlantının kendisini siler; klasörde hata.
+açık fonksiyon sil(yol: metin) fırlatır DosyaHatası
+    dene yolSil(yol, yanlış)
+son
+
+// Boş klasörü siler; içi doluysa hata.
+açık fonksiyon boşKlasörüSil(yol: metin) fırlatır DosyaHatası
+    dene yolSil(yol, doğru)
+son
+
+// Klasörü içindeki her şeyle siler. Bağlantıların gösterdiğine dokunulmaz; yolun kendisi bağlantıysa hata.
+açık fonksiyon ağacıSil(yol: metin) fırlatır DosyaHatası
+    değişken y = sondakiEğikleriAt(yol)
+    değişken a = ad(y)
+    eğer a == "" veya a == "." veya a == ".." ise
+        fırlat DosyaHatası.Diğer(yol, "bu yol topluca silinmez; klasörün adını yazın")
+    son
+    // Üst klasör önce tutulur: yol silinen ağacın içinden geçiyorsa (bağlantıyla) klasörün kendisi yine silinir.
+    dene ağaçSil(y, üst(y), a)
+son
+
+// ---- açık dosya ----
+
+// Tek sahiplidir: değişken f = dene dosya.aç(yol). Sahibinin bloğu bitince kapanır; başkasına 'taşı f' ile geçer.
+// Fonksiyona f: dosya.Dosya parametresiyle verilir. Konum her çağrıda yazılır, gizli bir okuma yeri yoktur.
+açık kopyasız yapı Dosya
+    no: tam
+    yazılır: mantık
+    yol: metin
+
+    // Bayt.
+    açık fonksiyon boy(öz) -> tam fırlatır DosyaHatası
+        döndür dene dosyaİşi(öz.yol, öz.no, 0, 0)
+    son
+
+    // Okunan bayt sayısı; tampon dolmadıysa dosya bitmiştir. Tamponun gerisine dokunulmaz.
+    açık fonksiyon oku(öz, konum: tam, değiştir tampon: dilim<bayt>) -> tam fırlatır DosyaHatası
+        eğer konum < 0 ise
+            panik("konum eksi olamaz: {konum}")
+        son
+        döndür dene dosyaParçaOku(değiştir tampon, öz.no, konum, öz.yol)
+    son
+
+    // Hepsini yazar; dosyanın sonunu aşan yazma dosyayı büyütür, arada kalan yer sıfırdır.
+    açık fonksiyon yaz(öz, konum: tam, veri: dilim<bayt>) fırlatır DosyaHatası
+        öz.yazılırOlmalı()
+        eğer konum < 0 ise
+            panik("konum eksi olamaz: {konum}")
+        son
+        dene dosyaParçaYaz(veri, öz.no, konum, öz.yol)
+    son
+
+    // Kısaltır ya da sıfırlarla uzatır.
+    açık fonksiyon boyDeğiştir(öz, boy: tam) fırlatır DosyaHatası
+        öz.yazılırOlmalı()
+        eğer boy < 0 ise
+            panik("boy eksi olamaz: {boy}")
+        son
+        dene dosyaİşi(öz.yol, öz.no, 1, boy)
+    son
+
+    // Dönünce yazılanlar diskte: elektrik kesilse de kalır. Bir kez hata verirse bu açık dosyada artık her işlem hata verir.
+    açık fonksiyon kesinleştir(öz) fırlatır DosyaHatası
+        dene dosyaİşi(öz.yol, öz.no, 2, 0)
+    son
+
+    // Dosyayı bu programa ayırır; `yanlış`: başka bir açık dosya (başka programın ya da bu programın) onu tutuyor. Beklemez.
+    // Kapanınca kalkar. Yalnız kilitle'ye bakan programları bağlar: bakmayan program dosyayı yine okur ve yazar.
+    açık fonksiyon kilitle(öz) -> mantık fırlatır DosyaHatası
+        döndür (dene dosyaİşi(öz.yol, öz.no, 4, 0)) == 1
+    son
+
+    fonksiyon kapanırken(değiştir öz)
+        dosyaKapat(öz.no)
+    son
+
+    fonksiyon yazılırOlmalı(öz)
+        eğer değil öz.yazılır ise
+            panik("'{öz.yol}' yalnız okumak için açıldı; yazmak için dosya.açYazılır kullanın")
+        son
+    son
+son
+
+// Yalnız okumak için.
+açık fonksiyon aç(yol: metin) -> Dosya fırlatır DosyaHatası
+    döndür Dosya(dene dosyaAç(yol, 0), yanlış, yol)
+son
+
+// Okumak ve yazmak için; içerik silinmez.
+açık fonksiyon açYazılır(yol: metin, yoksaOluştur: mantık = yanlış) -> Dosya fırlatır DosyaHatası
+    değişken kip = 1
+    eğer yoksaOluştur ise
+        kip = 2
+    son
+    döndür Dosya(dene dosyaAç(yol, kip), doğru, yol)
+son
+
+// `eski`nin içeriği ve izinleriyle yeni dosya. Hedefin adı ancak kopya diske kesinleşince görünür; yarım kopya kalmaz.
+açık fonksiyon kopyala(eski: metin, yeni: metin, üzerineYaz: mantık = yanlış) fırlatır DosyaHatası
+    değişken a = ad(yeni)
+    eğer a == "" veya a == "." veya a == ".." ise
+        fırlat DosyaHatası.Diğer(yeni, "hedef bir dosya adı olmalı")
+    son
+    eğer (dene bilgi(eski)).tür != Tür.Dosya ise
+        fırlat DosyaHatası.Diğer(eski, "yalnız dosya kopyalanır")
+    son
+    değişken k = dene aç(eski)
+    // Boşa kopyalamamak için; ezmeyi önleyen denetim taşırken işletim sisteminindir.
+    eğer değil üzerineYaz ve varMı(yeni) ise
+        fırlat DosyaHatası.ZatenVar(yeni)
+    son
+    değişken geçici = birleştir(üst(yeni), ".kopya-{rastgele(0, 1 << 60)}")
+    değişken g = açYeni(geçici) yakala h => fırlat adıyla(h, geçici, yeni)
+    kopyayıBitir(k, g, yeni, üzerineYaz) yakala h => fırlat vazgeç(h, geçici, yeni)
+son
+
+// Olmaması gereken, yalnız sahibinin okuyabildiği dosya: içeriği, izinleri verilene dek kimse görmez.
+fonksiyon açYeni(yol: metin) -> Dosya fırlatır DosyaHatası
+    döndür Dosya(dene dosyaAç(yol, 3), doğru, yol)
+son
+
+fonksiyon kopyayıBitir(k: Dosya, g: Dosya, yeni: metin, üzerineYaz: mantık) fırlatır DosyaHatası
+    değişken tampon: dizi<bayt> = [0; 65536]
+    değişken konum = 0
+    döngü doğru iken
+        değişken n = dene k.oku(konum, değiştir tampon)
+        eğer n == 0 ise
+            dur
+        son
+        dene g.yaz(konum, tampon[0..n])
+        konum += n
+    son
+    dene dosyaİşi(g.yol, g.no, 3, k.no)
+    dene g.kesinleştir()
+    dene taşı(g.yol, yeni, üzerineYaz)
+son
+
+fonksiyon vazgeç(h: DosyaHatası, geçici: metin, yeni: metin) -> DosyaHatası
+    sil(geçici) yakala _ => yok
+    döndür adıyla(h, geçici, yeni)
+son
+
+// Kullanıcı geçici adı bilmez: hata, istediği yolu söyler.
+fonksiyon adıyla(h: DosyaHatası, geçici: metin, yeni: metin) -> DosyaHatası
+    eşle h
+        Bulunamadı(y) => döndür DosyaHatası.Bulunamadı(yerine(y, geçici, yeni))
+        İzinYok(y) => döndür DosyaHatası.İzinYok(yerine(y, geçici, yeni))
+        ZatenVar(y) => döndür DosyaHatası.ZatenVar(yerine(y, geçici, yeni))
+        Diğer(y, a) => döndür DosyaHatası.Diğer(yerine(y, geçici, yeni), a)
+        yoksa => döndür h
+    son
+son
+
+fonksiyon yerine(y: metin, geçici: metin, yeni: metin) -> metin
+    eğer y == geçici ise
+        döndür yeni
+    son
+    döndür y
+son
+
+// ---- yol: yalnız metin işlemi, diske bakılmaz (Python posixpath ile aynı kurallar) ----
+
+fonksiyon sondakiEğikleriAt(yol: metin) -> metin
+    değişken n = yol.uzunluk()
+    döngü n > 0 ve yol.parça(n - 1, n) == "/" iken
+        n -= 1
+    son
+    döndür yol.parça(0, n)
+son
+
+// İki parçayı "/" ile birleştirir; b "/" ile başlıyorsa sonuç b'dir.
+açık fonksiyon birleştir(a: metin, b: metin) -> metin
+    eğer b.ileBaşlar("/") veya a == "" ise
+        döndür b
+    son
+    eğer a.ileBiter("/") ise
+        döndür a + b
+    son
+    döndür a + "/" + b
+son
+
+// Son "/"den sonrası: "a/b.txt" → "b.txt".
+açık fonksiyon ad(yol: metin) -> metin
+    döndür yol.böl("/").sonuncu()
+son
+
+// Son "/"den öncesi: "a/b.txt" → "a", "b.txt" → "", "/b" → "/".
+açık fonksiyon üst(yol: metin) -> metin
+    değişken baş = yol.parça(0, yol.uzunluk() - ad(yol).uzunluk())
+    değişken kısa = sondakiEğikleriAt(baş)
+    eğer kısa == "" ise
+        döndür baş
+    son
+    döndür kısa
+son
+
+// Adın son noktadan sonrası, noktayla: "a/b.tar.gz" → ".gz"; yoksa "". Baştaki noktalar uzantı başlatmaz: ".ayar" → "".
+açık fonksiyon uzantı(yol: metin) -> metin
+    değişken p = ad(yol).böl(".")
+    değişken i = 0
+    döngü i < p.uzunluk() - 1 ve p[i] == "" iken
+        i += 1
+    son
+    eğer i == p.uzunluk() - 1 ise
+        döndür ""
+    son
+    döndür "." + p.sonuncu()
+son

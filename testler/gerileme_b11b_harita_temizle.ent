@@ -1,0 +1,10 @@
+// b11: dolaşılan haritayı temizlemek dolaşmayı etkilemez (döngü başındaki haritada gezilir)
+değişken h2 = [1: 1, 2: 2]
+her k h2 içinde
+    h2.temizle()
+    yaz(k, h2)
+son
+yaz(h2.uzunluk())
+//> 1 [:]
+//> 2 [:]
+//> 0

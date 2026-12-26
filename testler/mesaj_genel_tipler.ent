@@ -1,0 +1,10 @@
+// Yinelenen ya da yerleşik adlı tip parametresi.
+fonksiyon f<T, T>(x: T) -> T
+    döndür x
+son
+fonksiyon g<tam>(x: tam) -> tam
+    döndür x
+son
+
+//! hata: 'T' tip parametresi iki kez yazılmış
+//! hata: 'tam' yerleşik bir tip adı

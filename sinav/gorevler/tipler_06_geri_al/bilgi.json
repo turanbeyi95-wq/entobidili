@@ -1,0 +1,49 @@
+{
+  "kimlik": "tipler_06_geri_al",
+  "kategori": "tipler",
+  "baslik": "Geri al ve yinele",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "cesit",
+    "esle",
+    "esle_metin",
+    "yapi",
+    "yontem",
+    "dizi",
+    "turkce_harf",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "metin_kacis",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Alanlı durumları dizi ve metin taşıyan çeşit (Eklendi/Silindi/Büyütüldü), değişikliği uygulayan ve tersine çeviren iki eşle; belge yapısının yöntemleri kendi listelerini değiştirir. Dizi başvuru tipidir: belgenin anlık görüntüsünü kopyalamadan saklayan çözüm geri almada bozulur (vaka 5). Geri alınan büyütme önceki yazıma döner, küçük harfe çevirmek yanlıştır (vaka 3: iStanbul). Türkçe büyük harf: istanbul → İSTANBUL, ılık → ILIK (Python str.upper ISTANBUL verir). Vaka 4: yeni değişiklik yinelenecekleri siler. Zaten büyük harfli kelimeye büyüt de değişikliktir (geçmişe girer; vaka 3 ve 7).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (tipler kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:tipler",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "(i) Zaten büyük harfli kelimeye büyüt'ün değişiklik sayılıp sayılmadığı açık değildi ('Başarılı her değişiklik'). Gizli vaka 3 ve 7 iki okumayı ayırıyor; başvuru bunu değişiklik sayıyor. Kör Entobi'nin 1. denemesi derleyici hatasına takıldı: eşle kolunun bloğunda 'yakala _ =>' içeren satır yeni kol sanıldı (S020/S010; bkz. bulgu). Başvuru da sayı çevirmeyi yardımcı fonksiyona almış. Öteki 10 makul yanlış yakalanıyor (str.upper, küçük harfe çevirerek geri alma, yinelenecekleri silmemek, sınır kaymaları, ileri'de en eskiyi almak vb.).",
+    "degisiklik": "gorev.md: 'Hata vermeyen her değişiklik geçmişe eklenir (kelime zaten büyük harfliyse büyüt de)'; paragraf yeniden kırıldı. Not ve inceleme kaydı güncellendi.",
+    "son_dogrulama": "✓ (7 vaka), uyarısız; --incelenmis ile de geçti",
+    "icerik_sha": "fbfb03b53aea",
+    "gorev_md_sha256": "4c17f5247ad6",
+    "tanilar": "1. deneme S020 + S010: eşle kolunun bloğunda 'değişken k = p[1].tam() yakala _ => -1' satırı yeni kol sanıldı ('değişken' burada kullanılamaz; kalıptan sonra '=>' bekleniyordu). Derleyici hatası: cozumleyici.rs line_has_fat_arrow yakala'nın '=>'sunu kol başı sayıyor. Sayı çevirme yardımcı fonksiyona alınınca 2. denemede geçti."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "1f38b9147e5a"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "kimlik": "hata_05_liste_duzenleyici",
+  "kategori": "hata",
+  "baslik": "Sıra numarasıyla liste düzenleyici",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "dizi",
+    "panik_kardes",
+    "cesit",
+    "hata_cesit",
+    "hata_firlatir",
+    "dene",
+    "yakala_cok_kol",
+    "sonuc_esle",
+    "esle_metin",
+    "oku_dosya_sonu",
+    "metin_yontemleri",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Girdiden gelen sıra numarası dizinin sınırını aşabilir: Entobi'de d[i], sil(i), araya(i, x) sınır dışında paniktir (çıkış 101), eksi sıra ise sondan sayar (d[-1], araya(-1, x)) — 'göster 0' denetimsiz çözümde son öğeyi yazar (sessiz yanlış), 'göster -5' panik eder. d.al(i) eksi sırada da yok döner. Taşma (64 bite sığmayan sıra) 'sıra dışı'na gider. Gizli vakalar: boş listede her komut, +1/01/-0, taşı'nın iki yönü ve denetim sırası, METİN içinde art arda boşluk, '|', süslü parantez ve tırnak, büyük harfli komut, boş girdi, rastgele uzun dizi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Sorun bulunmadı. Not alanındaki tuzaklar gizli vakalarla yakalanıyor: sınır dışı ve eksi sıra, 64 bit taşması, `taşı` komutunda denetim sırası (`taşı 9 x`), METİN içinde art arda boşluk, '|' karakteri ve süslü parantez. Zorluk etiketi 2: Python başvurusu 61 dolu satırla 60 sınırında, değiştirilmedi.",
+    "degisiklik": "Görevde değişiklik yok; yalnız bilgi.json'a inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ hata_05_liste_duzenleyici (7 vaka), uyarı yok",
+    "icerik_sha": "0129e31d9137",
+    "gorev_md_sha256": "a61300036463",
+    "ozet": "Sorun bulunmadı; nottaki tuzaklar (sınır dışı ve eksi sıra, taşma, taşı'nın denetim sırası, METİN içindeki art arda boşluk) gizli vakalarla yakalanıyor."
+  }
+}

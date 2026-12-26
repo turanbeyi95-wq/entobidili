@@ -1,0 +1,8 @@
+kalem 15: Ankara 13, Bursa 2
+silgi 9: Ankara 5, İzmir 2, eksik 2
+defter 7: Bursa 1, İzmir 6
+cetvel 1: eksik 1
+Ankara: boş
+İzmir: defter=1
+Bursa: kalem=2
+toplam: defter=1, kalem=2 (genel 3)

@@ -1,0 +1,7 @@
+(0 * (1 / 0)) = tanımsız (derinlik 3)
+(0 / 0) = tanımsız (derinlik 2)
+(5 % 0) = tanımsız (derinlik 2)
+((1 / 0) + (1 % 0)) = tanımsız (derinlik 3)
+(1 - (5 / (3 - 3))) = tanımsız (derinlik 4)
+(9 / (2 - 2)) = tanımsız (derinlik 3)
+geçerli: 0, tanımsız: 6, hatalı: 0

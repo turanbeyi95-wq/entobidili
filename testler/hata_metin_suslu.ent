@@ -1,0 +1,23 @@
+// R4 (S028): metindeki '{' her zaman metin içi ifade başlatır. Python alışkanlığıyla yazılan "{" eskiden iç içe metin
+// sanılıyordu: yaz("{" + x + "}") sessizce " + x + " yazıyordu, c == "{" ve c != "}" koşulu sessizce yanlış
+// karşılaştırıyordu, yaz("{") dosyanın kalanını yutup uzakta hata veriyordu. Artık her biri yerinde tek hata, öneri
+// ve '\{' makine düzeltmesi; okuma düz süslü parantezle sürer, ardıl hata çıkmaz.
+değişken x = "a"
+yaz("{" + x + "}")
+eğer x == "{" ve x != "}" ise
+    yaz(1)
+son
+yaz("{")
+değişken j = "{\"ad\": 1}"
+yaz("{}", "a{{b}}c", "{ }")
+yaz(x)
+//! hata: hata_metin_suslu.ent:6:6
+//! hata: hata_metin_suslu.ent:7:12
+//! hata: hata_metin_suslu.ent:10:6
+//! hata: hata_metin_suslu.ent:11:15
+//! hata: hata_metin_suslu.ent:12:6
+//! hata: hata_metin_suslu.ent:12:13
+//! hata: hata_metin_suslu.ent:12:23
+//! hata: hata[S028]: metindeki '{' metin içi ifade başlatır
+//! hata: öneri: süslü parantezin kendisi için '\{' yazın: "\{"
+//! hata: öneri: süslü parantezin kendisi için '\{\{' yazın: "\{\{"

@@ -1,0 +1,20 @@
+// İç içe yer yazımı: yapı içindeki dizideki yapının alanı ve haritadaki yapının alanı.
+yapı Kalem
+    adet: tam
+son
+yapı Depo
+    kalemler: dizi<Kalem>
+son
+değişken dp = Depo([])
+her i 0..100 içinde
+    dp.kalemler.ekle(Kalem(0))
+son
+değişken h: harita<tam, Kalem> = [:]
+her i 0..100 içinde
+    h[i] = Kalem(0)
+son
+her i 0..8000000 içinde
+    dp.kalemler[i % 100].adet += 1
+    h[i % 100].adet += 2
+son
+yaz(dp.kalemler[7].adet, h[7].adet)

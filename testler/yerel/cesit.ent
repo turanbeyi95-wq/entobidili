@@ -1,0 +1,136 @@
+// Yok olabilen değer ve alanlı çeşit: ağaç, bağlı liste, eşle, daraltma, değer taşıyan ve sarılan hata.
+çeşit Ağaç
+    Yaprak
+    Dal(sol: Ağaç, değer: tam, sağ: Ağaç)
+son
+çeşit Şekil
+    Daire(r: ondalık)
+    Kutu(ad: metin, en: tam, boy: tam)
+    Boş
+    Liste(ds: dizi<metin>)
+son
+yapı Düğüm
+    ad: metin
+    sonraki: Düğüm?
+son
+yapı Kişi
+    ad: metin
+    yaş: tam?
+    takma: metin?
+    adres: dizi<metin>?
+    fonksiyon büyü(değiştir öz)
+        eğer öz.yaş != yok ise
+            öz.yaş = (öz.yaş ?? 0) + 1
+        son
+    son
+son
+yapı YH uygula HataTürü
+    kod: tam
+    ad: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür öz.ad
+    son
+son
+çeşit AH uygula HataTürü
+    A(x: tam, m: metin)
+    B
+    sarar C(y: YH)
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz}"
+    son
+son
+fonksiyon ekle(a: Ağaç, d: tam) -> Ağaç
+    eşle a
+        Ağaç.Yaprak => döndür Ağaç.Dal(Ağaç.Yaprak, d, Ağaç.Yaprak)
+        Ağaç.Dal(s, k, r) =>
+            eğer d < k ise
+                döndür Ağaç.Dal(ekle(s, d), k, r)
+            son
+            döndür Ağaç.Dal(s, k, ekle(r, d))
+    son
+son
+fonksiyon topla(a: Ağaç) -> tam
+    eşle a
+        Ağaç.Yaprak => döndür 0
+        Ağaç.Dal(s, k, r) => döndür topla(s) + k + topla(r)
+    son
+son
+fonksiyon alan(ş: Şekil) -> ondalık
+    eşle ş
+        Şekil.Daire(r) => döndür r * r * 3.0
+        Şekil.Kutu(_, e, b) => döndür (e * b).ondalık()
+        Şekil.Liste(d) => döndür d.uzunluk().ondalık()
+        yoksa => döndür -1.0
+    son
+son
+fonksiyon f(x: tam) -> dizi<tam> fırlatır YH
+    eğer x > 1 ise
+        fırlat YH(x, "büyük{x}")
+    son
+    döndür [x]
+son
+fonksiyon g(x: tam) -> metin? fırlatır AH
+    eğer x == 7 ise
+        fırlat AH.A(x, "yedi{x}")
+    son
+    eğer x == 0 ise
+        döndür yok
+    son
+    değişken d = dene f(x)
+    döndür "d{d}"
+son
+fonksiyon ara(d: dizi<metin>, x: metin) -> tam?
+    her i, a d içinde
+        eğer a == x ise
+            döndür i
+        son
+    son
+    döndür yok
+son
+fonksiyon ana()
+    değişken a = Ağaç.Yaprak
+    her i 0..20 içinde
+        a = ekle(a, (i * 7) % 20)
+    son
+    değişken eski = a
+    a = ekle(a, 100)
+    yaz(topla(a), topla(eski), a == eski, eski == eski)
+    yaz(eski)
+    değişken ş = [Şekil.Daire(1.5), Şekil.Kutu("k{1}", 3, 4), Şekil.Boş, Şekil.Liste(["a", "b{2}"])]
+    her x ş içinde
+        yaz(x, alan(x), x == ş[1])
+    son
+    ş[0] = ş[3]
+    ş[3] = Şekil.Boş
+    yaz(ş)
+    değişken l = Düğüm("a{1}", yok)
+    l = Düğüm("b", l)
+    l = Düğüm("c", l)
+    değişken k = l
+    değişken s = l.sonraki
+    eğer s != yok ise
+        s.ad += "!"
+        yaz(s.ad, s)
+    son
+    yaz(k, l == k, s == l.sonraki)
+    değişken p = Kişi("Ay{1}şe", 41, yok, yok)
+    p.büyü()
+    yaz(p, p.yaş ?? -1, p.takma ?? "yok ki", p.adres?.uzunluk())
+    p.takma = "ayş{2}"
+    p.adres = ["x{1}"]
+    yaz(p, p.takma ?? "yok ki", p.adres?.uzunluk(), p.adres?.uzunluk() ?? 9)
+    p.yaş = yok
+    p.büyü()
+    yaz(p.yaş, p.takma?.büyükHarf(), p.takma == "ayş2", p.yaş == yok)
+    yaz(ara(["a", "b"], "b"), ara(["a", "b"], "c"))
+    her i 0..8 içinde
+        yaz(g(i) yakala h => h.mesaj())
+        g(i) yakala
+            AH.A(x, m) => yaz("A", x, m)
+            AH.C(y) => yaz("C", y.ad, y)
+            AH.B => yaz("B")
+        son
+    son
+    yaz(f(5) yakala h => [h.kod, h.ad.uzunluk()])
+son
+ana()

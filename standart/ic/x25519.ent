@@ -1,0 +1,293 @@
+// X25519 (RFC 7748): iki tarafın açıktan konuşarak ortak gizli değer bulması; güvenli bağlantı kullanır (öneri 020). Programa kapalıdır.
+//
+// Sayılar 2^255 - 19'a göre, on parçadır: çift sıralı parça 26, tek sıralı parça 25 bit, işaretli.
+// Gizli değere göre dallanılmaz, gizli değerle dizi gezilmez.
+
+fonksiyon çarp(f: dizi<tam, 10>, g: dizi<tam, 10>) -> dizi<tam, 10>
+    sabit f0 = f[0]
+    sabit f1 = f[1]
+    sabit f2 = f[2]
+    sabit f3 = f[3]
+    sabit f4 = f[4]
+    sabit f5 = f[5]
+    sabit f6 = f[6]
+    sabit f7 = f[7]
+    sabit f8 = f[8]
+    sabit f9 = f[9]
+    sabit g0 = g[0]
+    sabit g1 = g[1]
+    sabit g2 = g[2]
+    sabit g3 = g[3]
+    sabit g4 = g[4]
+    sabit g5 = g[5]
+    sabit g6 = g[6]
+    sabit g7 = g[7]
+    sabit g8 = g[8]
+    sabit g9 = g[9]
+    değişken h0 = f0 * g0 + f1 * g9 * 38 + f2 * g8 * 19 + f3 * g7 * 38 + f4 * g6 * 19
+    h0 += f5 * g5 * 38 + f6 * g4 * 19 + f7 * g3 * 38 + f8 * g2 * 19 + f9 * g1 * 38
+    değişken h1 = f0 * g1 + f1 * g0 + f2 * g9 * 19 + f3 * g8 * 19 + f4 * g7 * 19
+    h1 += f5 * g6 * 19 + f6 * g5 * 19 + f7 * g4 * 19 + f8 * g3 * 19 + f9 * g2 * 19
+    değişken h2 = f0 * g2 + f1 * g1 * 2 + f2 * g0 + f3 * g9 * 38 + f4 * g8 * 19
+    h2 += f5 * g7 * 38 + f6 * g6 * 19 + f7 * g5 * 38 + f8 * g4 * 19 + f9 * g3 * 38
+    değişken h3 = f0 * g3 + f1 * g2 + f2 * g1 + f3 * g0 + f4 * g9 * 19
+    h3 += f5 * g8 * 19 + f6 * g7 * 19 + f7 * g6 * 19 + f8 * g5 * 19 + f9 * g4 * 19
+    değişken h4 = f0 * g4 + f1 * g3 * 2 + f2 * g2 + f3 * g1 * 2 + f4 * g0
+    h4 += f5 * g9 * 38 + f6 * g8 * 19 + f7 * g7 * 38 + f8 * g6 * 19 + f9 * g5 * 38
+    değişken h5 = f0 * g5 + f1 * g4 + f2 * g3 + f3 * g2 + f4 * g1
+    h5 += f5 * g0 + f6 * g9 * 19 + f7 * g8 * 19 + f8 * g7 * 19 + f9 * g6 * 19
+    değişken h6 = f0 * g6 + f1 * g5 * 2 + f2 * g4 + f3 * g3 * 2 + f4 * g2
+    h6 += f5 * g1 * 2 + f6 * g0 + f7 * g9 * 38 + f8 * g8 * 19 + f9 * g7 * 38
+    değişken h7 = f0 * g7 + f1 * g6 + f2 * g5 + f3 * g4 + f4 * g3
+    h7 += f5 * g2 + f6 * g1 + f7 * g0 + f8 * g9 * 19 + f9 * g8 * 19
+    değişken h8 = f0 * g8 + f1 * g7 * 2 + f2 * g6 + f3 * g5 * 2 + f4 * g4
+    h8 += f5 * g3 * 2 + f6 * g2 + f7 * g1 * 2 + f8 * g0 + f9 * g9 * 38
+    değişken h9 = f0 * g9 + f1 * g8 + f2 * g7 + f3 * g6 + f4 * g5
+    h9 += f5 * g4 + f6 * g3 + f7 * g2 + f8 * g1 + f9 * g0
+    değişken elde = 0
+    elde = (h0 + (1 << 25)) >> 26
+    h1 += elde
+    h0 -= elde << 26
+    elde = (h4 + (1 << 25)) >> 26
+    h5 += elde
+    h4 -= elde << 26
+    elde = (h1 + (1 << 24)) >> 25
+    h2 += elde
+    h1 -= elde << 25
+    elde = (h5 + (1 << 24)) >> 25
+    h6 += elde
+    h5 -= elde << 25
+    elde = (h2 + (1 << 25)) >> 26
+    h3 += elde
+    h2 -= elde << 26
+    elde = (h6 + (1 << 25)) >> 26
+    h7 += elde
+    h6 -= elde << 26
+    elde = (h3 + (1 << 24)) >> 25
+    h4 += elde
+    h3 -= elde << 25
+    elde = (h7 + (1 << 24)) >> 25
+    h8 += elde
+    h7 -= elde << 25
+    elde = (h4 + (1 << 25)) >> 26
+    h5 += elde
+    h4 -= elde << 26
+    elde = (h8 + (1 << 25)) >> 26
+    h9 += elde
+    h8 -= elde << 26
+    elde = (h9 + (1 << 24)) >> 25
+    h0 += elde * 19
+    h9 -= elde << 25
+    elde = (h0 + (1 << 25)) >> 26
+    h1 += elde
+    h0 -= elde << 26
+    döndür [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+son
+
+fonksiyon kare(f: dizi<tam, 10>) -> dizi<tam, 10>
+    sabit f0 = f[0]
+    sabit f1 = f[1]
+    sabit f2 = f[2]
+    sabit f3 = f[3]
+    sabit f4 = f[4]
+    sabit f5 = f[5]
+    sabit f6 = f[6]
+    sabit f7 = f[7]
+    sabit f8 = f[8]
+    sabit f9 = f[9]
+    değişken h0 = f0 * f0 + f1 * f9 * 76 + f2 * f8 * 38 + f3 * f7 * 76 + f4 * f6 * 38
+    h0 += f5 * f5 * 38
+    değişken h1 = f0 * f1 * 2 + f2 * f9 * 38 + f3 * f8 * 38 + f4 * f7 * 38 + f5 * f6 * 38
+    değişken h2 = f0 * f2 * 2 + f1 * f1 * 2 + f3 * f9 * 76 + f4 * f8 * 38 + f5 * f7 * 76
+    h2 += f6 * f6 * 19
+    değişken h3 = f0 * f3 * 2 + f1 * f2 * 2 + f4 * f9 * 38 + f5 * f8 * 38 + f6 * f7 * 38
+    değişken h4 = f0 * f4 * 2 + f1 * f3 * 4 + f2 * f2 + f5 * f9 * 76 + f6 * f8 * 38
+    h4 += f7 * f7 * 38
+    değişken h5 = f0 * f5 * 2 + f1 * f4 * 2 + f2 * f3 * 2 + f6 * f9 * 38 + f7 * f8 * 38
+    değişken h6 = f0 * f6 * 2 + f1 * f5 * 4 + f2 * f4 * 2 + f3 * f3 * 2 + f7 * f9 * 76
+    h6 += f8 * f8 * 19
+    değişken h7 = f0 * f7 * 2 + f1 * f6 * 2 + f2 * f5 * 2 + f3 * f4 * 2 + f8 * f9 * 38
+    değişken h8 = f0 * f8 * 2 + f1 * f7 * 4 + f2 * f6 * 2 + f3 * f5 * 4 + f4 * f4
+    h8 += f9 * f9 * 38
+    değişken h9 = f0 * f9 * 2 + f1 * f8 * 2 + f2 * f7 * 2 + f3 * f6 * 2 + f4 * f5 * 2
+    değişken elde = 0
+    elde = (h0 + (1 << 25)) >> 26
+    h1 += elde
+    h0 -= elde << 26
+    elde = (h4 + (1 << 25)) >> 26
+    h5 += elde
+    h4 -= elde << 26
+    elde = (h1 + (1 << 24)) >> 25
+    h2 += elde
+    h1 -= elde << 25
+    elde = (h5 + (1 << 24)) >> 25
+    h6 += elde
+    h5 -= elde << 25
+    elde = (h2 + (1 << 25)) >> 26
+    h3 += elde
+    h2 -= elde << 26
+    elde = (h6 + (1 << 25)) >> 26
+    h7 += elde
+    h6 -= elde << 26
+    elde = (h3 + (1 << 24)) >> 25
+    h4 += elde
+    h3 -= elde << 25
+    elde = (h7 + (1 << 24)) >> 25
+    h8 += elde
+    h7 -= elde << 25
+    elde = (h4 + (1 << 25)) >> 26
+    h5 += elde
+    h4 -= elde << 26
+    elde = (h8 + (1 << 25)) >> 26
+    h9 += elde
+    h8 -= elde << 26
+    elde = (h9 + (1 << 24)) >> 25
+    h0 += elde * 19
+    h9 -= elde << 25
+    elde = (h0 + (1 << 25)) >> 26
+    h1 += elde
+    h0 -= elde << 26
+    döndür [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+son
+
+fonksiyon kareler(f: dizi<tam, 10>, n: tam) -> dizi<tam, 10>
+    değişken r = f.kopya()
+    her _i 0..n içinde
+        r = kare(r)
+    son
+    döndür r
+son
+
+fonksiyon topla(f: dizi<tam, 10>, g: dizi<tam, 10>) -> dizi<tam, 10>
+    değişken r: dizi<tam, 10> = [0; 10]
+    her i 0..10 içinde
+        r[i] = f[i] + g[i]
+    son
+    döndür r
+son
+
+fonksiyon çıkar(f: dizi<tam, 10>, g: dizi<tam, 10>) -> dizi<tam, 10>
+    değişken r: dizi<tam, 10> = [0; 10]
+    her i 0..10 içinde
+        r[i] = f[i] - g[i]
+    son
+    döndür r
+son
+
+// z^(p - 2) = 1 / z.
+fonksiyon tersi(z: dizi<tam, 10>) -> dizi<tam, 10>
+    sabit z2 = kare(z)
+    sabit z9 = çarp(kareler(z2, 2), z)
+    sabit z11 = çarp(z9, z2)
+    sabit b5 = çarp(kare(z11), z9)
+    sabit b10 = çarp(kareler(b5, 5), b5)
+    sabit b20 = çarp(kareler(b10, 10), b10)
+    sabit b40 = çarp(kareler(b20, 20), b20)
+    sabit b50 = çarp(kareler(b40, 10), b10)
+    sabit b100 = çarp(kareler(b50, 50), b50)
+    sabit b200 = çarp(kareler(b100, 100), b100)
+    sabit b250 = çarp(kareler(b200, 50), b50)
+    döndür çarp(kareler(b250, 5), z11)
+son
+
+fonksiyon genişlik(i: tam) -> tam
+    döndür 26 - i % 2
+son
+
+fonksiyon baytlardan(v: dilim<bayt>) -> dizi<tam, 10>
+    değişken r: dizi<tam, 10> = [0; 10]
+    değişken birikmiş = 0
+    değişken bit = 0
+    değişken sıra = 0
+    her i 0..10 içinde
+        döngü bit < genişlik(i) iken
+            birikmiş = birikmiş | (v[sıra].tam() << bit)
+            sıra += 1
+            bit += 8
+        son
+        r[i] = birikmiş & ((1 << genişlik(i)) - 1)
+        birikmiş = birikmiş >> genişlik(i)
+        bit -= genişlik(i)
+    son
+    döndür r
+son
+
+// Tek gösterimine (0 ≤ x < p) indirip 32 bayta yazar.
+fonksiyon baytlara(f: dizi<tam, 10>) -> dizi<bayt>
+    değişken h = f.kopya()
+    değişken q = (19 * h[9] + (1 << 24)) >> 25
+    her i 0..10 içinde
+        q = (h[i] + q) >> genişlik(i)
+    son
+    h[0] = h[0] + 19 * q
+    değişken elde = 0
+    değişken r: dizi<bayt> = []
+    değişken birikmiş = 0
+    değişken bit = 0
+    her i 0..10 içinde
+        sabit x = h[i] + elde
+        elde = x >> genişlik(i)
+        birikmiş = birikmiş | ((x & ((1 << genişlik(i)) - 1)) << bit)
+        bit += genişlik(i)
+        döngü bit >= 8 iken
+            r.ekle((birikmiş & 255).bayt())
+            birikmiş = birikmiş >> 8
+            bit -= 8
+        son
+    son
+    r.ekle(birikmiş.bayt())
+    döndür r
+son
+
+// `gizli`: 32 rastgele bayt; `karşı`: karşı tarafın 32 baytı. Sonuç ortak gizli değerdir; hepsi sıfırsa karşı taraf anlaşmayı bozmaya çalışıyordur, bağlantı kesilmelidir.
+açık fonksiyon x25519(gizli: dilim<bayt>, karşı: dilim<bayt>) -> dizi<bayt>
+    değişken k = gizli.dizi()
+    k[0] = k[0] & 248
+    k[31] = (k[31] & 127) | 64
+    sabit x1 = baytlardan(karşı)
+    değişken x2: dizi<tam, 10> = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    değişken z2: dizi<tam, 10> = [0; 10]
+    değişken x3 = x1.kopya()
+    değişken z3: dizi<tam, 10> = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    sabit a24: dizi<tam, 10> = [121665, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    değişken önceki = 0
+    her j 0..255 içinde
+        sabit t = 254 - j
+        sabit bu = (k[t / 8].tam() >> (t % 8)) & 1
+        // önceki ^ bu 1 ise yer değiştir; dallanmadan.
+        sabit seç = -(önceki ^ bu)
+        önceki = bu
+        her i 0..10 içinde
+            sabit a = (x2[i] ^ x3[i]) & seç
+            x2[i] = x2[i] ^ a
+            x3[i] = x3[i] ^ a
+            sabit b = (z2[i] ^ z3[i]) & seç
+            z2[i] = z2[i] ^ b
+            z3[i] = z3[i] ^ b
+        son
+        sabit a = topla(x2, z2)
+        sabit b = çıkar(x2, z2)
+        sabit aa = kare(a)
+        sabit bb = kare(b)
+        sabit e = çıkar(aa, bb)
+        sabit da = çarp(çıkar(x3, z3), a)
+        sabit cb = çarp(topla(x3, z3), b)
+        x3 = kare(topla(da, cb))
+        z3 = çarp(x1, kare(çıkar(da, cb)))
+        x2 = çarp(aa, bb)
+        z2 = çarp(e, topla(aa, çarp(a24, e)))
+    son
+    sabit seç = -önceki
+    her i 0..10 içinde
+        x2[i] = x2[i] ^ ((x2[i] ^ x3[i]) & seç)
+        z2[i] = z2[i] ^ ((z2[i] ^ z3[i]) & seç)
+    son
+    döndür baytlara(çarp(x2, tersi(z2)))
+son
+
+// Karşı tarafa gönderilecek 32 bayt.
+açık fonksiyon x25519Açığı(gizli: dilim<bayt>) -> dizi<bayt>
+    değişken dokuz: dizi<bayt> = [0; 32]
+    dokuz[0] = 9
+    döndür x25519(gizli, dokuz)
+son

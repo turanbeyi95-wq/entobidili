@@ -1,0 +1,8 @@
+Kitap(ad: "A", yazar: "B", yıl: 2000, fiyat: 1.0, etiketler: ["a", "b"])
+tekrar: A
+tekrar: A
+Kitap(ad: "A", yazar: "B", yıl: 2000, fiyat: 1.0, etiketler: ["b", "a"])
+Kitap(ad: "A", yazar: "B", yıl: 2000, fiyat: 1.0, etiketler: [])
+tekrar: A
+Kitap(ad: "A", yazar: "B", yıl: 2000, fiyat: 1.0, etiketler: ["a"])
+kitap: 4, tekrar: 3

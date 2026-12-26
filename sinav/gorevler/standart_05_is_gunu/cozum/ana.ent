@@ -1,0 +1,57 @@
+kullan standart/zaman
+
+değişken tatiller: dizi<zaman.Tarih> = []
+
+fonksiyon işGünüMü(t: zaman.Tarih) -> mantık
+    döndür t.haftanınGünü() <= 5 ve değil tatiller.içerir(t)
+son
+
+// Bir girdi satırının çıktısı; tatil satırı başarılıysa çıktı yok.
+fonksiyon işle(satır: metin) -> metin?
+    değişken p = satır.böl(" ")
+    eğer p.uzunluk() != 2 ise
+        döndür "{satır}: satır biçimi hatalı"
+    son
+    değişken tatilMi = p[0] == "tatil"
+    değişken tarihMetni = p[0]
+    eğer tatilMi ise
+        tarihMetni = p[1]
+    son
+    değişken t = zaman.tarihÇözümle(tarihMetni) yakala h
+        zaman.TarihHatası.GeçersizTarih(_) => döndür "{satır}: böyle bir tarih yok"
+        yoksa => döndür "{satır}: tarih biçimi hatalı"
+    son
+    eğer tatilMi ise
+        tatiller.ekle(t)
+        döndür yok
+    son
+    değişken n = p[1].tam() yakala _ => 0
+    eğer n < 1 ise
+        döndür "{satır}: gün sayısı hatalı"
+    son
+    değişken teslim = t
+    değişken kalan = n
+    döngü kalan > 0 iken
+        teslim = teslim.günEkle(1)
+        eğer işGünüMü(teslim) ise
+            kalan -= 1
+        son
+    son
+    değişken baş = t.biçimle("gg.aa.yyyy GÜN")
+    değişken varış = teslim.biçimle("gg AY yyyy GÜN")
+    döndür "{baş} + {n} iş günü → {varış} ({teslim.günFarkı(t)} gün sonra)"
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.boşMu() ise
+        devam
+    son
+    değişken çıktı = işle(satır)
+    eğer çıktı != yok ise
+        yaz(çıktı)
+    son
+son

@@ -1,0 +1,59 @@
+{
+  "kimlik": "standart_07_odunc_gecikme",
+  "kategori": "standart",
+  "baslik": "Kütüphane gecikme raporu",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "json",
+    "zaman",
+    "yapi",
+    "hata_firlatir",
+    "genel_hata",
+    "sonuc_esle",
+    "yakala_cok_kol",
+    "yakala",
+    "dene",
+    "yok_guvenligi",
+    "daraltma",
+    "sirala_karsilastirici",
+    "fonksiyon_degeri",
+    "turkce_sira",
+    "sayi_bicim",
+    "metin_ici_ifade",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_sira",
+    "turkce_buyuk_harf",
+    "ondalik_yazim"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "yabanci_durum_kalip",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [
+    "Tarih.günFarkı(b) yönü (öz − b): rehber yalnız imzayı veriyor",
+    "sırala(f) anlamı: f(a, b) doğruysa a, b'den önce gelir (rehber yalnız imzayı veriyor; vakalarda tam eşit kayıt olmadığından kararlılık gerekmez)",
+    "metin < kuralı: harf büyüklüğü yok sayılır, yalnız büyüklükle ayrılanlarda küçük harf önce, boşluk (harf dışı) harften önce; rehber yalnız 'cam' < 'çay' örneğini veriyor (görev metni kuralı anlattığı için Türk alfabesi dizgesi ve bul ile elle de kurulabilir)"
+  ],
+  "not": "JSON okuma (tip güvenli alanlar) + zaman (tarihÇözümle, günEkle, günFarkı, öncesindeMi, biçimle) + Sonuç eşle ya da yakala ile kayıt başına hata nedeni + karşılaştırıcılı sıralama (metin < Türk alfabesi) + yerelBiçim(2). Vaka 2: Python'un kod noktası sırası Ç/Ö/Ü/İ/Ş'yi sona atar ve 'Ali'yi 'ali'den önce koyar; 'Ali' < 'Ali Can' < 'Alim' (boşluk harften önce). Vaka 3: binlik ayraç, artık yıl (2024-02-20 + 10 = 01.03.2024), noktalı bugün, iade = son gün (gecikme 0). Vaka 4: bütün hata nedenleri ve denetim sırası (eksik alan tarihten önce, alış iadeden önce); süre true (Python'da bool bir int'tir). Tutarlar ikilik tabanda tam (2.5, 12.75) olduğundan yuvarlama belirsizliği yok. Kör incelemede vaka 2'ye eklendi: Irmak (süre 15 → 10), küçük harfli ilkay ve İlker aynı gecikme grubunda; Python str.lower() 'I'yi 'i', 'İ'yi iki harfli 'i̇' yapar, doğru sıra Irmak < ilkay < İlker (bilinmeyen karakteri harflerden önce ya da sonra koyan iki türev de yakalanıyor). Vaka eklerken tarihe saat konmamalı (zaman.tarihÇözümle kabul eder, cozum.py etmez).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Vaka 2, Python str.lower() ile küçültüp Türk alfabesiyle sıralayan çözümü yakalamıyordu. str.lower() 'I'yi 'i', 'İ'yi iki harfli 'i̇' yapar; ama Irmak ile İlker farklı gecikme gruplarındaydı. Ölçüldü: bilinmeyen karakteri harflerden önce ya da sonra koyan iki türev de 7/7 geçiyordu. Doğal Entobi çözümü (a.üye < b.üye) metin < kuralına dayanıyor (büyüklük eşitliği, küçük harf önce, boşluk harften önce), rehber bunu anlatmıyor. Kapsam dışı: zaman.tarihÇözümle saatli tarihi kabul ediyor, cozum.py etmiyor (ölçüldü; vakalarda yok).",
+    "degisiklik": "vakalar/2.girdi: Irmak'ın süresi 15 → 10 yapıldı ve küçük harfli 'ilkay' kaydı eklendi. Beklenen yeniden üretildi; doğru sıra Irmak < ilkay < İlker, geciken 18. bilgi.json: tuzak'a turkce_buyuk_harf, rehber_disi'ne metin < kuralı eklendi, not güncellendi.",
+    "son_dogrulama": "✓ standart_07_odunc_gecikme (7 vaka), uyarısız",
+    "icerik_sha": "9c40c4898498"
+  }
+}

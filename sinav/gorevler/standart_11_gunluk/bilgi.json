@@ -1,0 +1,34 @@
+{
+  "kimlik": "standart_11_gunluk",
+  "kategori": "standart",
+  "baslik": "Günlük dosyası özeti",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "desen",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_eslesme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "İleti ilk ':'den sonradır, kaynakta ':' olamaz. '[...] HATA a:' ileti boş, bozuk.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet kör inceleme ajanı",
+    "kaynak": "desen görevleri, tek ajan",
+    "tarih": "2026-12-25",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yakalanmayan yanlış çözümler ve metinde eksik cümleler bildirildi.",
+    "degisiklik": "Vaka 6 (kaynakta nokta, bozuk saniye, ':' önünde boşluk).",
+    "son_dogrulama": "Kör Python ve Entobi çözümleri değişiklikten sonraki bütün vakalarda yeniden koşuldu: doğru.",
+    "icerik_sha": "55b3a4325179"
+  }
+}

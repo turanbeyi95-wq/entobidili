@@ -1,0 +1,34 @@
+// Okunan argüman, sonraki argümanların yan etkisinden ve 'değiştir' yazmasından önceki görüntüdür; yerler hesap bekletir.
+fonksiyon art(değiştir w: dizi<tam>, n: tam) -> tam
+    her değiştir x w içinde
+        x += 1
+    son
+    döndür n
+son
+fonksiyon f(değiştir x: dilim<tam>, a: dizi<tam>, değiştir y: dilim<tam>)
+    y[0] = 9
+    yaz(a, y.dizi())
+son
+fonksiyon g(değiştir x: dilim<tam>, a: dizi<tam>, y: dilim<tam>)
+    yaz(a, y.dizi())
+son
+fonksiyon h(değiştir x: dilim<tam>, a: dilim<tam>, değiştir y: dilim<tam>)
+    y[0] = 9
+    yaz(a.dizi(), y.dizi())
+son
+fonksiyon ana()
+    değişken k = [0, 0, 0, 0, 0, 0]
+    değişken v = [1, 2, 3]
+    değişken w = [5, 6]
+    f(değiştir k[k.çıkar()..1], v, değiştir v)
+    h(değiştir k[k.çıkar()..1], v, değiştir v[1..2])
+    g(değiştir k[k.çıkar()..1], v, w[0..art(değiştir v, 1)])
+    g(değiştir k[k.çıkar()..1], v, w[art(değiştir v, 1)..2])
+    yaz(v)
+son
+ana()
+//> [1, 2, 3] [9, 2, 3]
+//> [9, 2, 3] [9]
+//> [9, 9, 3] [5]
+//> [10, 10, 4] [6]
+//> [11, 11, 5]

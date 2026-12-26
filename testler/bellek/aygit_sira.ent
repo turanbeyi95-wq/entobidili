@@ -1,0 +1,88 @@
+// Yolun başındaki aygıt, sıra ve yazılan değer hesaplanmadan önce belirlenir: onlar değişkeni değiştirse de erişim eski aygıta gider.
+bitler Durum: bayt
+    boş: 1 bit
+    n: 7 bit
+son
+değişken a = dene dosyaEşle("veri.bin", 0, 32)
+değişken ilk = güvensiz "eşlendi" aygıt<dizi<bayt, 8>>(a)
+değişken öteki = güvensiz "eşlendi" aygıt<dizi<bayt, 8>>(a + 16)
+değişken k = ilk
+fonksiyon geç(x: tam) -> tam
+    k = öteki
+    döndür x
+son
+yaz(k[geç(1)])
+//> 1
+yaz(k[1])
+//> 17
+k = ilk
+k[2] = geç(200).sarmalıBayt()
+k[3] = 201
+k = ilk
+k[geç(4)] = 202
+
+// Tek biti değiştirmenin açık yazımı: oku, değiştir, yaz.
+değişken durumlar = güvensiz "eşlendi" aygıt<dizi<Durum, 2>>(a + 24)
+değişken d = durumlar[1]
+d.boş = 0
+yaz(d)
+//> Durum(boş: 0, n: 12)
+durumlar[1] = d
+
+// Aynı kural yerel değişkende; değişken çağrıya `değiştir` ile verilir.
+fonksiyon geçir(değiştir k: aygıt<dizi<bayt, 8>>, b: aygıt<dizi<bayt, 8>>, x: tam) -> tam
+    k = b
+    döndür x
+son
+fonksiyon yerel(b: aygıt<dizi<bayt, 8>>)
+    değişken k = ilk
+    yaz(k[geçir(değiştir k, b, 1)])
+    k = ilk
+    k[5] = geçir(değiştir k, b, 205).sarmalıBayt()
+    k = ilk
+    k[geçir(değiştir k, b, 6)] = 206
+son
+yerel(öteki)
+//> 1
+
+// Aygıtın ilk kaydı: adres hesabı yoktur, değişkenin kendisi kullanılır.
+yapı Baş yerleşim 1
+    v: bayt
+son
+fonksiyon başkası(değiştir k: aygıt<Baş>, b: aygıt<Baş>, x: bayt) -> bayt
+    k = b
+    döndür x
+son
+fonksiyon ilkKayıt(b: aygıt<Baş>)
+    değişken k = güvensiz "eşlendi" aygıt<Baş>(a + 8)
+    k.v = başkası(değiştir k, b, 208)
+    k.v = 209
+son
+ilkKayıt(güvensiz "eşlendi" aygıt<Baş>(a + 9))
+
+// Kurulan aygıtın adresi de o anki değerdir.
+fonksiyon artır(değiştir n: doğal64) -> doğal64
+    n += 16
+    döndür n
+son
+fonksiyon göster(k: aygıt<Baş>, n: doğal64)
+    yaz(k, n)
+son
+fonksiyon kurulan()
+    değişken n: doğal64 = 4096
+    göster(güvensiz "okunmaz" aygıt<Baş>(n), artır(değiştir n))
+    yaz((güvensiz "okunmaz" aygıt<Baş>(n)).adres() + artır(değiştir n))
+son
+kurulan()
+//> 4096 4112
+//> 8240
+
+// Küçük uçlu iki baytlık kayıtların dizisi, doğrudan aygıt olarak.
+değişken kelime = güvensiz "eşlendi" aygıt<dizi<doğal16, 2>>(a + 28)
+yaz(kelime[0])
+//> 7452
+kelime[1] = 0x0102
+//! dosya: 0 0001c803cacdce07
+//! dosya: 8 d0d10a
+//! dosya: 16 101112c914151617
+//! dosya: 24 18181a1b1c1d0201

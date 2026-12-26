@@ -1,0 +1,54 @@
+// Öneri 005 D1: U014 "değiştirilen kopya". Üç uyarı (kaynağı değiştirdiğini sanan kalıplar), üç sessiz durum.
+// Döngü değişkenini değiştirmek artık hata (T101): testler/deger/degistir_hatalar.ent.
+yapı Kayıt
+    ad: metin
+    sayı: tam
+son
+
+fonksiyon artır(değiştir k: Kayıt)
+    k.sayı += 1
+son
+
+fonksiyon bul(h: harita<metin, Kayıt>, a: metin) -> Kayıt
+    döndür h[a]
+son
+
+fonksiyon yeni(a: metin) -> Kayıt
+    değişken k = Kayıt(a, 0)
+    k.sayı = 5
+    döndür k
+son
+
+fonksiyon ana()
+    değişken h = ["a": Kayıt("a", 0)]
+    değişken d = [Kayıt("b", 0)]
+    // uyarı: haritadan kopya alınıp değiştiriliyor
+    değişken m = h["a"]
+    m.sayı = 3
+    // uyarı: öğeyi döndüren yardımcı fonksiyonun sonucu değiştiriliyor
+    değişken b = bul(h, "a")
+    b.ad = "z"
+    // uyarı: diziden alınan kopya değiştiren fonksiyona veriliyor
+    değişken y = d[0]
+    artır(değiştir y)
+    // sessiz: geri yazılıyor
+    değişken g = h["a"]
+    g.sayı = 9
+    h["a"] = g
+    // sessiz: yerinde değiştiriliyor
+    her değiştir x d içinde
+        artır(değiştir x)
+    son
+    // sessiz: taze değer (metinden dizi, kendi kurduğu nesneyi döndüren fonksiyon)
+    değişken parçalar = "1;2".böl(";")
+    parçalar[0] = "0"
+    değişken t = yeni("t")
+    t.sayı += 1
+    yaz(h["a"].sayı, d[0].sayı, parçalar, t.sayı)
+son
+
+ana()
+//> 9 1 ["0", "2"] 6
+//! uyarı: "satir":26
+//! uyarı: "satir":29
+//! uyarı: "satir":32

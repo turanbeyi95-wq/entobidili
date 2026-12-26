@@ -1,0 +1,19 @@
+// `değiştir` parametreli çağrı (kopyala-içeri/dışarı) ve okunur büyük argüman (kopya olmamalı).
+fonksiyon artır(değiştir n: tam, k: tam)
+    n += k
+son
+fonksiyon ekle(değiştir d: dizi<tam>, x: tam)
+    d.ekle(x)
+son
+fonksiyon ilkSon(d: dizi<tam>) -> tam
+    döndür d[0] + d[d.uzunluk() - 1]
+son
+değişken d: dizi<tam> = [1]
+değişken s = 0
+değişken sayaçlar = [0, 0, 0, 0]
+her i 0..3000000 içinde
+    ekle(değiştir d, i)
+    artır(değiştir s, ilkSon(d))
+    artır(değiştir sayaçlar[i % 4], 1)
+son
+yaz(s, d.uzunluk(), sayaçlar)

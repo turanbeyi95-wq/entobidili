@@ -1,0 +1,4 @@
+// Başlık değerine satır sonu konamaz: kullanıcıdan gelen metin isteğe başka başlık sokamaz.
+//! hata: istek.yap: 'X-Ad' başlığının değerinde satır sonu ya da denetim karakteri var
+kullan standart/istek
+yaz((dene istek.al("http://127.0.0.1:1/", ["X-Ad": "a\r\nCookie: b"])).durum)

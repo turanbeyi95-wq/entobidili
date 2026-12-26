@@ -1,0 +1,71 @@
+// Yaşa göre grup ve tam fiyat (TL); geçersiz yaşta yok.
+fonksiyon grup(yaş: tam) -> metin?
+    eşle yaş
+        0..=6 => döndür "bebek"
+        7..=17 => döndür "çocuk"
+        18..=64 => döndür "tam"
+        65..=120 => döndür "emekli"
+        yoksa => döndür yok
+    son
+son
+
+fonksiyon tamFiyat(g: metin) -> tam
+    eşle g
+        "çocuk" => döndür 60
+        "tam" => döndür 100
+        "emekli" => döndür 50
+        yoksa => döndür 0
+    son
+son
+
+// Güne göre fiyat; tanınmayan günde yok. Bebek her gün ücretsizdir.
+fonksiyon fiyat(g: metin, gün: metin) -> tam?
+    değişken f = tamFiyat(g)
+    eşle gün
+        "pazartesi", "çarşamba", "perşembe", "cuma" => döndür f
+        "salı" => döndür f / 2
+        "cumartesi", "pazar" =>
+            eğer f == 0 ise
+                döndür 0
+            son
+            döndür f + 20
+        yoksa => döndür yok
+    son
+son
+
+değişken sayılar = ["bebek": 0, "çocuk": 0, "tam": 0, "emekli": 0]
+değişken toplam = 0
+değişken bilet = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken yaş = p[1].tam() yakala _ => -1
+    değişken g = grup(yaş)
+    eğer g == yok ise
+        yaz("{p[0]}: geçersiz yaş")
+        devam
+    son
+    değişken gün = p[2].küçükHarf()
+    değişken f = fiyat(g, gün)
+    eğer f == yok ise
+        yaz("{p[0]}: geçersiz gün")
+        devam
+    son
+    yaz("{p[0]}: {g}, {gün}, {f} TL")
+    sayılar[g] += 1
+    toplam += f
+    bilet += 1
+son
+yaz("toplam: {toplam} TL, {bilet} bilet")
+değişken parçalar: dizi<metin> = []
+her ad, n sayılar içinde
+    parçalar.ekle("{ad}: {n}")
+son
+yaz(parçalar.birleştir(", "))

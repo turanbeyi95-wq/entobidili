@@ -1,0 +1,11 @@
+yetersiz K2: istenen 9, var 4
+zaten var K1
+bilinmeyen K3
+--- rapor
+K1 kalem 7 x 15 = 105
+K2 silgi 4 x 5 = 20
+toplam 125
+--- rapor
+K1 kalem 7 x 15 = 105
+K2 silgi 0 x 2 = 0
+toplam 105

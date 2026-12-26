@@ -1,0 +1,11 @@
+//! panik: aygıt: adres 4098, 4 baytın katı değil
+//> 4096
+yapı Sayaç yerleşim 8
+    alt: doğal32
+    üst: doğal32
+son
+fonksiyon kur(a: doğal64) -> aygıt<Sayaç>
+    döndür güvensiz "yalnız kurulur, okunmaz" aygıt<Sayaç>(a)
+son
+yaz(kur(4096))
+yaz(kur(4098))

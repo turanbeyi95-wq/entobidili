@@ -1,0 +1,64 @@
+// b19: JSON büyük sayı yazımı ve katı sayı/metin ayrıştırma (geçerlilik kararları Python json ile karşılaştırıldı)
+kullan standart/json
+fonksiyon dön(m: metin) -> metin
+    değişken j = json.çözümle(m) yakala _ => döndür "HATA"
+    döndür json.metni(j)
+son
+yaz(dön("1e20"))
+yaz(dön("-1e20"))
+yaz(dön("1E+3"))
+yaz(dön("0"))
+yaz(dön("-0"))
+yaz(dön("0.5"))
+yaz(dön("-0.5e-3"))
+yaz(dön("123"))
+yaz(dön("1.5e300"))
+yaz(dön("01"))
+yaz(dön("1."))
+yaz(dön("-"))
+yaz(dön(".5"))
+yaz(dön("+1"))
+yaz(dön("1e"))
+yaz(dön("1e+"))
+yaz(dön("--1"))
+yaz(dön("0x10"))
+yaz(dön("1.2.3"))
+yaz(dön("00"))
+yaz(dön("-01"))
+yaz(dön("[1, 2e2, -3.25]"))
+yaz(dön("\{\"a\": 1e-7}"))
+yaz(dön("\"a\\tb\""))
+yaz(dön("\"a\tb\""))
+yaz(dön("\"x\ny\""))
+yaz(dön("9007199254740993"))
+yaz(dön("1e400"))
+//> 1e+20
+//> -1e+20
+//> 1000
+//> 0
+//> 0
+//> 0.5
+//> -0.0005
+//> 123
+//> 1.5e+300
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> HATA
+//> [1,200,-3.25]
+//> {"a":1e-07}
+//> "a\tb"
+//> HATA
+//> HATA
+//> 9007199254740992
+//> HATA
+yaz(dene json.çözümle("[1, 2e2, -3.25]").öğe(1).tamDeğeri(), dene json.çözümle("1e20").tamDeğeri())
+//> 200 yok

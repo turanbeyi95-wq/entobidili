@@ -1,0 +1,42 @@
+{
+  "kimlik": "temel_03_taban_donusumu",
+  "kategori": "temel",
+  "baslik": "Taban dönüşümü",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "dongu_iken",
+    "tam_bolme",
+    "metin_yontemleri",
+    "turkce_harf",
+    "fonksiyon",
+    "metin_ici_ifade",
+    "dur_devam",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "bul_eksi_bir",
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Başvuru çözümü sabit metin tabloları (RAKAMLAR) kullanır. Ana tuzak Türkçe büyük/küçük harf: büyükHarf() 'i'yi 'İ' yapar, küçükHarf() 'I'yı 'ı' yapar; girdiyi böyle normalleştiren çözüm 'zi 36 10', 'i 19 10', 'I 19 10' vakalarında yanlış, 'ı' ve 'İ' (geçersiz olmalı) vakalarında da geçerli sayar. bul() -1 denetimi '#', 'ç' ile; eksi sayıda doğrudan % ve / döngüsü (−1 / 2 = −1) sonlanmaz ya da hiç çalışmaz; geçersiz karakterin girdideki gibi yazılması '1g 16 10' ile; önce taban denetimi 'zz 37 10' ve 'ğ 1 10' ile sınanır. Geçerli değerler 10^18 ile sınırlı; geçersiz sayılar daha uzun olabilir. Gizli vaka 7 (inceleme ekledi): uzun geçersiz sayılar ('zzz…z#', 71 tane 1'den sonra '2'); rakamları denetlerken değer biriktiren Entobi çözümü taşma paniği verir (başvuru çözümü de böyleydi, düzeltildi). '+5' ve '1_0': Python int() ve Entobi tam() ikisini de sayı sayar, burada geçersiz rakamdır.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(ii) Başvuru Entobi çözümü hatalıydı: rakamları denetlerken değeri de biriktiriyordu. Metin yalnız geçerli sayıları 10¹⁸ ile sınırladığı için uzun ama geçersiz bir sayı metne uygundur; 'zzzzzzzzzzzzzzzzzzzz# 36 10' girdisinde başvuru taşma paniğiyle 101 çıkıyordu, Python başvurusu ise 'geçersiz rakam: #' veriyordu. Bunu sınayan vaka yoktu ve metin geçersiz sayıların daha uzun olabileceğini açık söylemiyordu. Ayrıca Python int() ve Entobi tam() '+5' ile '1_0'ı sayı sayıyor; burada ikisi de geçersiz rakamdır, vaka yoktu. Türkçe harf mutantları (str.upper/lower, isalpha, Entobi büyükHarf(), Türk alfabesi sırasıyla aralık karşılaştırması) zaten yakalanıyordu.",
+    "degisiklik": "cozum/ana.ent artık önce bütün rakamları denetliyor, değeri sonra hesaplıyor. gorev.md'ye iki cümle eklendi: '…geçersiz rakam içeren bir sayı çok daha uzun olabilir' ve 'Program her girdide normal biçimde bitmelidir.' Gizli vaka 7 eklendi: uzun geçersiz sayılar (36 tabanında 20 z ve sonunda '#'; 2 tabanında 71 tane 1'in ardından '2'), '+5 10 2', '1_0 10 2', uzun baştaki sıfırlı 1 ve -0. Not güncellendi: eski 'taşma yok' cümlesi düzeltildi. Eski başvuru yeni vakada 101 ile düşüyor. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ temel_03_taban_donusumu (7 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "e5ced570dba9",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

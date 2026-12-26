@@ -1,0 +1,3 @@
+// Güvenli rastgele yerleşiği yalnız modülün içindendir.
+yaz(gerçekRastgele())
+//! hata: gerçekRastgele

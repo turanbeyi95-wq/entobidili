@@ -1,0 +1,30 @@
+sabit HARFLER = "abcçdefgğhıijklmnoöpqrsştuüvwxyz"
+
+// Satırdaki harfleri Türkçe kurala göre küçültür, harf olmayanları atar.
+fonksiyon temizBiçim(satır: metin) -> metin
+    değişken sonuç = ""
+    her h satır.küçükHarf() içinde
+        eğer HARFLER.içerir(h) ise
+            sonuç += h
+        son
+    son
+    döndür sonuç
+son
+
+değişken palindromSayısı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken t = temizBiçim(satır)
+    eğer t.boşMu() ise
+        yaz("harf yok")
+    yoksa eğer t == t.ters() ise
+        palindromSayısı += 1
+        yaz("evet: {t}")
+    yoksa
+        yaz("hayır: {t}")
+    son
+son
+yaz("palindrom sayısı: {palindromSayısı}")

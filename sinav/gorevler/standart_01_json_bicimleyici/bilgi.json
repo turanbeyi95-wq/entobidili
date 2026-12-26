@@ -1,0 +1,44 @@
+{
+  "kimlik": "standart_01_json_bicimleyici",
+  "kategori": "standart",
+  "baslik": "JSON biçimleyici",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "json",
+    "json_esle",
+    "json_uret",
+    "esle",
+    "yakala",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1",
+    "2"
+  ],
+  "python": true,
+  "tuzak": [
+    "ondalik_yazim"
+  ],
+  "s1": [
+    "yabanci_durum_kalip",
+    "nitelik_tekrari",
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Bütün girdiyi okuyup json.çözümle, json.metni ve json.güzel; tür satırı eşle ile (kalıpta json.Değer.X, S-1). Altı kök türünün her biri bir vakada. Gizli vakalar: sayı yazımı (1e2 → 100, -0 → 0, 1E-5 → 1e-05, 2^53 üstü tam sayı → 1.2345678901234568e+17), kaçışlar (\\u0130, \\r, \\u0007, vekil çifti), yinelenen alan, NaN (Python json.loads kabul eder), satırları boşluksuz birleştiren çözümü yakalayan '[10\\n20]'. Python tuzakları: json.dumps ensure_ascii, 100.0 yazımı, büyük tam sayıyı tam tutmak. Vaka 4 ayrıca \\b ve \\f içerir: json.dumps(ensure_ascii=False) bunları \\b, \\f diye yazar, metindeki kural \\u0008, \\u000c ister (kör incelemede eklendi; önceki vakalar bu çözümü yakalamıyordu). Yalnız vekil (\\udc00) vakası eklenmemeli: json.çözümle orada panik veriyor (bulgu).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin, başvuru çözümleri ve beklenenler doğru; json.metni/json.güzel yazımı metindeki kurallarla birebir aynı (kaynaktan ve ölçerek doğrulandı). Eksik: gizli vakalar, dizgileri json.dumps(ensure_ascii=False) ile yazan Python çözümünü yakalamıyordu. Bu çözüm \\b ve \\f'yi kısa kaçışla yazar, metindeki kural \\u0008 ve \\u000c ister. Ölçüldü: bu yanlış çözüm 8 vakanın hepsini geçiyordu. Kapsam dışı: tek başına düşük vekil (\\udc00) girdisinde json.çözümle panik veriyor (bulgu 1), böyle bir vaka eklenmemeli.",
+    "degisiklik": "vakalar/4.girdi'deki dizgiye \\b\\f eklendi. Beklenen yeniden üretildi (\\u0008\\u000c, 'metin, 24 harf'). bilgi.json notu güncellendi. Görünür vakalar değişmedi.",
+    "son_dogrulama": "✓ standart_01_json_bicimleyici (8 vaka), uyarısız",
+    "icerik_sha": "696840ed7afb"
+  }
+}

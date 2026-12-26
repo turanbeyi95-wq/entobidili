@@ -1,0 +1,6 @@
+// Sözleşme denetimi: harf-notu modülü harfNotu(puan: tam) -> metin fonksiyonunu dışa açmalı.
+// Fonksiyon bu imzayla varsa sonucunu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/harf-notu" olarak notlar
+
+değişken x: tam = notlar.harfNotu(puan: 81)
+yaz(x)

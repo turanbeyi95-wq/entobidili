@@ -1,0 +1,7 @@
+#1 Şule Çelik | yaş: 30 | diller: - | aktif
+#2 Gökhan | yaş: 30 | diller: - | aktif
+#3 İpek | yaş: 30 | diller: - | pasif
+#4 Ilgaz | yaş: 31 | diller: - | aktif
+üye: 4
+aktif: 3, pasif: 1, bilinmiyor: 0
+ortalama yaş: 30.3

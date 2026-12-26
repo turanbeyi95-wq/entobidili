@@ -1,0 +1,12 @@
+// Öneri 007: 'başlat' yalnız değişken tanımında; aynı adlı fonksiyon serbest.
+fonksiyon f(x: tam) -> tam
+    döndür x
+son
+fonksiyon başlat(x: tam) -> tam
+    döndür x + 1
+son
+değişken s = başlat(1)
+yaz(s, başlat f(1))
+s = başlat f(2)
+//! hata: 'başlat' yalnız değişken tanımında yazılır
+//! hata: 'başlat' yalnız değişken tanımında yazılır

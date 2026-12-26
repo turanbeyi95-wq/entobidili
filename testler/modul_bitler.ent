@@ -1,0 +1,9 @@
+kullan "moduller/m_bitler" olarak m
+değişken b = m.Açık.yeni()
+b.a = 5
+yaz(b, b.sayı(), m.Açık.sayıdan(2), m.Açık.boy)
+//> Açık(a: 5, v: doğru) 133 Açık(a: 2, v: yanlış) 1
+değişken g: m.Gizli = m.gizliKur()
+g.a = 2
+yaz(g.a, g.içi(), m.Gizli.boy)
+//> 2 5 1

@@ -1,0 +1,14 @@
+//! panik: bellek: öğe sayısı eksi olamaz: -1
+//> önce
+fonksiyon al(d: dilim<bayt>, x: tam) -> tam
+    döndür d.uzunluk() + x
+son
+fonksiyon iz(x: tam) -> tam
+    yaz("önce")
+    döndür x
+son
+fonksiyon sonra() -> tam
+    yaz("çalışmamalı")
+    döndür 0
+son
+yaz(güvensiz "eksi sayı denenir" al(bellek<bayt>(4096, iz(-1)), sonra()))

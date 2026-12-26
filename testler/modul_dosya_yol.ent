@@ -1,0 +1,22 @@
+// Yol işlevleri diske bakmaz; beklenenler Python posixpath ile üretildi (basename, dirname, splitext, join).
+kullan standart/dosya
+
+her y ["a/b.txt", "b", "/b", "/", "//", "//a", "", "a/", "a//b.tar.gz", ".ayar", "a.", "..x.y", "...", "a.b/c", "/a/../b.", "ğ/ş.çö"] içinde
+    yaz("[{dosya.ad(y)}] [{dosya.üst(y)}] [{dosya.uzantı(y)}] [{dosya.birleştir(y, "k")}] [{dosya.birleştir("/k", y)}]")
+son
+//> [b.txt] [a] [.txt] [a/b.txt/k] [/k/a/b.txt]
+//> [b] [] [] [b/k] [/k/b]
+//> [b] [/] [] [/b/k] [/b]
+//> [] [/] [] [/k] [/]
+//> [] [//] [] [//k] [//]
+//> [a] [//] [] [//a/k] [//a]
+//> [] [] [] [k] [/k/]
+//> [] [a] [] [a/k] [/k/a/]
+//> [b.tar.gz] [a] [.gz] [a//b.tar.gz/k] [/k/a//b.tar.gz]
+//> [.ayar] [] [] [.ayar/k] [/k/.ayar]
+//> [a.] [] [.] [a./k] [/k/a.]
+//> [..x.y] [] [.y] [..x.y/k] [/k/..x.y]
+//> [...] [] [] [.../k] [/k/...]
+//> [c] [a.b] [] [a.b/c/k] [/k/a.b/c]
+//> [b.] [/a/..] [.] [/a/../b./k] [/a/../b.]
+//> [ş.çö] [ğ] [.çö] [ğ/ş.çö/k] [/k/ğ/ş.çö]

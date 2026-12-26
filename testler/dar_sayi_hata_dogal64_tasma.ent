@@ -1,0 +1,3 @@
+değişken h: doğal64 = 5
+yaz(h - 6)
+//! hata: sayı taşması (çıkarma): 5 ve 6

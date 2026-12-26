@@ -1,0 +1,36 @@
+// Değer veren `eşle`de eksik durum ve kol tipleri (öneri 017; bilinçli hata denetiminin boşlukları).
+fonksiyon f(n: tam) -> tam fırlatır Hata
+    döndür n
+son
+fonksiyon yalnızDoğru(b: mantık) -> tam
+    değişken x = eşle b
+        doğru => 1
+    son
+    döndür x
+son
+fonksiyon yalnızYanlış(b: mantık) -> tam
+    değişken x = eşle b
+        yanlış => 1
+    son
+    döndür x
+son
+fonksiyon karışık(n: tam) -> tam
+    değişken x = eşle n
+        1 => 5
+        2 => döndür 0
+    son
+    döndür x
+son
+fonksiyon açılmamış(n: tam) -> tam
+    döndür eğer n > 0 ise n yoksa f(n) son
+son
+fonksiyon ikiTip(n: tam) -> tam
+    değişken x = eğer n > 0 ise n yoksa "a" son
+    döndür 1
+son
+//! hata sayısı: 5
+//! hata: değer veren 'eşle'de 'yoksa =>' kolu eksik
+//! hata: değer veren 'eşle'de 'yoksa =>' kolu eksik
+//! hata: değer veren 'eşle'de 'yoksa =>' kolu eksik
+//! hata: tip uyuşmazlığı
+//! hata: kolların değerleri aynı tipte değil

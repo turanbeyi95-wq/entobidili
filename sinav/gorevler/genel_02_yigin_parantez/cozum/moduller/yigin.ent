@@ -1,0 +1,44 @@
+// Her tipten öğe tutabilen yığın. Öğeler gizli; yığın yeniYığın() ya da dizidenYığın(d) ile kurulur.
+
+açık yapı Yığın<T>
+    öğeler: dizi<T> = []
+
+    açık fonksiyon it(değiştir öz, x: T)
+        öz.öğeler.ekle(x)
+    son
+
+    açık fonksiyon çek(değiştir öz) -> T?
+        eğer öz.öğeler.boşMu() ise
+            döndür yok
+        son
+        döndür öz.öğeler.çıkar()
+    son
+
+    açık fonksiyon üst(öz) -> T?
+        eğer öz.öğeler.boşMu() ise
+            döndür yok
+        son
+        döndür öz.öğeler.sonuncu()
+    son
+
+    açık fonksiyon boyut(öz) -> tam
+        döndür öz.öğeler.uzunluk()
+    son
+
+    açık fonksiyon boşMu(öz) -> mantık
+        döndür öz.öğeler.boşMu()
+    son
+son
+
+açık fonksiyon yeniYığın<T>() -> Yığın<T>
+    döndür Yığın()
+son
+
+// d'nin öğeleri sırayla itilir (son öğe en üstte); d'nin kendisi değişmez.
+açık fonksiyon dizidenYığın<T>(d: dizi<T>) -> Yığın<T>
+    değişken y: Yığın<T> = Yığın()
+    her x d içinde
+        y.it(x)
+    son
+    döndür y
+son

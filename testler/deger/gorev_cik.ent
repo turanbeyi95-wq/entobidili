@@ -1,0 +1,13 @@
+// Öneri 007: görevden ulaşılan kodda 'çık' derleme hatasıdır.
+fonksiyon iç(x: tam) -> tam
+    eğer x == 1 ise
+        çık(3)
+    son
+    döndür x
+son
+fonksiyon dış(x: tam) -> tam
+    döndür iç(x) + 1
+son
+değişken g = başlat dış(1)
+yaz(g.sonuç())
+//! hata: görevde 'çık' kullanılamaz

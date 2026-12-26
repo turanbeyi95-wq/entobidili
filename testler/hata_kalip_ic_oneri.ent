@@ -1,0 +1,25 @@
+// A1, T046 önerisi geçerli koda götürür: başka modülün çeşidinde iç kol modül ve tip adıyla yazılır (yalın
+// 'TarihBiçimi(girdi) =>' A007 veriyordu); alan 'T?' ise öneri önce daraltmayı gösterir ('Renk?' üzerinde
+// 'eşle h' + 'Mavi =>' T041 veriyordu). Önerilerin harfiyen uygulanmış hâli: kalip_ic_ice_yerine_nitelikli.ent.
+kullan standart/zaman
+çeşit Renk
+    Kırmızı
+    Mavi
+son
+çeşit Kutu
+    Dolu(r: Renk?)
+    Boşluk
+son
+eşle zaman.tarihÇözümle("x")
+    Tamam(t) => yaz(t)
+    Hatalı(TarihBiçimi) => yaz("biçim")
+son
+değişken v = zaman.tarihÇözümle("y") yakala GeçersizTarih => zaman.Tarih(2000, 1, 1, 0, 0, 0)
+eşle Kutu.Dolu(Renk.Mavi)
+    Dolu(Mavi) => yaz("mavi")
+    Boşluk => yaz("boş")
+son
+//! hata: öneri: Hatalı(h) => eşle h, alt satırlarda kollar (zaman.TarihHatası.TarihBiçimi(girdi) => …, yoksa => …) ve son
+//! hata: öneri: yakala h, alt satırlarda kollar (zaman.TarihHatası.GeçersizTarih(girdi) => …, yoksa => …) ve son
+//! hata: not: alan 'Renk?' tipinde: durumlar yok olmadığı sınandıktan sonra eşlenir
+//! hata: öneri: Dolu(h) => eğer h != yok ise, içinde eşle h, alt satırlarda kollar (Mavi => …, yoksa => …); ikisi de son ile kapanır

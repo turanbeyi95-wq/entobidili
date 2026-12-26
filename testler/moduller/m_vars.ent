@@ -1,0 +1,5 @@
+// Öneri 002: açık fonksiyonun varsayılanı gizli ada başvuruyor (T095)
+sabit İÇ = 5
+açık fonksiyon f(x: tam = İÇ) -> tam
+    döndür x
+son

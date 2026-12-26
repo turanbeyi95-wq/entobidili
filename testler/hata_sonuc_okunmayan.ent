@@ -1,0 +1,39 @@
+// Hata taşıyabilen sonucu tutan değişken hiç okunmazsa derlenmez (öneri 001, 4.4 d).
+fonksiyon f(x: tam) -> tam fırlatır Hata
+    eğer x > 0 ise
+        fırlat "olmadı"
+    son
+    döndür x
+son
+
+fonksiyon yerel()
+    değişken s = f(1)
+son
+
+fonksiyon yalnızAtanan()
+    değişken t = f(0)
+    t = f(1)
+son
+
+fonksiyon içte()
+    değişken g = fonksiyon()
+        sabit u = f(1)
+    son
+    g()
+son
+
+fonksiyon genel<T>(x: T) -> T
+    değişken v = f(1)
+    döndür x
+son
+
+yerel()
+yalnızAtanan()
+içte()
+yaz(genel(1), genel("a"))
+değişken w = f(1)
+//! hata: 's' hata taşıyabilir ama hiç okunmuyor
+//! hata: 't' hata taşıyabilir ama hiç okunmuyor
+//! hata: 'u' hata taşıyabilir ama hiç okunmuyor
+//! hata: 'v' hata taşıyabilir ama hiç okunmuyor
+//! hata: 'w' hata taşıyabilir ama hiç okunmuyor

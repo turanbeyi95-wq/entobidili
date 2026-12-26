@@ -1,0 +1,10 @@
+// b07: geri çağrı içinden sonsuz özyineleme Rust yığınını taşırmaz; panik olarak biter.
+fonksiyon f(n: tam) -> tam
+    döndür [1].dönüştür(fonksiyon(x: tam) -> tam
+        döndür f(n + 1)
+    son)[0]
+son
+yaz("başla")
+yaz(f(0))
+//> başla
+//! hata: panik: yığın taşması: geri çağrı

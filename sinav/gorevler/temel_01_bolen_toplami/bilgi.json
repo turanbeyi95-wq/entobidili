@@ -1,0 +1,36 @@
+{
+  "kimlik": "temel_01_bolen_toplami",
+  "kategori": "temel",
+  "baslik": "Bölenler toplamı",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "dongu_iken",
+    "fonksiyon",
+    "tam_bolme",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Örnek görev (biçim için). Büyük asal sayı karekök sınırını sınar. Python alışkanlığı: 'n // i' Entobi'de yorum başlatır, sessizce 'n' olur (kör inceleme, 01.11).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (örnek görevler; yazarı görev düzenini kuran oturumdu)",
+    "kaynak": "ayrı alt ajan, 01.11",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde düzeltme gerektiren hata yok. 11 makul yanlış çözüm en az bir vakada düşüyor. Öneri uygulandı: tuzak etiketi tam_bolme ('//' yorumdur).",
+    "degisiklik": "Yalnız bilgi.json etiketleri ve notu (içerik özetine girmez).",
+    "son_dogrulama": "✓",
+    "icerik_sha": "8c053cc072ca"
+  }
+}

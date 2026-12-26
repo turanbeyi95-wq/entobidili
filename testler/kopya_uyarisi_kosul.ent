@@ -1,0 +1,68 @@
+// U014: `yakala`, değer veren `eğer` ve `eşle` taze değer seçiyorsa uyarı yok; bir kolu kopyaysa var (öneri 017).
+çeşit Kutu
+    Dolu(d: dizi<tam>)
+    Boş
+son
+fonksiyon oku_() -> dizi<tam> fırlatır Hata
+    döndür [1, 2]
+son
+fonksiyon taze(k: mantık) -> dizi<tam>
+    döndür eğer k ise [1] yoksa oku_() yakala _ => [] son
+son
+fonksiyon kendisi(d: dizi<tam>, k: mantık) -> dizi<tam>
+    döndür eğer k ise d yoksa [] son
+son
+değişken kaynak = [7]
+değişken kutu = Kutu.Dolu(kaynak)
+
+değişken a = oku_() yakala _ => []
+a.ekle(3)
+değişken b = eğer kaynak[0] > 3 ise oku_() yakala _ => [] yoksa [5] son
+b[0] = 4
+değişken c = eşle kaynak[0]
+    7 => taze(doğru)
+    yoksa => "1,2".böl(",").dönüştür(fonksiyon(s: metin) -> tam döndür s.tam() yakala _ => 0 son)
+son
+c.ekle(1)
+değişken ç = taze(yanlış)
+ç.ekle(1)
+
+değişken d = eğer kaynak[0] > 3 ise kaynak yoksa [] son
+//! uyarı: "satir":30
+d.ekle(1)
+değişken e = eşle kutu
+    Dolu(x) => x
+    Boş => []
+son
+//! uyarı: "satir":33
+e.ekle(1)
+değişken f = oku_() yakala _ => kaynak
+//! uyarı: "satir":39
+f.ekle(1)
+değişken g = kendisi(kaynak, doğru)
+//! uyarı: "satir":42
+g.ekle(1)
+
+// Değişen kopya seçilip döndürülüyor ya da saklanıyor: uyarı yok.
+fonksiyon eklenmiş(d: dizi<tam>, k: mantık) -> dizi<tam>
+    değişken yeni = d
+    yeni.ekle(1)
+    döndür eğer k ise yeni yoksa [] son
+son
+değişken h = kaynak
+h.ekle(2)
+kaynak = eğer eklenmiş(h, doğru).uzunluk() > 1 ise h yoksa kaynak son
+yaz(kaynak, a, b, c, ç)
+//> [7, 2] [1, 2, 3] [4, 2] [1, 1] [1, 2, 1]
+
+// Değişkenin tamamı kopyalanıp bütün olarak kullanılıyor: çalışma kopyası, uyarı yok.
+fonksiyon ekli(d: dizi<tam>) -> tam
+    değişken r = d
+    r.ekle(9)
+    döndür (r + [1]).uzunluk() + toplamı(r)
+son
+fonksiyon toplamı(d: dizi<tam>) -> tam
+    döndür d.toplam()
+son
+yaz(ekli([1, 2]))
+//> 16

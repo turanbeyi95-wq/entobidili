@@ -1,0 +1,12 @@
+//! panik: dilim sınırı aşıldı: indeks 3, dilimin uzunluğu 3
+//> [0, 1, 2]
+fonksiyon yaz3(değiştir d: dilim<bayt>)
+    yaz(d.dizi())
+    d[3] = 1
+son
+fonksiyon ana() fırlatır Hata
+    değişken a = dene dosyaEşle("veri.bin", 0, 3)
+    yaz3(değiştir güvensiz "eşlendi" bellek<bayt>(a, 3))
+son
+dene ana()
+//! dosya: 0 000102030405

@@ -1,0 +1,39 @@
+{
+  "kimlik": "temel_02_hanoi_kuleleri",
+  "kategori": "temel",
+  "baslik": "Hanoi kuleleri",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "ozyineleme",
+    "fonksiyon",
+    "adli_arguman",
+    "dur_devam",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "metin_yontemleri"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "kapanis_kopya"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Özyineleme. Başvuru çözümü sabit (EN_ÇOK_DİSK) ve adlı argümanla çubuk sırasını okunur kılar; hamle sayacı en dış düzey değişkeni. Python alışkanlığı: iç içe özyinelemeli yardımcı + nonlocal sayaç. Entobi'de yakalanan değişkene atama T026 verir; iç içe adlı fonksiyon kendini çağıramaz (A001, yanıltıcı not). Gizli vakalar: n=0, sınır dışı n (-1, 11), geçersiz çubuk (D, AB), kaynak=hedef, numaranın her satırda 1'den başlaması, n=10 (1023 hamle). Gizli vaka 7 (inceleme ekledi): n = 0 iken aynı ya da geçersiz çubuk (çubuk denetiminden önce 'toplam: 0 hamle' yazan çözüm) ve küçük harf çubuk ('1 a B'; büyük harfe çevirerek denetleyen çözüm).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin açık. Ancak gizli vakalar iki makul yanlış çözümü yakalamıyordu (mutantla ölçüldü): n = 0 iken çubuk denetimini atlayıp 'toplam: 0 hamle' yazan çözüm ('0 A A', '0 A D' geçersiz olmalı) ve çubuğu büyük harfe çevirerek denetleyen çözüm ('1 a B' geçersiz olmalı). Diğer mutantların hepsi yakalanıyordu: Python'da `in \"ABC\"` alt metin tuzağı ('1 AB C'), sayacı sıfırlamamak, n = 0'ı geçersiz saymak, üst sınırı hariç tutmak, boşluklu satırı atlamamak.",
+    "degisiklik": "Gizli vaka 7 eklendi: 0 A A, 0 A D, 0 B C, 1 a B (beklenen dogrula.py --uret ile üretildi). bilgi.json notuna ve inceleme kaydına yazıldı.",
+    "son_dogrulama": "✓ temel_02_hanoi_kuleleri (7 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "9ff6e4b528ef",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

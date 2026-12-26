@@ -1,0 +1,115 @@
+// Örnek: bir e-ticaret mağazasında sipariş, stok ve fatura hesabı.
+
+sabit KDV = 20
+
+yapı Ürün
+    kod: metin
+    ad: metin
+    fiyat: ondalık
+    stok: tam
+son
+
+çeşit Durum
+    Bekliyor
+    Kargoda(takipNo: metin)
+    Teslim
+    İptal(sebep: metin)
+son
+
+yapı Kalem
+    ürün: Ürün
+    adet: tam
+
+    fonksiyon tutar(öz) -> ondalık
+        döndür öz.ürün.fiyat * öz.adet
+    son
+son
+
+yapı Sipariş
+    no: tam
+    müşteri: metin
+    kalemler: dizi<Kalem> = []
+    durum: Durum = Bekliyor
+
+    fonksiyon araToplam(öz) -> ondalık
+        değişken t = 0.0
+        her k öz.kalemler içinde
+            t += k.tutar()
+        son
+        döndür t
+    son
+
+    fonksiyon kdvTutarı(öz) -> ondalık
+        döndür öz.araToplam() * KDV / 100
+    son
+
+    fonksiyon genelToplam(öz) -> ondalık
+        döndür öz.araToplam() + öz.kdvTutarı()
+    son
+son
+
+fonksiyon tl(x: ondalık) -> metin
+    döndür x.yerelBiçim(2) + " ₺"
+son
+
+// Katalog: koda göre hızlı erişim
+değişken katalog: harita<metin, Ürün> = [:]
+her ü [Ürün("K-01", "Kalem", 12.5, 100), Ürün("D-02", "Defter", 45, 30), Ürün("Ç-03", "Çanta", 380, 4)] içinde
+    katalog[ü.kod] = ü
+son
+
+fonksiyon ekle(değiştir s: Sipariş, kod: metin, adet: tam) fırlatır Hata
+    değişken ü = katalog.al(kod)
+    eğer ü == yok ise
+        fırlat "'{kod}' kodlu ürün yok"
+    son
+    eğer ü.stok < adet ise
+        fırlat "{ü.ad} için stok yetersiz: {ü.stok} var, {adet} istendi"
+    son
+    katalog[kod].stok -= adet
+    s.kalemler.ekle(Kalem(ü, adet))
+son
+
+değişken sipariş = Sipariş(no: 1001, müşteri: "Ayşe Yılmaz")
+fonksiyon kalemleriEkle(değiştir s: Sipariş) fırlatır Hata
+    dene ekle(değiştir s, "K-01", 10)
+    dene ekle(değiştir s, "D-02", 3)
+    dene ekle(değiştir s, "Ç-03", 5)
+son
+kalemleriEkle(değiştir sipariş) yakala h => yaz("Uyarı: {h.mesaj()}")
+
+yaz("Sipariş #{sipariş.no} — {sipariş.müşteri}")
+her k sipariş.kalemler içinde
+    yaz("  {k.ürün.ad.büyükHarf()} × {k.adet} = {tl(k.tutar())}")
+son
+yaz("  Ara toplam : {tl(sipariş.araToplam())}")
+yaz("  KDV (%{KDV})  : {tl(sipariş.kdvTutarı())}")
+yaz("  Genel      : {tl(sipariş.genelToplam())}")
+
+sipariş.durum = Kargoda("TR-55821")
+eşle sipariş.durum
+    Bekliyor => yaz("Durum: hazırlanıyor")
+    Kargoda(no) => yaz("Durum: kargoda, takip no {no}")
+    Teslim => yaz("Durum: teslim edildi")
+    İptal(neden) => yaz("Durum: iptal ({neden})")
+son
+
+// Stok raporu: azalan ürünler, Türk alfabesine göre sıralı
+değişken azalan = katalog.değerler().süz(fonksiyon(ü: Ürün) -> mantık
+    döndür ü.stok < 50
+son)
+azalan.sırala(fonksiyon(a: Ürün, b: Ürün) -> mantık
+    döndür a.ad < b.ad
+son)
+yaz("Azalan stok: " + azalan.dönüştür(fonksiyon(ü: Ürün) -> metin
+    döndür "{ü.ad} ({ü.stok})"
+son).birleştir(", "))
+//> Uyarı: Çanta için stok yetersiz: 4 var, 5 istendi
+//> Sipariş #1001 — Ayşe Yılmaz
+//>   KALEM × 10 = 125,00 ₺
+//>   DEFTER × 3 = 135,00 ₺
+//>   Ara toplam : 260,00 ₺
+//>   KDV (%20)  : 52,00 ₺
+//>   Genel      : 312,00 ₺
+//> Durum: kargoda, takip no TR-55821
+//> Azalan stok: Çanta (4), Defter (27)

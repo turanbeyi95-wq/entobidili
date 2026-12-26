@@ -1,0 +1,26 @@
+// Genel Hata üzerinde hatalı kalıplar (öneri 001, 4.5).
+çeşit DosyaHatası uygula HataTürü
+    Bulunamadı(yol: metin)
+    fonksiyon mesaj(öz) -> metin
+        döndür "dosya"
+    son
+son
+yapı Nokta
+    x: tam
+son
+fonksiyon f() -> tam fırlatır Hata
+    fırlat "x"
+son
+değişken a = f() yakala h
+    Bulunamadı(y) => 1
+    DosyaHatası.Kayıp(y) => 2
+    Nokta(n) => 3
+    yoksa => 0
+son
+değişken b = f() yakala h
+    DosyaHatası => 1
+son
+//! hata: genel 'Hata' üzerinde durum adı tipiyle yazılır: 'DosyaHatası.Bulunamadı'
+//! hata: 'DosyaHatası' seçeneğinde 'Kayıp' durumu yok
+//! hata: 'Nokta' bir hata tipi değil
+//! hata: genel 'Hata' üzerinde eşlemede 'yoksa =>' kolu gerekli

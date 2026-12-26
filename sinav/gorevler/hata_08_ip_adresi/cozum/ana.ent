@@ -1,0 +1,52 @@
+fonksiyon parçaÇöz(p: metin, sıra: tam) -> tam fırlatır Hata
+    eğer p.boşMu() ise
+        fırlat "{sıra}. parça boş"
+    son
+    her h p içinde
+        eğer değil "0123456789".içerir(h) ise
+            fırlat "{sıra}. parça sayı değil: \"{p}\""
+        son
+    son
+    eğer p.uzunluk() > 1 ve p.ileBaşlar("0") ise
+        fırlat "{sıra}. parça başında sıfır var: \"{p}\""
+    son
+    değişken x = p.tam() yakala _ => 256 // yalnız rakam: tek olası hata taşma
+    eğer x > 255 ise
+        fırlat "{sıra}. parça 255'ten büyük: \"{p}\""
+    son
+    döndür x
+son
+
+fonksiyon adresÇöz(m: metin) -> tam fırlatır Hata
+    değişken p = m.böl(".")
+    eğer p.uzunluk() != 4 ise
+        fırlat "4 parça olmalı, {p.uzunluk()} parça var"
+    son
+    değişken değer = 0
+    her i, x p içinde
+        değer = değer * 256 + dene parçaÇöz(x, i + 1)
+    son
+    döndür değer
+son
+
+değişken geçerli = 0
+değişken geçersiz = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    eşle adresÇöz(s)
+        Tamam(n) =>
+            geçerli += 1
+            yaz("{s} -> {n}")
+        Hatalı(h) =>
+            geçersiz += 1
+            yaz("{s} -> hata: {h.mesaj()}")
+    son
+son
+yaz("geçerli: {geçerli}, geçersiz: {geçersiz}")

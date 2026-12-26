@@ -1,0 +1,37 @@
+// Döngüden erken çıkışta (dur, devam, döndür) turun görevi beklenir: çıktı sırası hep aynıdır.
+fonksiyon iş(ad: metin) -> tam
+    uyu(30)
+    yaz("{ad} bitti")
+    döndür 1
+son
+fonksiyon dönüşte() -> metin
+    döngü
+        değişken g = başlat iş("dönüş")
+        döndür "döndü"
+    son
+son
+her i 0..3 içinde
+    değişken g = başlat iş("dur {i}")
+    eğer i == 1 ise
+        dur
+    son
+son
+yaz("döngüden çıkıldı")
+//> dur 0 bitti
+//> dur 1 bitti
+//> döngüden çıkıldı
+her i 0..2 içinde
+    değişken g = başlat iş("devam {i}")
+    eğer i == 0 ise
+        devam
+    son
+    yaz("ikinci tur")
+son
+yaz("sonra")
+//> devam 0 bitti
+//> ikinci tur
+//> devam 1 bitti
+//> sonra
+yaz(dönüşte())
+//> dönüş bitti
+//> döndü

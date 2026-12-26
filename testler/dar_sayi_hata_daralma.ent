@@ -1,0 +1,4 @@
+değişken a: tam = 5
+değişken b: bayt = a
+yaz(b)
+//! hata: 'bayt' bekleniyordu, 'tam' bulundu

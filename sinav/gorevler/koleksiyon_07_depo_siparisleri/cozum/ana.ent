@@ -1,0 +1,107 @@
+yapı Depo
+    ad: metin
+    stok: harita<metin, tam> = [:]
+son
+
+yapı Sipariş
+    ürün: metin
+    adet: tam
+    tercih: metin?
+son
+
+değişken depolar: dizi<Depo> = []
+değişken siparişler: dizi<Sipariş> = []
+
+fonksiyon satırıİşle(p: dizi<metin>) fırlatır SayıHatası
+    eşle p[0]
+        "DEPO" => depolar.ekle(Depo(p[1]))
+        "SİPARİŞ" => siparişler.ekle(Sipariş(p[1], dene p[2].tam(), p.al(3)))
+        yoksa =>
+            değiştir stok = depolar[depolar.uzunluk() - 1].stok
+            stok[p[0]] = (stok.al(p[0]) ?? 0) + dene p[1].tam()
+    son
+son
+
+// Depoların sıra numaraları: tercih edilen (varsa) önce, kalanlar girdi sırasıyla.
+fonksiyon kullanımSırası(tercih: metin?) -> dizi<tam>
+    değişken önce: dizi<tam> = []
+    değişken sonra: dizi<tam> = []
+    her i, d depolar içinde
+        eğer tercih != yok ve d.ad == tercih ise
+            önce.ekle(i)
+        yoksa
+            sonra.ekle(i)
+        son
+    son
+    döndür önce + sonra
+son
+
+fonksiyon karşıla(sp: Sipariş) -> metin
+    değişken kalan = sp.adet
+    değişken parçalar: dizi<metin> = []
+    her i kullanımSırası(sp.tercih) içinde
+        eğer kalan == 0 ise
+            dur
+        son
+        değiştir d = depolar[i]
+        değişken var = d.stok.al(sp.ürün) ?? 0
+        değişken alınan = enKüçük(var, kalan)
+        eğer alınan > 0 ise
+            parçalar.ekle("{d.ad} {alınan}")
+            kalan -= alınan
+            eğer var == alınan ise
+                d.stok.sil(sp.ürün)
+            yoksa
+                d.stok[sp.ürün] = var - alınan
+            son
+        son
+    son
+    eğer kalan > 0 ise
+        parçalar.ekle("eksik {kalan}")
+    son
+    döndür "{sp.ürün} {sp.adet}: {parçalar.birleştir(", ")}"
+son
+
+fonksiyon stokYazısı(stok: harita<metin, tam>) -> metin
+    eğer stok.boşMu() ise
+        döndür "boş"
+    son
+    değişken parçalar: dizi<metin> = []
+    her ürün, adet stok içinde
+        parçalar.ekle("{ürün}={adet}")
+    son
+    döndür parçalar.birleştir(", ")
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        dene satırıİşle(s.böl(" "))
+    son
+son
+
+// Kural 1: dolaşma döngü başındaki stok üzerindendir, içinde silmek serbesttir.
+her değiştir d depolar içinde
+    her ürün, adet d.stok içinde
+        eğer adet <= 0 ise
+            d.stok.sil(ürün)
+        son
+    son
+son
+
+her sp siparişler içinde
+    yaz(karşıla(sp))
+son
+
+değişken toplam: harita<metin, tam> = [:]
+her d depolar içinde
+    yaz("{d.ad}: {stokYazısı(d.stok)}")
+    her ürün, adet d.stok içinde
+        toplam[ürün] = (toplam.al(ürün) ?? 0) + adet
+    son
+son
+yaz("toplam: {stokYazısı(toplam)} (genel {toplam.değerler().toplam()})")

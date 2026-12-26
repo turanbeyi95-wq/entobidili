@@ -1,0 +1,47 @@
+{
+  "kimlik": "modul_09_roma_rakamlari",
+  "kategori": "modul",
+  "baslik": "Roma rakamları kütüphanesi",
+  "zorluk": 3,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/roma.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "gizli_yardimci",
+    "hata_cesit",
+    "hata_firlatir",
+    "yakala",
+    "esle_metin",
+    "dizi",
+    "metin_yontemleri",
+    "turkce_harf",
+    "dongu_iken"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: gizli yardımcılar (harf değeri, tablolar), modülün hata tipiyle yakala (sürücü kalıpları roma.RomaHatası.GeçersizHarf(harf, konum) / .KuralDışı(y) / .Boş / .Aralık(s), her kolda mesaj() da yazılır). Doğal çözümde değer/simge tabloları kütüphanenin en dış düzeyinde dizi sabiti olarak yazılırsa D003 (rehber §13: dizi sabiti olmaz, fonksiyon döndürür). Türkçe tuzak tersinden: büyükHarf() 'xiv'i 'XİV' yapar; küçük i'yi kabul etmek için Roma harfleri elle eşlenmeli (vaka 3; Python str.upper 'ı'yı da 'I' yapardı, başvuru açık listeyle eşler). Sürücü sayıya'ya kırpılmamış satırı verir (kırpma kuralı sınanır). Gizli vakalar: sınırlar 1/3999/4000/-1, MMMM, en uzun yazım, standart olmayan 14 yazım, kırpma, iç boşluk, '+5'/'007', taşan sayı, 1–3999 gidiş-dönüş.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Zorluk 2 yazıyordu; başvuru 80 satır, kör çözüm 87 satır (60–120 ölçütüyle 3). Davranış tarafında sorun yok: Python upper ile 'ı' kabulü, kırpmama ve standart yazım yerine yalnız değer aralığına bakma vakalarla yakalanıyor.",
+    "degisiklik": "bilgi.json: zorluk 2→3, inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ modul_09_roma_rakamlari (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "3ea387c576a5",
+    "gorev_md_sha256": "ea8866a02a3b",
+    "ozet": "Sorun bulunmadı; Python upper ile 'ı' kabulü, kırpmama ve standart yazım yerine yalnız değer aralığına bakma vakalarla yakalanıyor. Değişiklik: zorluk 2→3 (başvuru 80 satır, ölçüt 60–120)."
+  }
+}

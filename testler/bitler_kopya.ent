@@ -1,0 +1,32 @@
+bitler B: bayt
+    a: 4 bit
+    v: mantık
+    _: 3 bit
+son
+yapı K
+    b: B
+son
+fonksiyon f(k: K)
+    değişken c = k.b
+    c.a = 3
+    //! uyarı: "kod":"U014"
+    değişken s = k.b
+    s.a = 5
+    yaz(s.sayı())
+    //> 5
+    değişken m = k.b.kopya()
+    m.a = 6
+    yaz(m.metin(), k.b)
+    //> B(a: 6, v: yanlış) B(a: 0, v: yanlış)
+    yaz(B.boy)
+    //> 1
+    değişken g = başlat görevde([k.b, m])
+    yaz(g.sonuç())
+    //> B(a: 6, v: doğru)
+son
+fonksiyon görevde(d: dizi<B>) -> B
+    değişken x = d[1]
+    x.v = doğru
+    döndür x
+son
+f(K(B.yeni()))

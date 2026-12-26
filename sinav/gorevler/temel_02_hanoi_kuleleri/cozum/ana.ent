@@ -1,0 +1,40 @@
+// Hanoi kuleleri: n diski kaynak çubuktan hedef çubuğa en az hamleyle taşır.
+sabit EN_ÇOK_DİSK = 10
+
+değişken hamleSayısı = 0
+
+fonksiyon taşı(n: tam, kaynak: metin, hedef: metin, ara: metin)
+    eğer n > 0 ise
+        taşı(n: n - 1, kaynak: kaynak, hedef: ara, ara: hedef)
+        hamleSayısı += 1
+        yaz("{hamleSayısı}. disk {n}: {kaynak} -> {hedef}")
+        taşı(n: n - 1, kaynak: ara, hedef: hedef, ara: kaynak)
+    son
+son
+
+fonksiyon çubukMu(m: metin) -> mantık
+    döndür m == "A" veya m == "B" veya m == "C"
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken n = p[0].tam() yakala _ => -1
+    değişken kaynak = p[1]
+    değişken hedef = p[2]
+    eğer n < 0 veya n > EN_ÇOK_DİSK veya değil çubukMu(kaynak) veya değil çubukMu(hedef) veya kaynak == hedef ise
+        yaz("geçersiz")
+        devam
+    son
+    hamleSayısı = 0
+    değişken ara = "ABC".değiştir(kaynak, "").değiştir(hedef, "")
+    taşı(n, kaynak, hedef, ara)
+    yaz("toplam: {hamleSayısı} hamle")
+son

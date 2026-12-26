@@ -1,0 +1,6 @@
+liste: iki  boşluk  var | Çağrı | Şule | {süslü} "tırnak" | göster 1
+2. öğe: Çağrı | Şule
+4. öğe: göster 1
+liste: iki  boşluk  var | Çağrı | Şule | göster 1
+1. öğe: iki  boşluk  var
+hatalı satır: 0, öğe sayısı: 3

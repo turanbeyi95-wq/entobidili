@@ -1,0 +1,5 @@
+// Geri okunamayacak tarih yazılmaz.
+kullan standart/json
+kullan standart/zaman
+yaz(json.yaz(zaman.Tarih(2026, 2, 30)))
+//! hata: geçersiz tarih kaydedilemez: Tarih(yıl: 2026, ay: 2, gün: 30

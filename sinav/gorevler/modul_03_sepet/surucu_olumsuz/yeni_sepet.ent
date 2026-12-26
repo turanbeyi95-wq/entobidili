@@ -1,0 +1,6 @@
+// Sözleşme denetimi: sepet modülü yeniSepet() -> Sepet fonksiyonunu dışa açmalı.
+// Fonksiyon varsa sonucunu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/sepet"
+
+değişken s: tam = sepet.yeniSepet()
+yaz(s)

@@ -1,0 +1,5 @@
+kullan standart/bağlantı
+
+değişken b = dene bağlantı.bağlan("127.0.0.1", 1, 0)
+b.süreVer(1)
+//! hata: bağlantı: süre 1 ile 86400000 milisaniye (bir gün) arasında olmalı, 0 verildi

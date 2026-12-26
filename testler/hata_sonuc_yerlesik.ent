@@ -1,0 +1,63 @@
+// Öneri 001, 4.9: hata verebilen yerleşikler (SayıHatası, DosyaHatası) ve NativeTry yolu.
+fonksiyon tamMı(m: metin) -> metin
+    değişken x = m.tam() yakala h => döndür h.mesaj()
+    döndür "tam: {x}"
+son
+fonksiyon ondalıkMı(m: metin) -> metin
+    değişken x = m.ondalık() yakala h => döndür h.mesaj()
+    döndür "ondalık: {x}"
+son
+yaz(tamMı("42"))
+yaz(tamMı(" 1_000 "))
+yaz(tamMı("4x"))
+yaz(tamMı("  "))
+yaz(tamMı("99999999999999999999"))
+yaz(ondalıkMı("3,5"))
+yaz(ondalıkMı("abc"))
+// Değer olarak: Sonuç nesnesi
+değişken r = "7".tam()
+eşle r
+    Tamam(x) => yaz(x)
+    Hatalı(h) => yaz(h.mesaj())
+son
+eşle "q".tam()
+    Tamam(x) => yaz(x)
+    Hatalı(h) => yaz("eşle: " + h.mesaj())
+son
+// Dosya: durum kalıbı
+değişken s = dosyaOku("/yok/böyle/dosya") yakala h
+    Bulunamadı(y) => "bulunamadı: " + y
+    yoksa => "diğer"
+son
+yaz(s)
+dosyaYaz("/yok/klasör/x.txt", "a") yakala h => yaz(h.mesaj())
+// dene ile iletim ve genel Hata'da tip kalıbı
+fonksiyon topla(a: metin, b: metin) -> tam fırlatır SayıHatası
+    döndür dene a.tam() + dene b.tam()
+son
+yaz(topla("2", "3") yakala _ => 0)
+yaz(topla("2", "x") yakala _ => -1)
+fonksiyon genel(a: metin) -> tam fırlatır Hata
+    döndür dene a.tam()
+son
+yaz(genel("z") yakala h
+    SayıHatası.Geçersiz(g, t) => g.uzunluk() * 10
+    yoksa => -3
+son)
+// Ağ hatası (AğHatası) artık web modülünün; kullanımdaki port tests/web.rs'de sınanır (öneri 002, 4.8).
+yaz(dene "12".tam() * 2)
+//> tam: 42
+//> tam: 1000
+//> "4x" tam sayıya çevrilemez
+//> boş metin sayıya çevrilemez
+//> "99999999999999999999" sayı sınırını aşıyor
+//> ondalık: 3.5
+//> "abc" ondalık sayıya çevrilemez
+//> 7
+//> eşle: "q" tam sayıya çevrilemez
+//> bulunamadı: /yok/böyle/dosya
+//> '/yok/klasör/x.txt' bulunamadı
+//> 5
+//> -1
+//> 10
+//> 24

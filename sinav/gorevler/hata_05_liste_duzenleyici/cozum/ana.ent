@@ -1,0 +1,102 @@
+çeşit KomutHatası uygula HataTürü
+    Bilinmeyen(sözcük: metin)
+    Biçim
+    SayıDeğil(sıra: metin)
+    SıraDışı(sıra: metin, uzunluk: tam)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bilinmeyen(s) => döndür "bilinmeyen komut: \"{s}\""
+            Biçim => döndür "biçim hatası"
+            SayıDeğil(s) => döndür "sıra sayı değil: \"{s}\""
+            SıraDışı(s, u) => döndür "sıra dışı: \"{s}\" (uzunluk {u})"
+        son
+    son
+son
+
+değişken liste: dizi<metin> = []
+
+// 1 ile üst arasında bir sıra; dizide kullanılacak 0 tabanlı konumu döndürür.
+fonksiyon konum(m: metin, üst: tam) -> tam fırlatır KomutHatası
+    değişken v = m.tam() yakala h
+        Taşma(_) => fırlat SıraDışı(m, liste.uzunluk())
+        yoksa => fırlat SayıDeğil(m)
+    son
+    eğer v < 1 veya v > üst ise
+        fırlat SıraDışı(m, liste.uzunluk())
+    son
+    döndür v - 1
+son
+
+fonksiyon komut(s: metin) fırlatır KomutHatası
+    değişken p = s.böl(" ")
+    değişken k = p[0]
+    değişken n = liste.uzunluk()
+    eşle k
+        "ekle" =>
+            eğer p.uzunluk() < 2 ise
+                fırlat Biçim
+            son
+            liste.ekle(p.dilim(1, p.uzunluk()).birleştir(" "))
+        "araya", "değiştir" =>
+            eğer p.uzunluk() < 3 ise
+                fırlat Biçim
+            son
+            değişken m = p.dilim(2, p.uzunluk()).birleştir(" ")
+            eğer k == "araya" ise
+                liste.araya(dene konum(p[1], n + 1), m)
+            yoksa
+                liste[dene konum(p[1], n)] = m
+            son
+        "sil", "göster", "yaz" =>
+            değişken beklenen = 2
+            eğer k == "yaz" ise
+                beklenen = 1
+            son
+            eğer p.uzunluk() != beklenen ise
+                fırlat Biçim
+            son
+            eğer k == "yaz" ise
+                eğer liste.boşMu() ise
+                    yaz("liste: (boş)")
+                yoksa
+                    yaz("liste: " + liste.birleştir(" | "))
+                son
+            yoksa eğer k == "sil" ise
+                liste.sil(dene konum(p[1], n))
+            yoksa
+                değişken i = dene konum(p[1], n)
+                yaz("{i + 1}. öğe: {liste[i]}")
+            son
+        "taşı" =>
+            eğer p.uzunluk() != 3 ise
+                fırlat Biçim
+            son
+            değişken i = dene konum(p[1], n)
+            değişken j = dene konum(p[2], n)
+            değişken x = liste.sil(i)
+            liste.araya(j, x)
+        yoksa => fırlat Bilinmeyen(k)
+    son
+son
+
+değişken satırNo = 0
+değişken hatalı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    satırNo += 1
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    eşle komut(s)
+        Tamam(_) => devam
+        Hatalı(h) =>
+            hatalı += 1
+            yaz("{satırNo}. satır: {h.mesaj()}")
+    son
+son
+yaz("hatalı satır: {hatalı}, öğe sayısı: {liste.uzunluk()}")

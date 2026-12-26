@@ -1,0 +1,46 @@
+// Öneri 004 (C7): kolu 'yok' olan 'yakala', beklenen tip 'T?' ya da yazılmamışsa 'T?' verir. Eskiden hepsi T002
+// "'tam' bekleniyordu, 'yok' bulundu" ve "tipi 'tam?' yazın" (tip zaten 'tam?' iken) ile reddediliyordu.
+// Beklenenler Python ile: int(s) hatası → None.
+fonksiyon ayır(m: metin) -> tam?
+    döndür m.tam() yakala _ => yok
+son
+fonksiyon böl(a: tam, b: tam) -> tam fırlatır Hata
+    eğer b == 0 ise
+        fırlat "sıfıra bölme"
+    son
+    döndür a / b
+son
+değişken a: tam? = "12".tam() yakala _ => yok
+değişken b = "x".tam() yakala _ => yok
+yaz(ayır("5"), ayır("beş"), a, b)
+değişken x = böl(10, 2) yakala _ => yok
+değişken y = böl(1, 0) yakala _ => yok
+eğer x != yok ise
+    yaz(x + 1)
+son
+yaz(x, y)
+değişken r = "7".tam()
+yaz(r yakala _ => yok)
+değişken k = "abc".tam() yakala
+    Boş => yok
+    Geçersiz(g, t) => -1
+    yoksa => -2
+son
+yaz(k)
+yaz(["1".tam() yakala _ => yok, "x".tam() yakala _ => yok])
+yapı Kişi
+    yaş: tam? = yok
+son
+değişken p = Kişi()
+p.yaş = "40".tam() yakala _ => yok
+yaz(p.yaş, ("q".tam() yakala _ => yok) ?? 0)
+değişken o: ondalık? = "3".tam() yakala _ => yok
+yaz(o, "2.5".ondalık() yakala _ => yok)
+//> 5 yok 12 yok
+//> 6
+//> 5 yok
+//> 7
+//> -1
+//> [1, yok]
+//> 40 0
+//> 3.0 2.5

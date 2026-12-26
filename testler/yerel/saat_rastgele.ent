@@ -1,0 +1,45 @@
+// Saat, bekleme, rastgele sayı ve tam sayı üssü: her çalışmada aynı olan özellikler yazılır.
+fonksiyon aralıkta(alt: tam, üst: tam) -> mantık
+    değişken i = 0
+    döngü i < 200 iken
+        sabit r = rastgele(alt, üst)
+        eğer r < alt veya r > üst ise
+            döndür yanlış
+        son
+        i += 1
+    son
+    döndür doğru
+son
+
+değişken sayım = [0, 0, 0, 0, 0, 0]
+değişken üstte = 0
+değişken toplam = 0.0
+değişken i = 0
+döngü i < 60_000 iken
+    sayım[rastgele(1, 6) - 1] += 1
+    // Üst üçte bir: kalan işlemiyle çekilseydi payı üçte bir değil dörtte bir olurdu.
+    eğer rastgele(0, 6_917_529_027_641_081_855) >= 4_611_686_018_427_387_904 ise
+        üstte += 1
+    son
+    sabit r = rastgeleOndalık()
+    doğrula(r >= 0.0 ve r < 1.0, "aralık dışı {r}")
+    toplam += r
+    i += 1
+son
+yaz(sayım.süz(fonksiyon(x: tam) -> mantık
+    döndür x > 9_400 ve x < 10_600
+son).uzunluk())
+yaz(üstte > 19_000 ve üstte < 21_000, toplam > 29_000.0 ve toplam < 31_000.0)
+
+sabit enb = 9_223_372_036_854_775_807
+sabit enk = -enb - 1
+yaz(aralıkta(3, 3), aralıkta(-5, 5), aralıkta(enk, enb), aralıkta(enk, enk + 1), aralıkta(enb - 2, enb), aralıkta(-1, enb))
+
+sabit baş = geçenSüre()
+uyu(30)
+uyu(-1)
+sabit süre = geçenSüre() - baş
+yaz(baş >= 0.0, süre >= 0.03 ve süre < 20.0, şimdi() > 1_700_000_000.0)
+
+yaz(2.üs(62), (-2).üs(63), 0.üs(0), (-1).üs(enb), 1.üs(enb), 10.üs(18), (-3).üs(3))
+yaz((-2).üs(64))

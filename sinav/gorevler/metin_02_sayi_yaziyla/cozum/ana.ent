@@ -1,0 +1,92 @@
+sabit BİRLER = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+sabit ONLAR = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
+sabit GRUP_ADLARI = ["", "bin", "milyon", "milyar", "trilyon", "katrilyon"]
+sabit SINIR = 1_000_000_000_000_000_000
+
+// 1..999 arasındaki bir grubun sözcükleri.
+fonksiyon grupOkunuşu(n: tam) -> dizi<metin>
+    değişken s: dizi<metin> = []
+    değişken yüzler = n / 100
+    eğer yüzler > 1 ise
+        s.ekle(BİRLER[yüzler])
+    son
+    eğer yüzler > 0 ise
+        s.ekle("yüz")
+    son
+    eğer n / 10 % 10 > 0 ise
+        s.ekle(ONLAR[n / 10 % 10])
+    son
+    eğer n % 10 > 0 ise
+        s.ekle(BİRLER[n % 10])
+    son
+    döndür s
+son
+
+// 0 <= n < 10^18
+fonksiyon yazıyla(n: tam) -> metin
+    eğer n == 0 ise
+        döndür "sıfır"
+    son
+    değişken gruplar: dizi<tam> = []
+    değişken k = n
+    döngü k > 0 iken
+        gruplar.ekle(k % 1000)
+        k = k / 1000
+    son
+    değişken sözcükler: dizi<metin> = []
+    değişken i = gruplar.uzunluk() - 1
+    döngü i >= 0 iken
+        değişken g = gruplar[i]
+        eğer i == 1 ve g == 1 ise
+            sözcükler.ekle("bin")
+        yoksa eğer g > 0 ise
+            sözcükler.ekleHepsi(grupOkunuşu(g))
+            eğer i > 0 ise
+                sözcükler.ekle(GRUP_ADLARI[i])
+            son
+        son
+        i -= 1
+    son
+    döndür sözcükler.birleştir(" ")
+son
+
+// İsteğe bağlı '-' ve ardından en az bir rakam.
+fonksiyon tamSayıYazımıMı(s: metin) -> mantık
+    değişken rakamlar = s
+    eğer s.ileBaşlar("-") ise
+        rakamlar = s.parça(1, s.uzunluk())
+    son
+    eğer rakamlar.boşMu() ise
+        döndür yanlış
+    son
+    her h rakamlar içinde
+        eğer değil "0123456789".içerir(h) ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    eğer değil tamSayıYazımıMı(s) ise
+        yaz("geçersiz: {s}")
+        devam
+    son
+    // Yazım denetlendiği için tek hata olasılığı 64 bit taşmasıdır: o sayı da sınırın dışındadır.
+    değişken n = s.tam() yakala _ => SINIR
+    eğer n >= SINIR veya n <= -SINIR ise
+        yaz("sınır dışı: {s}")
+    yoksa eğer n < 0 ise
+        yaz("{n.yerelBiçim()}: eksi {yazıyla(-n)}")
+    yoksa
+        yaz("{n.yerelBiçim()}: {yazıyla(n)}")
+    son
+son

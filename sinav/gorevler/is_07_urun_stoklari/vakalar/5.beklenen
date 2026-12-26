@@ -1,0 +1,221 @@
+--- rapor
+K4 cetvel 0 x 303 = 0
+K1 kalem 0 x 237 = 0
+toplam 0
+zaten var K4
+yetersiz K1: istenen 5, var 1
+--- rapor
+K4 cetvel 43 x 303 = 13029
+K1 kalem 1 x 237 = 237
+toplam 13266
+yetersiz K4: istenen 20, var 1
+zaten var K4
+yetersiz K4: istenen 31, var 29
+zaten var K4
+yetersiz K4: istenen 28, var 20
+--- rapor
+K4 cetvel 108 x 139 = 15012
+K1 kalem 15 x 514 = 7710
+K2 boya 0 x 197 = 0
+K6 cetvel 0 x 189 = 0
+toplam 22722
+yetersiz K6: istenen 19, var 0
+yetersiz K2: istenen 36, var 0
+zaten var K4
+yetersiz K4: istenen 18, var 5
+yetersiz K4: istenen 40, var 5
+--- rapor
+K4 cetvel 5 x 155 = 775
+K1 kalem 15 x 514 = 7710
+K2 boya 0 x 197 = 0
+K6 cetvel 0 x 275 = 0
+toplam 8485
+--- rapor
+K4 cetvel 50 x 155 = 7750
+K1 kalem 15 x 514 = 7710
+K2 boya 0 x 197 = 0
+K6 cetvel 0 x 275 = 0
+toplam 15460
+yetersiz K1: istenen 33, var 15
+--- rapor
+K4 cetvel 105 x 155 = 16275
+K1 kalem 15 x 514 = 7710
+K2 boya 0 x 197 = 0
+K6 cetvel 0 x 275 = 0
+toplam 23985
+zaten var K6
+zaten var K1
+zaten var K1
+yetersiz K6: istenen 26, var 0
+zaten var K6
+zaten var K4
+--- rapor
+K4 cetvel 199 x 57 = 11343
+K1 kalem 15 x 514 = 7710
+K2 boya 2 x 197 = 394
+K6 cetvel 0 x 275 = 0
+toplam 19447
+--- rapor
+K4 cetvel 199 x 57 = 11343
+K1 kalem 15 x 514 = 7710
+K2 boya 2 x 197 = 394
+K6 cetvel 0 x 200 = 0
+toplam 19447
+yetersiz K2: istenen 11, var 2
+zaten var K1
+zaten var K6
+--- rapor
+K4 cetvel 199 x 57 = 11343
+K1 kalem 15 x 514 = 7710
+K2 boya 2 x 197 = 394
+K6 cetvel 0 x 272 = 0
+toplam 19447
+yetersiz K6: istenen 35, var 0
+yetersiz K6: istenen 34, var 0
+zaten var K6
+zaten var K4
+zaten var K4
+--- rapor
+K4 cetvel 208 x 28 = 5824
+K1 kalem 152 x 514 = 78128
+K2 boya 2 x 197 = 394
+K6 cetvel 0 x 272 = 0
+toplam 84346
+zaten var K6
+--- rapor
+K4 cetvel 185 x 39 = 7215
+K1 kalem 118 x 514 = 60652
+K2 boya 17 x 197 = 3349
+K6 cetvel 39 x 272 = 10608
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 89612
+--- rapor
+K4 cetvel 185 x 39 = 7215
+K1 kalem 103 x 514 = 52942
+K2 boya 17 x 197 = 3349
+K6 cetvel 39 x 272 = 10608
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 81902
+yetersiz K6: istenen 21, var 9
+--- rapor
+K4 cetvel 185 x 39 = 7215
+K1 kalem 103 x 514 = 52942
+K2 boya 17 x 262 = 4454
+K6 cetvel 37 x 272 = 10064
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 82463
+--- rapor
+K4 cetvel 185 x 39 = 7215
+K1 kalem 103 x 514 = 52942
+K2 boya 17 x 262 = 4454
+K6 cetvel 37 x 272 = 10064
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 82463
+zaten var K2
+zaten var K3
+--- rapor
+K4 cetvel 185 x 39 = 7215
+K1 kalem 103 x 514 = 52942
+K2 boya 17 x 262 = 4454
+K6 cetvel 74 x 272 = 20128
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 92527
+zaten var K5
+zaten var K4
+--- rapor
+K4 cetvel 235 x 39 = 9165
+K1 kalem 99 x 514 = 50886
+K2 boya 17 x 262 = 4454
+K6 cetvel 59 x 272 = 16048
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 88341
+zaten var K5
+--- rapor
+K4 cetvel 235 x 39 = 9165
+K1 kalem 99 x 514 = 50886
+K2 boya 17 x 262 = 4454
+K6 cetvel 59 x 272 = 16048
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 68 = 0
+toplam 88341
+zaten var K6
+yetersiz K3: istenen 33, var 22
+--- rapor
+K4 cetvel 246 x 20 = 4920
+K1 kalem 55 x 616 = 33880
+K2 boya 17 x 262 = 4454
+K6 cetvel 62 x 269 = 16678
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 108 = 0
+toplam 67720
+zaten var K6
+zaten var K5
+--- rapor
+K4 cetvel 289 x 20 = 5780
+K1 kalem 41 x 616 = 25256
+K2 boya 17 x 262 = 4454
+K6 cetvel 62 x 269 = 16678
+K3 boya 22 x 354 = 7788
+K5 defter 0 x 108 = 0
+toplam 59956
+zaten var K5
+yetersiz K5: istenen 20, var 0
+zaten var K1
+zaten var K4
+zaten var K6
+yetersiz K5: istenen 23, var 0
+zaten var K6
+--- rapor
+K4 cetvel 241 x 20 = 4820
+K1 kalem 16 x 874 = 13984
+K2 boya 67 x 262 = 17554
+K6 cetvel 62 x 358 = 22196
+K3 boya 10 x 354 = 3540
+K5 defter 0 x 91 = 0
+toplam 62094
+zaten var K1
+--- rapor
+K4 cetvel 241 x 20 = 4820
+K1 kalem 16 x 874 = 13984
+K2 boya 67 x 262 = 17554
+K6 cetvel 62 x 358 = 22196
+K3 boya 10 x 354 = 3540
+K5 defter 0 x 91 = 0
+toplam 62094
+zaten var K4
+--- rapor
+K4 cetvel 241 x 20 = 4820
+K1 kalem 16 x 874 = 13984
+K2 boya 67 x 262 = 17554
+K6 cetvel 62 x 358 = 22196
+K3 boya 10 x 354 = 3540
+K5 defter 18 x 91 = 1638
+toplam 63732
+zaten var K3
+zaten var K2
+zaten var K6
+zaten var K2
+zaten var K1
+zaten var K3
+--- rapor
+K4 cetvel 234 x 44 = 10296
+K1 kalem 35 x 1938 = 67830
+K2 boya 149 x 262 = 39038
+K6 cetvel 162 x 236 = 38232
+K3 boya 62 x 332 = 20584
+K5 defter 14 x 91 = 1274
+toplam 177254
+--- rapor
+K4 cetvel 234 x 44 = 10296
+K1 kalem 35 x 1938 = 67830
+K2 boya 149 x 262 = 39038
+K6 cetvel 162 x 236 = 38232
+K3 boya 62 x 332 = 20584
+K5 defter 14 x 91 = 1274
+toplam 177254

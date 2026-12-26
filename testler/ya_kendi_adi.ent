@@ -1,0 +1,5 @@
+// 'ya' ve 'da' olağan adlardır.
+değişken ya = 1
+değişken da = 2
+yaz(ya, da, ya + da)
+//> 1 2 3

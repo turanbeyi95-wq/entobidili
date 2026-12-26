@@ -1,0 +1,16 @@
+// En küçük tam sayı yazılabilir; araya() eksi sırayı sondan sayar (Python list.insert ile aynı).
+yaz(-9223372036854775808)
+yaz(-9223372036854775808 + 1)
+her i [-3, -2, -1, 0, 3] içinde
+    değişken d = [1, 2, 3]
+    d.araya(i, 9)
+    yaz(d)
+son
+
+//> -9223372036854775808
+//> -9223372036854775807
+//> [9, 1, 2, 3]
+//> [1, 9, 2, 3]
+//> [1, 2, 9, 3]
+//> [9, 1, 2, 3]
+//> [1, 2, 3, 9]

@@ -1,0 +1,72 @@
+yetersiz K3: istenen 37, var 0
+yetersiz K3: istenen 24, var 16
+yetersiz K5: istenen 9, var 0
+--- rapor
+K3 cetvel 14 x 175 = 2450
+K4 dosya 17 x 39 = 663
+K5 silgi 0 x 139 = 0
+toplam 3113
+--- rapor
+K3 cetvel 14 x 175 = 2450
+K4 dosya 17 x 39 = 663
+K5 silgi 49 x 139 = 6811
+toplam 9924
+yetersiz K3: istenen 26, var 14
+zaten var K3
+yetersiz K3: istenen 17, var 14
+--- rapor
+K3 cetvel 14 x 184 = 2576
+K4 dosya 37 x 33 = 1221
+K5 silgi 25 x 227 = 5675
+toplam 9472
+--- rapor
+K3 cetvel 14 x 184 = 2576
+K4 dosya 37 x 33 = 1221
+K5 silgi 25 x 227 = 5675
+K1 boya 0 x 386 = 0
+toplam 9472
+--- rapor
+K3 cetvel 49 x 145 = 7105
+K4 dosya 5 x 44 = 220
+K5 silgi 25 x 227 = 5675
+K1 boya 0 x 281 = 0
+K2 defter 0 x 321 = 0
+toplam 13000
+--- rapor
+K3 cetvel 49 x 145 = 7105
+K4 dosya 5 x 44 = 220
+K5 silgi 25 x 227 = 5675
+K1 boya 0 x 281 = 0
+K2 defter 0 x 321 = 0
+toplam 13000
+--- rapor
+K3 cetvel 21 x 145 = 3045
+K4 dosya 5 x 44 = 220
+K5 silgi 25 x 227 = 5675
+K1 boya 0 x 281 = 0
+K2 defter 0 x 321 = 0
+toplam 8940
+zaten var K3
+zaten var K4
+zaten var K1
+--- rapor
+K3 cetvel 39 x 131 = 5109
+K4 dosya 5 x 44 = 220
+K5 silgi 110 x 227 = 24970
+K1 boya 42 x 281 = 11802
+K2 defter 36 x 321 = 11556
+toplam 53657
+--- rapor
+K3 cetvel 39 x 131 = 5109
+K4 dosya 53 x 44 = 2332
+K5 silgi 110 x 227 = 24970
+K1 boya 42 x 281 = 11802
+K2 defter 36 x 321 = 11556
+toplam 55769
+--- rapor
+K3 cetvel 39 x 131 = 5109
+K4 dosya 53 x 44 = 2332
+K5 silgi 110 x 227 = 24970
+K1 boya 42 x 281 = 11802
+K2 defter 36 x 321 = 11556
+toplam 55769

@@ -1,0 +1,76 @@
+yapı Hesap
+    bakiye: tam
+    işlem: tam = 0
+son
+
+değişken hesaplar: harita<metin, Hesap> = [:]
+
+fonksiyon var(ad: metin) -> mantık
+    eğer hesaplar.içerir(ad) ise
+        döndür doğru
+    son
+    yaz("hesap yok: {ad}")
+    döndür yanlış
+son
+
+fonksiyon işle(p: dizi<metin>) fırlatır SayıHatası
+    eşle p[0]
+        "AÇ" =>
+            eğer hesaplar.içerir(p[1]) ise
+                yaz("zaten açık: {p[1]}")
+            yoksa
+                hesaplar[p[1]] = Hesap(dene p[2].tam())
+            son
+        "YATIR" =>
+            eğer var(p[1]) ise
+                hesaplar[p[1]].bakiye += dene p[2].tam()
+                hesaplar[p[1]].işlem += 1
+            son
+        "ÇEK" =>
+            eğer var(p[1]) ise
+                değişken t = dene p[2].tam()
+                eğer hesaplar[p[1]].bakiye < t ise
+                    yaz("yetersiz bakiye: {p[1]}")
+                yoksa
+                    hesaplar[p[1]].bakiye -= t
+                    hesaplar[p[1]].işlem += 1
+                son
+            son
+        "AKTAR" =>
+            eğer var(p[1]) ve var(p[2]) ise
+                değişken t = dene p[3].tam()
+                eğer hesaplar[p[1]].bakiye < t ise
+                    yaz("yetersiz bakiye: {p[1]}")
+                yoksa
+                    hesaplar[p[1]].bakiye -= t
+                    hesaplar[p[2]].bakiye += t
+                    hesaplar[p[1]].işlem += 1
+                    hesaplar[p[2]].işlem += 1
+                son
+            son
+        "FAİZ" =>
+            değişken y = dene p[1].tam()
+            her ad hesaplar.anahtarlar() içinde
+                hesaplar[ad].bakiye += hesaplar[ad].bakiye * y / 100
+            son
+        "DÖKÜM" =>
+            yaz("--- döküm")
+            her ad, h hesaplar içinde
+                yaz("{ad}: {h.bakiye} (işlem {h.işlem})")
+            son
+        yoksa => panik("bilinmeyen komut: {p[0]}")
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp().böl(" ").süz(fonksiyon(s: metin) -> mantık
+        döndür değil s.boşMu()
+    son)
+    eğer değil p.boşMu() ise
+        işle(p) yakala h => panik(h.mesaj())
+    son
+son

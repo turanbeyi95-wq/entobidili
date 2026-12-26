@@ -1,0 +1,38 @@
+{
+  "kimlik": "metin_03_sezar_sifresi",
+  "kategori": "metin",
+  "baslik": "Türk alfabesinde Sezar şifresi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dongu_her_aralik",
+    "fonksiyon",
+    "metin_yontemleri",
+    "turkce_harf",
+    "tam_bolme"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Büyük harf kendi alfabesinde kayar: H+1 = I, I+1 = İ, İ-1 = I. Python'da c.lower() ile sıra bulup .upper() ile geri çevirmek I/İ'de yanlış verir (vaka 2, 6). Eksi ve çok büyük kaydırma (vaka 3), boş metin ve korunan boşluklar (vaka 4).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ metin_03_sezar_sifresi (6 vaka), uyarısız. 4 mutant (lower/upper ile sıra bulma, boşlukları teke indirme, metni kırpma, q/w/x'li 32 harflik alfabe) hepsi yakalanıyor.",
+    "icerik_sha": "265719fb8b0f"
+  }
+}

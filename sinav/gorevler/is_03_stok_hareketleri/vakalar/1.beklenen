@@ -1,0 +1,10 @@
+uyarı: K-01 kritik seviyede (kalan 4, kritik 5)
+satır 7: K-02 için yetersiz stok (istenen 7, mevcut 4)
+satır 8: bilinmeyen hareket 'SAYIM'
+satır 9: K-03 tanımlı değil
+satır 10: geçersiz adet 'beş'
+satır 11: alan sayısı yanlış
+stok durumu:
+K-01 Kalem: 4 (kritik)
+K-02 Defter: 4
+hatalı satır: 5

@@ -1,0 +1,6 @@
+açık sabit BOY = 4
+sabit GİZLİ = 3
+
+açık yapı Tampon
+    açık d: dizi<bayt, BOY>
+son

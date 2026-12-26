@@ -1,0 +1,15 @@
+DEPO A
+x 1
+x -1
+y 2
+defter 0
+
+DEPO Şube
+x 4
+kalem 3
+silgi 1
+SİPARİŞ kalem 2 Van
+SİPARİŞ silgi 1 Şube
+SİPARİŞ y 1 A
+
+SİPARİŞ x 1 Şube

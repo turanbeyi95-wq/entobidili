@@ -1,0 +1,16 @@
+// Kaldırılan eski biçimler açık bir hatayla ve önerili reddedilir (öneri 001, bölüm 5, 3. adım).
+fonksiyon böl(a: tam, b: tam) -> tam
+    eğer b == 0 ise
+        fırlat "sıfıra bölünemez"
+    son
+    döndür a / b
+son
+dene
+    yaz(böl(1, 0))
+yakala h
+    yaz(h.mesaj)
+son
+//! hata: 'fırlat' yalnız hata döndürebilen fonksiyonda kullanılabilir
+//! hata: imzaya ekleyin: fonksiyon ad(...) -> T fırlatır Hata
+//! hata: eski 'dene … yakala … son' bloğu kaldırıldı
+//! hata: f() yakala h => ...

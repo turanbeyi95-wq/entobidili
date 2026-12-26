@@ -1,0 +1,5 @@
+// Eksik tipiyle kurulmuş kap sonradan tamamlanamaz (anahtar düzeni belli değildir).
+değişken h: harita<metin, tam> = [[:]][0]
+yaz(h)
+
+//! hata: ifadenin tipi çıkarılamadı

@@ -1,0 +1,16 @@
+// Parametre varsayılanı, fonksiyon hiç çağrılmasa da denetlenir (önceden yalnız f() çağrılınca).
+fonksiyon f(a: tam = "x")
+    yaz(a)
+son
+yapı Y
+    fonksiyon m(öz, b: metin = 5)
+        yaz(b)
+    son
+son
+// Varsayılan önceki parametreyi göremez; yalnız dosya düzeyindeki adlar görünür.
+fonksiyon g(x: tam, y: tam = x) -> tam
+    döndür y
+son
+
+//! hata: tip uyuşmazlığı
+//! hata: 'x' tanımlı değil

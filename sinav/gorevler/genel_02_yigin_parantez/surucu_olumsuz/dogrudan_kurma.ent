@@ -1,0 +1,6 @@
+// Sözleşme denetimi: Yığın dışarıdan doğrudan kurulamamalı (iç alanı gizli).
+kullan "moduller/yigin"
+
+değişken y: yigin.Yığın<tam> = yigin.Yığın()
+y.it(1)
+yaz(y.boyut())

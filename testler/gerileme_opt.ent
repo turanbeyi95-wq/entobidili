@@ -1,0 +1,6 @@
+değişken c = 5
+yaz(c ?? 3)
+değişken b: metin? = yok
+yaz(b == "x", "x" != b)
+//> 5
+//> yanlış doğru

@@ -1,0 +1,6 @@
+// Tip parametresi yazılmamış dilim.
+fonksiyon boş(d: dilim)
+son
+//! hata: örnek: dilim<bayt>
+//! hata: 'dilim' 1 tip parametresi alır
+//! hata sayısı: 1

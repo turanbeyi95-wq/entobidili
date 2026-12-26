@@ -1,0 +1,5 @@
+Sayın Ayşe Yılmaz,
+İzmir şubemizden 1.250,00 TL tutarındaki ödemeniz alındı.
+Şablon örneği: {ad} yazınca ad yazılır.
+Kod: {kod}, AYŞE YILMAZ
+eksik adlar: kod

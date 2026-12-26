@@ -1,0 +1,12 @@
+A: bebek, pazartesi, 0 TL
+B: bebek, salı, 0 TL
+C: çocuk, çarşamba, 60 TL
+D: çocuk, perşembe, 60 TL
+E: tam, cuma, 100 TL
+F: tam, cumartesi, 120 TL
+G: emekli, pazar, 70 TL
+H: emekli, salı, 25 TL
+I: geçersiz yaş
+J: geçersiz yaş
+toplam: 435 TL, 8 bilet
+bebek: 2, çocuk: 2, tam: 2, emekli: 2

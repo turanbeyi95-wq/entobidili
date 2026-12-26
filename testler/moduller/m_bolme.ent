@@ -1,0 +1,7 @@
+// B3 sınaması için (uyari_tam_bolme_modul.ent): genel gövdede ve varsayılan değerde ondalığa giren tam / tam.
+açık fonksiyon ort<T>(x: T, a: tam, b: tam) -> ondalık
+    döndür a / b
+son
+açık fonksiyon pay(x: ondalık = 7 / 2) -> ondalık
+    döndür x
+son

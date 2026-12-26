@@ -1,0 +1,32 @@
+{
+  "öğrenciler": [
+    {
+      "ad": "Ali \"Deli\" Veli",
+      "notlar": [
+        50,
+        60
+      ],
+      "ortalama": 55,
+      "durum": "geçti"
+    },
+    {
+      "ad": "Ters\\Bölü",
+      "notlar": [
+        70
+      ],
+      "ortalama": 70,
+      "durum": "geçti"
+    },
+    {
+      "ad": "Gül",
+      "notlar": [
+        0,
+        100
+      ],
+      "ortalama": 50,
+      "durum": "geçti"
+    }
+  ],
+  "sınıfOrtalaması": 56,
+  "hatalıSatır": 0
+}

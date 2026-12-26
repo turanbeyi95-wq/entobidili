@@ -1,0 +1,6 @@
+1: Ayşe Kaya, 34 yaş, İzmir, standart, 3 puan, toplam 14
+2: hata: yaş: sayı değil: 'otuz'; şehir: geçersiz seçim: 'Adana' (Ankara, İstanbul, İzmir, Bursa)
+3: hata: ad: eksik; yaş: 18 ile 120 arasında değil: 17; üyelik: geçersiz seçim: 'gümüş' (standart, altın)
+4: Ece, 40 yaş, Ankara, altın, 0 puan, toplam 0
+5: hata: puanlar: sayı değil: 'x'
+geçerli: 2/5

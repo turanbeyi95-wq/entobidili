@@ -1,0 +1,12 @@
+//! panik: aygıt: adres 4097, 4 baytın katı değil
+//> 4097 8193
+// Yalnız bayt taşıyan aygıt tek sayılı adreste de olur; 4 baytlık kayıt olmaz.
+yapı Baytlar yerleşim 2
+    a: bayt
+    b: tam8
+son
+yapı Sayaç yerleşim 4
+    alt: doğal32
+son
+yaz(güvensiz "okunmaz" aygıt<Baytlar>(4097), güvensiz "okunmaz" aygıt<dizi<bayt, 1>>(8193))
+yaz(güvensiz "okunmaz" aygıt<Sayaç>(4097))

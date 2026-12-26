@@ -1,0 +1,7 @@
+// modul_genel_govde_tanisi.ent için: genel gövdedeki hata yalnız örneklenince çıkar.
+fonksiyon g() -> tam fırlatır Hata
+    fırlat "x"
+son
+açık fonksiyon oku<T>(x: T) -> tam
+    döndür g() yakala Bulunamadı => 0
+son

@@ -1,0 +1,42 @@
+// B2: Python'un '//' taban bölmesi Entobi'de yorum başlatır; satırın kalanı sessizce düşer (değişken q = a // 5
+// → q = a). U013 uyarır; karşılığı '/' (iki tam sayının bölümü tabana yuvarlanır, eksi sayılarda da Python gibi).
+// İlk yaz yorumlu anlamı, ikincisi '/' ile Python'un '//' sonucunu verir (beklenenler Python ile üretildi).
+değişken a = 17
+değişken b = 5
+değişken q = a // 5
+değişken r = a // b
+değişken orta = (a + b) // 2
+değişken basamak = a // 10 % 10
+r //= 5
+q += a // 2
+fonksiyon böl(x: tam, y: tam) -> tam
+    döndür x // y
+son
+yaz(q, r, orta, basamak, böl(-7, 2))
+yaz(a / 5, a / b, (a + b) / 2, a / 10 % 10, -7 / 2)
+// Açıklama yorumları uyarı almaz: deyimden sonra, tanım satırında, sayıdan sonra yalnız sayılar, kodda tanımlı
+// olmayan adlar, hizalanmış yorum.
+sabit KDV = 20 // değiştirilemez
+sabit GÜN = 1440 // 24 * 60
+yapı Kayıt
+    no: tam // sıra
+    tutar: tam // kuruş
+son
+değişken k = Kayıt(1, 250) // Kayıt
+değişken t = a + b // toplam ve fark
+değişken o = a / b // tam / tam
+değişken s = "abc".uzunluk()  // 3
+yaz(KDV, GÜN) // 20 1440
+yaz(k.tutar, t, o, s) // 250 22 3 3
+//> 34 17 22 17 -7
+//> 3 3 11 1 -4
+//> 20 1440
+//> 250 22 3 3
+//! uyarı: "satir":6,"sutun":16,"bitis_satir":6,"bitis_sutun":18,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":7,"sutun":16,"bitis_satir":7,"bitis_sutun":18,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":8,"sutun":25,"bitis_satir":8,"bitis_sutun":27,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":9,"sutun":22,"bitis_satir":9,"bitis_sutun":24,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":10,"sutun":3,"bitis_satir":10,"bitis_sutun":6,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":10,"sutun":1,"bitis_satir":10,"bitis_sutun":2,"duzey":"uyari","kod":"U001"
+//! uyarı: "satir":11,"sutun":8,"bitis_satir":11,"bitis_sutun":10,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":13,"sutun":14,"bitis_satir":13,"bitis_sutun":16,"duzey":"uyari","kod":"U013"

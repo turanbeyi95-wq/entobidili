@@ -1,0 +1,209 @@
+// `bitler` (öneri 009, 5.3): bir sayının içindeki alanlar.
+bitler KesmeBayrakları: bayt
+    tür: 4 bit
+    _: 1 bit
+    düzey: 2 bit
+    var: mantık
+
+    fonksiyon özet(öz) -> metin
+        döndür "{öz.tür}/{öz.düzey}"
+    son
+    fonksiyon kapat(değiştir öz)
+        öz.var = yanlış
+        öz.tür -= 1
+    son
+son
+
+bitler Sayfa: doğal64
+    var: mantık
+    yazılır: mantık = doğru
+    _: 10 bit
+    çerçeve: 40 bit
+    _: 11 bit
+    çalıştırılmaz: mantık
+son
+
+bitler Tam: doğal32
+    hepsi: 32 bit
+son
+
+bitler Uç: doğal64
+    _: 24 bit
+    üst: 40 bit
+son
+
+bitler Bütün: doğal64
+    n: 64 bit
+son
+
+bitler Üst: doğal64
+    ilk: mantık
+    üst: 63 bit
+son
+
+yapı Kapı
+    seçici: doğal16
+    bayraklar: KesmeBayrakları
+son
+
+sabit KESME_KAPISI = 14
+
+fonksiyon i64(n: tam) -> tam
+    döndür n
+son
+
+fonksiyon sırala(değiştir i: tam, v: bayt) -> bayt
+    i = 1
+    döndür v
+son
+
+// Ödünç adıyla yazma: ada, alandaki ve dizideki yere, ödünç içinde ödünce.
+fonksiyon ödünçle(değiştir x: KesmeBayrakları)
+    x.tür = 3
+    değiştir y = x
+    y.düzey = 2
+    y.düzey += 1
+    x.tür += 1
+son
+
+fonksiyon doldur(değiştir b: KesmeBayrakları) -> bayt
+    b = KesmeBayrakları.sayıdan(0xFF)
+    döndür 3
+son
+
+fonksiyon ana()
+    değişken b = KesmeBayrakları.yeni()
+    b.tür = KESME_KAPISI
+    b.var = doğru
+    yaz(b.sayı().onaltılı(), b, b.özet())
+    //> 8e KesmeBayrakları(tür: 14, düzey: 0, var: doğru) 14/0
+    b.düzey += 2
+    b.kapat()
+    yaz(b, b.sayı())
+    //> KesmeBayrakları(tür: 13, düzey: 2, var: yanlış) 77
+    yaz(KesmeBayrakları(tür: 14, düzey: 3, var: doğru).sayı(), KesmeBayrakları(1, 2, yanlış).sayı())
+    //> 238 65
+
+    // Ayrılmış bit korunur, eşitliğe girer, sıfır değilse görünür.
+    değişken r = KesmeBayrakları.sayıdan(0x9E)
+    yaz(r, r == b, r.sayı())
+    //> KesmeBayrakları(tür: 14, _: 1, düzey: 0, var: doğru) yanlış 158
+    r.tür = 0
+    yaz(r.sayı(), r != KesmeBayrakları.sayıdan(0x90), r == KesmeBayrakları.sayıdan(0x90))
+    //> 144 yanlış doğru
+
+    // 64 bitlik taban, en üst bit.
+    değişken s = Sayfa.yeni()
+    yaz(s.sayı())
+    //> 2
+    s.çerçeve = 0xFF_FFFF_FFFF
+    s.çalıştırılmaz = doğru
+    yaz(s.sayı().onaltılı(), s.çerçeve, s.çalıştırılmaz, s)
+    //> 800ffffffffff002 1099511627775 doğru Sayfa(var: yanlış, yazılır: doğru, çerçeve: 1099511627775, çalıştırılmaz: doğru)
+    değişken t = Tam(4294967295)
+    t.hepsi -= 1
+    yaz(t, t.hepsi)
+    //> Tam(hepsi: 4294967294) 4294967294
+    değişken u = Uç.sayıdan(18446744073709551615)
+    yaz(u.üst, u)
+    //> 1099511627775 Uç(_: 16777215, üst: 1099511627775)
+    u.üst = 1
+    yaz(Uç(5), u.sayı(), Uç.yeni())
+    //> Uç(üst: 5) 33554431 Uç(üst: 0)
+
+    değişken w = Bütün.yeni()
+    w.n = i64(9).doğal64()
+    yaz(w, w.sayı())
+    //> Bütün(n: 9) 9
+
+    değişken üst = Üst.sayıdan(18446744073709551614)
+    yaz(üst.üst, üst)
+    //> 9223372036854775807 Üst(ilk: yanlış, üst: 9223372036854775807)
+
+    // Kapların içinde.
+    değişken g = Kapı(seçici: 8, bayraklar: KesmeBayrakları.yeni())
+    g.bayraklar.tür = 5
+    değişken kopya = g.kopya()
+    kopya.bayraklar.tür += 1
+    yaz(g, kopya.bayraklar.tür, g == kopya)
+    //> Kapı(seçici: 8, bayraklar: KesmeBayrakları(tür: 5, düzey: 0, var: yanlış)) 6 yanlış
+    değişken d = [KesmeBayrakları.yeni(), KesmeBayrakları.yeni()]
+    d[-1].düzey = 3
+    d[0].var = değil d[0].var
+    yaz(d[0].sayı(), d[1].sayı(), d.içerir(KesmeBayrakları.sayıdan(96)))
+    //> 128 96 doğru
+    her değiştir x d içinde
+        x.tür = 1
+        değiştir y = x
+        y.düzey = 0
+    son
+    yaz(d[0].sayı(), d[1].sayı())
+    //> 129 1
+    değiştir w = d[i64(1)]
+    w.tür = w.düzey + 7
+    w.tür += 1
+    ödünçle(değiştir w)
+    değiştir ga = g.bayraklar
+    ga.düzey = 1
+    ga.tür -= 2
+    yaz(d[1], g.bayraklar)
+    //> KesmeBayrakları(tür: 4, düzey: 3, var: yanlış) KesmeBayrakları(tür: 3, düzey: 1, var: yanlış)
+    d[1] = KesmeBayrakları.sayıdan(1)
+    değişken h = ["a": b]
+    h["a"].tür = 9
+    yaz(h["a"].tür, b.tür)
+    //> 9 13
+    değişken o: KesmeBayrakları? = yok
+    yaz(o, o?.tür)
+    //> yok yok
+    o = b.kopya()
+    eğer o != yok ise
+        o.tür = 2
+        yaz(o, o == b)
+        //> KesmeBayrakları(tür: 2, düzey: 2, var: yanlış) yanlış
+    son
+    yaz(o?.tür)
+    //> 2
+
+    // Sıra: indis ve değer soldan sağa bir kez; değer yeri değiştirirse öteki bitler yeni hâlinden kalır.
+    değişken i = 0
+    d[i].tür = sırala(değiştir i, 7)
+    yaz(i, d[0].sayı(), d[1].sayı())
+    //> 1 135 1
+    i = 0
+    d[i].tür += sırala(değiştir i, 2)
+    yaz(i, d[0].sayı(), d[1].sayı())
+    //> 1 137 1
+    değişken iç = [[KesmeBayrakları.sayıdan(0x81)], [KesmeBayrakları.yeni()]]
+    i = 0
+    iç[i][0].tür = sırala(değiştir i, 7)
+    yaz(i, iç[0][0].sayı(), iç[1][0].sayı())
+    //> 1 135 0
+    değişken e = KesmeBayrakları.yeni()
+    e.tür = doldur(değiştir e)
+    yaz(e.sayı().onaltılı())
+    //> f3
+
+    // Aritmetik ve bit işlemleri alanı okunduğu tipte görür.
+    yaz(e.tür * 100, e.tür | 8, e.düzey == 3, e.tür < 4)
+    //> 300 11 doğru doğru
+    değişken k: bayt = 3
+    yaz(k.tam() + arttır(değiştir k), k)
+    //> 4 100
+son
+
+// Tip çevirmesi yeri yazmaçta bırakabilir: sonraki işlenen onu değiştirse de ilk değer kalır.
+fonksiyon arttır(değiştir k: bayt) -> tam
+    k = 100
+    döndür 1
+son
+
+ana()
+
+değişken küresel = KesmeBayrakları.yeni()
+küresel.tür = 6
+yaz(küresel.tür)
+//> 6
+değişken bitler = 3
+yaz(bitler)
+//> 3

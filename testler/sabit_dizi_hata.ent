@@ -1,0 +1,73 @@
+// `dizi<T, N>` tanıları (öneri 009, 5.4).
+kullan "moduller/m_boy" olarak m
+
+değişken değişen = 4
+sabit HESAP = "abc".uzunluk()
+
+fonksiyon tipler(a: dizi<bayt, 0>, b: dizi<bayt, değişen>, c: dizi<metin, 4>, d: dizi<bayt, HESAP>, e: dizi<bayt, yokBöyle>)
+    //! hata: dizinin boyu 0 olamaz
+    //! hata: dizinin boyu derlemede belli değil
+    //! hata: boyu yazılı dizinin öğesi 'metin' olamaz
+    //! hata: 'yokBöyle' tanımlı değil
+son
+fonksiyon tipler2(a: dizi<dizi<bayt>, 4>, c: dizi<bayt, m.GİZLİ>, d: dizi<4>, e: dizi<bayt, tam>)
+    //! hata: boyu yazılı dizinin öğesi 'dizi<bayt>' olamaz
+    //! hata: 'GİZLİ' moduller/m_boy modülünde gizli
+    //! hata: burada tip beklenir, '4' bir sayı
+son
+
+fonksiyon çiftMi(x: bayt) -> mantık
+    döndür x % 2 == 0
+son
+fonksiyon al(d: dizi<bayt>) -> tam
+    döndür d.uzunluk()
+son
+fonksiyon ilk<T: Yerleşimli>(d: dizi<T, 2>) -> T
+    döndür d[0]
+son
+fonksiyon değiş(değiştir d: dizi<bayt>)
+    d.ekle(1)
+son
+fonksiyon ana(n: tam)
+    değişken a: dizi<bayt, 4> = [1, 2, 3]
+    //! hata: dizi 4 öğe ister, 3 yazıldı
+    değişken b: dizi<bayt, 4> = [0; 5]
+    //! hata: dizi 4 öğe ister, 5 yazıldı
+    değişken c: dizi<bayt, 4> = [0; n]
+    //! hata: dizinin boyu derlemede belli değil
+    değişken d: dizi<bayt, 4> = [0; 4]
+    yaz(d[4], d[-5])
+    //! hata: 4 sırası dizinin dışında
+    //! hata: dizi 4 öğeli: 0 ile 3 arası
+    //! hata: -5 sırası dizinin dışında
+    d[7] = 1
+    //! hata: 7 sırası dizinin dışında
+    d.ekle(5)
+    //! hata: 'dizi<bayt, 4>' tipinin 'ekle' yöntemi yok
+    yaz(d.süz(çiftMi), al(d), d + d, d + [1])
+    //! hata: 'dizi<bayt, 4>' tipinin 'süz' yöntemi yok
+    //! hata: 'dizi<bayt>' bekleniyordu, 'dizi<bayt, 4>' bulundu
+    //! hata: öğeleri olağan diziye kopyalayın: d.dizi()
+    //! hata: '+' işlemi 'dizi<bayt, 4>' ve 'dizi<bayt, 4>' için tanımlı değil
+    //! hata: '+' işlemi 'dizi<bayt, 4>' ve 'dizi<bayt>' için tanımlı değil
+    //! hata: d.dizi() + [1]
+    değiş(değiştir d)
+    //! hata: 'değiştir' argümanının tipi 'dizi<bayt>' olmalı, 'dizi<bayt, 4>' verildi
+    değişken e: dizi<bayt, 3> = d
+    //! hata: 'dizi<bayt, 3>' bekleniyordu, 'dizi<bayt, 4>' bulundu
+    değişken f: dizi<bayt, 4> = [1.bayt(), 2].kopya()
+    //! hata: boyu tipte yazılı diziye yalnız aynı boylu dizi
+    d += [1]
+    değişken g = [0; -1]
+    //! hata: dizinin boyu eksi olamaz
+    değişken k: dizi<bayt, 2> = [300; 2]
+    //! hata: 300, 'bayt' tipine sığmıyor
+    değişken l: dizi<bayt, 4> = []
+    //! hata: dizi 4 öğe ister, 0 yazıldı
+    d.yokBöyle()
+    //! hata: 'dizi<bayt, 4>' tipinin 'yokBöyle' yöntemi yok
+    d[0] = 300
+    yaz(ilk([1, 2]))
+    //! hata: 'ilk' kullanımında 'T' tipi çıkarılamadı
+son
+//! hata sayısı: 30

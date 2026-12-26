@@ -1,0 +1,21 @@
+// Girdi okuma
+// Sayıları aşağıdaki "Programın girdisi" kutusuna, her satıra bir tane yazın.
+değişken toplam = 0
+değişken adet = 0
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    // Sayı değilse o satırı atla
+    değişken sayı = satır.kırp().tam() yakala _ => devam
+    toplam += sayı
+    adet += 1
+son
+
+eğer adet == 0 ise
+    yaz("Hiç sayı girilmedi.")
+yoksa
+    yaz("{adet} sayının toplamı {toplam}, ortalaması {toplam.ondalık() / adet.ondalık()}")
+son

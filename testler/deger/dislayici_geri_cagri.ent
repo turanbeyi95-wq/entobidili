@@ -1,0 +1,7 @@
+// Öneri 005, 4.4: değiştiren yerleşik (`sırala`) sürerken karşılaştırıcının alıcıya dokunması.
+değişken d = [3, 1, 2]
+d.sırala(fonksiyon(a: tam, b: tam) -> mantık
+    d.ekle(0)
+    döndür a < b
+son)
+//! panik: 'd' şu anda başka bir yerde değiştiriliyor

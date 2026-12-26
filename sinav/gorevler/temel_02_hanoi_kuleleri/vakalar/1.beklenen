@@ -1,0 +1,7 @@
+1. disk 1: A -> B
+2. disk 2: A -> C
+3. disk 1: B -> C
+toplam: 3 hamle
+1. disk 1: C -> B
+toplam: 1 hamle
+geçersiz

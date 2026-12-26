@@ -1,0 +1,9 @@
+Karakter(ad: "Çağla", can: 40, güç: 10, zırh: 4, galibiyet: 0)
+Karakter(ad: "Ömer", can: 100, güç: 25, zırh: 0, galibiyet: 0)
+Çağla → Ömer: 10 hasar, kalan can 90
+Ömer → Çağla: 21 hasar, kalan can 19
+Karakter(ad: "Çağla", can: 19, güç: 10, zırh: 4, galibiyet: 0)
+Karakter(ad: "Işık", can: 1, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "Işık", can: 1, güç: 10, zırh: 0, galibiyet: 0)
+ayakta: Çağla, Ömer, Işık
+en çok galibiyet: -

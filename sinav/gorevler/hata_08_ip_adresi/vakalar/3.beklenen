@@ -1,0 +1,10 @@
++1.2.3.4 -> hata: 1. parça sayı değil: "+1"
+1. 2.3.4 -> hata: 2. parça sayı değil: " 2"
+1.2.3.-4 -> hata: 4. parça sayı değil: "-4"
+1_0.2.3.4 -> hata: 1. parça sayı değil: "1_0"
+1.2.3.4a -> hata: 4. parça sayı değil: "4a"
+1.2.3.0x1 -> hata: 4. parça sayı değil: "0x1"
+1.2.3.٣ -> hata: 4. parça sayı değil: "٣"
+1,2.3.4 -> hata: 4 parça olmalı, 3 parça var
+1.2.3.ş -> hata: 4. parça sayı değil: "ş"
+geçerli: 0, geçersiz: 9

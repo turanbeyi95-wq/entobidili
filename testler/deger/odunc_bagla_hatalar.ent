@@ -1,0 +1,30 @@
+// Ödünç sürerken yere başka addan dokunmak: bütün değişken, alan ve türetilmiş ödünç.
+yapı P
+    d: dizi<tam>
+    x: tam
+son
+fonksiyon f()
+    değişken x = 1
+    değiştir m = x
+    m = 2
+    x = 3
+    m = 4
+son
+fonksiyon g()
+    değişken p = P([1], 2)
+    değiştir n = p.d
+    n.ekle(2)
+    p.d = []
+    n.ekle(3)
+son
+fonksiyon h()
+    değişken p = P([1], 2)
+    değiştir m = p
+    değiştir n = m.d
+    n.ekle(2)
+    m.d.ekle(9)
+    n.ekle(3)
+son
+//! hata: 'm' adıyla ödünç verildi
+//! hata: 'n' adıyla ödünç verildi
+//! hata: 'n' adıyla ödünç verildi

@@ -1,0 +1,14 @@
+// Kısıtsız gövde tanımda, bir kez hata verir; kullanıldığı örnekler ayrıca hata vermez (öneri 014).
+yapı Nokta
+    x: tam
+son
+fonksiyon enBüyüğü<T>(a: T, b: T) -> T
+    eğer a > b ise
+        döndür a
+    son
+    döndür b
+son
+yaz(enBüyüğü(Nokta(1), Nokta(2)), enBüyüğü(1, 2))
+//! hata: '>' için 'T' tipine kısıt gerekli
+//! hata: tanımda 'T: Sıralanabilir' yazın
+//! hata sayısı: 1

@@ -1,0 +1,20 @@
+{"bugün": "2026-11-01", "günlükCeza": 1, "ödünçler": [
+  {"üye": "Zeynep", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Çağla", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Cem", "kitap": "Dokuzuncu Hariciye Koğuşu", "alış": "2026-10-01", "süre": 10},
+  {"üye": "İlker", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Irmak", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "ilkay", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Ömer", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Osman", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Şule", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 15},
+  {"üye": "Selin", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 15},
+  {"üye": "Cem", "kitap": "Çalıkuşu", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Ali", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "ali", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Ceren", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Tarık", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 15},
+  {"üye": "Ümit", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Alim", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10},
+  {"üye": "Ali Can", "kitap": "Araba Sevdası", "alış": "2026-10-01", "süre": 10}
+]}

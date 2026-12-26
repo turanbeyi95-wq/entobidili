@@ -1,0 +1,26 @@
+// Birden çok göreve verilen metin ve kutu her görevde ayrıdır: sayaçlar bölünmez değildir, paylaşılsa sayım bozulurdu.
+çeşit L
+    Son
+    Halka(m: metin, sonra: L)
+son
+fonksiyon çoğalt(m: metin, l: L, n: tam) -> tam
+    değişken t = 0
+    değişken d: dizi<metin> = ["", "", ""]
+    değişken k: dizi<L> = [Son, Son]
+    her i 0..n içinde
+        d[i % 3] = m
+        k[i % 2] = l
+        t += d[(i + 1) % 3].uzunluk()
+    son
+    döndür t
+son
+değişken m = "ortak metin {7}"
+değişken l = Halka(m, Halka("iç {m}", Son))
+değişken a = başlat çoğalt(m, l, 300000)
+değişken b = başlat çoğalt(m, l, 300000)
+değişken c = başlat çoğalt(m, l, 300000)
+yaz(çoğalt(m, l, 300000), a.sonuç(), b.sonuç(), c.sonuç(), m)
+eşle l
+    Son => yaz("yok")
+    Halka(x, s) => yaz(x)
+son

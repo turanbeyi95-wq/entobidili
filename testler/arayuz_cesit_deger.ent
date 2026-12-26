@@ -1,0 +1,25 @@
+// Arayüz tipli değişkendeki çeşit değeri yazdırılır ve karşılaştırılır.
+arayüz Adlı
+    fonksiyon ad(öz) -> metin
+son
+çeşit Renk uygula Adlı
+    Kırmızı
+    Özel(k: tam)
+    fonksiyon ad(öz) -> metin
+        döndür "renk"
+    son
+son
+değişken a: Adlı = Renk.Özel(3)
+yaz(a)
+yaz(a.ad())
+değişken b: Adlı = Renk.Özel(3)
+yaz(a == b)
+değişken c: Adlı = Renk.Kırmızı
+yaz(a == c)
+yaz([a, c])
+
+//> Özel(3)
+//> renk
+//> doğru
+//> yanlış
+//> [Özel(3), Kırmızı]

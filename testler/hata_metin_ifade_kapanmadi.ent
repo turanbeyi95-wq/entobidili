@@ -1,0 +1,8 @@
+// T4c (C13): satırda '}' yokken metin kapanıyorsa hata açılan '{'te; eskiden S002, S010, S003 satır sonunu
+// gösteriyordu. Çok satırlı ifade ("{x +↵1}") ve ifadedeki metin ("{d["a"]}") etkilenmez (metin_suslu_ic_ice).
+değişken x = 5
+yaz("a{x")
+yaz(x)
+//! hata: hata_metin_ifade_kapanmadi.ent:4:7
+//! hata: hata[S003]: metin içi ifade kapatılmadı
+//! hata: burada açılıyor; satırda '}' yok

@@ -1,0 +1,35 @@
+arayüz Konuşan
+    fonksiyon ses(öz) -> metin
+    fonksiyon ad(öz) -> metin
+son
+
+yapı Kedi uygula Konuşan
+    isim: metin
+    fonksiyon ses(öz) -> metin
+        döndür "Miyav!"
+    son
+    fonksiyon ad(öz) -> metin
+        döndür öz.isim
+    son
+son
+
+yapı Köpek uygula Konuşan
+    isim: metin
+    fonksiyon ses(öz) -> metin
+        döndür "Hav!"
+    son
+    fonksiyon ad(öz) -> metin
+        döndür öz.isim
+    son
+son
+
+fonksiyon tanıt(k: Konuşan)
+    yaz("{k.ad()}: {k.ses()}")
+son
+
+değişken hayvanlar: dizi<Konuşan> = [Kedi("Pamuk"), Köpek("Karabaş")]
+her h hayvanlar içinde
+    tanıt(h)
+son
+//> Pamuk: Miyav!
+//> Karabaş: Hav!

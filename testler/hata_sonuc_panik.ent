@@ -1,0 +1,8 @@
+// panik hiçbir 'yakala' ile tutulamaz (öneri 001, 4.8).
+fonksiyon f() -> tam fırlatır Hata
+    panik("tutulamaz")
+son
+yaz("önce")
+yaz(f() yakala _ => 0)
+//> önce
+//! hata: panik: tutulamaz

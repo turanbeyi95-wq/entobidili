@@ -1,0 +1,8 @@
+// Yerleşik işlev ve yöntem adla argüman almaz: tek hata verilir.
+yaz((3).üs(n: 2), "a".tekrarla(n: 2), karekök(x: 4.0))
+//! hata: 'üs' adlandırılmış argüman almaz
+//! hata: 'tekrarla' adlandırılmış argüman almaz
+//! hata: 'karekök' adlandırılmış argüman almaz
+yaz((3).sarmalıTopla(y: 4))
+//! hata: 'sarmalıTopla' adlandırılmış argüman almaz
+//! hata sayısı: 4

@@ -1,0 +1,48 @@
+{
+  "kimlik": "standart_05_is_gunu",
+  "kategori": "standart",
+  "baslik": "İş günüyle teslim tarihi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "zaman",
+    "yakala_cok_kol",
+    "yakala",
+    "dongu_iken",
+    "yapisal_esitlik",
+    "yok_guvenligi",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "fonksiyon"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "yabanci_durum_kalip"
+  ],
+  "rehber_disi": [
+    "Tarih.günFarkı(b) yönü (öz − b): rehber yalnız imzayı veriyor; görünür örnekteki pozitif gün sayısından çıkarılabilir"
+  ],
+  "not": "zaman.tarihÇözümle + çok kollu yakala (zaman.TarihHatası.GeçersizTarih ayrı neden), günEkle, haftanınGünü, biçimle(\"gg.aa.yyyy GÜN\") / biçimle(\"gg AY yyyy GÜN\"), günFarkı. Tatil satırı yalnız sonraki siparişleri etkiler (vaka 2, 6). Vaka 3: yıl dönümü, 250 iş günü, 2000 artık / 1900 artık değil. Vaka 4: denetim sırası ve bütün hata nedenleri. Doğal değişken adı 'son' (son tarih) anahtar kelimedir. Vaka eklerken: tarihe saat ('T' ya da ' ss:dd') konmamalı (zaman.tarihÇözümle kabul eder, cozum.py etmez), yıl 0 konmamalı (cozum.py datetime hatası verir).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde sorun yok. Metin kesin, kör çözümlerin ikisi de her vakada beklenenle aynı. Makul yanlışlar (sipariş gününü saymak, tatili önceki siparişlere de uygulamak, hata nedenini karıştırmak, sıfırsız tarih parçasını reddetmek, 1900'ü artık saymak) vakalarda yakalanıyor. Kapsam dışı uyumsuzluklar (vakalarda yok, ölçüldü): zaman.tarihÇözümle saatli tarihi ('2026-10-30T10:00') kabul ediyor, cozum.py ve metin etmiyor. Yıl 0'da cozum.py datetime hatasıyla çöküyor. Rehber günFarkı'nın yönünü söylemiyor (rehber_disi'de zaten yazılı; kör çözümde sayaçla kaçındım).",
+    "degisiklik": "bilgi.json notuna bir uyarı eklendi: vaka eklenirken saatli tarih ve yıl 0 kullanılmamalı. Vaka ve metin değişmedi.",
+    "son_dogrulama": "✓ standart_05_is_gunu (6 vaka), uyarısız",
+    "icerik_sha": "2da64bfc68c8"
+  }
+}

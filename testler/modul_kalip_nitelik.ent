@@ -1,0 +1,8 @@
+// Öneri 002: başka modülün durumu kalıpta da modül adıyla yazılır (A007)
+kullan "moduller/m_a"
+değişken r = m_a.Renk.Kırmızı
+eşle r
+    Kırmızı => yaz("k")
+    yoksa => yaz("?")
+son
+//! hata: m_a.Renk.Kırmızı

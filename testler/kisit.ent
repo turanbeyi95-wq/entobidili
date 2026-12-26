@@ -1,0 +1,138 @@
+// Tip parametresine kısıt (öneri 014).
+arayüz Konuşan
+    fonksiyon ses(öz) -> metin
+son
+arayüz Sayaç
+    fonksiyon artır(değiştir öz)
+    fonksiyon kaç(öz) -> tam
+son
+yapı Kedi uygula Konuşan, Sayaç
+    ad: metin
+    n: tam = 0
+    fonksiyon ses(öz) -> metin
+        döndür öz.ad + ": miyav"
+    son
+    fonksiyon artır(değiştir öz)
+        öz.n += 1
+    son
+    fonksiyon kaç(öz) -> tam
+        döndür öz.n
+    son
+son
+çeşit Zil uygula Konuşan
+    Kapı
+    Okul(ders: tam)
+    fonksiyon ses(öz) -> metin
+        eşle öz
+            Kapı => döndür "zırr"
+            Okul(d) => döndür "zil {d}"
+        son
+    son
+son
+
+fonksiyon enBüyüğü<T: Sıralanabilir>(d: dizi<T>) -> T?
+    eğer d.boşMu() ise
+        döndür yok
+    son
+    değişken en = d[0]
+    her x d içinde
+        eğer x > en ise
+            en = x
+        son
+    son
+    döndür en
+son
+değişken kısa: dizi<bayt> = [7, 200, 9]
+değişken boş: dizi<metin> = []
+yaz(enBüyüğü([3, 9, 2]), enBüyüğü([1.5, -2.0]), enBüyüğü(["armut", "çilek", "elma"]), enBüyüğü(kısa), enBüyüğü(boş))
+//> 9 1.5 elma 200 yok
+
+// Birden çok kısıt `ve` ile bağlanır; Sıralanabilir ve Anahtar eşitliği de verir.
+fonksiyon say<T: Anahtar ve Sıralanabilir>(d: dizi<T>, aranan: T) -> metin
+    değişken h: harita<T, tam> = [:]
+    değişken k = d.kopya()
+    k.sırala()
+    her x k içinde
+        h[x] = (h.al(x) ?? 0) + 1
+    son
+    döndür "{h} {k.içerir(aranan)} {k.bul(aranan)} {k[0] == aranan}"
+son
+yaz(say(["b", "a", "b"], "b"), say([3, 1], 4))
+//> ["a": 1, "b": 2] doğru 1 yanlış [1: 1, 3: 1] yanlış yok yanlış
+
+// Arayüz kısıtı: yapı, çeşit ve arayüzün kendisi uyar; T arayüz beklenen yere de verilir.
+fonksiyon tanıt(k: Konuşan) -> metin
+    döndür "<{k.ses()}>"
+son
+fonksiyon sesler<T: Konuşan>(d: dizi<T>) -> metin
+    değişken m = ""
+    her x d içinde
+        m += x.ses() + tanıt(x)
+    son
+    döndür m
+son
+değişken karışık: dizi<Konuşan> = [Kedi("Boncuk"), Okul(3)]
+yaz(sesler([Kedi("Pamuk")]), sesler([Kapı, Okul(2)]), sesler(karışık))
+//> Pamuk: miyav<Pamuk: miyav> zırr<zırr>zil 2<zil 2> Boncuk: miyav<Boncuk: miyav>zil 3<zil 3>
+fonksiyon üçKez<T: Sayaç ve Konuşan>(değiştir s: T) -> tam
+    her i 0..3 içinde
+        s.artır()
+    son
+    döndür s.kaç()
+son
+değişken kedi = Kedi("Tekir")
+yaz(üçKez(değiştir kedi), üçKez(değiştir kedi), kedi.n)
+//> 3 6 6
+
+// Yapının kısıtı; genel gövdeden genel çağrı kısıtı taşır.
+yapı Sıralı<T: Sıralanabilir>
+    öğeler: dizi<T> = []
+    fonksiyon ekle(değiştir öz, x: T)
+        öz.öğeler.ekle(x)
+        öz.öğeler.sırala()
+    son
+    fonksiyon sonuncuMu(öz, x: T) -> mantık
+        döndür enBüyüğü(öz.öğeler) == x
+    son
+son
+fonksiyon yeniSıralı<T: Sıralanabilir>() -> Sıralı<T>
+    döndür Sıralı()
+son
+değişken s: Sıralı<metin> = yeniSıralı()
+s.ekle("ş")
+s.ekle("ç")
+yaz(s, s.sonuncuMu("ş"), s.sonuncuMu("ç"))
+//> Sıralı(öğeler: ["ç", "ş"]) doğru yanlış
+
+// Eşitlenebilir iç içe tiplerde de geçer; kısıtsız T saklanır, kopyalanır, yazdırılır.
+fonksiyon aynıMı<T: Eşitlenebilir>(a: T, b: T) -> mantık
+    döndür a == b ve [a] == [b] ve ["x": a] == ["x": b]
+son
+yaz(aynıMı([1, 2], [1, 2]), aynıMı(Kedi("a"), Kedi("b")), aynıMı(1.5, 1.5))
+//> doğru yanlış doğru
+fonksiyon çift<T>(x: T) -> dizi<T>
+    değişken d = [x, x]
+    yaz("çift: {x}")
+    döndür d
+son
+yaz(çift("a"), çift(3).uzunluk())
+//> çift: a
+//> çift: 3
+//> ["a", "a"] 2
+
+fonksiyon ilki<T: Yerleşimli>(d: dizi<T, 2>) -> T
+    döndür d[0]
+son
+değişken sabitBoy: dizi<tam, 2> = [5, 6]
+yaz(ilki(sabitBoy))
+//> 5
+
+fonksiyon iki<T: Aktarılabilir>(x: T) -> T
+    döndür x
+son
+fonksiyon arkada<T: Aktarılabilir>(x: T) -> T
+    değişken g = başlat iki(x)
+    döndür g.sonuç()
+son
+yaz(arkada([1, 2]), arkada("m"))
+//> [1, 2] m

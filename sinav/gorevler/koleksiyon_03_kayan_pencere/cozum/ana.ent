@@ -1,0 +1,28 @@
+değişken k = dene (oku() ?? "").kırp().tam()
+değişken satır = (oku() ?? "").kırp()
+değişken d: dizi<tam> = []
+eğer değil satır.boşMu() ise
+    her parça satır.böl(" ") içinde
+        d.ekle(dene parça.tam())
+    son
+son
+
+eğer d.uzunluk() < k ise
+    yaz("pencere yok")
+yoksa
+    değişken enİyi = 0
+    değişken enİyiToplam = d.dilim(0, k).toplam()
+    her i 0..=(d.uzunluk() - k) içinde
+        değişken pencere = d.dilim(i, i + k)
+        değişken toplam = pencere.toplam()
+        değişken enBüyüğü = pencere.indirge(pencere[0], fonksiyon(eb: tam, x: tam) -> tam
+            döndür enBüyük(eb, x)
+        son)
+        yaz("{i}: toplam {toplam}, en büyük {enBüyüğü}")
+        eğer toplam > enİyiToplam ise
+            enİyi = i
+            enİyiToplam = toplam
+        son
+    son
+    yaz("en büyük toplamlı pencere: {enİyi} [" + d.dilim(enİyi, enİyi + k).birleştir(", ") + "]")
+son

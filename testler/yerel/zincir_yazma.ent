@@ -1,0 +1,29 @@
+// '?.' ile yazma: indis bir kez hesaplanır, kopyaya sızmaz.
+yapı K
+    d: dizi<tam>?
+    fonksiyon art(değiştir öz)
+        öz.d?.ekle(1)
+    son
+    fonksiyon karıştır(değiştir öz, değiştir k: K)
+        öz.d?.ekle(k.d?.uzunluk() ?? 9)
+        k.d = yok
+    son
+son
+değişken sayaç = 0
+fonksiyon i() -> tam
+    sayaç += 1
+    döndür sayaç % 2
+son
+fonksiyon ana()
+    değişken ks: dizi<K?> = [K([]), K([5]), yok]
+    değişken es = ks
+    ks[i()]?.art()
+    ks[i()]?.art()
+    ks[2]?.art()
+    yaz(ks, es, sayaç)
+    değişken b: K? = K([1])
+    değişken c = K([7, 8])
+    b?.karıştır(değiştir c)
+    yaz(b, c)
+son
+ana()

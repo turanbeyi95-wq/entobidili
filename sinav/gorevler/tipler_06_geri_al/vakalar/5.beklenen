@@ -1,0 +1,9 @@
+"x Y z d e" (5 kelime)
+"a x Y z d e" (6 kelime)
+"a x y z d e" (6 kelime)
+"a d e" (3 kelime)
+"a b c d e" (5 kelime)
+"" (0 kelime)
+"a x y z d e" (6 kelime)
+"x Y z d e" (5 kelime)
+son: "x Y z d e" (5 kelime), geri: 5, ileri: 0

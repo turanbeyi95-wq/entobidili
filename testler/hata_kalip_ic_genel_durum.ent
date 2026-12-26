@@ -1,0 +1,27 @@
+// A1, genel Hata: ad bağlanan yere yazılan hata tipi durumu (bu dosyanın, giriş modülünün ya da kullanılan modülün)
+// her hatayı tutan yeni bir ad olmaz (T046). Eskiden 'Hatalı(Bulunamadı)' ve 'yakala Bulunamadı => 0' metin hatasını
+// da tutup "yok" ve 0 yazıyordu; dış konumda aynı ad durum sayılıyordu (T041). Öneri durumu tipiyle yazar.
+kullan standart/zaman
+fonksiyon oku() -> tam fırlatır Hata
+    fırlat "olmadı"
+son
+eşle oku()
+    Tamam(x) => yaz(x)
+    Hatalı(Bulunamadı) => yaz("yok")
+son
+değişken v = oku() yakala Bulunamadı => 0
+yaz(v)
+eşle oku()
+    Tamam(x) => yaz(x)
+    Hatalı(TarihBiçimi) => yaz("biçim")
+son
+değişken w = oku() yakala TarihHatası => 0
+yaz(w)
+//! hata: hata[T046]: 'Bulunamadı' bir 'DosyaHatası' durumu; kalıbın içinde durum yazılamaz
+//! hata: öneri: Hatalı(h) => eşle h, alt satırlarda kollar (DosyaHatası.Bulunamadı(yol) => …, yoksa => …) ve son
+//! hata: hata[T046]: 'Bulunamadı' bir 'DosyaHatası' durumu; tek kollu 'yakala' durum ayırmaz
+//! hata: öneri: yakala h, alt satırlarda kollar (DosyaHatası.Bulunamadı(yol) => …, yoksa => …) ve son
+//! hata: hata[T046]: 'TarihBiçimi' bir 'zaman.TarihHatası' durumu; kalıbın içinde durum yazılamaz
+//! hata: kollar (zaman.TarihHatası.TarihBiçimi(girdi) => …, yoksa => …)
+//! hata: hata[T046]: 'TarihHatası' bir hata tipi; tek kollu 'yakala' tip ayırmaz
+//! hata: kollar (zaman.TarihHatası(d) => …, yoksa => …)

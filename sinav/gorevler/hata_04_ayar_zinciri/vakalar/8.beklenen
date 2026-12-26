@@ -1,0 +1,3 @@
+hata: ayar dosyası hatalı
+  neden: 2. satır: bilinmeyen alan 'Port'
+ipucu: 2. satırdaki 'Port' alanını silin

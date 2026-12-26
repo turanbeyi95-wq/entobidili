@@ -1,0 +1,96 @@
+// tests/baglanti.rs koşar; ilk argüman sınama sunucusunun kapısıdır.
+kullan standart/bağlantı
+kullan standart/dosya
+kullan standart/istek
+
+sabit K = argümanlar()[0]
+
+fonksiyon özetle(y: istek.Yanıt) -> metin
+    döndür "{y.durum} {y.adres.değiştir(K, "K")} [{y.metni() yakala h => h.mesaj()}]"
+son
+
+fonksiyon koş(i: istek.İstek) -> metin
+    sabit y = istek.yap(i) yakala h => döndür "hata: " + h.mesaj().değiştir(K, "K")
+    döndür özetle(y)
+son
+
+fonksiyon adres(yol: metin) -> metin
+    döndür "http://127.0.0.1:{K}{yol}"
+son
+
+her yol ["/boy", "/parca", "/kapan", "/turkce", "/404", "/bos", "/iki-boy", "/yarim", "/yarim-parca", "/ara", "/gizli", "/dongu", "/copuk"] içinde
+    yaz(yol, koş(istek.İstek(adres(yol), başlıklar: ["Authorization": "gizli"])))
+son
+yaz(koş(istek.İstek(adres("/boy"), enÇok: 6)))
+yaz(koş(istek.İstek(adres("/boy"), enÇok: 7)))
+yaz(koş(istek.İstek(adres("/parca"), enÇok: 6)))
+yaz(koş(istek.İstek(adres("/kapan"), enÇok: 6)))
+yaz(koş(istek.İstek(adres("/sus"), süre: 100)))
+yaz(koş(istek.İstek(adres("/damla"), süre: 150)))
+yaz(koş(istek.İstek(adres("/gizli"), yönlendirme: 0)))
+yaz(koş(istek.İstek(adres("/boy"), "HEAD")))
+yaz(özetle(dene istek.gönder(adres("/yanki"), "çay=1".baytlar(), "text/plain", ["X-Ek": "a"])))
+her n [200, 201, 299, 300, 404] içinde
+    sabit d = dene istek.al(adres("/durum/{n}"))
+    yaz(d.durum, d.başarılıMı())
+son
+yaz(koş(istek.İstek(adres("/boy-harfli"))))
+yaz(koş(istek.İstek("HTTP://LOCALHOST:{K}/boy")))
+sabit y = dene istek.al(adres("/cerez"))
+yaz(y.başlık("SET-Cookie"), y.başlık("vary"), y.başlık("yok"), y.başarılıMı())
+yaz(koş(istek.İstek("http://127.0.0.1:1/")))
+
+fonksiyon yankı() -> metin fırlatır Hata
+    değişken b = dene bağlantı.bağlan("localhost", dene K.tam())
+    dene b.yaz("ham mer".baytlar())
+    dene b.yaz([])
+    dene b.yaz("h".baytlar())
+    dene b.yaz("aba".baytlar())
+    dene b.yazmayıBitir()
+    değişken tampon: dizi<bayt> = [0; 4]
+    değişken r: dizi<bayt> = []
+    döngü
+        sabit n = dene b.oku(değiştir tampon)
+        eğer n == 0 ise
+            döndür "{b.adres()} {dene r.metneÇevir()}"
+        son
+        r.ekleHepsi(tampon.dilim(0, n))
+    son
+son
+yaz(dene yankı())
+
+// Aynı anda açık iki bağlantı karışmaz.
+fonksiyon ikisi() -> metin fırlatır Hata
+    değişken a = dene bağlantı.bağlan("127.0.0.1", dene K.tam())
+    değişken b = dene bağlantı.bağlan("127.0.0.1", dene K.tam())
+    dene b.yaz("ham ikinci".baytlar())
+    dene a.yaz("ham birinci".baytlar())
+    dene a.yazmayıBitir()
+    dene b.yazmayıBitir()
+    değişken t: dizi<bayt> = [0; 40]
+    değişken r = ""
+    sabit n = dene a.oku(değiştir t)
+    r += dene t.dilim(0, n).metneÇevir()
+    sabit m = dene b.oku(değiştir t)
+    döndür r + " | " + dene t.dilim(0, m).metneÇevir()
+son
+yaz(dene ikisi())
+
+// Kapsamdan çıkan bağlantı kapanır.
+fonksiyon sus() -> metin fırlatır Hata
+    değişken b = dene bağlantı.bağlan("127.0.0.1", dene K.tam())
+    dene b.yaz("GET /sus HTTP/1.1\r\n\r\n".baytlar())
+    b.süreVer(20)
+    değişken tampon: dizi<bayt> = [0; 4]
+    sabit n = b.oku(değiştir tampon) yakala h => döndür h.mesaj()
+    döndür "{n}"
+son
+fonksiyon açıkSayısı() -> tam
+    döndür (dosya.listele("/proc/self/fd") yakala _ => []).uzunluk()
+son
+sabit önce = açıkSayısı()
+değişken son_ileti = ""
+her _i 0..5 içinde
+    son_ileti = dene sus()
+son
+yaz(son_ileti.değiştir(K, "K"), açıkSayısı() - önce)

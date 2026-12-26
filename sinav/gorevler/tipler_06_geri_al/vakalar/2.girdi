@@ -1,0 +1,20 @@
+geri
+ileri
+büyüt 0
+sil 0 1
+araya 1 x
+araya 0 b
+araya 1 c
+araya 0 a
+göster
+araya 4 y
+araya -1 y
+sil 0 0
+sil -1 2
+sil 1 3
+büyüt 3
+büyüt -1
+sil 0 3
+göster
+geri
+göster

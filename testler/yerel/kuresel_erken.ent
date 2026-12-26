@@ -1,0 +1,6 @@
+// Değer almamış küresele fonksiyondan erişim.
+fonksiyon oku2() -> tam
+    döndür geç + 1
+son
+yaz(oku2())
+değişken geç = 4

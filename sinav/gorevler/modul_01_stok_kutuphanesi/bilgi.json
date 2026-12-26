@@ -1,0 +1,57 @@
+{
+  "kimlik": "modul_01_stok_kutuphanesi",
+  "kategori": "modul",
+  "baslik": "Stok kütüphanesi",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/stok.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "gizli_alan",
+    "kurulum_fonksiyonu",
+    "cesit",
+    "hata_firlatir",
+    "hata_cesit",
+    "yakala_cok_kol",
+    "harita",
+    "arayuz"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "harita_sira"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Örnek kütüphane görevi (biçim için). Öneri 002 §9 LLM denetimi: gizli alan + kurulum fonksiyonu, hata tipiyle yakala. Sürücü kalıpta yabancı durumu nitelikli yazar (stok.StokHatası.Yetersiz). S-1 etiketi yok: nitelikli yazımlar (stok.StokHatası.Yetersiz, stok.Depo) yalnız verilen sürücüde, model yazmıyor. Model sürücüyü taklit edip kütüphane içinde 'stok.' önekini kullanırsa A001 alır (kör inceleme, 01.11). 13.12.2026: sürücü depoyu fonksiyona parametre olarak vermiyor, en dış düzeydeki d'yi kullanıyor; eski hali değer kipinde (öneri 005) çözülemezdi: doğru çözüm (değiştir öz) sürücünün okunur parametresinde T099 veriyordu ve model sürücüyü değiştiremez.",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/dogrudan_kurma.ent",
+      "kod": "A006",
+      "aciklama": "Depo başka dosyada doğrudan kurulabiliyor (stok.Depo()); iç tablosu gizli olmalı, depo yalnız yeniDepo() ile kurulmalı."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Sonnet 5.5 kör inceleme ajanı (sürücü değişikliğinden sonra yeniden)",
+    "kaynak": "ana oturumdan alt ajan, 13.12.2026",
+    "tarih": "2026-12-13",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "Yok. İlk Entobi denemesinde yalnız U003 (gereksiz ??). Değer kipinde ana.ent değişmeden, modülde 'değiştir öz' ile 5/5.",
+    "degisiklik": "Sürücü değer kipiyle uyumlu yapıldı (Depo parametresi kalktı); başvuru çözümüne 'değiştir öz' eklendi.",
+    "onceki": {
+      "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (örnek görevler; yazarı görev düzenini kuran oturumdu)",
+      "tarih": "2026-11-01",
+      "kor_python": "dogru",
+      "kor_entobi": "dogru"
+    },
+    "son_dogrulama": "",
+    "icerik_sha": "b50474382b18"
+  }
+}

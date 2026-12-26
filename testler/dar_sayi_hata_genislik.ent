@@ -1,0 +1,3 @@
+değişken a: bayt = 5
+yaz(~(a + a))
+//! hata: genişlik belli değil

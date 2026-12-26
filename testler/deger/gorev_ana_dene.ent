@@ -1,0 +1,18 @@
+// Öneri 007: en dış düzeyde `dene` ile bitiş de görevi bekler; paniği kaybolmaz.
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon öl() -> tam
+    uyu(5)
+    panik("kaybolmamalı")
+son
+fonksiyon h() -> tam fırlatır E
+    fırlat E.A
+son
+değişken g = başlat öl()
+değişken x = dene h()
+yaz(x, g.sonuç())
+//! panik: görev 'öl': kaybolmamalı

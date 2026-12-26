@@ -1,0 +1,92 @@
+{
+  "eğer": {
+    "prefix": "eğer",
+    "body": ["eğer ${1:koşul} ise", "\t$0", "son"],
+    "description": "Koşul bloğu: eğer … ise … son"
+  },
+  "eğer-yoksa": {
+    "prefix": "eğer-yoksa",
+    "body": ["eğer ${1:koşul} ise", "\t${2}", "yoksa", "\t$0", "son"],
+    "description": "Koşul ve değilse kolu: eğer … ise … yoksa … son"
+  },
+  "eğer-yoksa-eğer": {
+    "prefix": "eğer-yoksa-eğer",
+    "body": ["eğer ${1:koşul} ise", "\t${2}", "yoksa eğer ${3:başka_koşul} ise", "\t${4}", "yoksa", "\t$0", "son"],
+    "description": "Çok kollu koşul: eğer … yoksa eğer … yoksa … son"
+  },
+  "her": {
+    "prefix": "her",
+    "body": ["her ${1:öğe} ${2:liste} içinde", "\t$0", "son"],
+    "description": "Bir dizi, harita, metin ya da aralık üzerinde dolaşma"
+  },
+  "her-aralık": {
+    "prefix": "her-aralık",
+    "body": ["her ${1:i} ${2:0}..${3:10} içinde", "\t$0", "son"],
+    "description": "Sayaçlı döngü: başlangıç dahil, bitiş hariç"
+  },
+  "her-sıra": {
+    "prefix": "her-sıra",
+    "body": ["her ${1:sıra}, ${2:öğe} ${3:liste} içinde", "\t$0", "son"],
+    "description": "Sıra numarasıyla (ya da harita için anahtar, değer) dolaşma"
+  },
+  "döngü-iken": {
+    "prefix": "döngü-iken",
+    "body": ["döngü ${1:koşul} iken", "\t$0", "son"],
+    "description": "Koşul doğru olduğu sürece dönen döngü"
+  },
+  "döngü": {
+    "prefix": "döngü",
+    "body": ["döngü", "\t$0", "\teğer ${1:koşul} ise", "\t\tdur", "\tson", "son"],
+    "description": "Sonsuz döngü; 'dur' ile çıkılır"
+  },
+  "fonksiyon": {
+    "prefix": "fonksiyon",
+    "body": ["fonksiyon ${1:ad}(${2:parametre}: ${3:tam}) -> ${4:tam}", "\t$0", "son"],
+    "description": "Değer döndüren fonksiyon tanımı"
+  },
+  "fonksiyon-isimsiz": {
+    "prefix": "fonksiyon-isimsiz",
+    "body": ["fonksiyon(${1:x}: ${2:tam}) -> ${3:tam}", "\tdöndür ${0:x}", "son"],
+    "description": "İsimsiz fonksiyon (kapanış)"
+  },
+  "yapı": {
+    "prefix": "yapı",
+    "body": ["yapı ${1:Ad}", "\t${2:alan}: ${3:metin}", "", "\tfonksiyon ${4:yöntem}(öz)", "\t\t$0", "\tson", "son"],
+    "description": "Yapı (nesne) tipi: alanlar ve yöntemler"
+  },
+  "çeşit": {
+    "prefix": "çeşit",
+    "body": ["çeşit ${1:Ad}", "\t${2:Birinci}", "\t${3:İkinci}(${4:değer}: ${5:tam})", "son"],
+    "description": "Seçenekli tip (çeşit / enum)"
+  },
+  "eşle": {
+    "prefix": "eşle",
+    "body": ["eşle ${1:değer}", "\t${2:kalıp} => ${3}", "\tyoksa => ${0}", "son"],
+    "description": "Kalıp eşleme"
+  },
+  "dene": {
+    "prefix": "dene",
+    "body": ["dene", "\t$1", "yakala ${2:hata}", "\tyaz(\"Hata: \" + ${2:hata}.mesaj)$0", "son"],
+    "description": "Hata yakalama: dene … yakala … son"
+  },
+  "arayüz": {
+    "prefix": "arayüz",
+    "body": ["arayüz ${1:Ad}", "\tfonksiyon ${2:yöntem}(öz) -> ${3:metin}", "son"],
+    "description": "Arayüz tanımı (yöntem imzaları)"
+  },
+  "uygula": {
+    "prefix": "uygula",
+    "body": ["yapı ${1:Ad} uygula ${2:Arayüz}", "\tfonksiyon ${3:yöntem}(öz) -> ${4:metin}", "\t\t$0", "\tson", "son"],
+    "description": "Bir arayüzü uygulayan yapı"
+  },
+  "değişken": {
+    "prefix": "değişken",
+    "body": ["değişken ${1:ad} = ${0:değer}"],
+    "description": "Değişken tanımı"
+  },
+  "yaz": {
+    "prefix": "yaz",
+    "body": ["yaz(\"${1:metin}\")$0"],
+    "description": "Ekrana satır yaz"
+  }
+}

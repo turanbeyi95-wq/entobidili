@@ -1,0 +1,17 @@
+// Fonksiyonlarda da kullanılan küresel 'yok' olabilen değişken.
+değişken seçili: metin? = yok
+fonksiyon seç(ad: metin)
+    seçili = ad
+son
+fonksiyon temizle()
+    seçili = yok
+son
+seç("kalem")
+eğer seçili != yok ise
+    temizle()
+    // Kontrol anındaki kopya kullanılır: güvenli.
+    yaz("seçili: {seçili.büyükHarf()}")
+son
+yaz(seçili ?? "hiçbiri")
+//> seçili: KALEM
+//> hiçbiri

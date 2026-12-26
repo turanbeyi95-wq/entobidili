@@ -1,0 +1,4 @@
+// Öneri 002: modül yolu uzantısız yazılır
+kullan "moduller/m_b.ent"
+yaz(m_b.biçimle(1))
+//! hata: modül yolu uzantısız yazılır

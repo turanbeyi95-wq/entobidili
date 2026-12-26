@@ -1,0 +1,54 @@
+// b11: dolaşırken silme sıkıştırmayı tetikleyince öğeler atlanıyordu. Beklenenler Python ile doğrulandı.
+değişken q: harita<metin, tam> = [:]
+her i 0..40 içinde
+    q["k{i}"] = i
+son
+değişken g: dizi<tam> = []
+her k, v q içinde
+    g.ekle(v)
+    eğer v == 35 ise
+        her j 1..30 içinde
+            q.sil("k{j}")
+        son
+    son
+son
+yaz(g.uzunluk(), q.uzunluk())
+// o anki anahtarı silmek ve değeri güncellemek serbest
+değişken t: harita<tam, tam> = [:]
+her i 0..100 içinde
+    t[i] = i
+son
+değişken top = 0
+her k, v t içinde
+    eğer k % 3 != 0 ise
+        t.sil(k)
+    yoksa
+        t[k] = v * 2
+    son
+    top += v
+son
+değişken t2 = 0
+her k, v t içinde
+    t2 += v
+son
+yaz(top, t.uzunluk(), t2)
+// silinmişler sonradan eklenince sıkıştırma yapılır, sıra korunur
+her i 200..260 içinde
+    t[i] = 1
+son
+değişken ilk: dizi<tam> = []
+her k t içinde
+    eğer ilk.uzunluk() < 3 ise
+        ilk.ekle(k)
+    son
+son
+yaz(t.uzunluk(), ilk)
+//> 40 11
+//> 4950 34 3366
+//> 94 [0, 3, 6]
+değişken h2 = [1: 1, 2: 2]
+her k, v h2 içinde
+    h2[k] = v + 1
+son
+yaz(h2)
+//> [1: 2, 2: 3]

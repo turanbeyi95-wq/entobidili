@@ -1,0 +1,55 @@
+// Öneri 007: erken çıkışın her yolunda görev beklenir (çıktısı çıkıştan önce gelir).
+çeşit E uygula HataTürü
+    A
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon iş(ad: metin) -> tam
+    uyu(2)
+    yaz("bitti", ad)
+    döndür 1
+son
+fonksiyon at() -> tam fırlatır E
+    fırlat E.A
+son
+fonksiyon ilet() -> tam fırlatır E
+    değişken g = başlat iş("dene")
+    döndür dene at()
+son
+fonksiyon fırlatan() -> tam fırlatır E
+    değişken g = başlat iş("fırlat")
+    fırlat E.A
+son
+fonksiyon kol() -> tam
+    değişken g = başlat iş("kol")
+    değişken x = at() yakala _ => döndür 5
+    döndür x
+son
+yaz(ilet() yakala _ => -1)
+yaz(fırlatan() yakala _ => -2)
+yaz(kol())
+değişken dış = başlat iş("dış")
+her i 0..4 içinde
+    değişken g = başlat iş("döngü {i}")
+    eğer i == 1 ise
+        devam
+    son
+    eğer i == 2 ise
+        dur
+    son
+    yaz("son", i)
+son
+yaz("döngü sonu")
+//> bitti dene
+//> -1
+//> bitti fırlat
+//> -2
+//> bitti kol
+//> 5
+//> son 0
+//> bitti döngü 0
+//> bitti döngü 1
+//> bitti döngü 2
+//> döngü sonu
+//> bitti dış

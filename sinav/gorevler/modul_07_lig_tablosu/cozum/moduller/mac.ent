@@ -1,0 +1,8 @@
+// Maç sonucu: okuma ve tablo modüllerinin ortak tipi.
+
+açık yapı Maç
+    açık ev: metin
+    açık deplasman: metin
+    açık evGol: tam
+    açık depGol: tam
+son

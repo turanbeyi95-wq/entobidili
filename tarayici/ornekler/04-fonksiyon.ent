@@ -1,0 +1,23 @@
+// Fonksiyonlar
+fonksiyon asalMı(n: tam) -> mantık
+    eğer n < 2 ise
+        döndür yanlış
+    son
+    değişken b = 2
+    döngü b * b <= n iken
+        eğer n % b == 0 ise
+            döndür yanlış
+        son
+        b += 1
+    son
+    döndür doğru
+son
+
+değişken asallar: dizi<tam> = []
+her n 1..=50 içinde
+    eğer asalMı(n) ise
+        asallar.ekle(n)
+    son
+son
+yaz("50'ye kadar {asallar.uzunluk()} asal sayı var:")
+yaz(asallar)

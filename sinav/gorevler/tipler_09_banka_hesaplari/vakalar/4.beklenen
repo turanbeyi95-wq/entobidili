@@ -1,0 +1,142 @@
+yetersiz bakiye: ece
+zaten açık: gül
+--- döküm
+gül: 24 (işlem 0)
+ece: 18 (işlem 2)
+can: 222 (işlem 1)
+yetersiz bakiye: can
+yetersiz bakiye: can
+yetersiz bakiye: can
+--- döküm
+gül: 74 (işlem 1)
+ece: 18 (işlem 2)
+can: 172 (işlem 2)
+yetersiz bakiye: can
+--- döküm
+gül: 38 (işlem 2)
+ece: 80 (işlem 3)
+can: 182 (işlem 4)
+zaten açık: gül
+--- döküm
+gül: 42 (işlem 2)
+ece: 422 (işlem 4)
+can: 241 (işlem 5)
+yetersiz bakiye: gül
+yetersiz bakiye: gül
+--- döküm
+gül: 42 (işlem 2)
+ece: 422 (işlem 4)
+can: 241 (işlem 5)
+zaten açık: can
+--- döküm
+gül: 42 (işlem 2)
+ece: 422 (işlem 4)
+can: 517 (işlem 7)
+zaten açık: can
+zaten açık: can
+--- döküm
+gül: 44 (işlem 2)
+ece: 689 (işlem 8)
+can: 344 (işlem 12)
+hakan: 217 (işlem 0)
+ayşe: 211 (işlem 1)
+zaten açık: hakan
+--- döküm
+gül: 44 (işlem 2)
+ece: 689 (işlem 8)
+can: 634 (işlem 13)
+hakan: 217 (işlem 0)
+ayşe: 211 (işlem 1)
+--- döküm
+gül: 47 (işlem 2)
+ece: 523 (işlem 9)
+can: 691 (işlem 13)
+hakan: 514 (işlem 1)
+ayşe: 230 (işlem 1)
+yetersiz bakiye: gül
+zaten açık: hakan
+yetersiz bakiye: gül
+--- döküm
+gül: 5 (işlem 3)
+ece: 590 (işlem 9)
+can: 757 (işlem 14)
+hakan: 580 (işlem 1)
+ayşe: 459 (işlem 2)
+--- döküm
+gül: 5 (işlem 3)
+ece: 590 (işlem 9)
+can: 757 (işlem 14)
+hakan: 437 (işlem 2)
+ayşe: 459 (işlem 2)
+--- döküm
+gül: 5 (işlem 3)
+ece: 590 (işlem 9)
+can: 757 (işlem 14)
+hakan: 437 (işlem 2)
+ayşe: 459 (işlem 2)
+--- döküm
+gül: 5 (işlem 3)
+ece: 902 (işlem 10)
+can: 779 (işlem 14)
+hakan: 450 (işlem 2)
+ayşe: 472 (işlem 2)
+--- döküm
+gül: 5 (işlem 3)
+ece: 1198 (işlem 11)
+can: 825 (işlem 14)
+hakan: 234 (işlem 3)
+ayşe: 500 (işlem 2)
+yetersiz bakiye: deniz
+zaten açık: gül
+yetersiz bakiye: gül
+--- döküm
+gül: 5 (işlem 3)
+ece: 1198 (işlem 11)
+can: 681 (işlem 15)
+hakan: 232 (işlem 5)
+ayşe: 581 (işlem 4)
+deniz: 420 (işlem 2)
+zaten açık: gül
+yetersiz bakiye: gül
+--- döküm
+gül: 135 (işlem 4)
+ece: 1305 (işlem 11)
+can: 742 (işlem 15)
+hakan: 252 (işlem 5)
+ayşe: 633 (işlem 4)
+deniz: 457 (işlem 2)
+hesap yok: zeki
+hesap yok: yok1
+--- döküm
+gül: 135 (işlem 4)
+ece: 1305 (işlem 11)
+can: 742 (işlem 15)
+hakan: 162 (işlem 6)
+ayşe: 633 (işlem 4)
+deniz: 457 (işlem 2)
+yetersiz bakiye: hakan
+hesap yok: zeki
+--- döküm
+gül: 135 (işlem 4)
+ece: 1543 (işlem 12)
+can: 742 (işlem 15)
+hakan: 162 (işlem 6)
+ayşe: 395 (işlem 5)
+deniz: 457 (işlem 2)
+--- döküm
+gül: 135 (işlem 4)
+ece: 1543 (işlem 12)
+can: 742 (işlem 15)
+hakan: 162 (işlem 6)
+ayşe: 395 (işlem 5)
+deniz: 732 (işlem 3)
+zaten açık: can
+zaten açık: can
+zaten açık: hakan
+--- döküm
+gül: 143 (işlem 4)
+ece: 1635 (işlem 12)
+can: 786 (işlem 15)
+hakan: 407 (işlem 7)
+ayşe: 304 (işlem 6)
+deniz: 539 (işlem 4)

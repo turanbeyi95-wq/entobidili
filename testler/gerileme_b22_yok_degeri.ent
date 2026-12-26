@@ -1,0 +1,26 @@
+// b22 sonrası: 'yok' bir değerdir, yazdırılabilir; değer döndürmeyen fonksiyonda 'döndür g()' serbesttir.
+yapı Sepet
+    öğeler: dizi<metin>
+    fonksiyon ekle(değiştir öz, m: metin)
+        öz.öğeler.ekle(m)
+    son
+son
+
+fonksiyon kaydet(değiştir s: Sepet?, m: metin)
+    döndür s?.ekle(m)
+son
+
+yaz(yok)
+yaz("[{yok}]")
+değişken s: Sepet? = Sepet([])
+s?.ekle("elma")
+kaydet(değiştir s, "armut")
+yaz(s?.öğeler)
+değişken t: Sepet? = yok
+t?.ekle("kayıp")
+yaz(t?.öğeler)
+
+//> yok
+//> [yok]
+//> ["elma", "armut"]
+//> yok

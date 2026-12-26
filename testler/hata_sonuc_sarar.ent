@@ -1,0 +1,64 @@
+// Öneri 001, 4.6: sarar ile hata tipleri arası dönüşüm (dene içinde iki farklı hata).
+çeşit OkumaHatası uygula HataTürü
+    Bulunamadı(yol: metin)
+    İzinYok(yol: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bulunamadı(y) => döndür "'{y}' bulunamadı"
+            İzinYok(y) => döndür "'{y}' için izin yok"
+        son
+    son
+son
+fonksiyon oku(yol: metin) -> metin fırlatır OkumaHatası
+    eğer yol == "yok.txt" ise
+        fırlat Bulunamadı(yol)
+    son
+    eğer yol == "gizli.txt" ise
+        fırlat İzinYok(yol)
+    son
+    döndür "içerik:" + yol
+son
+yapı BiçimHatası uygula HataTürü
+    satır: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz.satır}. satırda biçim hatası"
+    son
+son
+fonksiyon çöz(m: metin) -> tam fırlatır BiçimHatası
+    eğer m.uzunluk() > 20 ise
+        fırlat BiçimHatası(3)
+    son
+    döndür m.uzunluk()
+son
+çeşit AyarHatası uygula HataTürü
+    sarar Dosya(hata: OkumaHatası)
+    sarar Biçim(hata: BiçimHatası)
+    Eksik(alan: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Dosya(h) => döndür "ayar dosyası: " + h.mesaj()
+            Biçim(h) => döndür "ayar biçimi: " + h.mesaj()
+            Eksik(a) => döndür "ayarda '{a}' yok"
+        son
+    son
+son
+fonksiyon ayar(yol: metin) -> tam fırlatır AyarHatası
+    değişken n = dene çöz(dene oku(yol))
+    eğer n == 0 ise
+        fırlat Eksik("ad")
+    son
+    döndür n
+son
+her y ["a.txt", "yok.txt", "çok_uzun_bir_dosya_adı.txt"] içinde
+    değişken r = ayar(y) yakala h
+        Dosya(_) => -1
+        yoksa => -2
+    son
+    eşle ayar(y)
+        Tamam(n) => yaz(y, n, r)
+        Hatalı(h) => yaz(y, h.mesaj(), r)
+    son
+son
+//> a.txt 12 12
+//> yok.txt ayar dosyası: 'yok.txt' bulunamadı -1
+//> çok_uzun_bir_dosya_adı.txt ayar biçimi: 3. satırda biçim hatası -2

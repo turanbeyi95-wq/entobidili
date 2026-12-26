@@ -1,0 +1,13 @@
+satır 1: geçersiz sayı '3.5'
+satır 2: geçersiz sayı '1e3'
+satır 3: geçersiz yön 'SAĞ'
+satır 4: bilinmeyen komut 'Ileri'
+satır 5: geçersiz yön 'Sol'
+(0, 0) kuzey
+satır 8: bilinmeyen komut 'İleri'
+satır 9: geçersiz sayı '-'
+satır 10: geçersiz yön 'sola'
+(0, 2) kuzey
+satır 12: geçersiz sayı '-5'
+(0, 2) kuzey
+son: (0, 2) kuzey, toplam yol 2

@@ -1,0 +1,11 @@
+// Bütün argümanlar hesaplandıktan sonra sınırlar denetlenir: ikinci parçanın 'a' hesabı (k[7]), ilkinin geçersiz sınırından önce panik verir.
+fonksiyon f(d: dilim<tam>, e: dilim<tam>)
+    yaz(d.uzunluk() + e.uzunluk())
+son
+fonksiyon ana()
+    değişken k = [1, 2]
+    değişken v = [1, 2, 3]
+    f(v[5..9], v[k[7]..3])
+son
+ana()
+//! hata: panik: dizi sınırı aşıldı: indeks 7, dizinin uzunluğu 2

@@ -1,0 +1,4 @@
+değişken h: doğal64 = 5
+değişken t = -1
+yaz(h + t)
+//! hata: birlikte hesaplanamaz

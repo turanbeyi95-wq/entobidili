@@ -1,0 +1,48 @@
+{
+  "kimlik": "modul_10_metin_tablosu",
+  "kategori": "modul",
+  "baslik": "Metin tablosu (modüldeki arayüz)",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/tablo.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "arayuz",
+    "varsayilan_parametre",
+    "adli_arguman",
+    "gizli_yardimci",
+    "dizi",
+    "metin_yontemleri",
+    "yok_guvenligi"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "metin_uzunluk",
+    "dizi_sinir_panik"
+  ],
+  "s1": [
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Açık arayüz modülde, sürücünün üç yapısı 'uygula tablo.Satır' ile uygular; dizi<tablo.Satır> farklı yapıları birlikte taşır. Açık arayüzün yöntemi kendiliğinden açıktır (yazılırsa U008 uyarısı). Varsayılanlı parametre modüller arası adlı argümanla çağrılır (ayraç: \" :: \"). Gizli vakalar: Türkçe harfli adlarda genişlik harf sayısıyla, başlıktan az hücreli satır (h[i] paniği; eksikler boş), başlıktan fazla hücre (ikinci tabloda atılır), 4 harflik ayraçla ayırıcı uzunluğu, boş girdi, yarım kuruş yuvarlaması (sürücüde, Python başvurusu Decimal ile).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Zorluk 1 yazıyordu; başvuru 35 satır, kör çözüm 36 satır (25–60 ölçütüyle 2). Davranış tarafında sorun yok: bayt uzunluğu ve sabit ayraç uzunluğu yanlışları yakalanıyor.",
+    "degisiklik": "bilgi.json: zorluk 1→2, inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ modul_10_metin_tablosu (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "81b08592ac12",
+    "gorev_md_sha256": "7a6758b9db93",
+    "ozet": "Sorun bulunmadı; bayt uzunluğu ve sabit ayraç uzunluğu yanlışları yakalanıyor. Değişiklik: zorluk 1→2 (başvuru 35 satır, ölçüt 25–60)."
+  }
+}

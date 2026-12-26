@@ -1,0 +1,19 @@
+// Dilim adına verilen izin yalnız o argümana aittir; bilinmeyen argüman ek tanı üretmez.
+fonksiyon karma(a: dilim<tam>, b: dizi<tam>)
+son
+fonksiyon f(d: dilim<tam>)
+    karma(d, d)
+    karma(olmayan, [1])
+    karma([1][0..1], olmayan2)
+son
+değişken b: dizi<tam, 1> = [5]
+karma(b[0..2], [1])
+karma(b[1..0], [1])
+değişken z = 5[0..1]
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+//! hata: 'olmayan' tanımlı değil
+//! hata: 'olmayan2' tanımlı değil
+//! hata: [0..2] parçası dizinin dışında
+//! hata: [1..0] parçası dizinin dışında
+//! hata: 'tam' indekslenemez
+//! hata sayısı: 6

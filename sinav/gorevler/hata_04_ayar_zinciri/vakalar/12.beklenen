@@ -1,0 +1,4 @@
+hata: ayar dosyası hatalı
+  neden: geçersiz değer
+  neden: 3. satır: 'kip' 'geliştirme' ya da 'üretim' olmalı
+ipucu: 3. satırdaki 'kip' değerini düzeltin: 'geliştirme' ya da 'üretim' olmalı

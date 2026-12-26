@@ -1,0 +1,119 @@
+sabit EN_ÇOK_ADET = 10_000
+
+yapı Kalem
+    ürün: metin
+    adet: tam
+    fiyat: ondalık
+
+    fonksiyon tutar(öz) -> ondalık
+        döndür öz.adet * öz.fiyat
+    son
+son
+
+çeşit SatırHatası uygula HataTürü
+    AlanSayısı(sayı: tam)
+    ÜrünBoş
+    AdetBoş
+    AdetSayıDeğil(metin: metin)
+    AdetAralık(metin: metin)
+    FiyatBoş
+    FiyatSayıDeğil(metin: metin)
+    FiyatNegatif(metin: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            AlanSayısı(k) => döndür "3 alan bekleniyordu, {k} alan var"
+            ÜrünBoş => döndür "ürün adı boş"
+            AdetBoş => döndür "adet boş"
+            AdetSayıDeğil(m) => döndür "adet tam sayı değil: \"{m}\""
+            AdetAralık(m) => döndür "adet 1-{EN_ÇOK_ADET} arasında değil: \"{m}\""
+            FiyatBoş => döndür "fiyat boş"
+            FiyatSayıDeğil(m) => döndür "fiyat sayı değil: \"{m}\""
+            FiyatNegatif(m) => döndür "fiyat negatif: \"{m}\""
+        son
+    son
+son
+
+fonksiyon adetÇöz(m: metin) -> tam fırlatır SatırHatası
+    değişken a = m.tam() yakala h
+        Boş => fırlat AdetBoş
+        Geçersiz(_, _) => fırlat AdetSayıDeğil(m)
+        Taşma(_) => fırlat AdetAralık(m)
+    son
+    eğer a < 1 veya a > EN_ÇOK_ADET ise
+        fırlat AdetAralık(m)
+    son
+    döndür a
+son
+
+fonksiyon fiyatÇöz(m: metin) -> ondalık fırlatır SatırHatası
+    değişken f = m.ondalık() yakala h
+        Boş => fırlat FiyatBoş
+        yoksa => fırlat FiyatSayıDeğil(m)
+    son
+    eğer f < 0 ise
+        fırlat FiyatNegatif(m)
+    son
+    döndür f
+son
+
+fonksiyon kalemÇöz(satır: metin) -> Kalem fırlatır SatırHatası
+    değişken p = satır.böl(";").dönüştür(fonksiyon(x: metin) -> metin
+        döndür x.kırp()
+    son)
+    eğer p.uzunluk() != 3 ise
+        fırlat AlanSayısı(p.uzunluk())
+    son
+    eğer p[0].boşMu() ise
+        fırlat ÜrünBoş
+    son
+    değişken adet = dene adetÇöz(p[1])
+    değişken fiyat = dene fiyatÇöz(p[2])
+    döndür Kalem(p[0], adet, fiyat)
+son
+
+// Birinci geçiş: her satırın sonucu saklanır (satır numarasıyla).
+değişken sonuçlar: dizi<Sonuç<Kalem, SatırHatası>> = []
+değişken numaralar: dizi<tam> = []
+değişken no = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    no += 1
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        sonuçlar.ekle(kalemÇöz(s))
+        numaralar.ekle(no)
+    son
+son
+
+// İkinci geçiş: önce kalemler, sonra hatalar.
+değişken toplam = 0.0
+değişken kalemSayısı = 0
+yaz("kalemler:")
+her r sonuçlar içinde
+    eşle r
+        Tamam(k) =>
+            kalemSayısı += 1
+            toplam += k.tutar()
+            yaz("  {k.ürün}: {k.adet} x {k.fiyat.yerelBiçim(2)} = {k.tutar().yerelBiçim(2)}")
+        Hatalı(_) => devam
+    son
+son
+eğer kalemSayısı == 0 ise
+    yaz("  (yok)")
+son
+yaz("hatalı satırlar:")
+her i, r sonuçlar içinde
+    eşle r
+        Tamam(_) => devam
+        Hatalı(h) => yaz("  {numaralar[i]}. satır: {h.mesaj()}")
+    son
+son
+değişken hatalı = sonuçlar.uzunluk() - kalemSayısı
+eğer hatalı == 0 ise
+    yaz("  (yok)")
+son
+yaz("toplam: {toplam.yerelBiçim(2)} ({kalemSayısı} kalem, {hatalı} hatalı satır)")

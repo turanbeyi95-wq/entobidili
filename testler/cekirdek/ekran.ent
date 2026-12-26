@@ -1,0 +1,20 @@
+// Ekranın kendisi `tests/cekirdek.rs`te denetlenir (harf harf); burada seri kapıya giden yazı.
+kullan standart/ekran
+
+ekran.renk(ekran.Renk.Beyaz, ekran.Renk.Mavi)
+ekran.temizle()
+yaz("silinecek")
+her i 0..400 içinde
+    yaz("kayan satır {i}")
+son
+ekran.temizle()
+yaz()
+yaz("abcçdefgğhıijklmnoöprsştuüvyz âîû")
+yaz("ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ ÂÎÛ")
+yaz("a\tb: 3 × 4 ┌─┐ ✓กЖ")
+ekran.git(10, 70)
+ekran.renk(ekran.Renk.Sarı)
+yaz("on harf + taşan")
+ekran.git(24, 0)
+yaz("son satır")
+yazBitişik("bitti")

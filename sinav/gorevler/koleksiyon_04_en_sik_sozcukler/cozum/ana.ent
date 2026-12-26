@@ -1,0 +1,40 @@
+yapı Sayım
+    sözcük: metin
+    adet: tam
+son
+
+değişken k = dene (oku() ?? "").kırp().tam()
+değişken sayılar: harita<metin, tam> = [:]
+değişken toplam = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    // Birden çok boşluk böl(" ") sonucunda boş parçalar bırakır; onlar sözcük değildir.
+    değişken sözcükler = satır.böl(" ").süz(fonksiyon(s: metin) -> mantık
+        döndür değil s.boşMu()
+    son)
+    her s sözcükler içinde
+        değişken küçük = s.küçükHarf()
+        sayılar[küçük] = (sayılar.al(küçük) ?? 0) + 1
+        toplam += 1
+    son
+son
+
+değişken liste: dizi<Sayım> = []
+her sözcük, adet sayılar içinde
+    liste.ekle(Sayım(sözcük, adet))
+son
+// Önce adet (büyükten küçüğe), eşitlikte Türk alfabesi sırası (metin karşılaştırması Türkçe kurallıdır).
+liste.sırala(fonksiyon(a: Sayım, b: Sayım) -> mantık
+    eğer a.adet != b.adet ise
+        döndür a.adet > b.adet
+    son
+    döndür a.sözcük < b.sözcük
+son)
+
+yaz("toplam: {toplam} sözcük, {sayılar.uzunluk()} farklı")
+her s liste.dilim(0, enKüçük(k, liste.uzunluk())) içinde
+    yaz("{s.sözcük}: {s.adet}")
+son

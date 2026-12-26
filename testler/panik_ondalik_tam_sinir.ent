@@ -1,0 +1,13 @@
+// R3: ondalıktan tama çevirme 64 bit dışında paniktir; mesaj sınırı ve güvenli yazımı söyler. Python'daki
+// x == int(x) alışkanlığı (x == x.taban()) 1e20'de çöker; x % 1.0 == 0.0 her büyüklükte doğrudur.
+// Beklenenler Python ile üretildi: [x % 1.0 == 0.0 for x in (1e20, 2.5, -3.0, 1e300)]
+her x [1e20, 2.5, -3.0, 1e300] içinde
+    yaz(x % 1.0 == 0.0)
+son
+değişken x = 1e20
+yaz(x == x.taban())
+//> doğru
+//> yanlış
+//> doğru
+//> doğru
+//! hata: panik: 1e+20 tam sayıya çevrilemez: 'tam' 64 bittir (en çok 9223372036854775807); tam değerli mi diye bakmak için: x % 1.0 == 0.0

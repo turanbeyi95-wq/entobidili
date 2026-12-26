@@ -1,0 +1,16 @@
+geçersiz (kural 1): '1000000014': 11 hane olmalı
+geçersiz (kural 1): '100000001466': 11 hane olmalı
+geçersiz (kural 2): '1000000014a': yalnız rakam içermeli
+geçersiz (kural 2): '1000000014ş': yalnız rakam içermeli
+geçersiz (kural 3): '00000000000': ilk hane 0 olamaz
+geçersiz (kural 3): '01234567890': ilk hane 0 olamaz
+geçersiz (kural 2): '+1000000014': yalnız rakam içermeli
+geçersiz (kural 2): '1 000000014': yalnız rakam içermeli
+geçersiz (kural 1): '1000000014': 11 hane olmalı
+geçersiz (kural 1): '': 11 hane olmalı
+geçersiz (kural 2): '١٠٠٠٠٠٠٠١٤٦': yalnız rakam içermeli
+geçersiz (kural 4): '62601815974': 10. hane tutmuyor
+geçersiz (kural 5): '18301661333': 11. hane tutmuyor
+geçersiz (kural 4): '28619139020': 10. hane tutmuyor
+geçerli: 70308246202
+geçerli: 10000000146

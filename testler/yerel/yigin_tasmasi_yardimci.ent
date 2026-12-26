@@ -1,0 +1,6 @@
+// Sınırda çağrılan yardımcı (metin için yer ayırma) kendi iletisini vermez; ileti kullanıcının çağrısınındır.
+fonksiyon f(n: tam) -> metin
+    değişken s = "a{n}"
+    döndür f(n + 1) + s
+son
+yaz(f(0))

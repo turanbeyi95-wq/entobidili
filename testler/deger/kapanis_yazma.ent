@@ -1,0 +1,24 @@
+// Öneri 005, 4.7: kapanış yakaladığı değerin kopyasını görür; içine yazmak (öğe, alan, değiştiren yöntem)
+// her çağrıda kaybolacağı için T026'dır. Küresel değişkene yazmak serbesttir.
+yapı Sayaç
+    n: tam
+son
+
+değişken toplam = 0
+
+fonksiyon kur()
+    değişken d = [1]
+    değişken s = Sayaç(0)
+    değişken h = ["a": 1]
+    değişken f = fonksiyon()
+        d.ekle(2)
+        s.n += 1
+        h["a"] = 2
+        toplam += 1
+    son
+    f()
+son
+kur()
+//! hata: 'd' dış fonksiyondan yakalandı; içi de değiştirilemez
+//! hata: 's' dış fonksiyondan yakalandı; içi de değiştirilemez
+//! hata: 'h' dış fonksiyondan yakalandı; içi de değiştirilemez

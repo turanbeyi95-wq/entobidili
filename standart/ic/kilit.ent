@@ -1,0 +1,254 @@
+// Şifreli kutuların ortak parçaları: standart/şifre ve güvenli bağlantı kullanır (öneri 018 ve 020). Programa kapalıdır.
+
+açık fonksiyon ekle32(değiştir r: dizi<bayt>, x: tam)
+    her i 0..4 içinde
+        r.ekle((x >> (8 * i)).sarmalıBayt())
+    son
+son
+
+açık fonksiyon ekle64(değiştir r: dizi<bayt>, x: doğal64)
+    her i 0..8 içinde
+        r.ekle((x >> (8 * i)).sarmalıBayt())
+    son
+son
+
+açık fonksiyon oku32(v: dilim<bayt>, i: tam) -> doğal32
+    döndür v[i].doğal32() | (v[i + 1].doğal32() << 8) | (v[i + 2].doğal32() << 16) | (v[i + 3].doğal32() << 24)
+son
+
+açık fonksiyon oku64(v: dilim<bayt>, i: tam) -> doğal64
+    döndür oku32(v, i).doğal64() | (oku32(v, i + 4).doğal64() << 32)
+son
+
+// ---- ChaCha20 (RFC 8439) ----
+
+açık fonksiyon chachaDurumu(anahtar: dilim<bayt>, son16: dilim<bayt>) -> dizi<doğal32, 16>
+    değişken d: dizi<doğal32, 16> = [0x6170_7865, 0x3320_646e, 0x7962_2d32, 0x6b20_6574, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    her i 0..8 içinde
+        d[4 + i] = oku32(anahtar, i * 4)
+    son
+    her i 0..4 içinde
+        d[12 + i] = oku32(son16, i * 4)
+    son
+    döndür d
+son
+
+// 20 tur; `topla`: sonuca başlangıç durumu eklenir (HChaCha20'de eklenmez).
+açık fonksiyon chachaBloğu(d: dizi<doğal32, 16>, topla: mantık) -> dizi<doğal32, 16>
+    değişken x0 = d[0]
+    değişken x1 = d[1]
+    değişken x2 = d[2]
+    değişken x3 = d[3]
+    değişken x4 = d[4]
+    değişken x5 = d[5]
+    değişken x6 = d[6]
+    değişken x7 = d[7]
+    değişken x8 = d[8]
+    değişken x9 = d[9]
+    değişken x10 = d[10]
+    değişken x11 = d[11]
+    değişken x12 = d[12]
+    değişken x13 = d[13]
+    değişken x14 = d[14]
+    değişken x15 = d[15]
+    her _i 0..10 içinde
+        x0 = x0.sarmalıTopla(x4)
+        x12 = (x12 ^ x0).bitDöndürSola(16)
+        x8 = x8.sarmalıTopla(x12)
+        x4 = (x4 ^ x8).bitDöndürSola(12)
+        x0 = x0.sarmalıTopla(x4)
+        x12 = (x12 ^ x0).bitDöndürSola(8)
+        x8 = x8.sarmalıTopla(x12)
+        x4 = (x4 ^ x8).bitDöndürSola(7)
+        x1 = x1.sarmalıTopla(x5)
+        x13 = (x13 ^ x1).bitDöndürSola(16)
+        x9 = x9.sarmalıTopla(x13)
+        x5 = (x5 ^ x9).bitDöndürSola(12)
+        x1 = x1.sarmalıTopla(x5)
+        x13 = (x13 ^ x1).bitDöndürSola(8)
+        x9 = x9.sarmalıTopla(x13)
+        x5 = (x5 ^ x9).bitDöndürSola(7)
+        x2 = x2.sarmalıTopla(x6)
+        x14 = (x14 ^ x2).bitDöndürSola(16)
+        x10 = x10.sarmalıTopla(x14)
+        x6 = (x6 ^ x10).bitDöndürSola(12)
+        x2 = x2.sarmalıTopla(x6)
+        x14 = (x14 ^ x2).bitDöndürSola(8)
+        x10 = x10.sarmalıTopla(x14)
+        x6 = (x6 ^ x10).bitDöndürSola(7)
+        x3 = x3.sarmalıTopla(x7)
+        x15 = (x15 ^ x3).bitDöndürSola(16)
+        x11 = x11.sarmalıTopla(x15)
+        x7 = (x7 ^ x11).bitDöndürSola(12)
+        x3 = x3.sarmalıTopla(x7)
+        x15 = (x15 ^ x3).bitDöndürSola(8)
+        x11 = x11.sarmalıTopla(x15)
+        x7 = (x7 ^ x11).bitDöndürSola(7)
+        x0 = x0.sarmalıTopla(x5)
+        x15 = (x15 ^ x0).bitDöndürSola(16)
+        x10 = x10.sarmalıTopla(x15)
+        x5 = (x5 ^ x10).bitDöndürSola(12)
+        x0 = x0.sarmalıTopla(x5)
+        x15 = (x15 ^ x0).bitDöndürSola(8)
+        x10 = x10.sarmalıTopla(x15)
+        x5 = (x5 ^ x10).bitDöndürSola(7)
+        x1 = x1.sarmalıTopla(x6)
+        x12 = (x12 ^ x1).bitDöndürSola(16)
+        x11 = x11.sarmalıTopla(x12)
+        x6 = (x6 ^ x11).bitDöndürSola(12)
+        x1 = x1.sarmalıTopla(x6)
+        x12 = (x12 ^ x1).bitDöndürSola(8)
+        x11 = x11.sarmalıTopla(x12)
+        x6 = (x6 ^ x11).bitDöndürSola(7)
+        x2 = x2.sarmalıTopla(x7)
+        x13 = (x13 ^ x2).bitDöndürSola(16)
+        x8 = x8.sarmalıTopla(x13)
+        x7 = (x7 ^ x8).bitDöndürSola(12)
+        x2 = x2.sarmalıTopla(x7)
+        x13 = (x13 ^ x2).bitDöndürSola(8)
+        x8 = x8.sarmalıTopla(x13)
+        x7 = (x7 ^ x8).bitDöndürSola(7)
+        x3 = x3.sarmalıTopla(x4)
+        x14 = (x14 ^ x3).bitDöndürSola(16)
+        x9 = x9.sarmalıTopla(x14)
+        x4 = (x4 ^ x9).bitDöndürSola(12)
+        x3 = x3.sarmalıTopla(x4)
+        x14 = (x14 ^ x3).bitDöndürSola(8)
+        x9 = x9.sarmalıTopla(x14)
+        x4 = (x4 ^ x9).bitDöndürSola(7)
+    son
+    değişken r: dizi<doğal32, 16> = [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15]
+    eğer topla ise
+        her i 0..16 içinde
+            r[i] = r[i].sarmalıTopla(d[i])
+        son
+    son
+    döndür r
+son
+
+// Veriyi yerinde anahtar akışıyla XOR'lar; sayaç 1'den başlar (0. blok imza anahtarıdır).
+açık fonksiyon akış(değiştir veri: dilim<bayt>, durum: dizi<doğal32, 16>)
+    değişken d = durum.kopya()
+    sabit n = veri.uzunluk()
+    her blok 0..(n + 63) / 64 içinde
+        d[12] = d[12] + 1
+        sabit k = chachaBloğu(d, doğru)
+        sabit baş = blok * 64
+        eğer n - baş >= 64 ise
+            her i 0..16 içinde
+                sabit x = k[i]
+                sabit y = baş + i * 4
+                veri[y] = veri[y] ^ x.sarmalıBayt()
+                veri[y + 1] = veri[y + 1] ^ (x >> 8).sarmalıBayt()
+                veri[y + 2] = veri[y + 2] ^ (x >> 16).sarmalıBayt()
+                veri[y + 3] = veri[y + 3] ^ (x >> 24).sarmalıBayt()
+            son
+        yoksa
+            her i 0..n - baş içinde
+                veri[baş + i] = veri[baş + i] ^ (k[i / 4] >> (8 * (i % 4))).sarmalıBayt()
+            son
+        son
+    son
+son
+
+// ---- Poly1305 (RFC 8439): 26 bitlik beş parçayla 2^130 - 5 ----
+
+// `v`nin 16 baytlık blokları `h`ye katılır; sonda kalan parça sıfırla doldurulur.
+fonksiyon polyEkle(değiştir h: dizi<tam, 5>, r: dizi<tam, 5>, v: dilim<bayt>)
+    değişken h0 = h[0]
+    değişken h1 = h[1]
+    değişken h2 = h[2]
+    değişken h3 = h[3]
+    değişken h4 = h[4]
+    sabit r0 = r[0]
+    sabit r1 = r[1]
+    sabit r2 = r[2]
+    sabit r3 = r[3]
+    sabit r4 = r[4]
+    sabit s1 = r1 * 5
+    sabit s2 = r2 * 5
+    sabit s3 = r3 * 5
+    sabit s4 = r4 * 5
+    sabit n = v.uzunluk()
+    değişken son_: dizi<bayt, 16> = [0; 16]
+    her i n / 16 * 16..n içinde
+        son_[i % 16] = v[i]
+    son
+    her blok 0..(n + 15) / 16 içinde
+        sabit bütün = blok < n / 16
+        sabit a = (eğer bütün ise oku64(v, blok * 16) yoksa oku64(son_, 0) son)
+        sabit b = (eğer bütün ise oku64(v, blok * 16 + 8) yoksa oku64(son_, 8) son)
+        h0 += (a & 0x3ff_ffff).tam()
+        h1 += ((a >> 26) & 0x3ff_ffff).tam()
+        h2 += ((a >> 52) | ((b & 0x3fff) << 12)).tam()
+        h3 += ((b >> 14) & 0x3ff_ffff).tam()
+        h4 += (b >> 40).tam() + (1 << 24)
+        sabit d0 = h0 * r0 + h1 * s4 + h2 * s3 + h3 * s2 + h4 * s1
+        sabit d1 = h0 * r1 + h1 * r0 + h2 * s4 + h3 * s3 + h4 * s2 + (d0 >> 26)
+        sabit d2 = h0 * r2 + h1 * r1 + h2 * r0 + h3 * s4 + h4 * s3 + (d1 >> 26)
+        sabit d3 = h0 * r3 + h1 * r2 + h2 * r1 + h3 * r0 + h4 * s4 + (d2 >> 26)
+        sabit d4 = h0 * r4 + h1 * r3 + h2 * r2 + h3 * r1 + h4 * r0 + (d3 >> 26)
+        h0 = (d0 & 0x3ff_ffff) + (d4 >> 26) * 5
+        h1 = (d1 & 0x3ff_ffff) + (h0 >> 26)
+        h0 = h0 & 0x3ff_ffff
+        h2 = d2 & 0x3ff_ffff
+        h3 = d3 & 0x3ff_ffff
+        h4 = d4 & 0x3ff_ffff
+    son
+    h = [h0, h1, h2, h3, h4]
+son
+
+// Kutunun imzası: ek ve şifreli veri, sonra boyları.
+açık fonksiyon kutuİmzası(durum: dizi<doğal32, 16>, ek: dilim<bayt>, veri: dilim<bayt>) -> dizi<bayt>
+    sabit k = chachaBloğu(durum, doğru)
+    sabit a = k[0].doğal64() | (k[1].doğal64() << 32)
+    sabit b = k[2].doğal64() | (k[3].doğal64() << 32)
+    sabit r: dizi<tam, 5> = [
+        (a & 0x3ff_ffff).tam(),
+        ((a >> 26) & 0x3ff_ff03).tam(),
+        (((a >> 52) | ((b & 0x3fff) << 12)) & 0x3ff_c0ff).tam(),
+        ((b >> 14) & 0x3f0_3fff).tam(),
+        ((b >> 40) & 0xf_ffff).tam(),
+    ]
+    değişken h: dizi<tam, 5> = [0; 5]
+    polyEkle(değiştir h, r, ek)
+    polyEkle(değiştir h, r, veri)
+    değişken boylar: dizi<bayt> = []
+    ekle64(değiştir boylar, ek.uzunluk().doğal64())
+    ekle64(değiştir boylar, veri.uzunluk().doğal64())
+    polyEkle(değiştir h, r, boylar)
+
+    // Eldeler, sonra h ≥ 2^130 - 5 ise çıkarma; dallanmadan.
+    değişken elde = 0
+    her tur 0..2 içinde
+        her i 0..5 içinde
+            h[i] = h[i] + elde
+            elde = h[i] >> 26
+            h[i] = h[i] & 0x3ff_ffff
+        son
+        elde = elde * 5
+    son
+    değişken g: dizi<tam, 5> = [0; 5]
+    elde = 5
+    her i 0..5 içinde
+        g[i] = h[i] + elde
+        elde = g[i] >> 26
+        g[i] = g[i] & 0x3ff_ffff
+    son
+    // elde 1 ise g, 0 ise h.
+    sabit seç = -elde
+    her i 0..5 içinde
+        h[i] = (g[i] & seç) | (h[i] & ~seç)
+    son
+    sabit alt = h[0].doğal64() | (h[1].doğal64() << 26) | h[2].doğal64().sarmalıKaydır(52)
+    sabit üst = (h[2].doğal64() >> 12) | (h[3].doğal64() << 14) | h[4].doğal64().sarmalıKaydır(40)
+    sabit s0 = k[4].doğal64() | (k[5].doğal64() << 32)
+    sabit s1 = k[6].doğal64() | (k[7].doğal64() << 32)
+    sabit t0 = alt.sarmalıTopla(s0)
+    // Elde biti: karşılaştırmasız.
+    sabit e = ((alt & s0) | ((alt | s0) & ~t0)) >> 63
+    değişken imza: dizi<bayt> = []
+    ekle64(değiştir imza, t0)
+    ekle64(değiştir imza, üst.sarmalıTopla(s1).sarmalıTopla(e))
+    döndür imza
+son

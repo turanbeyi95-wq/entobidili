@@ -1,0 +1,13 @@
+satır 2: geçersiz adet '0'
+satır 3: geçersiz adet '-5'
+satır 6: geçersiz adet '1000001'
+satır 7: geçersiz adet '99999999999999999999'
+satır 9: geçersiz adet '3.5'
+satır 10: geçersiz adet ''
+satır 11: geçersiz adet '1000002'
+uyarı: S-1 kritik seviyede (kalan 10, kritik 10)
+satır 15: geçersiz kritik seviye '1000001'
+stok durumu:
+S-1 Silgi: 10 (kritik)
+S-2 Kalemtıraş: 999999 (kritik)
+hatalı satır: 8

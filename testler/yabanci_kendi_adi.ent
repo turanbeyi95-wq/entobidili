@@ -1,0 +1,24 @@
+// Başka dillerin sözcükleri Entobi'de sıradan addır; programın kendi adı olabilir.
+yapı Aralık
+    end: tam
+    if: tam
+son
+fonksiyon match(x: tam) -> tam
+    döndür x * 2
+son
+değişken let = 5
+değişken end = let
+let = match(let)
+end += 1
+yaz(let, end)
+//> 10 6
+her for 0..2 içinde
+    yaz(for)
+son
+//> 0
+//> 1
+yaz(Aralık(1, 2).if)
+//> 2
+// Geçici diziden öğe almak serbesttir: sonuç kullanılır.
+yaz("a,b".böl(",").çıkar())
+//> b

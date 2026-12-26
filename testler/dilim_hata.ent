@@ -1,0 +1,152 @@
+// `dilim<T>` tanıları (öneri 009, §6): yalnız parametrede yazılır, değer olarak saklanamaz.
+yapı K
+    d: dilim<tam>
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+son
+arayüz A
+    fonksiyon f(d: dilim<tam>)
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+son
+fonksiyon dön() -> dilim<tam>
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+    döndür [1]
+son
+fonksiyon oku(d: dilim<tam>)
+son
+fonksiyon yazan(değiştir d: dilim<tam>)
+son
+fonksiyon diz(d: dizi<tam>)
+son
+fonksiyon seçmeli(d: dilim<tam>?)
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+son
+fonksiyon içte(d: dizi<dilim<tam>>)
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+son
+fonksiyon boş(d: dilim)
+//! hata: 'dilim' 1 tip parametresi alır
+son
+fonksiyon çok(d: dilim<tam, 3>)
+//! hata: 'dilim' 1 tip parametresi alır
+//! hata: burada tip beklenir, '3' bir sayı
+son
+fonksiyon gövde(d: dilim<tam>, değiştir e: dilim<tam>)
+    değişken a = d
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    değişken b: dilim<tam> = d
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    d[0] = 1
+//! hata: 'd' parametresi okunur; değiştirmek için imzada 'değiştir d' yazın
+    e[0] = 1
+    d = e
+//! hata: 'd' parametresi okunur; değiştirmek için imzada 'değiştir d' yazın
+//! hata: 'e' bir dilim; değer olarak kullanılamaz
+    e = d
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    yaz(d)
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    yaz(d == e)
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+//! hata: 'e' bir dilim; değer olarak kullanılamaz
+    yaz("{d}")
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    diz(d)
+//! hata: 'd' bir dilim; değer olarak kullanılamaz
+    diz(d[0..1])
+//! hata: kopyası: d.dizi().dilim(a, b)
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    e.ekle(1)
+//! hata: dilimin 'ekle' yöntemi yok
+    e.sırala()
+//! hata: dilimin 'sırala' yöntemi yok
+    yaz(d.dilim(0, 1))
+//! hata: dilimin 'dilim' yöntemi yok
+    değişken f = fonksiyon() -> tam döndür d[0] son
+//! hata: 'd' dilimi isimsiz fonksiyonun içinden kullanılamaz
+    yaz(d[0..1])
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    e[0..1] = [1]
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    yazan(d)
+//! hata: 'd' parametresi değiştirilir; çağrıda 'değiştir' yazın
+//! hata: 'd' parametresi okunur; değiştirmek için imzada 'değiştir d' yazın
+    yazan(değiştir d)
+//! hata: 'd' parametresi okunur; değiştirmek için imzada 'değiştir d' yazın
+    yazan(e)
+//! hata: 'd' parametresi değiştirilir; çağrıda 'değiştir' yazın
+    oku(değiştir e)
+//! hata: 'oku' fonksiyonunun 'd' parametresi 'değiştir' değil; işaret gereksiz
+    yazan(değiştir e)
+    döndür
+son
+fonksiyon ikisi(değiştir a: dilim<tam>, değiştir b: dilim<tam>)
+son
+fonksiyon üret() -> dizi<tam>
+    döndür [1]
+son
+fonksiyon tersi(d: dilim<tam>) -> tam
+    döndür d.toplam()
+//! hata: dilimin 'toplam' yöntemi yok
+son
+fonksiyon ana()
+    değişken v = [1, 2, 3]
+    sabit s = [1, 2]
+    değişken b: dizi<bayt> = [1, 2]
+    değişken t: dizi<tam, 4> = [0; 4]
+    oku(b)
+//! hata: tip uyuşmazlığı
+    oku(b[0..1])
+//! hata: tip uyuşmazlığı
+    oku(5)
+//! hata: tip uyuşmazlığı
+    oku("abc"[0..1])
+//! hata: metnin parçası köşeli ayraçla alınmaz
+    oku(v[0..=1])
+//! hata: parçada '..=' yazılamaz; son sınır hariçtir
+    oku(t[0..5])
+//! hata: [0..5] parçası dizinin dışında
+    oku(t[-5..2])
+//! hata: [-5..2] parçası dizinin dışında
+    oku(t[3..1])
+//! hata: [3..1] parçası dizinin dışında
+    oku(v["a"..2])
+//! hata: tip uyuşmazlığı
+    yazan(değiştir s[0..1])
+//! hata: 's' sabittir; içi de değiştirilemez
+    yazan(değiştir üret()[0..1])
+//! hata: 'değiştir' argümanı bir yer olmalı (değişken, alan ya da indis)
+    yazan(değiştir v[0..1])
+    oku()
+//! hata: 'oku' çağrısında eksik argüman: d
+    oku(v, 1)
+//! hata: 'oku' 1 argüman alır, 2 verildi
+    yaz(v[0..2])
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    değişken c = v[0..2]
+//! hata: kopyası: v.dilim(a, b)
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    yaz("abc"[0..2])
+//! hata: metnin parçası köşeli ayraçla alınmaz
+    değişken f = oku
+//! hata: 'oku' dilim aldığı için değer olarak kullanılamaz
+    [v].herBiri(oku)
+//! hata: 'oku' dilim aldığı için değer olarak kullanılamaz
+    değişken g = fonksiyon(d: dilim<tam>) -> tam döndür 1 son
+//! hata: 'g' değişkeninin tipi çıkarılamadı
+//! hata: 'dilim' yalnız adlı fonksiyonun ve yöntemin parametresinde yazılır
+    değişken iş = başlat oku(v)
+//! hata: 'başlat' burada kullanılamaz: dilim görev sınırını geçemez; görevin belleği ayrıdır, dizi<T> parametresi kopyalar
+    yaz(tersi(v))
+    ikisi(değiştir v[0..1], değiştir v[1..2])
+//! hata: aynı çağrıda aynı yere iki 'değiştir' erişimi
+//! hata: f(değiştir v, m)
+    ikisi(değiştir v, değiştir v)
+//! hata: değişken t = d[i]; d[i] = d[j]; d[j] = t
+    [1][0..1].uzunluk()
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+    v[0..1] = [5]
+//! hata: parça yalnız 'dilim<T>' bekleyen argümanda yazılır
+son
+ana()
+//! hata sayısı: 58

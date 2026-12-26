@@ -1,0 +1,35 @@
+{
+  "kimlik": "standart_12_metin_temizle",
+  "kategori": "standart",
+  "baslik": "Metni yayıma hazırlamak",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "desen",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "islem_sirasi",
+    "desen_sinir"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "İşlem sırası önemli: not silinince telefon oluşabilir ya da bozulabilir (vaka 5). ' . , !' → '.,!'. ",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet kör inceleme ajanı",
+    "kaynak": "desen görevleri, tek ajan",
+    "tarih": "2026-12-25",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yakalanmayan yanlış çözümler ve metinde eksik cümleler bildirildi.",
+    "degisiklik": "Metne tek geçiş ve '0' cümleleri; vaka 6.",
+    "son_dogrulama": "Kör Python ve Entobi çözümleri değişiklikten sonraki bütün vakalarda yeniden koşuldu: doğru.",
+    "icerik_sha": "dd134fd11a3f"
+  }
+}

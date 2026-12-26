@@ -1,0 +1,13 @@
+// En kötü durum: büyük diziyi kopyalayıp kopyaya yazmak. Değer kipinde her turda bir tam kopya
+// (1000 öğe); olağan kipte kopya yok (ve `b` yazısı `a`'yı da değiştirir, çıktı yalnız `b`'den).
+değişken a: dizi<tam> = []
+her i 0..1000 içinde
+    a.ekle(i)
+son
+değişken t = 0
+her i 0..200000 içinde
+    değişken b = a
+    b[0] = i
+    t += b[0] + b[999]
+son
+yaz(t)

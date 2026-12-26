@@ -1,0 +1,135 @@
+yapı Nokta
+    s: tam
+    k: tam
+son
+
+// İlk giren ilk çıkar: öğeler silinmez, okuma başı ilerler.
+yapı Kuyruk<T>
+    öğeler: dizi<T> = []
+    baş: tam = 0
+
+    fonksiyon ekle(değiştir öz, x: T)
+        öz.öğeler.ekle(x)
+    son
+
+    fonksiyon al(değiştir öz) -> T?
+        değişken x = öz.öğeler.al(öz.baş)
+        eğer x != yok ise
+            öz.baş += 1
+        son
+        döndür x
+    son
+son
+
+değişken ızgara: dizi<dizi<metin>> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    ızgara.ekle(satır.harfler())
+son
+değişken yükseklik = ızgara.uzunluk()
+değişken genişlik = ızgara[0].uzunluk()
+
+// Yönler öncelik sırasıyla: kuzey, doğu, güney, batı.
+değişken hamleler = ["k", "d", "g", "b"]
+değişken ds = [-1, 0, 1, 0]
+değişken dk = [0, 1, 0, -1]
+
+fonksiyon geçilir(s: tam, k: tam) -> mantık
+    döndür s >= 0 ve s < yükseklik ve k >= 0 ve k < genişlik ve ızgara[s][k] != "#"
+son
+
+// Her hücrenin en yakın çıkışa uzaklığı (-1: ulaşılamaz); bütün çıkışlardan birlikte genişlik öncelikli arama.
+fonksiyon çıkışaUzaklık() -> dizi<dizi<tam>>
+    değişken u: dizi<dizi<tam>> = []
+    değişken kuyruk: Kuyruk<Nokta> = Kuyruk()
+    her s 0..yükseklik içinde
+        değişken satır: dizi<tam> = []
+        her k 0..genişlik içinde
+            eğer ızgara[s][k] == "Ç" ise
+                satır.ekle(0)
+                kuyruk.ekle(Nokta(s, k))
+            yoksa
+                satır.ekle(-1)
+            son
+        son
+        u.ekle(satır)
+    son
+    döngü
+        değişken n = kuyruk.al()
+        eğer n == yok ise
+            dur
+        son
+        her y 0..4 içinde
+            değişken s = n.s + ds[y]
+            değişken k = n.k + dk[y]
+            eğer geçilir(s, k) ve u[s][k] == -1 ise
+                u[s][k] = u[n.s][n.k] + 1
+                kuyruk.ekle(Nokta(s, k))
+            son
+        son
+    son
+    döndür u
+son
+
+fonksiyon ulaşılabilir(baş: Nokta) -> tam
+    değişken görüldü: harita<tam, mantık> = [baş.s * genişlik + baş.k: doğru]
+    değişken kuyruk: Kuyruk<Nokta> = Kuyruk()
+    kuyruk.ekle(baş)
+    döngü
+        değişken n = kuyruk.al()
+        eğer n == yok ise
+            dur
+        son
+        her y 0..4 içinde
+            değişken s = n.s + ds[y]
+            değişken k = n.k + dk[y]
+            eğer geçilir(s, k) ve değil görüldü.içerir(s * genişlik + k) ise
+                görüldü[s * genişlik + k] = doğru
+                kuyruk.ekle(Nokta(s, k))
+            son
+        son
+    son
+    döndür görüldü.uzunluk()
+son
+
+değişken başlangıç = Nokta(0, 0)
+her s 0..yükseklik içinde
+    her k 0..genişlik içinde
+        eğer ızgara[s][k] == "B" ise
+            başlangıç = Nokta(s, k)
+        son
+    son
+son
+
+değişken u = çıkışaUzaklık()
+eğer u[başlangıç.s][başlangıç.k] == -1 ise
+    yaz("çıkış yok (ulaşılabilir hücre: {ulaşılabilir(başlangıç)})")
+yoksa
+    // Her adımda uzaklığı bir azalan ilk komşuya (öncelik sırasıyla) geçilir.
+    değişken yol = ""
+    değişken s = başlangıç.s
+    değişken k = başlangıç.k
+    döngü u[s][k] > 0 iken
+        her y 0..4 içinde
+            değişken ys = s + ds[y]
+            değişken yk = k + dk[y]
+            eğer geçilir(ys, yk) ve u[ys][yk] == u[s][k] - 1 ise
+                yol += hamleler[y]
+                s = ys
+                k = yk
+                dur
+            son
+        son
+        eğer u[s][k] > 0 ise
+            ızgara[s][k] = "*"
+        son
+    son
+    yaz("uzunluk: {yol.uzunluk()}")
+    yaz("yol: {yol}")
+    her satır ızgara içinde
+        yaz(satır.birleştir(""))
+    son
+son

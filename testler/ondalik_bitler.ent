@@ -1,0 +1,20 @@
+// `bitleri` ve `bitlerdenOndalık`: IEEE 754 yazımı; beklenenler Python `struct`tan. NaN'ın yazımı hep aynıdır.
+her x [0.0, -0.0, 1.0, -2.5, 0.1, 5e-324, 1.7976931348623157e308, 2.2250738585072014e-308, -123456.789] içinde
+    sabit b = x.bitleri()
+    yaz(b, b.bitlerdenOndalık() == x, b.bitlerdenOndalık().bitleri() == b)
+son
+//> 0 doğru doğru
+//> 9223372036854775808 doğru doğru
+//> 4607182418800017408 doğru doğru
+//> 13836183955189006336 doğru doğru
+//> 4591870180066957722 doğru doğru
+//> 1 doğru doğru
+//> 9218868437227405311 doğru doğru
+//> 4503599627370496 doğru doğru
+//> 13906592336004937417 doğru doğru
+değişken sıfır = 0.0
+yaz((1.0 / sıfır).bitleri(), (-1.0 / sıfır).bitleri(), (sıfır / sıfır).bitleri(), (-(sıfır / sıfır)).bitleri())
+//> 9218868437227405312 18442240474082181120 9221120237041090560 9221120237041090560
+sabit n: doğal64 = 0xfff0_0000_0000_0001
+yaz(n.bitlerdenOndalık(), n.bitlerdenOndalık().bitleri())
+//> SayıDeğil 9221120237041090560

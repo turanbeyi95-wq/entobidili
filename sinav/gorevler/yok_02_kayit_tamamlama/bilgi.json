@@ -1,0 +1,44 @@
+{
+  "kimlik": "yok_02_kayit_tamamlama",
+  "kategori": "yok",
+  "baslik": "Eksik müşteri kayıtlarını tamamlama",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yapi",
+    "yok_guvenligi",
+    "daraltma",
+    "harita",
+    "metin_yontemleri",
+    "fonksiyon",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Eksik alanlı kayıtlar: yapıda metin? alanlar, birleştirmede 'yeni ?? eski' (iki taraf da metin?) Entobi'de derlenmez (T002) — yardımcı fonksiyon ya da daraltma gerekir; 'm = Müşteri()' ataması da daraltmaz (al-ya-da-ekle kalıbı). 've' ile daraltma: 'tel != yok ve tel.uzunluk() >= 4'. Tuzak: Python'da tel[:4] kısa telefonda sessizce kısalır; Entobi'de parça(0, 4) panik verir (gizli vaka '112'). Vaka 7 tabloda dört harften kısa kodlar (112, 05) ve aynı kısa telefonlar içerir: uzunluk denetimi olmayan Python çözümü sessizce 'Acil*' yazar (yanlış), Entobi çözümü panikler. Gizli vakalar: tablo satırı kayıtlardan sonra gelir ve kodu yeniden tanımlar (okurken doldurmayı yakalar), telefon sonradan değişir, şehir sonradan verilir, yalnız boşluktan oluşan alanlar, kodun çevresinde boşluk, boş girdi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "Uzunluk denetimi yapmayan Python çözümü (tel[:4]) bütün vakaları geçiyordu: kısa telefonların öneki tabloda olmadığı için Python'da zararsız kalıyordu. Entobi'de parça(0, 4) zaten panikliyor, ama Python alışkanlığının sessizce yanlış sonuç verdiği durum sınanmıyordu. Kör Entobi 1. denemede T002 aldı: 'alanDeğeri(p[1]) ?? m.ad' derlenmiyor, çünkü ?? işlecinin sağ tarafı metin? olamıyor (bulgulara bakın).",
+    "degisiklik": "vakalar/7 eklendi: tabloda dört harften kısa kodlar (112, 05) ve aynı kısa telefonlar, tam dört harflik telefon, başında boşluk olan telefon. Uzunluk denetimsiz Python çözümü artık 'Acil*' yazıp yanlış çıkıyor, Entobi karşılığı panikliyor. bilgi.json notu güncellendi.",
+    "son_dogrulama": "✓ yok_02_kayit_tamamlama (7 vaka), uyarı yok",
+    "icerik_sha": "1dc59057f25b"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "7994e7224256"
+  }
+}

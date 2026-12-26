@@ -1,0 +1,4 @@
+// Tip hatası: derleme aşamasında yakalanır, program hiç çalışmaz.
+değişken d = [1, 2, 3]
+d.ekel(4)
+//! hata: 'ekle' mi demek istediniz?

@@ -1,0 +1,94 @@
+// Yazılı miktarla döndürme işlev çağırmaz, yerelde tek komuttur (`yerel/dar.rs` `rotation`); beklenenler Python'dan.
+// Alıcı değişken, hesaplanan ifade ve yan etkili çağrı olabilir; miktar 0, genişlik, eksi ya da genişlikten büyük olabilir.
+fonksiyon baytDöndür(x: bayt)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(3), x.bitDöndürSola(7), x.bitDöndürSola(8), x.bitDöndürSola(11), x.bitDöndürSola(-1), x.bitDöndürSola(-13))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(3), x.bitDöndürSağa(7), x.bitDöndürSağa(8), x.bitDöndürSağa(11), x.bitDöndürSağa(-1), x.bitDöndürSağa(-13))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+baytDöndür(211)
+fonksiyon dogal16Döndür(x: doğal16)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(7), x.bitDöndürSola(15), x.bitDöndürSola(16), x.bitDöndürSola(19), x.bitDöndürSola(-1), x.bitDöndürSola(-21))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(7), x.bitDöndürSağa(15), x.bitDöndürSağa(16), x.bitDöndürSağa(19), x.bitDöndürSağa(-1), x.bitDöndürSağa(-21))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+dogal16Döndür(62119)
+fonksiyon dogal32Döndür(x: doğal32)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(15), x.bitDöndürSola(31), x.bitDöndürSola(32), x.bitDöndürSola(35), x.bitDöndürSola(-1), x.bitDöndürSola(-37))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(15), x.bitDöndürSağa(31), x.bitDöndürSağa(32), x.bitDöndürSağa(35), x.bitDöndürSağa(-1), x.bitDöndürSağa(-37))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+dogal32Döndür(2795375927)
+fonksiyon dogal64Döndür(x: doğal64)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(31), x.bitDöndürSola(63), x.bitDöndürSola(64), x.bitDöndürSola(67), x.bitDöndürSola(-1), x.bitDöndürSola(-69))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(31), x.bitDöndürSağa(63), x.bitDöndürSağa(64), x.bitDöndürSağa(67), x.bitDöndürSağa(-1), x.bitDöndürSağa(-69))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+dogal64Döndür(12007621696699967247)
+fonksiyon tam8Döndür(x: tam8)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(3), x.bitDöndürSola(7), x.bitDöndürSola(8), x.bitDöndürSola(11), x.bitDöndürSola(-1), x.bitDöndürSola(-13))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(3), x.bitDöndürSağa(7), x.bitDöndürSağa(8), x.bitDöndürSağa(11), x.bitDöndürSağa(-1), x.bitDöndürSağa(-13))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+tam8Döndür(-115)
+fonksiyon tam16Döndür(x: tam16)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(7), x.bitDöndürSola(15), x.bitDöndürSola(16), x.bitDöndürSola(19), x.bitDöndürSola(-1), x.bitDöndürSola(-21))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(7), x.bitDöndürSağa(15), x.bitDöndürSağa(16), x.bitDöndürSağa(19), x.bitDöndürSağa(-1), x.bitDöndürSağa(-21))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+tam16Döndür(-28021)
+fonksiyon tam32Döndür(x: tam32)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(15), x.bitDöndürSola(31), x.bitDöndürSola(32), x.bitDöndürSola(35), x.bitDöndürSola(-1), x.bitDöndürSola(-37))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(15), x.bitDöndürSağa(31), x.bitDöndürSağa(32), x.bitDöndürSağa(35), x.bitDöndürSağa(-1), x.bitDöndürSağa(-37))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+tam32Döndür(-767621083)
+fonksiyon tamDöndür(x: tam)
+    yaz(x.bitDöndürSola(0), x.bitDöndürSola(1), x.bitDöndürSola(31), x.bitDöndürSola(63), x.bitDöndürSola(64), x.bitDöndürSola(67), x.bitDöndürSola(-1), x.bitDöndürSola(-69))
+    yaz(x.bitDöndürSağa(0), x.bitDöndürSağa(1), x.bitDöndürSağa(31), x.bitDöndürSağa(63), x.bitDöndürSağa(64), x.bitDöndürSağa(67), x.bitDöndürSağa(-1), x.bitDöndürSağa(-69))
+    yaz((x ^ 5).bitDöndürSola(3), x.bitDöndürSağa(1).bitDöndürSola(1) == x)
+son
+tamDöndür(-7486979218489765845)
+
+değişken kez = 0
+fonksiyon say() -> doğal32
+    kez += 1
+    döndür 2_147_483_649
+son
+yaz(say().bitDöndürSola(1), say().bitDöndürSağa(4), kez)
+
+// Döndürmeye benzeyen ama iki yarısı farklı değerler: tek komuta çevrilemez.
+fonksiyon benzer(x: doğal64, y: doğal64)
+    sabit k = x.sarmalıBayt().doğal64()
+    yaz((k.sarmalıKaydır(8) | (x >> 56)).sarmalıDoğal64(), (x.sarmalıBayt().doğal64().sarmalıKaydır(8) | (x >> 56)).sarmalıDoğal64())
+    yaz((x.sarmalıKaydır(8) | (y >> 56)).sarmalıDoğal64(), (x.sarmalıKaydır(8) | (x >> 55)).sarmalıDoğal64(), (x.sarmalıKaydır(8) | (x >> 56)).sarmalıDoğal64())
+    yaz((x.sarmalıKaydır(8) | (x >> 24)).sarmalıDoğal32())
+son
+benzer(10535140504149675503, 7)
+//> 211 167 158 233 211 158 233 158
+//> 211 233 122 167 211 122 167 122
+//> 182 doğru
+//> 62119 58703 21497 63827 62119 38207 63827 16277
+//> 62119 63827 20453 58703 62119 65108 58703 21758
+//> 38167 doğru
+//> 2795375927 1295784559 110875471 3545171611 2795375927 888170941 3545171611 3174363241
+//> 2795375927 3545171611 443501884 1295784559 2795375927 4107518374 1295784559 3552683764
+//> 888170901 doğru
+//> 12007621696699967247 5568499319690382879 3641603985280979496 15227182885204759431 12007621696699967247 3827253205051979901 15227182885204759431 9022149462573226296
+//> 12007621696699967247 15227182885204759431 14566415941123917984 5568499319690382879 12007621696699967247 17641853776583353569 5568499319690382879 15309012820207919604
+//> 3827253205051979861 doğru
+//> -115 27 108 -58 -115 108 -58 108
+//> -115 -58 -79 27 -115 -79 27 -79
+//> 68 doğru
+//> -28021 9495 17865 -14011 -28021 -27556 -14011 23700
+//> -28021 -14011 5925 9495 -28021 29265 9495 20850
+//> -27532 doğru
+//> -767621083 -1535242165 -2079135457 -383810542 -767621083 -1846001362 -383810542 781318209
+//> -767621083 -383810542 273392766 -1535242165 -767621083 -1169694460 -1535242165 1205929146
+//> -1846001402 doğru
+//> -7486979218489765845 3472785636730019927 -4280732924849130488 -3743489609244882923 -7486979218489765845 -4555601526789471908 -3743489609244882923 6683560927063276673
+//> -7486979218489765845 -3743489609244882923 1323812374313029667 3472785636730019927 -7486979218489765845 8287499634543555077 3472785636730019927 224337966551663987
+//> -4555601526789471884 doğru
+//> 3 402653184 2
+//> 61330 61330
+//> 3771334300722392832 3771334300722392868 3771334300722392978
+//> 3219128208

@@ -1,0 +1,67 @@
+// Maçlardan puan tablosu: galibiyet 3, beraberlik 1 puan.
+kullan "moduller/mac"
+
+açık yapı Satır
+    açık takım: metin
+    açık oynanan: tam = 0
+    açık galibiyet: tam = 0
+    açık beraberlik: tam = 0
+    açık mağlubiyet: tam = 0
+    açık atılan: tam = 0
+    açık yenilen: tam = 0
+    açık puan: tam = 0
+
+    açık fonksiyon averaj(öz) -> tam
+        döndür öz.atılan - öz.yenilen
+    son
+
+    fonksiyon işle(değiştir öz, attı: tam, yedi: tam)
+        öz.oynanan += 1
+        öz.atılan += attı
+        öz.yenilen += yedi
+        eğer attı > yedi ise
+            öz.galibiyet += 1
+            öz.puan += 3
+        yoksa eğer attı == yedi ise
+            öz.beraberlik += 1
+            öz.puan += 1
+        yoksa
+            öz.mağlubiyet += 1
+        son
+    son
+son
+
+// a, b'den önce mi: puan, averaj, atılan gol (büyük önce); eşitse takım adı (Türk alfabesi).
+fonksiyon önceMi(a: Satır, b: Satır) -> mantık
+    eğer a.puan != b.puan ise
+        döndür a.puan > b.puan
+    son
+    eğer a.averaj() != b.averaj() ise
+        döndür a.averaj() > b.averaj()
+    son
+    eğer a.atılan != b.atılan ise
+        döndür a.atılan > b.atılan
+    son
+    döndür a.takım < b.takım
+son
+
+fonksiyon satırAç(değiştir t: harita<metin, Satır>, takım: metin)
+    eğer değil t.içerir(takım) ise
+        t[takım] = Satır(takım)
+    son
+son
+
+açık fonksiyon hesapla(maçlar: dizi<mac.Maç>) -> dizi<Satır>
+    değişken t: harita<metin, Satır> = [:]
+    her m maçlar içinde
+        satırAç(değiştir t, m.ev)
+        satırAç(değiştir t, m.deplasman)
+        t[m.ev].işle(m.evGol, m.depGol)
+        t[m.deplasman].işle(m.depGol, m.evGol)
+    son
+    değişken d = t.değerler()
+    d.sırala(fonksiyon(a: Satır, b: Satır) -> mantık
+        döndür önceMi(a, b)
+    son)
+    döndür d
+son

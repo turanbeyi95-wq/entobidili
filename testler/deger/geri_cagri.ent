@@ -1,0 +1,53 @@
+// Öneri 005, 4.9: yerleşik geri çağrısına öğe ödünç verilir (paylaşım biti yok). Geri çağrı öğeyi
+// döndürürse ya da kopyasını alırsa kopya hemen alınır; geri çağrı yerleşiğin küresel alıcısına yazarsa
+// alıcı paylaşılır ve ödünç öğe değişmez. Bu yolların hiçbiri kaynağı değiştirmez.
+yapı Nokta
+    x: tam
+    d: dizi<tam>
+son
+
+değişken k = [Nokta(1, [1]), Nokta(2, [2])]
+
+fonksiyon gör(p: Nokta) -> tam
+    k[0].x = 50
+    k.ekle(Nokta(9, [9]))
+    döndür p.x
+son
+
+fonksiyon ana()
+    değişken d = [Nokta(1, [1]), Nokta(2, [2])]
+    değişken aynı = d.dönüştür(fonksiyon(p: Nokta) -> Nokta döndür p son)
+    aynı[0].x = 99
+    aynı[1].d.ekle(5)
+    yaz(d[0].x, d[1].d, aynı[0].x, aynı[1].d)
+    değişken içler = d.dönüştür(fonksiyon(p: Nokta) -> dizi<tam> döndür p.d son)
+    içler[0].ekle(7)
+    yaz(d[0].d, içler[0])
+    değişken toplam = d.indirge(Nokta(0, []), fonksiyon(a: Nokta, p: Nokta) -> Nokta
+        değişken b = a
+        b.x += p.x
+        b.d.ekle(p.x)
+        döndür b
+    son)
+    yaz(toplam.x, toplam.d, d[0].x, d[0].d)
+    her değiştir p d içinde
+        p.x += 1
+    son
+    yaz(d[0].x, d[1].x, aynı[0].x)
+    // Küresel alıcı, ona yazan geri çağrı: her öğe çağrı anındaki değeriyle görülür.
+    değişken xs = k.dönüştür(gör)
+    yaz(xs, k.uzunluk(), k[0].x)
+    değişken ys = k.dönüştür(fonksiyon(p: Nokta) -> tam
+        k[1].x = 70
+        döndür p.x
+    son)
+    yaz(ys, k[1].x)
+son
+
+ana()
+//> 1 [2] 99 [2, 5]
+//> [1] [1, 7]
+//> 3 [1, 2] 1 [1]
+//> 2 3 99
+//> [1, 2] 4 50
+//> [50, 2, 9, 9] 70

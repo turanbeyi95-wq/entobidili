@@ -1,0 +1,43 @@
+// T4 (LLM sınavı): S010'un sık alt türleri yerinde, makine düzeltmesiyle ve ardıl hatasız. Eskiden 'ise'/'iken'
+// eksikliği ya da sondaki 'değil' bloğu bırakıp ayrıca "fazladan 'son'" (S012, S015) veriyordu; 'her k, v içinde h'
+// önerisi ilk adı düşürüyordu; 'yakala _ =>' satır sonunda "ifade bekleniyordu" diyordu.
+değişken k = 0
+döngü k < 3
+    k = k + 1
+son
+döngü doğru
+    dur
+son
+eğer k > 3 değil ise
+    yaz(1)
+son
+eğer k > 3 ve k < 9 değil ise
+    yaz(1)
+son
+eğer k > 1:
+    yaz(2)
+yoksa eğer k > 0
+    yaz(3)
+son
+her i, v içinde [1, 2]
+    yaz(i)
+son
+değişken n = "3".tam() yakala _ =>
+    0
+yaz(k)
+//! hata: hata_s010_alt_turleri.ent:5:12
+//! hata: koşullu döngüde koşuldan sonra 'iken' bekleniyordu, satır sonu bulundu
+//! hata: öneri: biçim: döngü sayı < 10 iken
+//! hata: hata_s010_alt_turleri.ent:8:12
+//! hata: not: sonsuz döngü 'döngü doğru' değil, yalnız 'döngü' yazılır
+//! hata: hata_s010_alt_turleri.ent:11:12
+//! hata: hata_s010_alt_turleri.ent:14:21
+//! hata: not: 'değil' koşulun önüne yazılır: eğer değil x > 3 ise
+//! hata: hata_s010_alt_turleri.ent:17:11
+//! hata: öneri: koşuldan sonra ':' yerine 'ise' yazın: eğer x > 0 ise
+//! hata: hata_s010_alt_turleri.ent:19:17
+//! hata: koşuldan sonra 'ise' bekleniyordu, satır sonu bulundu
+//! hata: hata_s010_alt_turleri.ent:22:10
+//! hata: öneri: biçim: her i, v liste içinde ... son
+//! hata: hata_s010_alt_turleri.ent:25:35
+//! hata: 'yakala' kolunun değeri '=>' ile aynı satırda yazılır

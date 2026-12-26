@@ -1,0 +1,48 @@
+yapı Kitap
+    ad: metin
+    yazar: metin
+    yıl: tam? = yok
+    fiyat: ondalık = 0
+    etiketler: dizi<metin> = []
+son
+
+fonksiyon yılÇöz(m: metin) -> tam?
+    eğer m.boşMu() ise
+        döndür yok
+    son
+    döndür m.tam() yakala _ => döndür yok
+son
+
+fonksiyon çözümle(satır: metin) -> Kitap
+    değişken p = satır.böl(";")
+    değişken etiketler: dizi<metin> = []
+    her e p[4].böl(",") içinde
+        eğer değil e.kırp().boşMu() ise
+            etiketler.ekle(e.kırp())
+        son
+    son
+    değişken fiyat = p[3].kırp().ondalık() yakala _ => 0.0
+    döndür Kitap(ad: p[0].kırp(), yazar: p[1].kırp(), yıl: yılÇöz(p[2].kırp()), fiyat: fiyat, etiketler: etiketler)
+son
+
+// içerir yapısal eşitlikle arar: bütün alanları aynı olan kayıt tekrardır.
+değişken katalog: dizi<Kitap> = []
+değişken tekrar = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken k = çözümle(satır)
+    eğer katalog.içerir(k) ise
+        yaz("tekrar: {k.ad}")
+        tekrar += 1
+    yoksa
+        katalog.ekle(k)
+        yaz(k)
+    son
+son
+yaz("kitap: {katalog.uzunluk()}, tekrar: {tekrar}")

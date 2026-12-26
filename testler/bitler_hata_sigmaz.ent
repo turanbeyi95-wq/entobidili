@@ -1,0 +1,8 @@
+bitler B: doğal64
+    a: 33 bit
+    b: 31 bit
+son
+değişken b = B(8589934591, 0)
+değişken n: doğal64 = 18446744073709551615
+b.a = n
+//! hata: sayı taşması: 18446744073709551615, 33 bitlik alana sığmıyor (0 ile 8589934591 arası)

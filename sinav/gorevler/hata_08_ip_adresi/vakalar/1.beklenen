@@ -1,0 +1,6 @@
+192.168.1.10 -> 3232235786
+10.0.0.256 -> hata: 4. parça 255'ten büyük: "256"
+1.2.3 -> hata: 4 parça olmalı, 3 parça var
+8.8.8.8 -> 134744072
+01.2.3.4 -> hata: 1. parça başında sıfır var: "01"
+geçerli: 2, geçersiz: 3

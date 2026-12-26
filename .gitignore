@@ -1,0 +1,6 @@
+target/
+*.profraw
+siparisler.json
+# LLM sınavı: ham kayıt koşu sırasında düz, bitince kayitlar.jsonl.gz olarak depoya girer
+sinav/sonuclar/*/kayitlar.jsonl
+__pycache__/

@@ -1,0 +1,12 @@
+// b05: dalda 'yok' atanan değişken eğer sonrasında daraltılmış kalmamalı
+fonksiyon f(x: metin?)
+    değişken y = x
+    eğer y != yok ise
+        y = yok
+    yoksa
+        döndür
+    son
+    yaz(y.uzunluk())
+son
+f("abc")
+//! hata: 'yok' olabilen

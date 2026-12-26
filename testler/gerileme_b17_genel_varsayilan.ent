@@ -1,0 +1,22 @@
+// b17: genel fonksiyonlarda varsayılan parametre (her çağrıda yeniden hesaplanır)
+fonksiyon f<T>(x: T, n: tam = 1) -> tam
+    döndür n
+son
+fonksiyon tekrarla<T>(x: T, kez: tam = 2, ayraç: metin = "-") -> metin
+    değişken d: dizi<metin> = []
+    her i 0..kez içinde
+        d.ekle("{x}")
+    son
+    döndür d.birleştir(ayraç)
+son
+fonksiyon topla<T>(x: T, biriken: dizi<T> = []) -> dizi<T>
+    değişken sonuç = biriken
+    sonuç.ekle(x)
+    döndür sonuç
+son
+yaz(f("a"), f(1, 5), f(x: 2.5, n: 3))
+yaz(tekrarla(7), tekrarla("ab", 3), tekrarla(1.5, ayraç: "+"), tekrarla(yanlış, kez: 1))
+yaz(topla(1), topla(2), topla("x"), topla(3, [9]))
+//> 1 5 3
+//> 7-7 ab-ab-ab 1.5+1.5 yanlış
+//> [1] [2] ["x"] [9, 3]

@@ -1,0 +1,67 @@
+// Kayıtlar birbirini adıyla gösterir; nesnenin kendisi yalnız kendi haritasında durur.
+yapı Bölüm
+    ad: metin
+    şehir: metin?
+    müdür: metin? = yok
+son
+
+yapı Çalışan
+    ad: metin
+    bölüm: metin?
+    yönetici: metin?
+son
+
+değişken bölümler: harita<metin, Bölüm> = [:]
+değişken çalışanlar: harita<metin, Çalışan> = [:]
+
+fonksiyon çalışanBul(ad: metin?) -> Çalışan?
+    eğer ad == yok ise
+        döndür yok
+    son
+    döndür çalışanlar.al(ad)
+son
+
+fonksiyon bölümBul(ad: metin?) -> Bölüm?
+    eğer ad == yok ise
+        döndür yok
+    son
+    döndür bölümler.al(ad)
+son
+
+// Çalışandan yöneticisi olmayan çalışana kadar adlar: "Cem > Burak > Elif".
+fonksiyon zincir(ç: Çalışan) -> metin
+    değişken adlar: dizi<metin> = []
+    değişken şimdiki: Çalışan? = ç
+    döngü şimdiki != yok iken
+        adlar.ekle(şimdiki.ad)
+        şimdiki = çalışanBul(şimdiki.yönetici)
+    son
+    döndür adlar.birleştir(" > ")
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.böl(" ")
+    değişken ad = p[1]
+    değişken ç = çalışanlar.al(ad)
+    eşle p[0]
+        "bölüm" => bölümler[ad] = Bölüm(ad, p.al(2))
+        "çalışan" => çalışanlar[ad] = Çalışan(ad, bölümler.al(p[2])?.ad, çalışanlar.al(p[3])?.ad)
+        "ata" =>
+            eğer bölümler.içerir(ad) ise
+                bölümler[ad].müdür = çalışanlar.al(p[2])?.ad
+            son
+        "şehir" => yaz("şehir {ad}: {bölümBul(ç?.bölüm)?.şehir ?? "bilinmiyor"}")
+        "üst" => yaz("üst {ad}: {çalışanBul(ç?.yönetici)?.yönetici ?? "yok"}")
+        "müdür" => yaz("müdür {ad}: {bölümBul(ç?.bölüm)?.müdür ?? "yok"}")
+        "zincir" =>
+            eğer ç == yok ise
+                yaz("zincir {ad}: kayıt yok")
+            yoksa
+                yaz("zincir {ad}: {zincir(ç)}")
+            son
+    son
+son

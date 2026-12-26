@@ -1,0 +1,24 @@
+// D3'ün makine düzeltmesinin ürettiği kod: 'dene' ya da 'yakala …' silinince Sonuç eşlenir.
+// (entobi düzelt hata_sonuc_acilmis_esle.ent bu iki eşlemeyi verir.)
+kullan standart/json
+
+fonksiyon oku(m: metin) -> json.Değer fırlatır json.ÇözümlemeHatası
+    eşle json.çözümle(m)
+        Tamam(d) => döndür d
+        Hatalı(h) => döndür json.Değer.Yok
+    son
+    döndür json.Değer.Yok
+son
+eşle json.çözümle("1")
+    Tamam(d) => yaz(d)
+    Hatalı(h) => yaz("hata")
+son
+eşle json.çözümle("[")
+    Tamam(d) => yaz(d)
+    Hatalı(h) => yaz("hata")
+son
+yaz(dene oku("[1, 2]"), dene oku("\{"))
+// Beklenenler: Python json.loads ("1" → 1.0, "[1, 2]" → iki sayı, "[" ve "{" → hata); durumlar sırayla yazılır.
+//> Sayı(1.0)
+//> hata
+//> Dizi([Sayı(1.0), Sayı(2.0)]) Yok

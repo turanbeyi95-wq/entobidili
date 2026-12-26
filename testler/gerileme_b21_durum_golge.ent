@@ -1,0 +1,17 @@
+// b21: durumla aynı adlı fonksiyon (uyarı U005 verir), durum nitelikli adla kullanılır; aynı adlı yapı deseni
+çeşit A
+    X(v: tam)
+son
+fonksiyon X(v: tam) -> tam
+    döndür v * 100
+son
+yaz(X(1), A.X(2))
+çeşit Şekil
+    Daire(d: Daire)
+son
+yapı Daire
+    r: ondalık
+son
+yaz(Şekil.Daire(Daire(2.0)))
+//> 100 X(2)
+//> Daire(Daire(r: 2.0))

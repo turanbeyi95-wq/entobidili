@@ -1,0 +1,14 @@
+yarat Şahin güç=100
+yarat Çelik güç=100
+yarat İnci can=50
+yarat ılgaz can=50
+saldır Şahin İnci
+saldır Çelik ılgaz
+yarat İnci
+saldır İnci Şahin
+saldır Şahin Çelik
+saldır Çelik Şahin
+
+saldır Çelik Şahin
+göster Şahin
+zıpla Çelik

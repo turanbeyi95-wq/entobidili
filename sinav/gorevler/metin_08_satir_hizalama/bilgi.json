@@ -1,0 +1,41 @@
+{
+  "kimlik": "metin_08_satir_hizalama",
+  "kategori": "metin",
+  "baslik": "Satır kaydırma ve hizalama",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dongu_her_aralik",
+    "fonksiyon",
+    "dizi",
+    "iki_boyutlu_dizi",
+    "suz_donustur_indirge",
+    "metin_yontemleri",
+    "esle_metin",
+    "tam_bolme"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Uzunluk harf sayısıdır (Türkçe harfler tek harf). Python textwrap tireli sözcüğü böler (vaka 3), str.center tek boşluk fazlasını bazen sola koyar (vaka 4: W ve fark tekken), yasla'da fazla boşluk soldaki aralıklara gider (vaka 5), son satır ve tek sözcüklü satır yaslanmaz (vaka 1, 5). Entobi'de tekrarla(eksi) paniktir: genişlik hesabı yanlışsa çökme olur.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "✓ metin_08_satir_hizalama (7 vaka), uyarısız. 5 mutant (str.center, fazla boşluğu sağdaki aralıklara verme, textwrap, orta kipte fazlayı sola koyma, her boş satıra çerçeve satırı) hepsi yakalanıyor.",
+    "icerik_sha": "14aeff0b6e20"
+  }
+}

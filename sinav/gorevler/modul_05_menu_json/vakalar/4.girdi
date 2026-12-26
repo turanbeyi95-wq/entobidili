@@ -1,0 +1,8 @@
+{"lokanta": "", "yemekler": [1]}
+{"lokanta": "a", "yemekler": [{"ad": "", "fiyat": 0}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": 0}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": -5}]}
+{"lokanta": "a", "yemekler": [{"ad": "Çay", "fiyat": 10}, {"ad": "Kahve", "fiyat": 20}, {"ad": "Çay", "fiyat": 15}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": "x", "etiketler": 5}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": 1}, 7, {"ad": "b", "fiyat": 2}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": 1}, {"ad": "b", "fiyat": "z"}]}

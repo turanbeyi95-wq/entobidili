@@ -1,0 +1,19 @@
+oturum dil=en
+varsayılan dil=tr
+kullanıcı dil=de
+sor dil
+kullanıcı dil=
+kullanıcı dil=
+sor dil
+varsayılan şehir=İstanbul
+kullanıcı şehir=İzmir
+varsayılan şehir=
+sor şehir
+kullanıcı şehir=
+sor şehir
+oturum dil=
+sor dil
+varsayılan dil=
+sor dil
+oturum kısayol=ctrl+s kaydet
+sor kısayol

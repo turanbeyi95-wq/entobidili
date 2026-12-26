@@ -1,0 +1,11 @@
+kullan standart/bağlantı
+
+// Sınırın kendisi geçerlidir: panik değil, dinleyen olmadığı için hata.
+her s [1, 86_400_000] içinde
+    eşle bağlantı.adresler("127.0.0.1", s)
+        Tamam(a) => yaz(a)
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+//> ["127.0.0.1"]
+//> ["127.0.0.1"]

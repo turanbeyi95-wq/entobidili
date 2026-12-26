@@ -1,0 +1,10 @@
+// 'değiştir' parçasının yeri çağrı anında denetlenir: 'a' hesabı (k[5]) yerden (k[2]) önce panik verir.
+fonksiyon f(değiştir d: dilim<tam>)
+    d[0] = 1
+son
+fonksiyon ana()
+    değişken k = [[1, 2], [3]]
+    f(değiştir k[2][k[5][0]..1])
+son
+ana()
+//! hata: panik: dizi sınırı aşıldı: indeks 5, dizinin uzunluğu 2

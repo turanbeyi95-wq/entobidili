@@ -1,0 +1,59 @@
+// `güvensiz fonksiyon` ham bellek kullanmayan programda sanal makinede de çalışır; `güvensiz`, `bellek`, `aygıt` sıradan ad olabilir.
+güvensiz fonksiyon ikili(d: dizi<tam>, i: tam) -> tam fırlatır Hata
+    eğer i < 0 ise
+        fırlat Hata("eksi sıra")
+    son
+    döndür d[i]
+son
+yapı Sayaç
+    x: tam
+    güvensiz fonksiyon ata(değiştir öz, x: tam)
+        öz.x = x
+    son
+son
+çeşit Yön
+    Sağ
+    Sol
+    açık güvensiz fonksiyon ters(öz) -> tam
+        döndür 7
+    son
+son
+güvensiz fonksiyon ilk<T>(d: dizi<T>) -> T
+    döndür d[0]
+son
+
+fonksiyon ana() fırlatır Hata
+    yaz(güvensiz "sıra dizinin içinde" dene ikili([4, 5], 1))
+    yaz(güvensiz "eksi sıra burada ele alınır" ikili([4], -1) yakala _ => -1)
+    yaz(2 * (güvensiz "sıra dizinin içinde" dene ikili([4, 5], 0)) + 1)
+    değişken s = Sayaç(1)
+    güvensiz "sayacı başka kimse tutmuyor" s.ata(9)
+    yaz("{s.x} {güvensiz "yön hep belli" Yön.Sol.ters()}")
+    yaz(güvensiz "dizi boş değil" ilk(["a", "b"]))
+    değişken f = fonksiyon(x: tam) -> tam
+        döndür güvensiz "gövdenin kendi gerekçesi" ilk([x])
+    son
+    yaz(f(3))
+    değişken g = başlat güvensiz "dizi boş değil" ilk([11])
+    yaz(g.sonuç())
+son
+dene ana()
+//> 5
+//> -1
+//> 9
+//> 9 7
+//> a
+//> 3
+//> 11
+
+değişken güvensiz = 3
+değişken bellek = 2
+değişken aygıt = 1
+yaz(bellek < güvensiz, aygıt)
+yaz(bellek<güvensiz)
+eğer bellek<güvensiz ise
+    yaz(güvensiz - bellek)
+son
+//> doğru 1
+//> doğru
+//> 1

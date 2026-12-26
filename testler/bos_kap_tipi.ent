@@ -1,0 +1,38 @@
+// Tipi yazılmamış kabın öğe tipi bütün öğelerden çıkarılır; boş kap ve `yok` öteki öğelerden tamamlanır.
+yapı Çift<A, B>
+    a: A
+    b: B
+son
+yaz([[], [1]], [[], [1.5], [2.0]], ["a": [], "b": [1]], [[[]], [["q"]]], [yok, [], [1]])
+yaz(["a": 1, "b": yok], ["a": yok, "b": 1.5], [yok, 1, 2.5], [[:], [1: "x"]])
+değişken a = [[], ["x"]]
+a[0].ekle("y")
+yaz(a, a[1][0], a == [[], ["x"]])
+her d [[], [7, 8]] içinde
+    yaz(d.uzunluk(), d.toplam())
+son
+yaz([[], [1, 2]].dönüştür(fonksiyon(d: dizi<tam>) -> tam
+    döndür d.uzunluk()
+son))
+yaz([[]].dönüştür(fonksiyon(d: dizi<metin>) -> metin
+    döndür d.birleştir("-") + "!"
+son), [].süz(fonksiyon(x: tam) -> mantık
+    döndür x > 0
+son))
+// Bir tarafı boş işlemler
+yaz([] == [1.5], [1.5] != [], [[]] == [[2]], [:] == [1: yok], [[]].bul([1.5]), [[:]].içerir(["a": 1]), [[], [3]].bul([3]))
+değişken t = [1]
+t += []
+yaz(t + [], [] + t, [[]] + [t], [yok] + [yok, 1])
+yaz(Çift([[], [5]], ["k": yok, "l": "m"]))
+
+//> [[], [1]] [[], [1.5], [2.0]] ["a": [], "b": [1]] [[[]], [["q"]]] [yok, [], [1]]
+//> ["a": 1, "b": yok] ["a": yok, "b": 1.5] [yok, 1.0, 2.5] [[:], [1: "x"]]
+//> [["y"], ["x"]] x yanlış
+//> 0 0
+//> 2 15
+//> [0, 2]
+//> ["!"] []
+//> yanlış doğru yanlış yanlış yok yanlış 1
+//> [1] [1] [[], [1]] [yok, yok, 1]
+//> Çift(a: [[], [5]], b: ["k": yok, "l": "m"])

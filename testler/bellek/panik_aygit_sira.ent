@@ -1,0 +1,13 @@
+//! panik: dizi sınırı aşıldı: indeks 4, dizinin uzunluğu 4
+//> 13
+fonksiyon yaz1(d: aygıt<dizi<bayt, 4>>, i: tam)
+    d[i] = 13
+    yaz(d[i])
+son
+fonksiyon ana() fırlatır Hata
+    değişken d = güvensiz "eşlendi" aygıt<dizi<bayt, 4>>(dene dosyaEşle("veri.bin", 0, 4))
+    yaz1(d, -1)
+    yaz1(d, 4)
+son
+dene ana()
+//! dosya: 0 0001020d04

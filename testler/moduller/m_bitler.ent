@@ -1,0 +1,20 @@
+// Açık ve gizli alanlı `bitler` (öneri 009, 5.5).
+açık bitler Açık: bayt
+    açık a: 4 bit
+    _: 3 bit
+    açık v: mantık = doğru
+son
+
+açık bitler Gizli: bayt
+    açık a: 4 bit
+    iç: 4 bit = 3
+
+    açık fonksiyon içi(öz) -> bayt
+        döndür öz.iç
+    son
+son
+
+açık fonksiyon gizliKur() -> Gizli
+    döndür Gizli.sayıdan(0x51)
+son
+

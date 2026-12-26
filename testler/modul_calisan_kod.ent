@@ -1,0 +1,4 @@
+// Öneri 002: kütüphanede çalışan kod (D003)
+kullan "moduller/m_kod"
+yaz(m_kod.f())
+//! hata: bu dosyada hem açık ad hem çalışan kod var

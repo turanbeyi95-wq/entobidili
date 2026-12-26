@@ -1,0 +1,14 @@
+hata: A Bekliyor durumunda, 'kargola' yapılamaz
+hata: A Bekliyor durumunda, 'teslim' yapılamaz
+hata: A Hazırlanıyor durumunda, 'hazırla' yapılamaz
+hata: A Hazırlanıyor durumunda, 'teslim' yapılamaz
+hata: A Kargoda durumunda, 'hazırla' yapılamaz
+hata: A Kargoda durumunda, 'kargola' yapılamaz
+hata: A Kargoda durumunda, 'iptal' yapılamaz
+hata: A kapalı sipariş
+hata: A kapalı sipariş
+hata: A kapalı sipariş
+hata: A kapalı sipariş
+A: 5 günde teslim edildi
+Sipariş(no: "A", durum: Teslim(5), değişiklik: 3)
+açık: 0, kapalı: 1

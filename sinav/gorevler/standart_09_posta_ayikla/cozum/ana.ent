@@ -1,0 +1,19 @@
+kullan standart/desen
+
+değişken d = dene desen.yeni("['a'..'z' 'A'..'Z' rakam '._-']+ '@' ['a'..'z' 'A'..'Z' rakam '-']+ ('.' ['a'..'z' 'A'..'Z'] 2..)+")
+değişken metin_ = ""
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    metin_ += s + "\n"
+son
+değişken görülen: harita<metin, mantık> = [:]
+her e d.hepsi(metin_) içinde
+    görülen[e.metin.değiştir("I", "i").küçükHarf()] = doğru
+son
+her ad görülen.anahtarlar() içinde
+    yaz(ad)
+son
+yaz("toplam: {görülen.uzunluk()}")

@@ -1,0 +1,45 @@
+// Tip argümanı yalnız genel fonksiyon ve yapıda yazılır.
+yapı Yığın<T>
+    öğeler: dizi<T> = []
+son
+
+fonksiyon düz(x: tam) -> tam
+    döndür x
+son
+
+fonksiyon boş<T: Sıralanabilir>() -> tam
+    döndür 1
+son
+
+çeşit Seçenek<T>
+    Boş
+    Dolu(x: T)
+son
+
+sabit a = 1
+sabit B = 2
+yaz(düz<tam>(1))
+yaz(boş<tam, tam>())
+yaz(boş<Yığın<tam>>())
+yaz(boş<Yokki>())
+yaz(a < B > (3))
+yaz(a < B, B > (3))
+yaz(yokBu<tam>(1))
+yaz(enBüyük<tam>(1, 2))
+yaz("a".tam<tam>(1))
+sabit d = dizi<tam>()
+sabit h = harita<metin, tam>()
+sabit s = Dolu<tam>(3)
+//! hata sayısı: 12
+//! hata: 'düz' tip argümanı almaz
+//! hata: 'boş' 1 tip parametresi alır, 2 verildi
+//! hata: 'boş' için 'Yığın<tam>' tipi uygun değil
+//! hata: 'Yokki' adında bir tip yok
+//! hata: karşılaştırmalar zincirlenemez
+//! hata: karşılaştırmalar zincirlenemez
+//! hata: 'yokBu' tanımlı değil
+//! hata: 'enBüyük' tip argümanı almaz
+//! hata: 'tam' tip argümanı almaz
+//! hata: 'dizi' çağrılarak kurulmaz
+//! hata: 'harita' çağrılarak kurulmaz
+//! hata: 'Dolu' için tip çağrıda yazılamaz

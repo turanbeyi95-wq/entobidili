@@ -1,0 +1,41 @@
+// `zaman.Tarih` kayıtta tek metindir (öneri 022, adım 6); beklenen: sinav/deney/tarih_modeli.py.
+kullan standart/json
+kullan standart/csv
+kullan standart/zaman
+
+yapı Olay uygula Kaydedilebilir
+    ad: metin
+    zamanı: zaman.Tarih
+    öncekiler: dizi<zaman.Tarih> = []
+    biter: zaman.Tarih? = yok
+son
+
+sabit o = Olay("ders", zaman.Tarih(2026, 2, 1), [zaman.Tarih(26, 3, 15, 9, 5, 7)])
+yaz(json.yaz(o))
+yaz(dene json.oku<Olay>(json.yaz(o)) == o)
+yaz((dene json.oku<zaman.Tarih>("\"1.2.2026 9:05\"")).iso())
+json.oku<Olay>("\{\"ad\":\"x\",\"zamanı\":\"29.02.2025\"}") yakala h => yaz(h.mesaj())
+json.oku<Olay>("\{\"ad\":\"x\",\"zamanı\":\"2026-02-01 24:00\"}") yakala h => yaz(h.mesaj())
+json.oku<Olay>("\{\"ad\":\"x\",\"zamanı\":5}") yakala h => yaz(h.mesaj())
+
+// CSV sütununda bir tek saat bile varsa hepsi saatli yazılır.
+yapı Gün uygula Kaydedilebilir
+    g: zaman.Tarih?
+son
+yaz(csv.yaz([Gün(zaman.Tarih(2026, 2, 1)), Gün(yok)]).değiştir("\r\n", "|"))
+yaz(csv.yaz([Gün(zaman.Tarih(2026, 2, 1)), Gün(yok), Gün(zaman.Tarih(2026, 2, 1, 0, 0, 1))]).değiştir("\r\n", "|"))
+
+// Aynı adlı kendi tipiniz bundan etkilenmez.
+yapı Tarih uygula Kaydedilebilir
+    yıl: tam
+son
+yaz(json.yaz(Tarih(2026)))
+//> {"ad":"ders","zamanı":"2026-02-01T00:00:00","öncekiler":["0026-03-15T09:05:07"],"biter":null}
+//> doğru
+//> 2026-02-01T09:05:00
+//> zamanı: geçersiz tarih: "29.02.2025"
+//> zamanı: geçersiz saat: "2026-02-01 24:00"
+//> zamanı: metin bekleniyordu, sayı bulundu
+//> g|2026-02-01|""|
+//> g|2026-02-01 00:00:00|""|2026-02-01 00:00:01|
+//> {"yıl":2026}

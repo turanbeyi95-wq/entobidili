@@ -1,0 +1,122 @@
+// Linux program dosyasının (ELF, 64 bit) başlığını, bölütlerini ve bölümlerini yazar.
+//   entobi elf.ent /bin/true
+// Baytların yeri tanımda yazılıdır; dosyayı `baytlardan` okur. Denetim: sinav/deney/dosya_basliklari.py (readelf ile).
+
+yapı ElfBaşlığı yerleşim 64
+    imza: dizi<bayt, 4>
+    sınıf: bayt              // 2: 64 bit
+    uçSırası: bayt           // 1: küçük uçlu
+    _: dizi<bayt, 10>
+    tür: doğal16
+    makine: doğal16
+    sürüm: doğal32
+    giriş: doğal64           // ilk çalışan komutun adresi
+    bölütler: doğal64        // çizelgenin dosyadaki yeri
+    bölümler: doğal64
+    bayraklar: doğal32
+    başlıkBoyu: doğal16
+    bölütBoyu: doğal16
+    bölütSayısı: doğal16
+    bölümBoyu: doğal16
+    bölümSayısı: doğal16
+    adBölümü: doğal16
+son
+
+bitler BölütBayrakları: doğal32
+    çalışır: mantık
+    yazılır: mantık
+    okunur: mantık
+    _: 29 bit
+son
+
+// Belleğe yüklenecek parça.
+yapı Bölüt yerleşim 56
+    tür: doğal32
+    bayraklar: BölütBayrakları
+    uzaklık: doğal64
+    adres: doğal64
+    fizikselAdres: doğal64
+    dosyaBoyu: doğal64
+    bellekBoyu: doğal64
+    hiza: doğal64
+son
+
+bitler BölümBayrakları: doğal64
+    yazılır: mantık
+    bellekte: mantık
+    çalışır: mantık
+    _: 61 bit
+son
+
+yapı Bölüm yerleşim 64
+    ad: doğal32              // ad bölümündeki sırası
+    tür: doğal32
+    bayraklar: BölümBayrakları
+    adres: doğal64
+    uzaklık: doğal64
+    boy: doğal64
+    bağ: doğal32
+    bilgi: doğal32
+    hiza: doğal64
+    girdiBoyu: doğal64
+son
+
+// Sıfırla biten metin.
+fonksiyon adıOku(veri: dizi<bayt>, baş: doğal64) -> metin
+    eğer baş >= veri.uzunluk() ise
+        döndür "?"
+    son
+    değişken bitiş = baş.tam()
+    döngü bitiş < veri.uzunluk() ve veri[bitiş] != 0 iken
+        bitiş += 1
+    son
+    döndür veri.dilim(baş.tam(), bitiş).metneÇevir() yakala _ => "?"
+son
+
+fonksiyon harf(var: mantık, h: metin) -> metin
+    eğer var ise
+        döndür h
+    son
+    döndür "-"
+son
+
+fonksiyon oku(yol: metin) fırlatır DosyaHatası
+    değişken veri = dene dosyaBaytOku(yol)
+    değişken b = ElfBaşlığı.baytlardan(veri)
+    eğer b == yok ise
+        yaz("dosya kısa")
+        döndür
+    son
+    eğer b.imza != [0x7f, 0x45, 0x4c, 0x46] veya b.sınıf != 2 veya b.uçSırası != 1 ise
+        yaz("64 bitlik, küçük uçlu bir ELF dosyası değil")
+        döndür
+    son
+    yaz("başlık {b.tür} {b.makine} {b.giriş.onaltılı()} {b.bölütler} {b.bölümler} {b.bayraklar.onaltılı()} {b.adBölümü}")
+    her i 0..b.bölütSayısı içinde
+        değişken p = Bölüt.baytlardan(veri, b.bölütler + i.doğal64() * b.bölütBoyu)
+        eğer p == yok ise
+            yaz("bölüt {i}: dosyanın dışında")
+            devam
+        son
+        değişken y = p.bayraklar
+        değişken izin = harf(y.okunur, "R") + harf(y.yazılır, "W") + harf(y.çalışır, "E")
+        yaz("bölüt {p.uzaklık.onaltılı()} {p.adres.onaltılı()} {p.dosyaBoyu.onaltılı()} {p.bellekBoyu.onaltılı()} {izin} {p.hiza.onaltılı()}")
+    son
+    değişken adlar = Bölüm.baytlardan(veri, b.bölümler + b.adBölümü.doğal64() * b.bölümBoyu)
+    eğer adlar == yok ise
+        döndür
+    son
+    her i 0..b.bölümSayısı içinde
+        değişken s = Bölüm.baytlardan(veri, b.bölümler + i.doğal64() * b.bölümBoyu)
+        eğer s != yok ise
+            değişken y = s.bayraklar
+            değişken izin = harf(y.yazılır, "W") + harf(y.bellekte, "A") + harf(y.çalışır, "X")
+            değişken ad = adıOku(veri, adlar.uzaklık + s.ad)
+            yaz("bölüm {i} [{ad}] {s.adres.onaltılı()} {s.uzaklık.onaltılı()} {s.boy.onaltılı()} {s.girdiBoyu.onaltılı()} {izin} {s.bağ} {s.bilgi} {s.hiza}")
+        son
+    son
+son
+
+her yol argümanlar() içinde
+    oku(yol) yakala h => yaz(h.mesaj())
+son

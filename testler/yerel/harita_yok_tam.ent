@@ -1,0 +1,5 @@
+değişken h: harita<tam, dizi<tam>> = [0: [1], 5: [2]]
+h[5].ekle(1)
+yaz(h)
+h.sil(5)
+h[5].ekle(1)

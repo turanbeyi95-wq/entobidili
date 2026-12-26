@@ -1,0 +1,9 @@
+hata: 4 kapalı sipariş
+hata: 5 Hazırlanıyor durumunda, 'hazırla' yapılamaz
+hata: 5 Kargoda durumunda, 'kargola' yapılamaz
+Sipariş(no: "1", durum: Hazırlanıyor, değişiklik: 1)
+Sipariş(no: "2", durum: Kargoda("A"), değişiklik: 2)
+Sipariş(no: "3", durum: Teslim(7), değişiklik: 3)
+Sipariş(no: "4", durum: İptal("vazgeçti"), değişiklik: 1)
+Sipariş(no: "5", durum: Kargoda("C"), değişiklik: 2)
+açık: 3, kapalı: 2

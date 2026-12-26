@@ -1,0 +1,14 @@
+[{"lokanta": "a"}]
+"menü"
+{"yemekler": []}
+{"lokanta": 5, "yemekler": []}
+{"lokanta": null, "yemekler": []}
+{"lokanta": "a"}
+{"lokanta": "a", "yemekler": {"ad": "b"}}
+{"lokanta": "a", "yemekler": ["çorba"]}
+{"lokanta": "a", "yemekler": [{"ad": "x", "fiyat": 1}, {"fiyat": 2}]}
+{"lokanta": "a", "yemekler": [{"ad": "x", "fiyat": true}]}
+{"lokanta": "a", "yemekler": [{"ad": "x", "fiyat": null}]}
+{"lokanta": "a", "yemekler": [{"ad": "x", "fiyat": 1, "etiketler": "vegan"}]}
+{"lokanta": "a", "yemekler": [{"ad": "x", "fiyat": 1}, {"ad": "y", "fiyat": 2, "etiketler": ["vegan", 3]}]}
+{"lokanta": "a", "yemekler": [{"ad": ["x"], "fiyat": 1}]}

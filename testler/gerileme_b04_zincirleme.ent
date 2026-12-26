@@ -1,0 +1,15 @@
+// b04: z = y, y = yok → üçüncü turda z de 'yok' olabilir
+fonksiyon f(x: metin?, w: metin?)
+    değişken y = x
+    değişken z = w
+    eğer y == yok veya z == yok ise
+        döndür
+    son
+    her i 0..3 içinde
+        yaz(z.uzunluk())
+        z = y
+        y = yok
+    son
+son
+f("abc", "de")
+//! hata: 'yok' olabilen

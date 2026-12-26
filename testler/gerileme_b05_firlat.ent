@@ -1,0 +1,17 @@
+// b05: 'fırlat' akışı keser; dalda 'yok' yapılan değişken sonrasında daraltılmış kalır.
+// (Eskiden 'yakala' bloğuna durum taşıma sınanıyordu; eski blok kaldırıldı, öneri 001.)
+fonksiyon f(x: metin?, k: mantık) -> tam fırlatır Hata
+    değişken y = x
+    eğer y == yok ise
+        döndür 0
+    son
+    eğer k ise
+        y = yok
+        fırlat "x"
+    son
+    döndür y.uzunluk()
+son
+yaz(f("abc", yanlış) yakala _ => -1)
+yaz(f("abc", doğru) yakala _ => -1)
+//> 3
+//> -1

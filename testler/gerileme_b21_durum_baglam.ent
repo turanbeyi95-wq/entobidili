@@ -1,0 +1,27 @@
+// b21: aynı durum adı iki çeşitte: yalın ad beklenen tipe göre çözülür
+çeşit A
+    X
+    Y
+son
+çeşit B
+    X
+    Z
+son
+fonksiyon f(b: B) -> metin
+    eşle b
+        X => döndür "B.X"
+        Z => döndür "B.Z"
+    son
+son
+fonksiyon g(a: A) -> metin
+    eşle a
+        X => döndür "A.X"
+        Y => döndür "A.Y"
+    son
+son
+değişken b: B = X
+yaz(f(X), g(X), f(b), f(B.X), g(A.X), Y, Z)
+değişken o: B? = X
+yaz(o)
+//> B.X A.X B.X B.X A.X Y Z
+//> X

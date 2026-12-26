@@ -1,0 +1,21 @@
+// Uzun bağlı liste: bırakma ve eşitlik yığını derinleştirmez.
+yapı D
+    n: tam
+    sonraki: D?
+son
+fonksiyon kur(k: tam) -> D?
+    değişken l: D? = yok
+    her i 0..k içinde
+        l = D(i, l)
+    son
+    döndür l
+son
+fonksiyon ana()
+    değişken a = kur(300000)
+    değişken b = kur(300000)
+    yaz("{a}".uzunluk())
+    yaz(a == b, a == a)
+    değişken boş = kur(0)
+    yaz(a == boş, boş == a, boş == kur(0), kur(2) == kur(3), kur(3) == kur(3))
+son
+ana()

@@ -1,0 +1,20 @@
+// Girdisi ve beklentisi tests/yerel.rs içinde: uzunluğu ve kendisiyle her satır, sonra toplam.
+yaz("adın? ")
+değişken n = 0
+değişken boy = 0
+değişken ali = 0
+döngü
+    sabit s = oku()
+    eğer s == yok ise
+        dur
+    son
+    n += 1
+    eğer s == "ali" ise
+        ali += 1
+    son
+    boy += s.uzunluk()
+    yaz("{n}: {s.uzunluk()} [{s}]")
+son
+yaz("satır {n}, harf {boy}, ali {ali}")
+yaz(oku() ?? "bitti")
+oku()

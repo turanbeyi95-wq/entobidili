@@ -1,0 +1,5 @@
+// Desende olmayan öbek adı programcı yanlışıdır.
+kullan standart/desen
+değişken d = desen.yeni("a: (harf)") yakala h => panik(h.mesaj())
+yaz(d.bul("x")?.al("b") ?? "?")
+//! hata: desende 'b' adlı öbek yok

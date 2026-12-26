@@ -1,0 +1,114 @@
+// `standart/özet` (öneri 018): RFC 6234, RFC 4231, RFC 4648 sınama değerleri ve parça parça ekleme.
+kullan standart/özet
+
+fonksiyon on6(b: dizi<bayt>) -> metin
+    döndür özet.onaltılı(b)
+son
+
+yaz(on6(özet.sha256([])))
+yaz(on6(özet.sha256("abc".baytlar())))
+yaz(on6(özet.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".baytlar())))
+yaz(on6(özet.sha512([])))
+yaz(on6(özet.sha512("abc".baytlar())))
+yaz(on6(özet.sha384("abc".baytlar())))
+yaz(on6(özet.sha512("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu".baytlar())))
+
+// RFC 4231, 1, 2 ve 6 (uzun anahtar)
+sabit h: dizi<bayt> = [0x0b; 20]
+yaz(on6(özet.imza256(h, "Hi There".baytlar())))
+yaz(on6(özet.imza512(h, "Hi There".baytlar())))
+yaz(on6(özet.imza256("Jefe".baytlar(), "what do ya want for nothing?".baytlar())))
+sabit uzun: dizi<bayt> = [0xaa; 131]
+yaz(on6(özet.imza256(uzun, "Test Using Larger Than Block-Size Key - Hash Key First".baytlar())))
+yaz(on6(özet.imza512(uzun, "Test Using Larger Than Block-Size Key - Hash Key First".baytlar())))
+
+yaz(özet.crc32("123456789".baytlar()).onaltılı(), özet.crc32("6789".baytlar(), özet.crc32("12345".baytlar())).onaltılı(), özet.crc32([]))
+
+// Parça parça; kopya ayrı sürer, sonuç almak durumu değiştirmez.
+değişken veri: dizi<bayt> = []
+her i 0..1000 içinde
+    veri.ekle((i * 7).sarmalıBayt())
+son
+her adım [1, 63, 64, 65, 127, 128, 129, 999] içinde
+    değişken a = özet.yeniSha256()
+    değişken b = özet.yeniSha512()
+    değişken i = 0
+    döngü i < 1000 iken
+        sabit s = enKüçük(i + adım, 1000)
+        a.ekle(veri[i..s])
+        b.ekle(veri[i..s])
+        sabit ara = a.sonuç()
+        değişken a2 = a.kopya()
+        a2.ekle(ara)
+        i = s
+    son
+    yaz(adım, a.sonuç() == özet.sha256(veri), b.sonuç() == özet.sha512(veri))
+son
+
+her m ["", "f", "fo", "foo", "foob", "fooba", "foobar", "?>?>~~"] içinde
+    sabit b = m.baytlar()
+    sabit y = özet.taban64(b)
+    sabit w = özet.taban64(b, adres: doğru)
+    yaz(y, w, (özet.taban64Oku(y) yakala _ => [0]) == b, (özet.taban64Oku(w, adres: doğru) yakala _ => [0]) == b)
+son
+her m ["Zg", "Zg=", "Zg===", "Zh==", "Z===", "Zm9=", "Zm8", "=", "Zm9v=", "Zm-v", "Zm9v\n", "Zğ==", "Zg==Zg=="] içinde
+    eşle özet.taban64Oku(m)
+        Tamam(b) => yaz("KABUL", b)
+        Hatalı(e) => yaz(e.mesaj())
+    son
+son
+yaz(özet.onaltılıOku("00fFaB") yakala _ => [])
+her m ["abc", "0g", " 00"] içinde
+    eşle özet.onaltılıOku(m)
+        Tamam(b) => yaz("KABUL", b)
+        Hatalı(e) => yaz(e.mesaj())
+    son
+son
+yaz(özet.aynıMı([], []), özet.aynıMı([1, 2], [1, 2]), özet.aynıMı([1, 2], [1, 3]), özet.aynıMı([9, 2], [1, 2]), özet.aynıMı([1], [1, 2]))
+//> e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+//> ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+//> 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+//> cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e
+//> ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+//> cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+//> 8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909
+//> b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7
+//> 87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854
+//> 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+//> 60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54
+//> 80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598
+//> cbf43926 cbf43926 0
+//> 1 doğru doğru
+//> 63 doğru doğru
+//> 64 doğru doğru
+//> 65 doğru doğru
+//> 127 doğru doğru
+//> 128 doğru doğru
+//> 129 doğru doğru
+//> 999 doğru doğru
+//>   doğru doğru
+//> Zg== Zg doğru doğru
+//> Zm8= Zm8 doğru doğru
+//> Zm9v Zm9v doğru doğru
+//> Zm9vYg== Zm9vYg doğru doğru
+//> Zm9vYmE= Zm9vYmE doğru doğru
+//> Zm9vYmFy Zm9vYmFy doğru doğru
+//> Pz4/Pn5+ Pz4_Pn5- doğru doğru
+//> yazım hatası (3. harf): metnin uzunluğu base64'e uymuyor
+//> yazım hatası (4. harf): metnin uzunluğu base64'e uymuyor
+//> yazım hatası (3. harf): base64 harfi değil
+//> yazım hatası (2. harf): son harfin artık bitleri sıfır değil
+//> yazım hatası (2. harf): base64 harfi değil
+//> yazım hatası (3. harf): son harfin artık bitleri sıfır değil
+//> yazım hatası (4. harf): metnin uzunluğu base64'e uymuyor
+//> yazım hatası (2. harf): metnin uzunluğu base64'e uymuyor
+//> yazım hatası (6. harf): metnin uzunluğu base64'e uymuyor
+//> yazım hatası (3. harf): base64 harfi değil
+//> yazım hatası (5. harf): base64 harfi değil
+//> yazım hatası (2. harf): base64 harfi değil
+//> yazım hatası (3. harf): base64 harfi değil
+//> [0, 255, 171]
+//> yazım hatası (4. harf): basamak sayısı tek
+//> yazım hatası (2. harf): onaltılı basamak değil
+//> yazım hatası (1. harf): onaltılı basamak değil
+//> doğru doğru yanlış yanlış yanlış

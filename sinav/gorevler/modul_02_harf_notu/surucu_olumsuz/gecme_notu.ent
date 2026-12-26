@@ -1,0 +1,6 @@
+// Sözleşme denetimi: harf-notu modülü GEÇME_NOTU adlı tam sayı sabitini dışa açmalı.
+// Sabit varsa ve tam sayıysa metne atamak tip hatası (T002) verir; sabit yoksa ya da gizliyse başka tanı çıkar.
+kullan "moduller/harf-notu" olarak notlar
+
+değişken x: metin = notlar.GEÇME_NOTU
+yaz(x)

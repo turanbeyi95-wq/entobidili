@@ -1,0 +1,41 @@
+çeşit E uygula HataTürü
+    A(m: metin)
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+fonksiyon at(x: tam) -> tam fırlatır E
+    eğer x % 2 == 0 ise
+        fırlat A("n{x}")
+    son
+    döndür x
+son
+fonksiyon ilet(x: tam) -> tam fırlatır E
+    döndür dene at(x)
+son
+fonksiyon topla(hs: dizi<E>) -> dizi<E>
+    değişken y = hs
+    y.ekle(A("yeni"))
+    döndür y
+son
+// Başlatanın kendi izleri de olsun: görevden gelen hata onlardan birini göstermemeli.
+değişken hs: dizi<E> = []
+her i 0..5 içinde
+    eşle ilet(2 * i)
+        Tamam(x) => yaz(x)
+        Hatalı(h) => hs.ekle(h)
+    son
+son
+her i 0..6 içinde
+    değişken g = başlat ilet(i)
+    eşle g.sonuç()
+        Tamam(x) => yaz("t", x)
+        Hatalı(h) =>
+            yaz(h, "[", h.iz(), "]")
+            hs.ekle(h)
+    son
+son
+değişken g = başlat topla(hs)
+her h g.sonuç() içinde
+    yaz(h, "[", h.iz(), "]")
+son

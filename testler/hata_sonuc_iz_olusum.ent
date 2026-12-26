@@ -1,0 +1,33 @@
+// Hata izi: yerleşiğin hatasında başlar; alansız çeşit durumunun her fırlatılışı ayrı oluşumdur (Codex uygulama turu).
+yaz(dosyaOku("/yok/a") yakala h => h.iz())
+çeşit E uygula HataTürü
+    Boş
+    fonksiyon mesaj(öz) -> metin
+        döndür "boş"
+    son
+son
+fonksiyon f(n: tam) -> tam fırlatır E
+    fırlat E.Boş
+son
+fonksiyon g() -> tam fırlatır E
+    döndür dene f(1)
+son
+değişken a = g()
+değişken b = f(2)
+eşle a
+    Hatalı(h) => yaz("a:", h == E.Boş, h.iz())
+    yoksa => yaz("?")
+son
+b yakala _ => 0
+fonksiyon genel() -> tam fırlatır Hata
+    döndür dene dosyaOku("/yok/b").uzunluk()
+son
+fonksiyon izi() -> metin
+    değişken x = genel() yakala h => döndür h.iz()
+    döndür "?{x}"
+son
+yaz(izi())
+//> fırlatıldı  hata_sonuc_iz_olusum.ent:2  ana program
+//> a: doğru fırlatıldı  hata_sonuc_iz_olusum.ent:10  f
+//> iletildi    hata_sonuc_iz_olusum.ent:13  g
+//> fırlatıldı  hata_sonuc_iz_olusum.ent:23  genel

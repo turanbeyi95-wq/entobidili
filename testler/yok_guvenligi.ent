@@ -1,0 +1,32 @@
+fonksiyon bul(d: dizi<metin>, aranan: metin) -> tam?
+    her i, x d içinde
+        eğer x == aranan ise
+            döndür i
+        son
+    son
+    döndür yok
+son
+
+değişken liste = ["a", "b", "c"]
+değişken s = bul(liste, "b")
+eğer s != yok ise
+    yaz("bulundu: {s + 100}")
+son
+değişken t = bul(liste, "z")
+yaz(t ?? -1)
+yaz(t)
+yaz(s)
+değişken ad: metin? = yok
+yaz(ad ?? "isimsiz")
+ad = "Can"
+eğer ad != yok ve ad.uzunluk() > 3 ise
+    yaz("uzun")
+yoksa
+    yaz("kısa: {ad ?? ""}")
+son
+//> bulundu: 101
+//> -1
+//> yok
+//> 1
+//> isimsiz
+//> kısa: Can

@@ -1,0 +1,15 @@
+#1 22.5: normal
+#2 24.0: normal
+#3 31.5: üst 30.0, sıçrama 5.0
+#4 30.5: üst 30.0
+hata: geçersiz kural: kural hız 3
+#5 -1.0: sıçrama 5.0, alt 0.0
+hata: geçersiz ölçüm 'abc'
+#6 20.0: sıçrama 5.0
+#7 29.0: sıçrama 5.0
+#8 26.5: ortalama 3/25.0
+üst 30.0: 2 alarm
+sıçrama 5.0: 4 alarm
+ortalama 3/25.0: 1 alarm
+alt 0.0: 1 alarm
+ölçüm: 8, alarmlı: 6

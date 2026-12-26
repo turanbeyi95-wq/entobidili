@@ -1,0 +1,37 @@
+// Yanlış desenlerin iletileri: yer ve doğrusu.
+kullan standart/desen
+
+her k ["\\d+", "^'a'", "'a'|'b'", ".*", "rakam \{2,4}", "rakam 2..4", "harfler", "Rakam", "yıl (rakam)", "yıl: rakam", "a: (harf) a: (harf)", "'a", "(harf", "harf)", "[harf",
+    "[]", "['z'..'a']", "['a'..harf]", "'a' veya", "rakam++", "rakam 4..=2", "(rakam 100) 200", "rakam 99999", "rakam 10000", "değil 'ab'", "değil baş", "(".tekrarla(300)] içinde
+    eşle desen.yeni(k)
+        Hatalı(h) => yaz(h.konum, h.açıklama)
+        Tamam(_) => yaz("tamam", k)
+    son
+son
+//> 1 '\d' yerine rakam yazılır
+//> 1 metnin başı 'baş', satırın başı 'satırBaşı' diye yazılır
+//> 4 seçenekler 'veya' ile ayrılır: 'evet' veya 'hayır'
+//> 1 herhangi bir harf 'herhangi' diye yazılır; noktanın kendisi: '.'
+//> 7 tekrar sayısı parçadan sonra yazılır: rakam 4, rakam 2..=4, rakam 2..
+//> 10 üst sınır '..=' ile yazılır: rakam 2..=4
+//> 1 'harfler' tanınmıyor; 'harf' mi demek istediniz? (düz metin tek tırnakta yazılır: 'harfler')
+//> 1 'Rakam' tanınmıyor; 'rakam' mi demek istediniz? (düz metin tek tırnakta yazılır: 'Rakam')
+//> 1 'yıl' tanınmıyor; düz metin tek tırnakta yazılır: 'yıl'
+//> 6 'yıl:' adından sonra ayraç açılır: yıl: ( … )
+//> 11 'a' adı desende iki kez geçiyor
+//> 1 tırnak kapanmadı
+//> 1 '(' kapanmadı
+//> 5 fazladan ')'
+//> 1 '[' kapanmadı
+//> 2 köşeli ayracın içi boş
+//> 2 aralığın iki ucu tek harftir ve küçükten büyüğe yazılır: 'a'..'z' (Türkçe harfler için: harf)
+//> 7 aralığın sonu tırnak içinde yazılır: 'a'..'z'
+//> 9 'veya' sözcüğünün iki yanı da dolu olmalı; olmayabilen parça için '?' yazın
+//> 7 iki tekrar üst üste yazılamaz; gerekiyorsa ayraç kullanın: (rakam 2)+
+//> 7 üst sınır alt sınırdan küçük
+//> 13 desen çok büyüyor: bu tekrar 20200 komut ister, sınır 10000
+//> 7 tekrar sayısı en çok 10000 olabilir
+//> 7 desen çok büyüyor: bu tekrar 20000 komut ister, sınır 10000
+//> 7 'değil' tek harflik parçayla yazılır: değil boşluk, değil 'a', değil [rakam '-']
+//> 7 'değil' tek harflik parçayla yazılır: değil boşluk, değil 'a', değil [rakam '-']
+//> 201 en çok 200 iç içe ayraç yazılabilir

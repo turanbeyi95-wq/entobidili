@@ -1,0 +1,4 @@
+// Boş ondalık dizinin toplamı eksi sıfır değil sıfırdır (Python gibi).
+değişken d: dizi<ondalık> = []
+yaz(d.toplam(), [-0.0].toplam(), [0.5, 0.25].toplam())
+//> 0.0 0.0 0.75

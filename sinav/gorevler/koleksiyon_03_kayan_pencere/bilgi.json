@@ -1,0 +1,40 @@
+{
+  "kimlik": "koleksiyon_03_kayan_pencere",
+  "kategori": "koleksiyon",
+  "baslik": "Kayan pencere",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "dizi",
+    "suz_donustur_indirge",
+    "fonksiyon_degeri",
+    "dongu_her_aralik",
+    "metin_ici_ifade",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "dilim, toplam, indirge. dilim Python dilimi gibi kırpmaz, sınır dışında paniktir: son pencereden öteye giden döngü yakalanır. Yakalanan yanlışlar: en büyüğü ya da en iyi toplamı 0'dan başlatmak (hepsi eksi vakası), eşitlikte sonraki pencereyi seçmek (>=), n < k ve boş liste. Kör inceleme: başvuru pencereyi rehberde olmayan {d} biçimiyle değil birleştir ile yazar; zorluk 1 sınırda (başvuru 27, kör çözüm 42 kod satırı).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin; kör çözümler bütün vakalarda aynı. Başvuru pencereyi rehberde olmayan {d.dilim(...)} metin biçimiyle yazdırıyordu. Zorluk 1 sınırda (başvuru 27, kör çözüm 42 kod satırı); değiştirmedim. Makul yanlışların hepsi yakalanıyor: en büyüğü ya da en iyi toplamı 0'dan başlatmak, eşitlikte sonraki pencereyi seçmek, bir eksik pencere, n < k iken 'pencere yok' yazmamak.",
+    "degisiklik": "cozum/ana.ent: son satır birleştir(\", \") ile yazıyor. bilgi.json notu güncellendi, inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ koleksiyon_03_kayan_pencere (7 vaka), uyarısız; --incelenmis ile de ✓",
+    "icerik_sha": "4486e91ec875",
+    "gorev_md_sha256": "ea7cb22b7421",
+    "ozet": "Sorun: başvuru pencereyi rehberde olmayan {d} metin biçimiyle yazdırıyordu. Değişiklik: cozum/ana.ent birleştir ile yazar."
+  }
+}

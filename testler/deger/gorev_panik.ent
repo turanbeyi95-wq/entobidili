@@ -1,0 +1,10 @@
+fonksiyon böl(a: tam, b: tam) -> tam
+    yaz("böl", a, b)
+    döndür a / b
+son
+değişken g = başlat böl(1, 0)
+yaz("önce")
+yaz(g.sonuç())
+//> önce
+//> böl 1 0
+//! panik: görev 'böl': sıfıra bölme

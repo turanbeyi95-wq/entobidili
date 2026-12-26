@@ -1,0 +1,4 @@
+// Öneri 002: başka modülün adı modül adıyla yazılır (öneri m_b.biçimle)
+kullan "moduller/m_b"
+yaz(biçimle(1))
+//! hata: m_b.biçimle

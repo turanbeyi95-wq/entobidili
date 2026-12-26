@@ -1,0 +1,193 @@
+// `yapı Ad yerleşim n` (öneri 009, 5.2 ve 5.5): baytlardaki yeri belli yapı.
+// Geniş sınama: sinav/deney/yerlesim_bulanik.py (rastgele tanımlar) ve dosya_basliklari.py (gerçek dosyalar).
+
+bitler KesmeBayrakları: bayt
+    tür: 4 bit
+    _: 1 bit
+    düzey: 2 bit
+    var: mantık = doğru
+son
+
+arayüz Boylu
+    fonksiyon uzunluk(öz) -> tam
+son
+
+yapı KesmeGirdisi yerleşim 16 uygula Boylu
+    adresDüşük: doğal16
+    seçici: doğal16 = 8
+    yığın: bayt
+    bayraklar: KesmeBayrakları
+    adresOrta: doğal16
+    adresYüksek: doğal32
+    _: doğal32
+
+    fonksiyon adres(öz) -> doğal64
+        döndür (öz.adresYüksek.doğal64() << 32) | (öz.adresOrta.doğal64() << 16) | öz.adresDüşük
+    son
+
+    fonksiyon adresKoy(değiştir öz, a: doğal64)
+        öz.adresDüşük = a.sarmalıDoğal16()
+        öz.adresOrta = (a >> 16).sarmalıDoğal16()
+        öz.adresYüksek = (a >> 32).doğal32()
+    son
+
+    fonksiyon uzunluk(öz) -> tam
+        döndür KesmeGirdisi.boy
+    son
+son
+
+// 0x8E: var, düzey 0, tür 14. Baytlar işlemcinin istediği yerde.
+değişken g = KesmeGirdisi.yeni()
+g.bayraklar.tür = 14
+g.adresKoy(0xffffffff80123456)
+yaz(g.bayraklar.sayı().onaltılı(), g.adres().onaltılı(), KesmeGirdisi.boy)
+//> 8e ffffffff80123456 16
+yaz(g.baytlar())
+//> [86, 52, 8, 0, 0, 142, 18, 128, 255, 255, 255, 255, 0, 0, 0, 0]
+yaz(g)
+//> KesmeGirdisi(adresDüşük: 13398, seçici: 8, yığın: 0, bayraklar: KesmeBayrakları(tür: 14, düzey: 0, var: doğru), adresOrta: 32786, adresYüksek: 4294967295)
+
+// Kurucu ayrılmış alanı atlar; varsayılanı olan alan verilmeyebilir.
+yaz(KesmeGirdisi(1, 2, 3, KesmeBayrakları(4, 1, yanlış), 5, 6).baytlar())
+//> [1, 0, 2, 0, 3, 36, 5, 0, 6, 0, 0, 0, 0, 0, 0, 0]
+yaz(KesmeGirdisi(adresYüksek: 9, adresDüşük: 1, yığın: 0, bayraklar: KesmeBayrakları.yeni(), adresOrta: 2).baytlar())
+//> [1, 0, 8, 0, 0, 128, 2, 0, 9, 0, 0, 0, 0, 0, 0, 0]
+
+// Ayrılmış alan korunur, eşitlikte sayılır, sıfır değilse görünür.
+değişken ham = g.baytlar()
+ham[13] = 1
+değişken k = KesmeGirdisi.baytlardan(ham)
+eğer k != yok ise
+    yaz(k == g, k.baytlar() == ham, k)
+    //> yanlış doğru KesmeGirdisi(adresDüşük: 13398, seçici: 8, yığın: 0, bayraklar: KesmeBayrakları(tür: 14, düzey: 0, var: doğru), adresOrta: 32786, adresYüksek: 4294967295, _: 256)
+    k.seçici = 16
+    ham[2] = 16
+    yaz(k.baytlar() == ham)
+    //> doğru
+son
+
+// Kısa veri, eksi ve dev sıra: `yok`. Sıra her tam sayı tipi olabilir.
+fonksiyon al(x: doğal64) -> doğal64
+    döndür x
+son
+yaz(KesmeGirdisi.baytlardan(ham, 1) == yok, KesmeGirdisi.baytlardan(ham, -1) == yok, KesmeGirdisi.baytlardan([]) == yok, KesmeGirdisi.baytlardan(ham, 0) == yok)
+//> doğru doğru doğru yanlış
+yaz(KesmeGirdisi.baytlardan(ham, al(18446744073709551615)) == yok, KesmeGirdisi.baytlardan(ham, al(0)) == yok, KesmeGirdisi.baytlardan(ham, 9223372036854775807) == yok)
+//> doğru yanlış doğru
+
+// Uç sırası yerin özelliğidir: değer olağan sayıdır.
+bitler Parça: doğal16
+    kayma: 13 bit
+    dahaVar: mantık
+    parçalama: mantık
+    _: 1 bit
+son
+
+yapı Ip yerleşim 20
+    sürüm: bayt
+    hizmet: bayt
+    boy: büyükUçlu doğal16
+    kimlik: büyükUçlu doğal16
+    parça: büyükUçlu Parça
+    ömür: bayt
+    protokol: bayt
+    özet: büyükUçlu doğal16
+    kaynak: dizi<bayt, 4>
+    hedef: dizi<bayt, 4>
+son
+
+değişken paket: dizi<bayt> = [0x45, 0, 0, 0x54, 0x1c, 0x46, 0x40, 0, 64, 1, 0, 0, 192, 168, 1, 8, 10, 0, 0, 1]
+değişken ip = Ip.baytlardan(paket) ?? Ip.yeni()
+yaz(ip.boy, ip.kimlik, ip.parça, ip.kaynak)
+//> 84 7238 Parça(kayma: 0, dahaVar: yanlış, parçalama: doğru) [192, 168, 1, 8]
+ip.parça.kayma = 185
+ip.boy += 1
+ip.hedef[-1] = 254
+yaz(ip.baytlar().dilim(2, 8), ip.baytlar().dilim(16, 20))
+//> [0, 85, 28, 70, 64, 185] [10, 0, 0, 254]
+
+yapı Karma yerleşim 45
+    _: dizi<bayt, 3>
+    a: tam8
+    b: büyükUçlu tam16
+    _: büyükUçlu doğal16
+    c: tam
+    d: dizi<büyükUçlu doğal32, 2>
+    e: dizi<dizi<tam16, 2>, 2>
+    f: büyükUçlu tam
+    g: dizi<KesmeBayrakları, 5>
+son
+değişken m = Karma.yeni()
+yaz(m)
+//> Karma(a: 0, b: 0, c: 0, d: [0, 0], e: [[0, 0], [0, 0]], f: 0, g: [KesmeBayrakları(tür: 0, düzey: 0, var: doğru), KesmeBayrakları(tür: 0, düzey: 0, var: doğru), KesmeBayrakları(tür: 0, düzey: 0, var: doğru), KesmeBayrakları(tür: 0, düzey: 0, var: doğru), KesmeBayrakları(tür: 0, düzey: 0, var: doğru)])
+m = Karma(-2, -300, -5, [1, 0x01020304], [[1, -1], [2, -2]], -72623859790382856, [KesmeBayrakları(1, 2, yanlış); 5])
+yaz(m.baytlar())
+//> [0, 0, 0, 254, 254, 212, 0, 0, 251, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 1, 1, 2, 3, 4, 1, 0, 255, 255, 2, 0, 254, 255, 254, 253, 252, 251, 250, 249, 248, 248, 65, 65, 65, 65, 65]
+değişken v = m.baytlar()
+v[1] = 9
+v[7] = 5
+yaz(Karma.baytlardan(v))
+//> Karma(_: [0, 9, 0], a: -2, b: -300, _: 5, c: -5, d: [1, 16909060], e: [[1, -1], [2, -2]], f: -72623859790382856, g: [KesmeBayrakları(tür: 1, düzey: 2, var: yanlış), KesmeBayrakları(tür: 1, düzey: 2, var: yanlış), KesmeBayrakları(tür: 1, düzey: 2, var: yanlış), KesmeBayrakları(tür: 1, düzey: 2, var: yanlış), KesmeBayrakları(tür: 1, düzey: 2, var: yanlış)])
+
+// İç içe tip; değer kopyalanır, `değiştir` yerin kendisidir.
+yapı Tablo yerleşim 36
+    sayı: doğal32
+    girdiler: dizi<KesmeGirdisi, 2>
+son
+
+fonksiyon kapat(değiştir x: KesmeGirdisi)
+    x.bayraklar.var = yanlış
+son
+
+değişken t = Tablo.yeni()
+değişken eski = t
+t.girdiler[1] = g
+kapat(değiştir t.girdiler[1])
+her değiştir x t.girdiler içinde
+    x.seçici += 1
+son
+eğer doğru ise
+    değiştir y = t.girdiler[0]
+    y.yığın = 3
+son
+yaz(t.girdiler[0].yığın, t.girdiler[1].seçici, t.girdiler[1].bayraklar, eski == Tablo.yeni(), t == eski)
+//> 3 9 KesmeBayrakları(tür: 14, düzey: 0, var: yanlış) doğru yanlış
+yaz((Tablo.baytlardan(t.baytlar()) ?? eski) == t, KesmeGirdisi.baytlardan(t.baytlar(), 20) == t.girdiler[1])
+//> doğru doğru
+
+// `bitler`in kendisi, boyu yazılı bayt dizisi ve `?.`
+değişken sekiz: dizi<bayt, 2> = [0x40, 0xb9]
+yaz(KesmeBayrakları.baytlardan(sekiz, 1), Parça.yeni().baytlar(), KesmeBayrakları.boy)
+//> KesmeBayrakları(tür: 9, _: 1, düzey: 1, var: doğru) [0, 0] 1
+değişken belki: KesmeGirdisi? = g
+yaz(belki?.baytlar()?.uzunluk(), KesmeGirdisi.baytlardan([1])?.baytlar())
+//> 16 yok
+değişken boylu: Boylu = g
+yaz(boylu.uzunluk())
+//> 16
+
+// Görev ve kapta taşınır.
+fonksiyon işle(x: KesmeGirdisi) -> dizi<bayt>
+    döndür x.baytlar()
+son
+değişken iş = başlat işle(g)
+yaz(iş.sonuç() == g.baytlar(), ["a": g]["a"] == g)
+//> doğru doğru
+
+// Sözcükler bağlamsaldır; hazır adlar alan adı olabilir.
+yapı Adlar yerleşim 3
+    boy: bayt
+    yeni: bayt
+    baytlar: bayt
+son
+değişken yerleşim = Adlar(1, 2, 3)
+değişken büyükUçlu = yerleşim.boy + yerleşim.yeni + yerleşim.baytlar
+yaz(büyükUçlu, yerleşim.baytlar(), Adlar.boy)
+//> 6 [1, 2, 3] 3
+
+yapı Tekli yerleşim 1
+    a: bayt
+son
+değişken teklik: dizi<bayt, 1> = [7]
+yaz(Tekli.baytlardan(teklik), KesmeBayrakları.baytlardan(teklik))
+//> Tekli(a: 7) KesmeBayrakları(tür: 7, düzey: 0, var: yanlış)

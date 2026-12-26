@@ -1,0 +1,105 @@
+// Öneri 022: yapı ↔ JSON (json.yaz, json.oku).
+kullan standart/json
+
+çeşit Şekil uygula Kaydedilebilir
+    Nokta
+    Daire(yarıçap: ondalık)
+    Kutu(en: tam, boy: tam?, iç: Şekil?)
+son
+
+yapı Çift<A, B> uygula Kaydedilebilir
+    a: A
+    b: B
+son
+
+yapı Hepsi uygula Kaydedilebilir
+    t: tam
+    b: bayt
+    k: tam8
+    d: doğal64
+    o: ondalık
+    m: mantık
+    s: metin
+    şekil: Şekil = Şekil.Nokta
+    liste: dizi<tam> = [1, 2]
+    üç: dizi<doğal16, 3>
+    sözlük: harita<metin, dizi<bayt>> = [:]
+    sayılı: harita<tam, mantık>
+    çift: Çift<metin, tam?> = Çift("x", 1)
+    açıklama: metin? = "boş"
+    ağaç: dizi<Şekil>? = yok
+    bm: harita<mantık, tam8> = [:]
+    dm: harita<doğal64, tam> = [:]
+    kendi: dizi<Hepsi> = []
+son
+
+sabit h = Hepsi(-5, 255, -128, 18446744073709551615, 2.5, doğru, "a\"b\n\u{1}ğ😀", Şekil.Kutu(1, yok, Şekil.Daire(1.0)), [], [1, 2, 65535], ["a b": [1, 2]], [-1: yanlış],
+    Çift("q", yok), yok, [Şekil.Nokta], [doğru: 1], [18446744073709551615: 1], [])
+değişken g = h
+g.kendi = [h, h]
+sabit m = json.yaz(g)
+yaz(m)
+sabit g2 = json.oku<Hepsi>(m) yakala x => panik(x.mesaj())
+yaz(g2 == g)
+yaz((json.oku<Hepsi>(json.yaz(g, girinti: 2)) yakala x => panik(x.mesaj())) == g)
+yaz(json.yaz(Şekil.Kutu(1, 2, Şekil.Nokta), girinti: 2), json.yaz([1, 2]), json.yaz(dizi_()), json.yaz("a"), json.yaz(5), json.yaz([yok, 1.5]))
+fonksiyon dizi_() -> dizi<metin>
+    döndür []
+son
+fonksiyon d<T: Kaydedilebilir>(x: T, m: metin)
+    eşle json.oku<T>(m)
+        Tamam(r) => yaz(r)
+        Hatalı(h) => yaz(h.mesaj())
+    son
+    eğer yanlış ise
+        yaz(x)
+    son
+son
+sabit k = "\"t\":1,\"b\":2,\"k\":3,\"d\":4,\"o\":5,\"m\":true,\"s\":\"\",\"üç\":[1,2,3],\"sayılı\":\{\}"
+d(h, "\{{k}\}")
+her e ["\"b\":256", "\"şekil\":\"Yok\"", "\"şekil\":\{\"Daire\":\{\}\}", "\"şekil\":\"Daire\"", "\"şekil\":\{\"Nokta\":\{\}\}", "\"şekil\":\{\"Daire\":\{\"yarıçap\":\"x\"\}\}", "\"çift\":\{\"a\":\"\"\}",
+    "\"liste\":[1,2,\"x\"]", "\"sayılı\":\{\"01\":true\}", "\"sözlük\":\{\"z\":[1,300]\}", "\"kendi\":[\{\"t\":1.5\}]", "\"üç\":[1]", "\"bm\":\{\"evet\":1\}", "\"yeni\":[\{\"a\":[1,\{\}]\}]", "\"yeni\":[1,]", "\"açıklama\":null", "\"liste\":null"] içinde
+    d(h, "\{" + e + "," + k + "\}")
+son
+d(h, "\{{k},\"t\":1\}")
+d(h, "[]")
+d(h, "")
+d(h, "\{{k}\} 1")
+d(1, "1.0")
+d(1.5, "1")
+d([1], "[1,2")
+//> {"t":-5,"b":255,"k":-128,"d":18446744073709551615,"o":2.5,"m":true,"s":"a\"b\n\u0001ğ😀","şekil":{"Kutu":{"en":1,"boy":null,"iç":{"Daire":{"yarıçap":1}}}},"liste":[],"üç":[1,2,65535],"sözlük":{"a b":[1,2]},"sayılı":{"-1":false},"çift":{"a":"q","b":null},"açıklama":null,"ağaç":["Nokta"],"bm":{"true":1},"dm":{"18446744073709551615":1},"kendi":[{"t":-5,"b":255,"k":-128,"d":18446744073709551615,"o":2.5,"m":true,"s":"a\"b\n\u0001ğ😀","şekil":{"Kutu":{"en":1,"boy":null,"iç":{"Daire":{"yarıçap":1}}}},"liste":[],"üç":[1,2,65535],"sözlük":{"a b":[1,2]},"sayılı":{"-1":false},"çift":{"a":"q","b":null},"açıklama":null,"ağaç":["Nokta"],"bm":{"true":1},"dm":{"18446744073709551615":1},"kendi":[]},{"t":-5,"b":255,"k":-128,"d":18446744073709551615,"o":2.5,"m":true,"s":"a\"b\n\u0001ğ😀","şekil":{"Kutu":{"en":1,"boy":null,"iç":{"Daire":{"yarıçap":1}}}},"liste":[],"üç":[1,2,65535],"sözlük":{"a b":[1,2]},"sayılı":{"-1":false},"çift":{"a":"q","b":null},"açıklama":null,"ağaç":["Nokta"],"bm":{"true":1},"dm":{"18446744073709551615":1},"kendi":[]}]}
+//> doğru
+//> doğru
+//> {
+//>   "Kutu": {
+//>     "en": 1,
+//>     "boy": 2,
+//>     "iç": "Nokta"
+//>   }
+//> } [1,2] [] "a" 5 [null,1.5]
+//> Hepsi(t: 1, b: 2, k: 3, d: 4, o: 5.0, m: doğru, s: "", şekil: Nokta, liste: [1, 2], üç: [1, 2, 3], sözlük: [:], sayılı: [:], çift: Çift(a: "x", b: 1), açıklama: "boş", ağaç: yok, bm: [:], dm: [:], kendi: [])
+//> b: 0 ile 255 arasında tam sayı bekleniyordu, 256 bulundu
+//> şekil: 'Yok' diye bir durum yok; olabilecekler: Nokta, Daire, Kutu
+//> şekil.Daire.yarıçap: bu alan verilmemiş
+//> şekil.Daire: bu durumun alanları verilmemiş
+//> şekil.Nokta: bu durumun alanı yok; yalnız adı yazılır
+//> şekil.Daire.yarıçap: sayı bekleniyordu, metin bulundu
+//> Hepsi(t: 1, b: 2, k: 3, d: 4, o: 5.0, m: doğru, s: "", şekil: Nokta, liste: [1, 2], üç: [1, 2, 3], sözlük: [:], sayılı: [:], çift: Çift(a: "", b: yok), açıklama: "boş", ağaç: yok, bm: [:], dm: [:], kendi: [])
+//> liste[2]: tam sayı bekleniyordu, metin bulundu
+//> sayılı[01]: tam sayı bekleniyordu, 01 bulundu
+//> sözlük[z][1]: 0 ile 255 arasında tam sayı bekleniyordu, 300 bulundu
+//> kendi[0].t: tam sayı bekleniyordu, 1.5 bulundu
+//> üç: 3 öğeli dizi bekleniyordu, 1 öğe bulundu
+//> bm[evet]: true ya da false bekleniyordu
+//> Hepsi(t: 1, b: 2, k: 3, d: 4, o: 5.0, m: doğru, s: "", şekil: Nokta, liste: [1, 2], üç: [1, 2, 3], sözlük: [:], sayılı: [:], çift: Çift(a: "x", b: 1), açıklama: "boş", ağaç: yok, bm: [:], dm: [:], kendi: [])
+//> JSON hatası (12. harf): beklenmeyen karakter ']'
+//> Hepsi(t: 1, b: 2, k: 3, d: 4, o: 5.0, m: doğru, s: "", şekil: Nokta, liste: [1, 2], üç: [1, 2, 3], sözlük: [:], sayılı: [:], çift: Çift(a: "x", b: 1), açıklama: yok, ağaç: yok, bm: [:], dm: [:], kendi: [])
+//> liste: dizi bekleniyordu, yok (null) bulundu
+//> t: bu alan iki kez verilmiş
+//> nesne bekleniyordu, dizi bulundu
+//> JSON hatası (1. harf): değer bekleniyordu, metin bitti
+//> JSON hatası (74. harf): değerden sonra fazladan karakter
+//> tam sayı bekleniyordu, 1.0 bulundu
+//> 1.0
+//> JSON hatası (5. harf): ']' bekleniyordu

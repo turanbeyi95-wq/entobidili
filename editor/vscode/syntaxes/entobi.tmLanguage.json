@@ -1,0 +1,515 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Entobi",
+  "scopeName": "source.entobi",
+  "fileTypes": [
+    "ent"
+  ],
+  "patterns": [
+    {
+      "include": "#ifade"
+    }
+  ],
+  "repository": {
+    "ifade": {
+      "patterns": [
+        {
+          "include": "#yorumlar"
+        },
+        {
+          "include": "#metin"
+        },
+        {
+          "include": "#sayilar"
+        },
+        {
+          "include": "#bildirimler"
+        },
+        {
+          "include": "#anahtar-kelimeler"
+        },
+        {
+          "include": "#yerlesikler"
+        },
+        {
+          "include": "#islecler-once"
+        },
+        {
+          "include": "#uye"
+        },
+        {
+          "include": "#adlar"
+        },
+        {
+          "include": "#islecler"
+        },
+        {
+          "include": "#noktalama"
+        }
+      ]
+    },
+    "yorumlar": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.entobi",
+          "match": "(//).*$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.comment.entobi"
+            }
+          }
+        },
+        {
+          "include": "#blok-yorum"
+        }
+      ]
+    },
+    "blok-yorum": {
+      "name": "comment.block.entobi",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.begin.entobi"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.end.entobi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#blok-yorum"
+        }
+      ]
+    },
+    "metin": {
+      "name": "string.quoted.double.entobi",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.entobi"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.entobi"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.unicode.entobi",
+          "match": "\\\\u\\{[0-9a-fA-F]{1,6}\\}"
+        },
+        {
+          "name": "constant.character.escape.entobi",
+          "match": "\\\\[ntr0\\\\\"{}]"
+        },
+        {
+          "name": "invalid.illegal.escape.entobi",
+          "match": "\\\\.?"
+        },
+        {
+          "include": "#metin-ici-ifade"
+        }
+      ]
+    },
+    "metin-ici-ifade": {
+      "name": "meta.interpolation.entobi",
+      "contentName": "meta.embedded.line.entobi",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.template-expression.begin.entobi punctuation.section.interpolation.begin.entobi"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.template-expression.end.entobi punctuation.section.interpolation.end.entobi"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#ifade"
+        }
+      ]
+    },
+    "sayilar": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])([0-9]+)\\s+(bit)(?![\\p{L}\\p{N}_])",
+          "captures": {
+            "1": {
+              "name": "constant.numeric.entobi"
+            },
+            "2": {
+              "name": "storage.type.entobi"
+            }
+          }
+        },
+        {
+          "name": "constant.numeric.hex.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])0[xX][0-9a-fA-F_]+(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.numeric.binary.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])0[bB][01_]+(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.numeric.float.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])\\d[\\d_]*(?:\\.\\d[\\d_]*(?:[eE][+-]?\\d[\\d_]*)?|[eE][+-]?\\d[\\d_]*)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.numeric.integer.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])\\d[\\d_]*(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "invalid.illegal.numeric.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])\\d[\\p{L}\\p{N}_]+"
+        }
+      ]
+    },
+    "bildirimler": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(fonksiyon)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*[(<])",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.entobi"
+            },
+            "2": {
+              "name": "entity.name.function.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(yapı|çeşit|arayüz|bitler(?=\\s+[\\p{L}_][\\p{L}\\p{N}_]*\\s*:))(?![\\p{L}\\p{N}_])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.entobi"
+            },
+            "2": {
+              "name": "entity.name.type.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(?:yerleşim(?=\\s+[0-9])|genişler(?=\\s*$|\\s+uygula|\\s*//)|büyükUçlu(?=\\s+(?:doğal|tam|\\p{Lu}))|olarak(?=\\s+\"))",
+          "name": "storage.modifier.layout.entobi"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(uygula)(?![\\p{L}\\p{N}_])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.implements.entobi"
+            },
+            "2": {
+              "name": "entity.other.inherited-class.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(değişken)(?![\\p{L}\\p{N}_])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.variable.entobi"
+            },
+            "2": {
+              "name": "variable.other.declaration.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(sabit)(?![\\p{L}\\p{N}_])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?",
+          "captures": {
+            "1": {
+              "name": "storage.type.constant.entobi"
+            },
+            "2": {
+              "name": "variable.other.constant.declaration.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(her)(?![\\p{L}\\p{N}_])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?(?:\\s*(,)\\s*([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.loop.entobi"
+            },
+            "2": {
+              "name": "variable.other.loop.entobi"
+            },
+            "3": {
+              "name": "punctuation.separator.comma.entobi"
+            },
+            "4": {
+              "name": "variable.other.loop.entobi"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.])(yakala)(?![\\p{L}\\p{N}_])(?:[ \\t]+([\\p{L}_][\\p{L}\\p{N}_]*))?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.exception.entobi"
+            },
+            "2": {
+              "name": "variable.parameter.exception.entobi"
+            }
+          }
+        }
+      ]
+    },
+    "anahtar-kelimeler": {
+      "patterns": [
+        {
+          "name": "keyword.other.unsafe.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])güvensiz(?=\\s+(?:\"|fonksiyon(?![\\p{L}\\p{N}_])))"
+        },
+        {
+          "name": "keyword.control.conditional.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:eğer|ise|yoksa)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.loop.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:döngü|iken|her|içinde|dur|devam)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.flow.return.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:döndür)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.end.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:son)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.match.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:eşle)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.exception.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:dene|yakala|fırlat)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.control.import.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:kullan)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "storage.type.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:değişken|sabit|fonksiyon|yapı|çeşit|arayüz)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "storage.modifier.implements.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:uygula)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.language.boolean.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:doğru|yanlış)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "constant.language.null.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:yok)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "keyword.operator.logical.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:ve|veya|değil)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "variable.language.self.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:öz)(?![\\p{L}\\p{N}_])"
+        }
+      ]
+    },
+    "yerlesikler": {
+      "patterns": [
+        {
+          "name": "support.type.primitive.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:tam8|tam16|tam32|tam|bayt|doğal16|doğal32|doğal64|ondalık|mantık|metin)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "support.type.builtin.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:dizi|harita|Hata|(?:dilim|bellek|aygıt)(?=<))(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "support.constant.math.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:PI|E)(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "support.function.builtin.entobi",
+          "match": "(?<![\\p{L}\\p{N}_.])(?:rastgeleOndalık|yazBitişik|dosyaVarMı|argümanlar|geçenSüre|dosyaEkle|rastgele|dosyaOku|dosyaYaz|karekök|doğrula|enBüyük|enKüçük|şimdi|yaz|oku|sin|cos|tan|log|çık|uyu|üs)(?![\\p{L}\\p{N}_])(?=\\s*\\()"
+        }
+      ]
+    },
+    "islecler-once": {
+      "patterns": [
+        {
+          "name": "keyword.operator.range.inclusive.entobi",
+          "match": "\\.\\.="
+        },
+        {
+          "name": "keyword.operator.range.entobi",
+          "match": "\\.\\."
+        }
+      ]
+    },
+    "uye": {
+      "patterns": [
+        {
+          "match": "(\\.)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.entobi"
+            },
+            "2": {
+              "name": "entity.name.function.member.entobi"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*(\\p{Lu}[\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.entobi"
+            },
+            "2": {
+              "name": "entity.name.type.entobi"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.entobi"
+            },
+            "2": {
+              "name": "variable.other.property.entobi"
+            }
+          }
+        },
+        {
+          "name": "punctuation.accessor.entobi",
+          "match": "\\."
+        }
+      ]
+    },
+    "adlar": {
+      "patterns": [
+        {
+          "name": "variable.other.constant.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])\\p{Lu}[\\p{Lu}\\p{N}_]+(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "entity.name.type.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])\\p{Lu}[\\p{L}\\p{N}_]*"
+        },
+        {
+          "name": "variable.language.wildcard.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])_(?![\\p{L}\\p{N}_])"
+        },
+        {
+          "name": "entity.name.function.call.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()"
+        },
+        {
+          "name": "variable.other.readwrite.entobi",
+          "match": "(?<![\\p{L}\\p{N}_])[\\p{L}_][\\p{L}\\p{N}_]*"
+        }
+      ]
+    },
+    "islecler": {
+      "patterns": [
+        {
+          "name": "keyword.operator.arrow.fat.entobi",
+          "match": "=>"
+        },
+        {
+          "name": "keyword.operator.arrow.entobi",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.null-coalescing.entobi",
+          "match": "\\?\\?"
+        },
+        {
+          "name": "keyword.operator.comparison.entobi",
+          "match": "==|!=|<=|>="
+        },
+        {
+          "name": "keyword.operator.assignment.compound.entobi",
+          "match": "[+\\-*/%]="
+        },
+        {
+          "name": "keyword.operator.assignment.entobi",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.comparison.entobi",
+          "match": "<|>"
+        },
+        {
+          "name": "keyword.operator.arithmetic.entobi",
+          "match": "[+\\-*/%]"
+        },
+        {
+          "name": "keyword.operator.optional.entobi",
+          "match": "\\?"
+        },
+        {
+          "name": "keyword.operator.pipe.entobi",
+          "match": "\\|"
+        }
+      ]
+    },
+    "noktalama": {
+      "patterns": [
+        {
+          "name": "punctuation.separator.comma.entobi",
+          "match": ","
+        },
+        {
+          "name": "punctuation.separator.colon.entobi",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.terminator.statement.entobi",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.brackets.round.entobi",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.brackets.square.entobi",
+          "match": "[\\[\\]]"
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.brackets.curly.entobi"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.brackets.curly.entobi"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#ifade"
+            }
+          ]
+        },
+        {
+          "name": "punctuation.brackets.curly.entobi",
+          "match": "\\}"
+        }
+      ]
+    }
+  }
+}

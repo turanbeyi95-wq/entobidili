@@ -1,0 +1,5 @@
+// Sözleşme denetimi: Sepet dışarıdan doğrudan kurulamamalı (kalemleri gizli).
+kullan "moduller/sepet"
+
+değişken s = sepet.Sepet()
+yaz(s)

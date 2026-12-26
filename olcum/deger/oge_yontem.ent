@@ -1,0 +1,24 @@
+// Dizideki yapıların yöntemleri: okunur alıcı ve `değiştir öz` alıcı (kopya olmamalı).
+yapı Nokta
+    x: tam
+    y: tam
+    fonksiyon kaydır(değiştir öz, d: tam)
+        öz.x += d
+        öz.y -= d
+    son
+    fonksiyon toplam(öz) -> tam
+        döndür öz.x + öz.y
+    son
+son
+değişken d: dizi<Nokta> = []
+her i 0..1000 içinde
+    d.ekle(Nokta(i, i))
+son
+değişken t = 0
+her tur 0..8000 içinde
+    her i 0..1000 içinde
+        d[i].kaydır(1)
+        t += d[i].toplam()
+    son
+son
+yaz(t, d[5].x)

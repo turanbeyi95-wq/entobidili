@@ -1,0 +1,67 @@
+// Açık dosya kopyasızdır (öneri 006): kopyalayan, saklayan, sahipsiz bırakan her kullanım hatadır.
+kullan standart/dosya
+
+yapı Kutu
+    d: dosya.Dosya
+son
+fonksiyon ver(yol: metin) -> dosya.Dosya fırlatır DosyaHatası
+    döndür dene dosya.aç(yol)
+son
+fonksiyon al(d: dosya.Dosya) -> tam
+    döndür 1
+son
+fonksiyon genel<T>(x: T) -> T
+    döndür x
+son
+fonksiyon işler(yol: metin) fırlatır DosyaHatası
+    değişken f = dene dosya.aç(yol)
+    değişken g = f
+    değişken d = [f]
+    değişken h = genel(f)
+    yaz(f)
+    yaz("{f}")
+    f = dene dosya.aç(yol)
+    değişken k = fonksiyon(x: tam) -> tam
+        döndür x + al(f)
+    son
+    değişken r = dosya.aç(yol)
+    değişken s = dosya.aç(yol) yakala _ => yok
+    yaz(al(dene dosya.aç(yol)))
+    yaz(dene dosya.aç(yol).boy())
+    dene dosya.aç(yol)
+    dosya.aç(yol)
+    değişken t: dosya.Dosya = dene dosya.aç(yol)
+    değişken i = başlat al(f)
+    yaz(f == f)
+    yaz(f.no)
+    değişken z = dosya.Dosya(1, doğru, "x")
+    eşle dosya.aç(yol)
+        Tamam(q) => yaz(1)
+        Hatalı(_) => yaz(2)
+    son
+    değişken p: dizi<dosya.Dosya> = []
+    döndür f
+son
+//! hata sayısı: 22
+//! hata: 'Kutu' kopyasız bir alan taşıyor; kendisi de 'kopyasız' olmalı
+//! hata: kopyasız 'dosya.Dosya' genel tip parametresi olamaz
+//! hata: kopyasız 'f' isimsiz fonksiyonun içinden kullanılamaz
+//! hata: hata yok sayılamaz
+//! hata: argüman görev sınırını geçemez: değer kopyasız; sahibi olan blokta kalır
+//! hata: 'Dosya' yapısının 'no' alanı gizli
+//! hata: 'Dosya' yapısının gizli alanları var; başka dosyada oluşturulamaz
+//! hata: kopyasız 'Dosya' tipi burada yazılamaz
+//! hata: bu fonksiyon başarıda değer döndürmez
+//! hata: kopyasız 'f' kopyalanamaz
+//! hata: kopyasız 'f' değer olarak kullanılamaz
+//! hata: kopyasız 'f' değer olarak kullanılamaz
+//! hata: kopyasız 'f' değer olarak kullanılamaz
+//! hata: kopyasız değer taşıyan sonuç yerinde açılmalı
+//! hata: kopyasız değerin yerine 'yok' konamaz
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: kopyasız değer doğrudan bir değişkene alınmalı
+//! hata: kopyasız 'f' değer olarak kullanılamaz
+//! hata: kopyasız 'f' değer olarak kullanılamaz
+//! hata: kopyasız değer taşıyan sonuç yerinde açılmalı
+//! hata: kopyasız 'f' kopyalanamaz

@@ -1,0 +1,210 @@
+// Kopyasız tipler (öneri 006): her kaynak tam bir kez kapanır, son açılan ilk.
+çeşit Arıza uygula HataTürü
+    Bozuk(no: tam)
+
+    fonksiyon mesaj(öz) -> metin
+        döndür "bozuk"
+    son
+son
+
+kopyasız yapı Kaynak
+    no: tam
+    kaç: tam = 0
+
+    fonksiyon say(değiştir öz)
+        öz.kaç += 1
+    son
+
+    fonksiyon ikiKatı(öz) -> tam
+        döndür öz.no * 2
+    son
+
+    fonksiyon bitir(taşı öz) -> tam
+        yaz("bitir {öz.no}")
+        döndür öz.no
+    son
+
+    fonksiyon kapanırken(değiştir öz)
+        yaz("kapandı {öz.no} ({öz.kaç})")
+    son
+son
+
+kopyasız yapı Çift
+    a: Kaynak
+    b: Kaynak
+    ad: metin
+
+    fonksiyon kapanırken(değiştir öz)
+        yaz("çift {öz.ad}")
+        öz.b.say()
+    son
+son
+
+fonksiyon aç(no: tam) -> Kaynak
+    döndür Kaynak(no)
+son
+
+fonksiyon dene_(no: tam) -> Kaynak fırlatır Arıza
+    eğer no < 0 ise
+        fırlat Bozuk(no)
+    son
+    döndür Kaynak(no)
+son
+
+fonksiyon bak(k: Kaynak) -> tam
+    döndür k.no
+son
+
+fonksiyon tüket(taşı k: Kaynak)
+    yaz("tüketildi {k.no}")
+son
+
+fonksiyon yenile(değiştir k: Kaynak, no: tam)
+    k = aç(no)
+son
+
+fonksiyon ilet(taşı k: Kaynak) -> Kaynak
+    k.say()
+    döndür k
+son
+
+fonksiyon dallar(n: tam) -> tam
+    değişken a = aç(10 * n)
+    değişken b = aç(10 * n + 1)
+    eğer n == 1 ise
+        tüket(taşı a)
+    yoksa eğer n == 2 ise
+        döndür b.no
+    son
+    yaz("sonra")
+    döndür b.ikiKatı()
+son
+
+fonksiyon yarım(n: tam) -> tam fırlatır Arıza
+    değişken d = aç(1)
+    değişken ç = Çift(taşı d, dene dene_(n), "yarım")
+    döndür ç.a.no + ç.b.no
+son
+
+fonksiyon geçici(n: tam) -> tam fırlatır Arıza
+    değişken ç = Çift(aç(5), dene dene_(n), "geçici")
+    döndür ç.b.no
+son
+
+fonksiyon döngüde() -> tam
+    değişken dış = aç(100)
+    değişken t = 0
+    her i 0..5 içinde
+        değişken k = aç(i)
+        eğer i == 1 ise
+            devam
+        son
+        eğer i == 2 ise
+            tüket(taşı k)
+        yoksa eğer i == 3 ise
+            dur
+        son
+        t += dış.no
+    son
+    dış = aç(t)
+    döngü dış.kaç < 2 iken
+        dış.say()
+        dış = ilet(taşı dış)
+    son
+    döndür dış.kaç
+son
+
+fonksiyon seç(n: tam) fırlatır Arıza
+    değişken a = aç(20)
+    değişken s = eğer n > 0 ise taşı a yoksa dene dene_(n) son
+    yaz("seçilen {s.no}")
+son
+
+// Değer döndürmeyen erken çıkış: k taşındı ama o yol bitti, ötekinde duruyor.
+fonksiyon erken(b: mantık)
+    değişken k = aç(60)
+    eğer b ise
+        tüket(taşı k)
+        döndür
+    son
+    yaz(bak(k))
+son
+
+fonksiyon ana_() fırlatır Arıza
+    erken(doğru)
+    erken(yanlış)
+    yaz(dallar(0))
+    yaz(dallar(1))
+    yaz(dallar(2))
+    yaz(yarım(7) yakala _ => -1)
+    yaz(yarım(-7) yakala _ => -1)
+    yaz(geçici(8) yakala _ => -1)
+    yaz(geçici(-8) yakala _ => -1)
+    yaz(döngüde())
+    dene seç(1)
+    seç(-1) yakala _ => yaz("olmadı")
+    değişken e = dene_(3) yakala _ => döndür
+    yenile(değiştir e, 4)
+    e.say()
+    değişken ç = Çift(taşı e, aç(6), "alan")
+    ç.a.say()
+    ç.a = aç(9)
+    yaz(bak(ç.a) + bak(ç.b))
+    değişken z = aç(50)
+    yaz(z.bitir())
+son
+
+dene ana_()
+değişken g = aç(1000)
+yaz(bak(g))
+//> tüketildi 60
+//> kapandı 60 (0)
+//> 60
+//> kapandı 60 (0)
+//> kapandı 0 (0)
+//> sonra
+//> kapandı 1 (0)
+//> 2
+//> tüketildi 10
+//> kapandı 10 (0)
+//> sonra
+//> kapandı 11 (0)
+//> 22
+//> kapandı 21 (0)
+//> kapandı 20 (0)
+//> 21
+//> çift yarım
+//> kapandı 7 (1)
+//> kapandı 1 (0)
+//> 8
+//> kapandı 1 (0)
+//> -1
+//> çift geçici
+//> kapandı 8 (1)
+//> kapandı 5 (0)
+//> 8
+//> kapandı 5 (0)
+//> -1
+//> kapandı 0 (0)
+//> kapandı 1 (0)
+//> tüketildi 2
+//> kapandı 2 (0)
+//> kapandı 3 (0)
+//> kapandı 100 (0)
+//> kapandı 200 (2)
+//> 2
+//> seçilen 20
+//> kapandı 20 (0)
+//> kapandı 20 (0)
+//> olmadı
+//> kapandı 3 (0)
+//> kapandı 4 (2)
+//> 15
+//> bitir 50
+//> kapandı 50 (0)
+//> 50
+//> çift alan
+//> kapandı 6 (1)
+//> kapandı 9 (0)
+//> 1000
+//> kapandı 1000 (0)

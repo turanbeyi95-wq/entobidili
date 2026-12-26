@@ -1,0 +1,12 @@
+nesne, 5 alan
+{"ürün":"Defter","fiyat":12.5,"stok":100,"etiketler":["kırtasiye","okul"],"ölçü":{}}
+{
+  "ürün": "Defter",
+  "fiyat": 12.5,
+  "stok": 100,
+  "etiketler": [
+    "kırtasiye",
+    "okul"
+  ],
+  "ölçü": {}
+}

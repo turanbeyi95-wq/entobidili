@@ -1,0 +1,10 @@
+tarih: geçersiz tarih: "31.02.2025"
+tarih: tarih çözümlenemedi: "2025/01/31" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+sayı hatası
+0 taksit yapılamaz: taksit sayısı 1 ile 36 arasında olmalı: 0
+37 taksit yapılamaz: taksit sayısı 1 ile 36 arasında olmalı: 37
+-5 kuruş bölünemez: tutar sıfırdan büyük olmalı: -5
+hata: satır üç parçalı olmalı
+0 taksit yapılamaz: taksit sayısı 1 ile 36 arasında olmalı: 0
+05.01.2025 Pazar: 1 taksit
+  1. 05.02.2025 Çarşamba 0,01 TL

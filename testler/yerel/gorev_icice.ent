@@ -1,0 +1,9 @@
+fonksiyon içiçe(d: tam) -> tam
+    eğer d == 0 ise
+        döndür 1
+    son
+    değişken g = başlat içiçe(d - 1)
+    değişken s = "{d}"
+    döndür g.sonuç() + s.uzunluk()
+son
+yaz(içiçe(800))

@@ -1,0 +1,17 @@
+// Dilim üstündeki döngü bitince döngü dışına çıkılmıştır: 'dur' ve 'devam' geçersizdir.
+fonksiyon f(d: dilim<tam>, e: dilim<metin>)
+    her x d içinde
+        eğer x > 1 ise
+            dur
+        son
+    son
+    dur
+    her x e içinde
+        devam
+    son
+    devam
+son
+f([1], ["a"])
+//! hata: 'dur' yalnızca döngü içinde kullanılabilir
+//! hata: 'devam' yalnızca döngü içinde kullanılabilir
+//! hata sayısı: 2

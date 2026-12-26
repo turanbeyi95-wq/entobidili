@@ -1,0 +1,32 @@
+yapı Adres
+    şehir: metin
+    postaKodu: tam?
+son
+yapı Müşteri
+    ad: metin
+    adres: Adres?
+    fonksiyon etiket(öz) -> metin
+        döndür "[{öz.ad}]"
+    son
+son
+
+değişken liste: dizi<Müşteri?> = [
+    Müşteri("Ayşe", Adres("İzmir", 35000)),
+    Müşteri("Can", yok),
+    yok,
+    Müşteri("Ece", Adres("Van", yok)),
+]
+her m liste içinde
+    yaz(m?.ad ?? "-", m?.adres?.şehir ?? "bilinmiyor", m?.adres?.postaKodu ?? 0, m?.etiket() ?? "?")
+son
+değişken ilk = liste[0]
+değişken pk = ilk?.adres?.postaKodu
+yaz(pk)
+değişken uzun = liste[1]?.ad?.uzunluk()
+yaz(uzun ?? -1)
+//> Ayşe İzmir 35000 [Ayşe]
+//> Can bilinmiyor 0 [Can]
+//> - bilinmiyor 0 ?
+//> Ece Van 0 [Ece]
+//> 35000
+//> 3

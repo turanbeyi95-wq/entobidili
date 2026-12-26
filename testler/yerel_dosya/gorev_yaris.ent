@@ -1,0 +1,25 @@
+// Aynı dosyaya aynı anda güvenli yazma: son hâl yazılanlardan biridir, geçici dosya kalmaz.
+fonksiyon yazdır(yol: metin, m: metin) -> tam fırlatır DosyaHatası
+    her i 0..200 içinde
+        dene dosyaYazGüvenli(yol, m)
+    son
+    döndür 1
+son
+değişken yol = argümanlar()[0]
+değişken a = başlat yazdır(yol, "aaaa".tekrarla(2000))
+değişken b = başlat yazdır(yol, "bb".tekrarla(1000))
+değişken c = başlat yazdır(yol, "c")
+eşle a.sonuç()
+    Tamam(x) => yaz("a", x)
+    Hatalı(h) => yaz("a", h)
+son
+eşle b.sonuç()
+    Tamam(x) => yaz("b", x)
+    Hatalı(h) => yaz("b", h)
+son
+eşle c.sonuç()
+    Tamam(x) => yaz("c", x)
+    Hatalı(h) => yaz("c", h)
+son
+değişken m = dene dosyaOku(yol)
+yaz(m.uzunluk() == 8000 veya m.uzunluk() == 2000 veya m.uzunluk() == 1)

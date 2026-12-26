@@ -1,0 +1,72 @@
+// Ondalık: işlem, karşılaştırma, kalan, yuvarlama, sınır değerler, yapı ve dizide taşıma, çağrı.
+yapı Nokta
+    x: ondalık
+    ad: metin
+    y: ondalık
+    fonksiyon uzunluk(öz) -> ondalık
+        döndür karekök(öz.x * öz.x + öz.y * öz.y)
+    son
+    fonksiyon ölçekle(değiştir öz, k: ondalık)
+        öz.x *= k
+        öz.y *= k
+    son
+son
+sabit HİÇ = 0.0 / 0.0
+sabit SINIRSIZ = 1.0 / 0.0
+fonksiyon karşılaştır(a: ondalık, b: ondalık)
+    yaz(a, b, a == b, a != b, a < b, a <= b, a > b, a >= b)
+    eğer a < b ise
+        yaz("küçük")
+    yoksa eğer değil (a <= b) ise
+        yaz("büyük ya da sırasız")
+    son
+    eğer a == b ise
+        yaz("eşit")
+    son
+    eğer a != b ise
+        yaz("farklı")
+    son
+son
+fonksiyon işlem(a: ondalık, b: ondalık)
+    yaz(a + b, a - b, a * b, a / b, a % b, -a, a.mutlak(), enBüyük(a, b), enKüçük(a, b))
+son
+sabit DEĞERLER = [0.0, -0.0, 1.0, -1.5, 2.5, 0.1, 1e300, -1e-300, 5e-324, 1.7976931348623157e308, HİÇ, SINIRSIZ, -SINIRSIZ]
+her a DEĞERLER içinde
+    her b DEĞERLER içinde
+        karşılaştır(a, b)
+        işlem(a, b)
+    son
+son
+her x [0.5, -0.5, 1.5, 2.5, -2.5, 0.49999999999999994, 4503599627370497.5, 9007199254740993.0, -9223372036854775808.0, 3.7, -3.7, -0.0] içinde
+    yaz(x.tam(), x.yuvarla(), x.taban(), x.tavan())
+son
+fonksiyon topla(xs: dizi<ondalık>) -> ondalık
+    değişken t = 0.0
+    her i, x xs içinde
+        t += x * (i + 1)
+    son
+    döndür t
+son
+değişken p = Nokta(3.0, "a", 4.0)
+yaz(p.uzunluk())
+p.ölçekle(0.5)
+yaz(p.x, p.y, p.uzunluk(), p == Nokta(1.5, "a", 2.0), topla([1.0, 2.5, -0.25]), topla([]))
+değişken d = [1.5, 2.5]
+d.ekle(HİÇ)
+yaz(d == d, [1.5] == [1.5], [0.0] == [-0.0], d.çıkar())
+fonksiyon çok(a: ondalık, b: ondalık, c: ondalık, d: ondalık, n: tam) -> ondalık
+    eğer n == 0 ise
+        döndür a - b * c / d
+    son
+    değişken e = a * 1.25
+    değişken f = çok(b, c, d, a, n - 1)
+    değişken g = çok(c, d, a, b, n - 2 + n % 2)
+    döndür e + f * 0.5 - g * 0.25 + a - b + c - d
+son
+yaz(çok(1.0, 2.0, 3.0, 4.0, 8))
+eşle 2.5
+    1.0 => yaz("bir")
+    2.5 => yaz("iki buçuk")
+    yoksa => yaz("öteki")
+son
+yaz((7).ondalık() / 2.0, 7 / 2.0, 1e16.tam(), (-9).mutlak(), enBüyük(3, 9), enKüçük(3, 9))

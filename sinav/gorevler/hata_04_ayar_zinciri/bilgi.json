@@ -1,0 +1,61 @@
+{
+  "kimlik": "hata_04_ayar_zinciri",
+  "kategori": "hata",
+  "baslik": "Katmanlı hata zinciriyle ayar dosyası",
+  "zorluk": 3,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/ayar.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "yapi",
+    "cesit",
+    "hata_yapi",
+    "hata_cesit",
+    "hata_firlatir",
+    "sarar",
+    "dene",
+    "yakala_cok_kol",
+    "genel_hata",
+    "turkce_harf",
+    "metin_yontemleri",
+    "esle_metin"
+  ],
+  "gorunur": [
+    "1",
+    "2"
+  ],
+  "python": false,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "bul_eksi_bir"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "yabanci_durum_kalip",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [],
+  "not": "Üç katmanlı neden zinciri yalnız 'sarar' durumlarıyla kurulur: DeğerHatası → SatırHatası.Değer → AyarHatası.Satır; sürücü genel Hata'nın neden() zincirini dolaşır, sarar'sız elle sarma (yakala h => fırlat Satır(h) işaretsiz durumla) zinciri koparır ve 'neden' satırları kaybolur. Kütüphanede dizi sabiti yazılamaz (en dış düzeyde yalnız tek değerli sabit). Değer '=' içerebilir (böl(\"=\")[1] yanlışını yakalar). kip Türkçe küçük harfle: ÜRETİM geçerli, ÜRETIM (noktasız I) geçersiz; Python lower() iki yönde de yanılır. Taşma 'aralık' iletisine gider, 'tam sayı olmalı'ya değil. Tekrar, değer denetiminden önce gelir. Kör inceleme (2026-11-01): vaka 19 (ad var, port yok → Eksik(port); önceden hiç sınanmıyordu) ve vaka 20 (port = -80: eksi işaret ve port alt sınırı) eklendi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin ve sürücü gorev.md ile birebir aynı. Eksik kapsam: 'zorunlu alan eksik: port' çıktısı hiçbir vakada üretilmiyordu (yalnız ad eksikliği sınanıyordu); port'un alt sınırı ve '-' işareti de hiç sınanmıyordu. Port denetimini tümden unutan ve port'un alt sınırını atlayan iki yanlış çözüm 18 vakanın 18'ini de geçiyordu (ölçüldü).",
+    "degisiklik": "Gizli vaka 19 eklendi (`# port unutuldu`, `ad = x`, `işçi = 2`, `kip = üretim`; sonuç Eksik(port)). Gizli vaka 20 eklendi (`ad = x`, `port = -80`; sonuç aralık hatası). İki yanlış çözüm artık yakalanıyor. bilgi.json'a not eki ve inceleme kaydı yazıldı. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ hata_04_ayar_zinciri (20 vaka), uyarı yok",
+    "icerik_sha": "4511ea69bc8e",
+    "gorev_md_sha256": "1107bb0cbcdc",
+    "ozet": "Sorun: 'zorunlu alan eksik: port' hiçbir vakada üretilmiyordu; port'un alt sınırı ve '-' işareti sınanmıyordu (port denetimini unutan ya da alt sınırı atlayan çözüm 18/18 geçiyordu). Değişiklik: vaka 19 (ad var, port yok) ve vaka 20 (port = -80) eklendi."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "752c84e1b9fe"
+  }
+}

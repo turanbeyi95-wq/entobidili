@@ -1,0 +1,34 @@
+--- rapor
+K5 kalem 0 x 82 = 0
+K2 kalem 0 x 355 = 0
+toplam 0
+zaten var K6
+yetersiz K2: istenen 16, var 0
+--- rapor
+K5 kalem 0 x 109 = 0
+K2 kalem 0 x 355 = 0
+K6 defter 0 x 19 = 0
+toplam 0
+yetersiz K6: istenen 23, var 0
+zaten var K6
+zaten var K2
+yetersiz K6: istenen 40, var 22
+--- rapor
+K5 kalem 46 x 109 = 5014
+K2 kalem 0 x 315 = 0
+K6 defter 22 x 19 = 418
+K1 cetvel 39 x 51 = 1989
+toplam 7421
+--- rapor
+K5 kalem 46 x 109 = 5014
+K2 kalem 0 x 315 = 0
+K6 defter 22 x 19 = 418
+K1 cetvel 39 x 51 = 1989
+toplam 7421
+yetersiz K6: istenen 37, var 22
+--- rapor
+K5 kalem 46 x 109 = 5014
+K2 kalem 0 x 315 = 0
+K6 defter 21 x 19 = 399
+K1 cetvel 39 x 51 = 1989
+toplam 7402

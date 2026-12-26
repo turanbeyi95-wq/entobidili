@@ -1,0 +1,15 @@
+{
+  "öğrenciler": [
+    {
+      "ad": "Selin",
+      "notlar": [
+        100,
+        0
+      ],
+      "ortalama": 50,
+      "durum": "geçti"
+    }
+  ],
+  "sınıfOrtalaması": 50,
+  "hatalıSatır": 8
+}

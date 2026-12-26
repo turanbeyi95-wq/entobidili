@@ -1,0 +1,22 @@
+// Eşiği aşan diziler büyürken sayfalar kopyalanmadan taşınır: içerik korunmalı, sızıntı olmamalı.
+yapı Nokta
+    x: tam
+    y: tam
+son
+fonksiyon doldur(n: tam) -> tam
+    değişken a = [0]
+    değişken b = [Nokta(x: 0, y: 0)]
+    her i 1..n içinde
+        a.ekle(i * 3)
+        b.ekle(Nokta(x: i, y: -i))
+    son
+    değişken t = 0
+    her i 0..n içinde
+        eğer a[i] != i * 3 veya b[i].x != i veya b[i].y != -i ise
+            döndür -1
+        son
+        t += a[i] + b[i].x + b[i].y
+    son
+    döndür t
+son
+yaz(doldur(1000), doldur(200000), doldur(600000))

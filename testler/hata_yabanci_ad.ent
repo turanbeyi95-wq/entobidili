@@ -1,0 +1,12 @@
+// Yazım hatası çıkarmayan sözcükler denetçide "tanımlı değil" olur; karşılığı öneride durur.
+fonksiyon f(x: string) -> tam
+    yazdır(x)
+    değişken y = boş
+    değilse
+    döndür 1
+son
+//! hata sayısı: 4
+//! hata: Entobi'de bunun karşılığı: metin
+//! hata: Entobi'de bunun karşılığı: yaz(...)
+//! hata: Entobi'de bunun karşılığı: yok
+//! hata: Entobi'de bunun karşılığı: yoksa

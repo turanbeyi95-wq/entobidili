@@ -1,0 +1,17 @@
+kullan standart/desen
+
+değişken notlar = dene desen.yeni("'[not:' değil [']']* ']'")
+değişken telefon = dene desen.yeni("sözcükSınırı ('0' ' '?)? '5' rakam 2 ' '? rakam 3 ' '? rakam 2 ' '? rakam 2 sözcükSınırı")
+değişken boşluklar = dene desen.yeni("' '+")
+değişken işaret = dene desen.yeni("' ' i: ([',.!?'])")
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    s = boşluklar.değiştir(telefon.değiştir(notlar.değiştir(s, ""), "***"), " ")
+    s = işaret.dönüştür(s, fonksiyon(e: desen.Eşleşme) -> metin
+        döndür e.al("i") ?? ""
+    son)
+    yaz(s.kırp())
+son

@@ -1,0 +1,2 @@
+değişken d: dizi<tam> = (-9223372036854775807 - 1)..9
+yaz(d.uzunluk())

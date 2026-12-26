@@ -1,0 +1,5 @@
+//! panik: bellek: adres 4097, 2 baytın katı değil
+fonksiyon al(d: dilim<doğal16>) -> tam
+    döndür d.uzunluk()
+son
+yaz(güvensiz "hizasız adres denenir" al(bellek<doğal16>(4097, 1)))

@@ -1,0 +1,35 @@
+/boy 200 http://127.0.0.1:K/boy [merhaba]
+/parca 200 http://127.0.0.1:K/parca [merhaba]
+/kapan 200 http://127.0.0.1:K/kapan [merhaba]
+/turkce 200 http://127.0.0.1:K/turkce [ĞİŞğışç€]
+/404 404 http://127.0.0.1:K/404 [yok]
+/bos 204 http://127.0.0.1:K/bos []
+/iki-boy hata: http://127.0.0.1:K/iki-boy adresinin yanıtı okunamadı: gövdenin boyu belirsiz
+/yarim hata: http://127.0.0.1:K/yarim adresinin yanıtı okunamadı: yarıda kesildi
+/yarim-parca hata: http://127.0.0.1:K/yarim-parca adresinin yanıtı okunamadı: yarıda kesildi
+/ara 200 http://127.0.0.1:K/ara [ok]
+/gizli 200 http://localhost:K/kim?x=%C5%9F%20y [temiz]
+/dongu hata: http://127.0.0.1:K/dongu adresi durmadan başka adrese yönlendiriyor
+/copuk hata: http://127.0.0.1:K/copuk adresinin yanıtı okunamadı: HTTP yanıtı değil
+hata: http://127.0.0.1:K/boy adresinin yanıtı izin verilen 6 bayttan büyük
+200 http://127.0.0.1:K/boy [merhaba]
+hata: http://127.0.0.1:K/parca adresinin yanıtı izin verilen 6 bayttan büyük
+hata: http://127.0.0.1:K/kapan adresinin yanıtı izin verilen 6 bayttan büyük
+hata: http://127.0.0.1:K/sus süresinde yanıtını bitirmedi
+hata: http://127.0.0.1:K/damla süresinde yanıtını bitirmedi
+302 http://127.0.0.1:K/gizli []
+200 http://127.0.0.1:K/boy []
+201 http://127.0.0.1:K/yanki [POST /yanki HTTP/1.1|host: 127.0.0.1:K|user-agent: entobi|accept: */*|accept-encoding: gzip|x-ek: a|content-type: text/plain|content-length: 6|connection: close||çay=1]
+200 doğru
+201 doğru
+299 doğru
+300 yanlış
+404 yanlış
+hata: http://127.0.0.1:K/boy-harfli adresinin yanıtı okunamadı: gövdenin boyu belirsiz
+200 http://localhost:K/boy [merhaba]
+a=1, b
+c=2 x, y yok doğru
+hata: 127.0.0.1:1: bağlanılamadı, bu kapıda dinleyen yok
+127.0.0.1 ham merhaba
+ham birinci | ham ikinci
+127.0.0.1:K süresinde yanıt vermedi 0

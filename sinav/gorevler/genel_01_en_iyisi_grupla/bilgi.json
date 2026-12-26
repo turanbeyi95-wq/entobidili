@@ -1,0 +1,40 @@
+{
+  "kimlik": "genel_01_en_iyisi_grupla",
+  "kategori": "genel",
+  "baslik": "Genel seçme ve gruplama kütüphanesi",
+  "zorluk": 1,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/toplu.ent"
+  ],
+  "ozellikler": [
+    "genel_fonksiyon",
+    "fonksiyon_degeri",
+    "yok_guvenligi",
+    "daraltma",
+    "harita",
+    "modul",
+    "acik",
+    "kapanis"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Genel fonksiyon + fonksiyon değeri parametresi (fonksiyon(T, T) -> mantık, fonksiyon(T) -> metin); ana program aynı fonksiyonları Ürün, metin ve tam ile çağırdığı için genel yazım zorunlu. İçeride tipin yazılması gereken yerler: 'değişken en: T? = yok' (yalın 'değişken en = yok' T003 verir ve öneri olarak ilgisiz 'metin?' gösterir), 'harita<metin, dizi<T>> = [:]'. Vakalar eşitlikte ilk adayın kaldığını (dahaİyi(x, a) sırası ve katılığı), grupların ilk görülme sırasını, ilkUyan'ın ilk eşleşmeyi döndürdüğünü ve boş girdiyi sınar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "✓ genel_01_en_iyisi_grupla (6 vaka), uyarı yok",
+    "icerik_sha": "ed63639df8d9"
+  }
+}

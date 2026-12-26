@@ -1,0 +1,39 @@
+// Metindeki sayıyı verilen tabanda okuma: `ikili()` ve `onaltılı()`nın tersi.
+yaz(dene "01000001".tam(2), dene "ff".tam(16), dene "FF".tam(16), dene "-17".tam(8), dene " +1_000 ".tam(2), "zz".tam(16) yakala _ => -1)
+//> 65 255 255 -15 8 -1
+fonksiyon oku_(m: metin, taban: tam) -> metin
+    sabit x = m.tam(taban) yakala h => döndür h.mesaj()
+    döndür "{x}"
+son
+her m, t ["": 2, "  ": 2, "102": 2, "0x1f": 16, "1__0": 2, "_1": 2, "1_": 2, "-": 10, "- 1": 10, "ı": 16, "８": 16] içinde
+    yaz(oku_(m, t))
+son
+//> boş metin sayıya çevrilemez
+//> boş metin sayıya çevrilemez
+//> "102" 2 tabanında sayıya çevrilemez
+//> "0x1f" 16 tabanında sayıya çevrilemez
+//> "1__0" 2 tabanında sayıya çevrilemez
+//> "_1" 2 tabanında sayıya çevrilemez
+//> "1_" 2 tabanında sayıya çevrilemez
+//> "-" 10 tabanında sayıya çevrilemez
+//> "- 1" 10 tabanında sayıya çevrilemez
+//> "ı" 16 tabanında sayıya çevrilemez
+//> "８" 16 tabanında sayıya çevrilemez
+yaz(oku_("7fffffffffffffff", 16), oku_("-8000000000000000", 16))
+//> 9223372036854775807 -9223372036854775808
+yaz(oku_("8000000000000000", 16), "|", oku_("-8000000000000001", 16), "|", oku_("99999999999999999999z", 10))
+//> "8000000000000000" sayı sınırını aşıyor | "-8000000000000001" sayı sınırını aşıyor | "99999999999999999999z" 10 tabanında sayıya çevrilemez
+// Metni ikiliye çevirip geri okumak
+değişken ikilik: dizi<metin> = []
+her b "Çay".baytlar() içinde
+    ikilik.ekle(b.ikili(8))
+son
+sabit yazı = ikilik.birleştir(" ")
+yaz(yazı)
+//> 11000011 10000111 01100001 01111001
+değişken geri: dizi<bayt> = []
+her p yazı.böl(" ") içinde
+    geri.ekle((dene p.tam(2)).bayt())
+son
+yaz(dene geri.metneÇevir())
+//> Çay

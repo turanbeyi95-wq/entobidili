@@ -1,0 +1,10 @@
+satır 2: KI-1 tanımlı değil
+satır 3: İ-9 tanımlı değil
+satır 4: bilinmeyen hareket 'iade'
+satır 5: bilinmeyen hareket 'GIRIŞ'
+satır 7: Kİ-1 için yetersiz stok (istenen 50, mevcut 10)
+satır 8: Kİ-1 zaten tanımlı
+uyarı: Kİ-1 kritik seviyede (kalan 2, kritik 5)
+stok durumu:
+Kİ-1 Kitap Ayracı: 1 (kritik)
+hatalı satır: 6

@@ -1,0 +1,5 @@
+fonksiyon f(n: tam) -> tam
+    döndür f(n + 1) + 1
+son
+yaz("önce")
+yaz(f(0))

@@ -1,0 +1,13 @@
+yarat Kaya can=5 can=7 güç=3 güç=1
+yarat Deniz ad=Ege
+yarat Deniz galibiyet=5
+yarat Deniz zırh=2 hız=1 uç=2
+göster Deniz
+yarat Deniz zırh=2
+yarat Kaya hız=1
+saldır Kaya Deniz
+saldır Deniz Kaya
+yarat deniz
+saldır deniz Kaya
+saldır deniz Kaya
+saldır Kaya deniz

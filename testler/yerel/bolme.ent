@@ -1,0 +1,221 @@
+// Sabite bölme ve kalan: bütün bölen sınıfları, sınır değerlerde (beklenen Python'un // ve % sonucu).
+fonksiyon karış(t: tam, x: tam) -> tam
+    döndür (t * 31 + x % 1000003) % 1000003
+son
+değişken sayılar = [-9223372036854775807, -9223372036854775806, -4611686018427387905, -4611686018427387904, -4611686018427387903, -1000000000000000001, -1000000000000000000, -999999999999999999, -4294967297, -4294967296, -4294967295, -2147483649, -2147483648, -2147483647, -101, -100, -99, -4, -3, -2, -1, 0, 1, 2, 3, 4, 99, 100, 101, 2147483647, 2147483648, 2147483649, 4294967295, 4294967296, 4294967297, 999999999999999999, 1000000000000000000, 1000000000000000001, 4611686018427387903, 4611686018427387904, 4611686018427387905, 9223372036854775806, 9223372036854775807]
+fonksiyon b0() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 1), x % 1)
+    son
+    döndür t
+son
+yaz(1, b0())
+fonksiyon b1() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 2), x % 2)
+    son
+    döndür t
+son
+yaz(2, b1())
+fonksiyon b2() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 3), x % 3)
+    son
+    döndür t
+son
+yaz(3, b2())
+fonksiyon b3() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 5), x % 5)
+    son
+    döndür t
+son
+yaz(5, b3())
+fonksiyon b4() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 7), x % 7)
+    son
+    döndür t
+son
+yaz(7, b4())
+fonksiyon b5() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 8), x % 8)
+    son
+    döndür t
+son
+yaz(8, b5())
+fonksiyon b6() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 10), x % 10)
+    son
+    döndür t
+son
+yaz(10, b6())
+fonksiyon b7() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 64), x % 64)
+    son
+    döndür t
+son
+yaz(64, b7())
+fonksiyon b8() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 100), x % 100)
+    son
+    döndür t
+son
+yaz(100, b8())
+fonksiyon b9() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 641), x % 641)
+    son
+    döndür t
+son
+yaz(641, b9())
+fonksiyon b10() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 1000003), x % 1000003)
+    son
+    döndür t
+son
+yaz(1000003, b10())
+fonksiyon b11() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 2147483647), x % 2147483647)
+    son
+    döndür t
+son
+yaz(2147483647, b11())
+fonksiyon b12() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 2147483648), x % 2147483648)
+    son
+    döndür t
+son
+yaz(2147483648, b12())
+fonksiyon b13() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 4294967296), x % 4294967296)
+    son
+    döndür t
+son
+yaz(4294967296, b13())
+fonksiyon b14() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 4294967297), x % 4294967297)
+    son
+    döndür t
+son
+yaz(4294967297, b14())
+fonksiyon b15() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 6700417), x % 6700417)
+    son
+    döndür t
+son
+yaz(6700417, b15())
+fonksiyon b16() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 2305843009213693953), x % 2305843009213693953)
+    son
+    döndür t
+son
+yaz(2305843009213693953, b16())
+fonksiyon b17() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 4611686018427387903), x % 4611686018427387903)
+    son
+    döndür t
+son
+yaz(4611686018427387903, b17())
+fonksiyon b18() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 4611686018427387904), x % 4611686018427387904)
+    son
+    döndür t
+son
+yaz(4611686018427387904, b18())
+fonksiyon b19() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 4611686018427387905), x % 4611686018427387905)
+    son
+    döndür t
+son
+yaz(4611686018427387905, b19())
+fonksiyon b20() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 9223372036854775806), x % 9223372036854775806)
+    son
+    döndür t
+son
+yaz(9223372036854775806, b20())
+fonksiyon b21() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / 9223372036854775807), x % 9223372036854775807)
+    son
+    döndür t
+son
+yaz(9223372036854775807, b21())
+fonksiyon b22() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / -1), x % -1)
+    son
+    döndür t
+son
+yaz(-1, b22())
+fonksiyon b23() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / -2), x % -2)
+    son
+    döndür t
+son
+yaz(-2, b23())
+fonksiyon b24() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / -3), x % -3)
+    son
+    döndür t
+son
+yaz(-3, b24())
+fonksiyon b25() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / -10), x % -10)
+    son
+    döndür t
+son
+yaz(-10, b25())
+fonksiyon b26() -> tam
+    değişken t = 0
+    her x sayılar içinde
+        t = karış(karış(t, x / -2147483649), x % -2147483649)
+    son
+    döndür t
+son
+yaz(-2147483649, b26())

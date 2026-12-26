@@ -1,0 +1,1144 @@
+// Entobi standart kütüphanesi: sıkıştırma (gzip, zlib, zip; öneri 019)
+//
+// Kullanım:
+//   kullan standart/sıkıştırma
+//   değişken küçük = sıkıştırma.gzip(veri)
+//   değişken geri = dene sıkıştırma.gzipAç(küçük)
+//   değişken paket = sıkıştırma.zip(["a.txt": veri])
+//   her ad, içerik dene sıkıştırma.zipAç(paket) içinde …
+//
+// Yöntem DEFLATE'tir (RFC 1951); sarmaları RFC 1950 (zlib), RFC 1952 (gzip), PKWARE APPNOTE (zip).
+kullan standart/özet
+
+açık çeşit SıkıştırmaHatası genişler uygula HataTürü
+    BozukVeri(açıklama: metin)
+    ÇokBüyük(enÇok: tam)
+    Desteklenmiyor(açıklama: metin)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            BozukVeri(a) => döndür "sıkıştırılmış veri bozuk: {a}"
+            ÇokBüyük(n) => döndür "açılan veri {n} baytlık sınırı aşıyor; güveniyorsanız 'enÇok' ile büyütün"
+            Desteklenmiyor(a) => döndür "sıkıştırma: {a} desteklenmiyor"
+        son
+    son
+son
+
+açık sabit BİR_GB = 1_073_741_824
+// Açıcının ilk çizelgesi: bu kadar bitlik kodlar tek bakışta çözülür.
+sabit KISA = 10
+sabit YARIM = "veri yarım"
+
+// Uzunluk (257…285) ve uzaklık (0…29) kodlarının tabanı ve ek bit sayısı: taban · 16 + ek.
+fonksiyon uzunlukKodları() -> dizi<tam, 32>
+    değişken r: dizi<tam, 32> = [0; 32]
+    değişken taban = 3
+    her i 0..28 içinde
+        sabit ek = eğer i < 8 ise 0 yoksa i / 4 - 1 son
+        r[i] = taban * 16 + ek
+        taban += 1 << ek
+    son
+    r[28] = 258 * 16
+    döndür r
+son
+
+fonksiyon uzaklıkKodları() -> dizi<tam, 32>
+    değişken r: dizi<tam, 32> = [0; 32]
+    değişken taban = 1
+    her i 0..30 içinde
+        sabit ek = eğer i < 4 ise 0 yoksa i / 2 - 1 son
+        r[i] = taban * 16 + ek
+        taban += 1 << ek
+    son
+    döndür r
+son
+
+fonksiyon tersBit(x: tam, n: tam) -> tam
+    değişken r = 0
+    her i 0..n içinde
+        r = (r << 1) | ((x >> i) & 1)
+    son
+    döndür r
+son
+
+// ==================================================================== açma
+
+yapı Ağaç
+    // Kodun alttaki KISA biti → simge · 16 + boy; 0: kod daha uzun ya da yok.
+    kısa: dizi<doğal16, 1024> = [0; 1024]
+    // Her boydaki kod sayısı ve boy sırasıyla simgeler (uzun kodlar için).
+    sayı: dizi<tam, 16> = [0; 16]
+    simge: dizi<doğal16, 320> = [0; 320]
+son
+
+// Kod boylarından ağaç. Eksik ağaca yalnız `eksikOlur` ise ve boş ya da tek kodluysa izin var; olmayan kod kullanılırsa hatadır.
+fonksiyon ağaçKur(boylar: dilim<bayt>, eksikOlur: mantık) -> Ağaç fırlatır SıkıştırmaHatası
+    değişken a = Ağaç()
+    her b boylar içinde
+        a.sayı[b] = a.sayı[b] + 1
+    son
+    a.sayı[0] = 0
+    değişken boş = 1
+    değişken enUzun = 0
+    değişken yer: dizi<tam, 17> = [0; 17]
+    değişken kod: dizi<tam, 17> = [0; 17]
+    her b 1..16 içinde
+        boş = boş * 2 - a.sayı[b]
+        eğer boş < 0 ise
+            fırlat SıkıştırmaHatası.BozukVeri("kod çizelgesi taşıyor")
+        son
+        eğer a.sayı[b] > 0 ise
+            enUzun = b
+        son
+        yer[b + 1] = yer[b] + a.sayı[b]
+        kod[b + 1] = (kod[b] + a.sayı[b]) * 2
+    son
+    eğer boş > 0 ve (değil eksikOlur veya enUzun > 1) ise
+        fırlat SıkıştırmaHatası.BozukVeri("kod çizelgesi eksik")
+    son
+    her s, b boylar içinde
+        eğer b > 0 ise
+            a.simge[yer[b]] = s.doğal16()
+            yer[b] = yer[b] + 1
+            sabit k = tersBit(kod[b], b.tam())
+            kod[b] = kod[b] + 1
+            eğer b <= KISA ise
+                değişken i = k
+                döngü i < 1024 iken
+                    a.kısa[i] = (s * 16 + b.tam()).doğal16()
+                    i += 1 << b
+                son
+            son
+        son
+    son
+    döndür a
+son
+
+// Kısa çizelgede olmayan kod: simge · 16 + boy; böyle kod yoksa -1.
+fonksiyon uzunKod(a: Ağaç, depo: doğal64) -> tam
+    değişken kod = 0
+    değişken ilk = 0
+    değişken yer = 0
+    her b 1..16 içinde
+        kod = kod | ((depo >> (b - 1)) & 1).tam()
+        sabit n = a.sayı[b]
+        eğer kod - ilk < n ise
+            döndür a.simge[yer + kod - ilk].tam() * 16 + b
+        son
+        yer += n
+        ilk = (ilk + n) * 2
+        kod = kod * 2
+    son
+    döndür -1
+son
+
+yapı Okur
+    yer: tam
+    depo: doğal64 = 0
+    bit: tam = 0
+son
+
+// Depoyu en az 56 bite doldurur (verinin sonunda daha az).
+fonksiyon doldur(değiştir o: Okur, v: dilim<bayt>)
+    döngü o.bit <= 56 ve o.yer < v.uzunluk() iken
+        o.depo = o.depo | (v[o.yer].doğal64() << o.bit)
+        o.yer += 1
+        o.bit += 8
+    son
+son
+
+// En çok 16 bit.
+fonksiyon al(değiştir o: Okur, v: dilim<bayt>, n: tam) -> tam fırlatır SıkıştırmaHatası
+    eğer o.bit < n ise
+        doldur(değiştir o, v)
+        eğer o.bit < n ise
+            fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+        son
+    son
+    sabit x = o.depo.sarmalıTam() & ((1 << n) - 1)
+    o.depo = o.depo >> n
+    o.bit -= n
+    döndür x
+son
+
+yapı Ağaçlar
+    harf: Ağaç
+    uzaklık: Ağaç
+son
+
+fonksiyon sabitAğaçlar() -> Ağaçlar fırlatır SıkıştırmaHatası
+    değişken b: dizi<bayt, 320> = [8; 320]
+    her i 144..256 içinde
+        b[i] = 9
+    son
+    her i 256..280 içinde
+        b[i] = 7
+    son
+    her i 288..320 içinde
+        b[i] = 5
+    son
+    döndür Ağaçlar(dene ağaçKur(b[0..288], yanlış), dene ağaçKur(b[288..320], yanlış))
+son
+
+// Kod boylarının blok başındaki yazılış sırası.
+fonksiyon boySırası() -> dizi<tam, 19>
+    döndür [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+son
+
+fonksiyon değişkenAğaçlar(değiştir o: Okur, v: dilim<bayt>) -> Ağaçlar fırlatır SıkıştırmaHatası
+    sabit harfSayısı = (dene al(değiştir o, v, 5)) + 257
+    sabit uzaklıkSayısı = (dene al(değiştir o, v, 5)) + 1
+    sabit boySayısı = (dene al(değiştir o, v, 4)) + 4
+    eğer harfSayısı > 286 veya uzaklıkSayısı > 30 ise
+        fırlat SıkıştırmaHatası.BozukVeri("kod sayısı fazla")
+    son
+    sabit sıra = boySırası()
+    değişken ilk: dizi<bayt, 19> = [0; 19]
+    her i 0..boySayısı içinde
+        ilk[sıra[i]] = (dene al(değiştir o, v, 3)).bayt()
+    son
+    sabit boyAğacı = dene ağaçKur(ilk, yanlış)
+    değişken b: dizi<bayt, 320> = [0; 320]
+    değişken i = 0
+    sabit n = harfSayısı + uzaklıkSayısı
+    döngü i < n iken
+        doldur(değiştir o, v)
+        sabit k = boyAğacı.kısa[(o.depo & 1023).tam()].tam()
+        // Bu ağaç eksiksizdir, tanımsız kodu yoktur.
+        eğer k & 15 > o.bit ise
+            fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+        son
+        dene al(değiştir o, v, k & 15)
+        sabit s = k >> 4
+        eğer s < 16 ise
+            b[i] = s.bayt()
+            i += 1
+            devam
+        son
+        değişken değer: bayt = 0
+        değişken kez = 0
+        eğer s == 16 ise
+            eğer i == 0 ise
+                fırlat SıkıştırmaHatası.BozukVeri("yinelenecek kod boyu yok")
+            son
+            değer = b[i - 1]
+            kez = 3 + (dene al(değiştir o, v, 2))
+        yoksa eğer s == 17 ise
+            kez = 3 + (dene al(değiştir o, v, 3))
+        yoksa
+            kez = 11 + (dene al(değiştir o, v, 7))
+        son
+        eğer i + kez > n ise
+            fırlat SıkıştırmaHatası.BozukVeri("kod boyları taşıyor")
+        son
+        her _j 0..kez içinde
+            b[i] = değer
+            i += 1
+        son
+    son
+    eğer b[256] == 0 ise
+        fırlat SıkıştırmaHatası.BozukVeri("blok sonu kodu yok")
+    son
+    döndür Ağaçlar(dene ağaçKur(b[0..harfSayısı], doğru), dene ağaçKur(b[harfSayısı..n], doğru))
+son
+
+// Eksi sınır programcı hatasıdır.
+fonksiyon sınırDenetle(enÇok: tam)
+    eğer enÇok < 0 ise
+        panik("sıkıştırma: enÇok eksi olamaz: {enÇok}")
+    son
+son
+
+fonksiyon sınırAşıldı(enÇok: tam) -> SıkıştırmaHatası
+    döndür eğer enÇok < 0 ise SıkıştırmaHatası.BozukVeri("açılan veri yazan boydan büyük") yoksa SıkıştırmaHatası.ÇokBüyük(enÇok) son
+son
+
+// Kodlanmış tek bloğu açar. Sıcak döngü kendi fonksiyonundadır: az değişkenle hepsi yazmaçta kalır.
+fonksiyon blokAç(
+    değiştir r: dizi<bayt>, değiştir o: Okur, v: dilim<bayt>, ağ: Ağaçlar, ilkBoy: tam, sınır: tam, enÇok: tam
+) fırlatır SıkıştırmaHatası
+    sabit uzunluklar = uzunlukKodları()
+    sabit uzaklıklar = uzaklıkKodları()
+    sabit harfler = ağ.harf.kısa
+    sabit uzaklar = ağ.uzaklık.kısa
+    değişken yer = o.yer
+    değişken depo = o.depo
+    değişken bit = o.bit
+    döngü
+        // Bir uzunluk ve uzaklık en çok 15 + 5 + 15 + 13 = 48 bittir: depo bir turda bir kez dolar.
+        eğer bit < 48 ise
+            döngü bit <= 56 ve yer < v.uzunluk() iken
+                depo = depo | (v[yer].doğal64() << bit)
+                yer += 1
+                bit += 8
+            son
+        son
+        değişken k = harfler[(depo & 1023).tam()].tam()
+        eğer k == 0 ise
+            k = uzunKod(ağ.harf, depo)
+        son
+        eğer k < 0 ise
+            fırlat SıkıştırmaHatası.BozukVeri("tanımsız kod")
+        son
+        depo = depo >> (k & 15)
+        bit -= k & 15
+        sabit s = k >> 4
+        eğer s < 256 ise
+            eğer bit < 0 ise
+                fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+            son
+            eğer r.uzunluk() >= sınır ise
+                fırlat sınırAşıldı(enÇok)
+            son
+            r.ekle(s.bayt())
+            devam
+        son
+        eğer s == 256 ise
+            dur
+        son
+        eğer s > 285 ise
+            fırlat SıkıştırmaHatası.BozukVeri("tanımsız kod")
+        son
+        sabit u = uzunluklar[s - 257]
+        sabit uzun = (u >> 4) + (depo & ((1 << (u & 15)) - 1)).tam()
+        depo = depo >> (u & 15)
+        bit -= u & 15
+        k = uzaklar[(depo & 1023).tam()].tam()
+        eğer k == 0 ise
+            k = uzunKod(ağ.uzaklık, depo)
+        son
+        eğer k < 0 veya k >> 4 > 29 ise
+            fırlat SıkıştırmaHatası.BozukVeri("tanımsız kod")
+        son
+        depo = depo >> (k & 15)
+        bit -= k & 15
+        sabit z = uzaklıklar[k >> 4]
+        sabit uzak = (z >> 4) + (depo & ((1 << (z & 15)) - 1)).tam()
+        depo = depo >> (z & 15)
+        bit -= z & 15
+        eğer bit < 0 ise
+            fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+        son
+        sabit kaynak = r.uzunluk() - uzak
+        eğer kaynak < ilkBoy ise
+            fırlat SıkıştırmaHatası.BozukVeri("uzaklık verinin başını aşıyor")
+        son
+        eğer r.uzunluk() + uzun > sınır ise
+            fırlat sınırAşıldı(enÇok)
+        son
+        her j 0..uzun içinde
+            r.ekle(r[kaynak + j])
+        son
+    son
+    eğer bit < 0 ise
+        fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+    son
+    o = Okur(yer, depo, bit)
+son
+
+// `v[baş..]`daki DEFLATE verisini `r`nin sonuna açar; verinin bittiği yeri verir. `r`nin boyu `sınır`ı geçemez; `enÇok` iletide
+// yazılacak sınırdır, -1: sınır dosyada yazan boydur.
+fonksiyon açıcı(değiştir r: dizi<bayt>, v: dilim<bayt>, baş: tam, sınır: tam, enÇok: tam) -> tam fırlatır SıkıştırmaHatası
+    sabit ilkBoy = r.uzunluk()
+    değişken o = Okur(baş)
+    döngü
+        sabit sonBlok = dene al(değiştir o, v, 1)
+        sabit tür = dene al(değiştir o, v, 2)
+        eğer tür == 3 ise
+            fırlat SıkıştırmaHatası.BozukVeri("blok türü yanlış")
+        son
+        eğer tür == 0 ise
+            // Düz blok bayt sınırında başlar.
+            dene al(değiştir o, v, o.bit % 8)
+            sabit n = dene al(değiştir o, v, 16)
+            eğer (dene al(değiştir o, v, 16)) != n ^ 0xffff ise
+                fırlat SıkıştırmaHatası.BozukVeri("düz bloğun boyu tutmuyor")
+            son
+            sabit i = o.yer - o.bit / 8
+            eğer i + n > v.uzunluk() ise
+                fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+            son
+            eğer r.uzunluk() + n > sınır ise
+                fırlat sınırAşıldı(enÇok)
+            son
+            her j i..i + n içinde
+                r.ekle(v[j])
+            son
+            o = Okur(i + n)
+        yoksa
+            sabit ağ = eğer tür == 1 ise dene sabitAğaçlar() yoksa dene değişkenAğaçlar(değiştir o, v) son
+            dene blokAç(değiştir r, değiştir o, v, ağ, ilkBoy, sınır, enÇok)
+        son
+        eğer sonBlok == 1 ise
+            döndür o.yer - o.bit / 8
+        son
+    son
+son
+
+// ==================================================================== sıkıştırma
+
+yapı Yazar
+    r: dizi<bayt> = []
+    depo: doğal64 = 0
+    bit: tam = 0
+
+    // `n` ≤ 32; `x`in üst bitleri sıfır.
+    fonksiyon yaz(değiştir öz, x: tam, n: tam)
+        öz.depo = öz.depo | x.doğal64().sarmalıKaydır(öz.bit)
+        öz.bit += n
+        döngü öz.bit >= 8 iken
+            öz.r.ekle((öz.depo & 255).bayt())
+            öz.depo = öz.depo >> 8
+            öz.bit -= 8
+        son
+    son
+
+    fonksiyon hizala(değiştir öz)
+        eğer öz.bit > 0 ise
+            öz.r.ekle((öz.depo & 255).bayt())
+            öz.depo = 0
+            öz.bit = 0
+        son
+    son
+son
+
+// Sıklıklara göre toplamı en küçük kod boyları; hiçbiri `sınır`ı aşmaz (paket birleştirme). En az iki kod verilir: tek kodlu
+// ağacı her açıcı tanımaz.
+fonksiyon kodBoyları(sıklık: dilim<tam>, sınır: tam) -> dizi<bayt>
+    değişken yaprak: dizi<tam> = []
+    değişken boy: dizi<bayt> = [0; sıklık.uzunluk()]
+    her s, n sıklık içinde
+        eğer n > 0 ise
+            yaprak.ekle(n * 1024 + s)
+        son
+    son
+    her s 0..2 içinde
+        eğer yaprak.uzunluk() < 2 ve sıklık[s] == 0 ise
+            yaprak.ekle(1024 + s)
+        son
+    son
+    yaprak.sırala()
+    sabit n = yaprak.uzunluk()
+    // Düzeyler alttan üste: her düzey yapraklar ile bir alttakinin ikişerlenmiş paketlerinin birleşimidir. `paketMi`: hangisi paket.
+    değişken düzeyler: dizi<dizi<mantık>> = []
+    değişken önceki: dizi<tam> = []
+    her _d 0..sınır içinde
+        değişken ağırlık: dizi<tam> = []
+        değişken paketMi: dizi<mantık> = []
+        değişken y = 0
+        değişken p = 0
+        döngü y < n veya p + 1 < önceki.uzunluk() iken
+            sabit paket = eğer p + 1 < önceki.uzunluk() ise önceki[p] + önceki[p + 1] yoksa enBüyükTam() son
+            eğer y < n ve yaprak[y] / 1024 <= paket ise
+                ağırlık.ekle(yaprak[y] / 1024)
+                paketMi.ekle(yanlış)
+                y += 1
+            yoksa
+                ağırlık.ekle(paket)
+                paketMi.ekle(doğru)
+                p += 2
+            son
+        son
+        düzeyler.ekle(paketMi)
+        önceki = ağırlık
+    son
+    // En üstten ilk 2n - 2 öğe seçilir; seçilen her yaprak kodu bir bit uzatır, her paket altta iki öğe seçtirir.
+    değişken seçilen = 2 * n - 2
+    her d 0..sınır içinde
+        sabit paketMi = düzeyler[sınır - 1 - d]
+        değişken yapraklar = 0
+        her i 0..seçilen içinde
+            eğer değil paketMi[i] ise
+                sabit s = yaprak[yapraklar] % 1024
+                boy[s] = boy[s] + 1
+                yapraklar += 1
+            son
+        son
+        seçilen = 2 * (seçilen - yapraklar)
+    son
+    döndür boy
+son
+
+fonksiyon enBüyükTam() -> tam
+    döndür 9_223_372_036_854_775_807
+son
+
+// Boylardan kodlar: ters bitli kod · 16 + boy.
+fonksiyon kodlar(boy: dilim<bayt>) -> dizi<tam>
+    değişken sıradaki: dizi<tam, 17> = [0; 17]
+    değişken sayı: dizi<tam, 17> = [0; 17]
+    her b boy içinde
+        eğer b > 0 ise
+            sayı[b] = sayı[b] + 1
+        son
+    son
+    her b 1..16 içinde
+        sıradaki[b + 1] = (sıradaki[b] + sayı[b]) * 2
+    son
+    değişken r: dizi<tam> = []
+    her b boy içinde
+        eğer b == 0 ise
+            r.ekle(0)
+        yoksa
+            r.ekle(tersBit(sıradaki[b], b.tam()) * 16 + b.tam())
+            sıradaki[b] = sıradaki[b] + 1
+        son
+    son
+    döndür r
+son
+
+// Kod boylarının yazımı: yinelenenler 16 (öncekini 3–6), 17 (sıfır 3–10), 18 (sıfır 11–138). Öğe: simge · 256 + ek.
+fonksiyon boyYazımı(b: dizi<bayt>) -> dizi<tam>
+    değişken r: dizi<tam> = []
+    değişken i = 0
+    döngü i < b.uzunluk() iken
+        değişken kez = 1
+        döngü i + kez < b.uzunluk() ve b[i + kez] == b[i] iken
+            kez += 1
+        son
+        i += kez
+        sabit x = b[i - 1].tam()
+        eğer x != 0 ise
+            r.ekle(x * 256)
+            kez -= 1
+        son
+        döngü kez >= 3 iken
+            sabit k = enKüçük(kez, eğer x != 0 ise 6 yoksa 138 son)
+            r.ekle(eğer x != 0 ise 16 * 256 + k - 3 yoksa eğer k <= 10 ise 17 * 256 + k - 3 yoksa 18 * 256 + k - 11 son)
+            kez -= k
+        son
+        her _j 0..kez içinde
+            r.ekle(x * 256)
+        son
+    son
+    döndür r
+son
+
+yapı Sıkıştırıcı
+    y: Yazar = Yazar()
+    // Harf ya da eşleşme: uzaklık · 512 + (harf ya da uzunluk).
+    öğeler: dizi<doğal32> = []
+    harfSıklığı: dizi<tam, 286> = [0; 286]
+    uzaklıkSıklığı: dizi<tam, 30> = [0; 30]
+    uzunluklar: dizi<tam, 32> = uzunlukKodları()
+    uzaklıklar: dizi<tam, 32> = uzaklıkKodları()
+    // Uzunluğun kodu; uzaklığınki 256'ya kadar doğrudan, sonrası 128'e bölünerek.
+    uzunluğunKodu: dizi<bayt, 259> = [0; 259]
+    yakınKodu: dizi<bayt, 257> = [0; 257]
+    uzakKodu: dizi<bayt, 256> = [0; 256]
+    // Bloğun kaynaktaki başı.
+    baş: tam = 0
+
+    fonksiyon hazırla(değiştir öz)
+        // Her kod, tabanından başlayan 2^ek uzunluğu ya da uzaklığı kaplar. 258 kendi kodunu alır (sonda yazılır).
+        her k 0..29 içinde
+            sabit x = öz.uzunluklar[k]
+            her u x >> 4..enKüçük((x >> 4) + (1 << (x & 15)), 259) içinde
+                öz.uzunluğunKodu[u] = k.bayt()
+            son
+        son
+        her k 0..30 içinde
+            sabit x = öz.uzaklıklar[k]
+            sabit ilk = x >> 4
+            sabit sonu = ilk + (1 << (x & 15))
+            eğer ilk <= 256 ise
+                her u ilk..sonu içinde
+                    öz.yakınKodu[u] = k.bayt()
+                son
+            yoksa
+                her u (ilk - 1) >> 7..(sonu - 1) >> 7 içinde
+                    öz.uzakKodu[u] = k.bayt()
+                son
+            son
+        son
+    son
+
+    fonksiyon uzaklıkKodu(öz, d: tam) -> tam
+        döndür eğer d <= 256 ise öz.yakınKodu[d].tam() yoksa öz.uzakKodu[(d - 1) >> 7].tam() son
+    son
+
+    fonksiyon harf(değiştir öz, x: bayt)
+        öz.öğeler.ekle(x.doğal32())
+        öz.harfSıklığı[x] = öz.harfSıklığı[x] + 1
+    son
+
+    fonksiyon eşleşme(değiştir öz, uzun: tam, uzak: tam)
+        öz.öğeler.ekle((uzak * 512 + uzun).doğal32())
+        sabit h = 257 + öz.uzunluğunKodu[uzun].tam()
+        sabit u = öz.uzaklıkKodu(uzak)
+        öz.harfSıklığı[h] = öz.harfSıklığı[h] + 1
+        öz.uzaklıkSıklığı[u] = öz.uzaklıkSıklığı[u] + 1
+    son
+
+    // Biriken öğeleri `v[baş..bitiş]`in bloğu olarak en kısa biçimde yazar.
+    fonksiyon blok(değiştir öz, v: dilim<bayt>, bitiş: tam, sonBlok: mantık)
+        sabit sonBit = eğer sonBlok ise 1 yoksa 0 son
+        öz.harfSıklığı[256] = 1
+        sabit hb = kodBoyları(öz.harfSıklığı, 15)
+        sabit ub = kodBoyları(öz.uzaklıkSıklığı, 15)
+        değişken hn = 286
+        döngü hb[hn - 1] == 0 iken
+            hn -= 1
+        son
+        değişken un = 30
+        döngü un > 1 ve ub[un - 1] == 0 iken
+            un -= 1
+        son
+        sabit yazım = boyYazımı(hb.dilim(0, hn) + ub.dilim(0, un))
+        değişken boySıklığı: dizi<tam, 19> = [0; 19]
+        her x yazım içinde
+            boySıklığı[x / 256] = boySıklığı[x / 256] + 1
+        son
+        sabit bb = kodBoyları(boySıklığı, 7)
+        sabit sıra = boySırası()
+        değişken bn = 19
+        döngü bn > 4 ve bb[sıra[bn - 1]] == 0 iken
+            bn -= 1
+        son
+
+        // Bit sayıları.
+        değişken ek = 0
+        değişken değişkenBit = 14 + 3 * bn
+        değişken sabitBit = 0
+        her s, n öz.harfSıklığı içinde
+            değişkenBit += n * hb[s].tam()
+            sabitBit += n * (eğer s < 144 ise 8 yoksa eğer s < 256 ise 9 yoksa eğer s < 280 ise 7 yoksa 8 son)
+            eğer s > 256 ise
+                ek += n * (öz.uzunluklar[s - 257] & 15)
+            son
+        son
+        her s, n öz.uzaklıkSıklığı içinde
+            değişkenBit += n * ub[s].tam()
+            sabitBit += n * 5
+            ek += n * (öz.uzaklıklar[s] & 15)
+        son
+        her s, n boySıklığı içinde
+            değişkenBit += n * (bb[s].tam() + (eğer s == 16 ise 2 yoksa eğer s == 17 ise 3 yoksa eğer s == 18 ise 7 yoksa 0 son))
+        son
+        sabit boy = bitiş - öz.baş
+        sabit düzBit = boy * 8 + (boy / 65535 + 1) * 42
+
+        eğer düzBit <= enKüçük(değişkenBit, sabitBit) + ek ise
+            değişken i = öz.baş
+            döngü
+                sabit n = enKüçük(65535, bitiş - i)
+                öz.y.yaz(eğer i + n == bitiş ise sonBit yoksa 0 son, 3)
+                öz.y.hizala()
+                öz.y.yaz(n, 16)
+                öz.y.yaz(n ^ 0xffff, 16)
+                her j i..i + n içinde
+                    öz.y.r.ekle(v[j])
+                son
+                i += n
+                eğer i == bitiş ise
+                    dur
+                son
+            son
+        yoksa eğer sabitBit <= değişkenBit ise
+            öz.y.yaz(sonBit | 2, 3)
+            değişken b: dizi<bayt, 318> = [8; 318]
+            her i 144..256 içinde
+                b[i] = 9
+            son
+            her i 256..280 içinde
+                b[i] = 7
+            son
+            her i 288..318 içinde
+                b[i] = 5
+            son
+            öz.öğeleriYaz(kodlar(b[0..288]), kodlar(b[288..318]))
+        yoksa
+            öz.y.yaz(sonBit | 4, 3)
+            öz.y.yaz(hn - 257, 5)
+            öz.y.yaz(un - 1, 5)
+            öz.y.yaz(bn - 4, 4)
+            her i 0..bn içinde
+                öz.y.yaz(bb[sıra[i]].tam(), 3)
+            son
+            sabit bk = kodlar(bb)
+            her x yazım içinde
+                sabit s = x / 256
+                öz.y.yaz(bk[s] >> 4, bk[s] & 15)
+                eğer s >= 16 ise
+                    öz.y.yaz(x % 256, eğer s == 16 ise 2 yoksa eğer s == 17 ise 3 yoksa 7 son)
+                son
+            son
+            öz.öğeleriYaz(kodlar(hb), kodlar(ub))
+        son
+        öz.baş = bitiş
+        öz.öğeler = []
+        öz.harfSıklığı = [0; 286]
+        öz.uzaklıkSıklığı = [0; 30]
+    son
+
+    fonksiyon öğeleriYaz(değiştir öz, hk: dizi<tam>, uk: dizi<tam>)
+        her x öz.öğeler içinde
+            sabit alt = (x & 511).tam()
+            sabit uzak = (x >> 9).tam()
+            eğer uzak == 0 ise
+                öz.y.yaz(hk[alt] >> 4, hk[alt] & 15)
+            yoksa
+                sabit h = öz.uzunluğunKodu[alt].tam()
+                sabit u = öz.uzaklıkKodu(uzak)
+                sabit hu = öz.uzunluklar[h]
+                sabit uu = öz.uzaklıklar[u]
+                sabit hx = hk[257 + h]
+                öz.y.yaz((hx >> 4) | ((alt - (hu >> 4)) << (hx & 15)), (hx & 15) + (hu & 15))
+                öz.y.yaz((uk[u] >> 4) | ((uzak - (uu >> 4)) << (uk[u] & 15)), (uk[u] & 15) + (uu & 15))
+            son
+        son
+        öz.y.yaz(hk[256] >> 4, hk[256] & 15)
+    son
+son
+
+sabit PENCERE = 32768
+// Her yer için en çok bu kadar aday denenir. 128 ile çıktı yalnız %1 küçülür, süre bir buçuk katına çıkar (öneri 019).
+sabit ZİNCİR = 32
+// Bu kadar uzun eşleşme bulununca arama durur.
+sabit YETERLİ = 128
+// Önceki eşleşme bu kadar uzunsa bir ileride daha iyisi aranmaz.
+sabit TEMBEL = 16
+sabit BLOK_ÖĞESİ = 16383
+
+// `v[i..]` ile en uzun (`uzun`u aşan) eşleşme: uzaklık · 512 + uzunluk; yoksa uzaklık 0. Sıcak döngü kendi fonksiyonundadır:
+// az değişkenle hepsi yazmaçta kalır.
+fonksiyon eşleşmeAra(v: dilim<bayt>, önce: dilim<tam32>, i: tam, ilkAday: tam, eldeki: tam, enUzun: tam, adım: tam) -> tam
+    eğer eldeki >= enUzun ise
+        döndür eldeki
+    son
+    // Pencerenin içindeki yerlerin halkadaki öncesi hiç ezilmemiştir: zincir hep geriye gider.
+    sabit maske = önce.uzunluk() - 1
+    sabit alt = enBüyük(i - PENCERE, -1)
+    sabit x0 = v[i]
+    değişken aday = ilkAday
+    değişken kalan = adım
+    değişken uzun = eldeki
+    değişken uzak = 0
+    değişken uç = v[i + uzun]
+    döngü aday > alt ve kalan > 0 iken
+        eğer v[aday + uzun] == uç ve v[aday] == x0 ise
+            sabit b = ortak(v, aday, i, enUzun)
+            eğer b > uzun ise
+                uzun = b
+                uzak = i - aday
+                eğer b >= YETERLİ veya b == enUzun ise
+                    dur
+                son
+                uç = v[i + b]
+            son
+        son
+        aday = önce[aday & maske].tam()
+        kalan -= 1
+    son
+    döndür uzak * 512 + uzun
+son
+
+// `v[a..]` ile `v[b..]`nin ortak başı, en çok `n`.
+fonksiyon ortak(v: dilim<bayt>, a: tam, b: tam, n: tam) -> tam
+    değişken k = 0
+    döngü k < n ve v[a + k] == v[b + k] iken
+        k += 1
+    son
+    döndür k
+son
+
+// DEFLATE verisini `ön`ün arkasına yazar.
+fonksiyon sıkıştırıcı(ön: dizi<bayt>, v: dilim<bayt>) -> dizi<bayt>
+    değişken s = Sıkıştırıcı()
+    s.hazırla()
+    s.y.r = ön
+    sabit n = v.uzunluk()
+    // Aynı karmalı son yer ve ondan önceki; -1: yok. Boyları ikinin kuvvetidir; kısa veride küçük tutulur.
+    değişken boy = 256
+    döngü boy < PENCERE ve boy < n iken
+        boy *= 2
+    son
+    sabit maske = boy - 1
+    değişken ilk: dizi<tam32> = [-1; boy]
+    değişken önce: dizi<tam32> = [-1; boy]
+    değişken eldeUzun = 2
+    değişken eldeUzak = 0
+    değişken elde = yanlış          // `v[i - 1]` henüz yazılmadı
+    // `v[i..i + 3]`ün karması: her bayt beş bit kaydırır, üçüncüden sonra düşer (15 bit).
+    değişken k = eğer n > 1 ise (v[0].tam() << 5) ^ v[1].tam() yoksa 0 son
+    değişken i = 0
+    döngü i < n iken
+        değişken uzun = 2
+        değişken uzak = 0
+        eğer i + 2 < n ise
+            k = ((k << 5) ^ v[i + 2].tam()) & maske
+            sabit aday = ilk[k].tam()
+            önce[i & maske] = ilk[k]
+            ilk[k] = i.sarmalıTam32()
+            eğer eldeUzun < TEMBEL ise
+                sabit kalan = eğer eldeUzun >= 8 ise ZİNCİR / 4 yoksa ZİNCİR son
+                uzun = eldeUzun
+                sabit bulunan = eşleşmeAra(v, önce, i, aday, uzun, enKüçük(258, n - i), kalan)
+                uzun = bulunan & 511
+                uzak = bulunan >> 9
+                // Uzaktaki üç bayt, üç harften uzun yazılır.
+                eğer uzak == 0 veya (uzun == 3 ve uzak > 4096) ise
+                    uzun = 2
+                    uzak = 0
+                son
+            son
+        son
+        eğer eldeUzun >= 3 ve uzun <= eldeUzun ise
+            // Eldeki (i - 1'de başlayan) eşleşme daha iyi.
+            s.eşleşme(eldeUzun, eldeUzak)
+            sabit son_ = i - 1 + eldeUzun
+            i += 1
+            döngü i < son_ iken
+                eğer i + 2 < n ise
+                    k = ((k << 5) ^ v[i + 2].tam()) & maske
+                    önce[i & maske] = ilk[k]
+                    ilk[k] = i.sarmalıTam32()
+                son
+                i += 1
+            son
+            elde = yanlış
+            eldeUzun = 2
+        yoksa
+            eğer elde ise
+                s.harf(v[i - 1])
+            son
+            elde = doğru
+            eldeUzun = uzun
+            eldeUzak = uzak
+            i += 1
+        son
+        eğer s.öğeler.uzunluk() >= BLOK_ÖĞESİ ise
+            s.blok(v, eğer elde ise i - 1 yoksa i son, yanlış)
+        son
+    son
+    eğer elde ise
+        s.harf(v[n - 1])
+    son
+    s.blok(v, n, doğru)
+    s.y.hizala()
+    döndür s.y.r
+son
+
+// ==================================================================== sarmalar
+
+fonksiyon sayıEkle(değiştir r: dizi<bayt>, x: tam, n: tam)
+    her i 0..n içinde
+        r.ekle((x >> (8 * i)).sarmalıBayt())
+    son
+son
+
+// Küçük uçtan başlayan sayı; dışına taşmak hatadır.
+fonksiyon sayıOku(v: dilim<bayt>, yer: tam, n: tam) -> tam fırlatır SıkıştırmaHatası
+    eğer yer + n > v.uzunluk() ise
+        fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+    son
+    değişken x = 0
+    her i 0..n içinde
+        x = x | (v[yer + i].tam() << (8 * i))
+    son
+    döndür x
+son
+
+fonksiyon adler32(v: dilim<bayt>) -> tam
+    değişken a = 1
+    değişken b = 0
+    her i, x v içinde
+        a += x.tam()
+        b += a
+        eğer i % 4096 == 4095 ise
+            a = a % 65521
+            b = b % 65521
+        son
+    son
+    döndür (b % 65521) * 65536 + a % 65521
+son
+
+// Sarmasız DEFLATE.
+açık fonksiyon ham(veri: dilim<bayt>) -> dizi<bayt>
+    döndür sıkıştırıcı([], veri)
+son
+
+açık fonksiyon hamAç(veri: dilim<bayt>, enÇok: tam = BİR_GB) -> dizi<bayt> fırlatır SıkıştırmaHatası
+    sınırDenetle(enÇok)
+    değişken r: dizi<bayt> = []
+    eğer (dene açıcı(değiştir r, veri, 0, enÇok, enÇok)) != veri.uzunluk() ise
+        fırlat SıkıştırmaHatası.BozukVeri("sonunda fazladan bayt var")
+    son
+    döndür r
+son
+
+açık fonksiyon zlib(veri: dilim<bayt>) -> dizi<bayt>
+    değişken r = sıkıştırıcı([0x78, 0x9c], veri)
+    sabit a = adler32(veri)
+    her i 0..4 içinde
+        r.ekle((a >> (24 - 8 * i)).sarmalıBayt())
+    son
+    döndür r
+son
+
+açık fonksiyon zlibAç(veri: dilim<bayt>, enÇok: tam = BİR_GB) -> dizi<bayt> fırlatır SıkıştırmaHatası
+    sınırDenetle(enÇok)
+    sabit baş = dene sayıOku(veri, 0, 2)
+    sabit ilk = baş & 255
+    eğer ilk & 15 != 8 veya ilk >> 4 > 7 veya (ilk * 256 + (baş >> 8)) % 31 != 0 ise
+        fırlat SıkıştırmaHatası.BozukVeri("zlib başlığı değil")
+    son
+    eğer (baş >> 13) & 1 == 1 ise
+        fırlat SıkıştırmaHatası.Desteklenmiyor("hazır sözlüklü zlib verisi")
+    son
+    değişken r: dizi<bayt> = []
+    sabit yer = dene açıcı(değiştir r, veri, 2, enÇok, enÇok)
+    değişken a = 0
+    her i 0..4 içinde
+        a = a * 256 + (dene sayıOku(veri, yer + i, 1))
+    son
+    eğer a != adler32(r) ise
+        fırlat SıkıştırmaHatası.BozukVeri("denetim toplamı tutmuyor")
+    son
+    eğer yer + 4 != veri.uzunluk() ise
+        fırlat SıkıştırmaHatası.BozukVeri("sonunda fazladan bayt var")
+    son
+    döndür r
+son
+
+açık fonksiyon gzip(veri: dilim<bayt>) -> dizi<bayt>
+    // Saat 0: aynı veri her zaman aynı dosyayı verir. Sondaki 255: işletim sistemi belirtilmedi.
+    değişken r = sıkıştırıcı([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255], veri)
+    sayıEkle(değiştir r, özet.crc32(veri).tam(), 4)
+    sayıEkle(değiştir r, veri.uzunluk(), 4)
+    döndür r
+son
+
+// Art arda eklenmiş gzip parçaları birlikte açılır; sondaki sıfırlar (bant dolgusu) atlanır.
+açık fonksiyon gzipAç(veri: dilim<bayt>, enÇok: tam = BİR_GB) -> dizi<bayt> fırlatır SıkıştırmaHatası
+    sınırDenetle(enÇok)
+    değişken r: dizi<bayt> = []
+    değişken yer = 0
+    döngü
+        yer = dene gzipBaşlığı(veri, yer)
+        sabit baş = r.uzunluk()
+        yer = dene açıcı(değiştir r, veri, yer, enÇok, enÇok)
+        eğer (dene sayıOku(veri, yer, 4)) != özet.crc32(r[baş..r.uzunluk()]).tam() ise
+            fırlat SıkıştırmaHatası.BozukVeri("denetim toplamı tutmuyor")
+        son
+        eğer (dene sayıOku(veri, yer + 4, 4)) != (r.uzunluk() - baş) & 0xffff_ffff ise
+            fırlat SıkıştırmaHatası.BozukVeri("boy tutmuyor")
+        son
+        yer += 8
+        döngü yer < veri.uzunluk() ve veri[yer] == 0 iken
+            yer += 1
+        son
+        eğer yer == veri.uzunluk() ise
+            döndür r
+        son
+    son
+son
+
+// Başlığı denetler, verinin başladığı yeri verir.
+fonksiyon gzipBaşlığı(v: dilim<bayt>, baş: tam) -> tam fırlatır SıkıştırmaHatası
+    eğer (dene sayıOku(v, baş, 2)) != 0x8b1f ise
+        fırlat SıkıştırmaHatası.BozukVeri("gzip başlığı değil")
+    son
+    sabit bayrak = dene sayıOku(v, baş + 3, 1)
+    eğer (dene sayıOku(v, baş + 2, 1)) != 8 veya bayrak >= 32 ise
+        fırlat SıkıştırmaHatası.Desteklenmiyor("bu gzip türü")
+    son
+    değişken yer = baş + 10
+    eğer bayrak & 4 != 0 ise
+        yer += 2 + (dene sayıOku(v, yer, 2))
+    son
+    // Dosya adı ve açıklama: sıfırla biter.
+    her b [8, 16] içinde
+        eğer bayrak & b != 0 ise
+            döngü (dene sayıOku(v, yer, 1)) != 0 iken
+                yer += 1
+            son
+            yer += 1
+        son
+    son
+    eğer bayrak & 2 != 0 ise
+        eğer (dene sayıOku(v, yer, 2)) != (özet.crc32(v[baş..yer]) & 0xffff).tam() ise
+            fırlat SıkıştırmaHatası.BozukVeri("başlığın denetim toplamı tutmuyor")
+        son
+        yer += 2
+    son
+    döndür yer
+son
+
+// ==================================================================== zip
+
+// Adı dosya yolu yapan program klasörünün dışına çıkmasın: göreli, `/` ayraçlı, `.` ve `..` parçasız.
+fonksiyon adUygunMu(ad: metin) -> mantık
+    eğer ad.içerir("\\") veya ad.içerir("\u{0}") veya (ad.uzunluk() > 1 ve ad.parça(1, 2) == ":") veya ad.baytlar().uzunluk() > 65535 ise
+        döndür yanlış
+    son
+    her p ad.böl("/") içinde
+        eğer p == "" veya p == "." veya p == ".." ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// Ad → içerik. Aynı içerik her zaman aynı dosyayı verir (saat yazılmaz).
+açık fonksiyon zip(dosyalar: harita<metin, dizi<bayt>>) -> dizi<bayt>
+    eğer dosyalar.uzunluk() > 65534 ise
+        panik("sıkıştırma.zip: en çok 65534 dosya olabilir")
+    son
+    değişken r: dizi<bayt> = []
+    değişken dizin: dizi<bayt> = []
+    her ad, veri dosyalar içinde
+        eğer değil adUygunMu(ad) ise
+            panik("sıkıştırma.zip: '{ad}' uygun bir ad değil; göreli yazın, '/' ile ayırın, '..' kullanmayın")
+        son
+        sabit yer = r.uzunluk()
+        sabit adı = ad.baytlar()
+        değişken küçük = sıkıştırıcı([], veri)
+        sabit yöntem = eğer küçük.uzunluk() < veri.uzunluk() ise 8 yoksa 0 son
+        eğer yöntem == 0 ise
+            küçük = veri
+        son
+        // Ortak alanlar: sürüm 2.0, UTF-8 ad, yöntem, saat 0, gün 1 Ocak 1980.
+        değişken ortak: dizi<bayt> = []
+        sayıEkle(değiştir ortak, 20, 2)
+        sayıEkle(değiştir ortak, 0x800, 2)
+        sayıEkle(değiştir ortak, yöntem, 2)
+        sayıEkle(değiştir ortak, 0x21 << 16, 4)
+        sayıEkle(değiştir ortak, özet.crc32(veri).tam(), 4)
+        sayıEkle(değiştir ortak, küçük.uzunluk(), 4)
+        sayıEkle(değiştir ortak, veri.uzunluk(), 4)
+        sayıEkle(değiştir ortak, adı.uzunluk(), 2)
+        sayıEkle(değiştir ortak, 0, 2)
+        sayıEkle(değiştir r, 0x0403_4b50, 4)
+        r.ekleHepsi(ortak)
+        r.ekleHepsi(adı)
+        r.ekleHepsi(küçük)
+        sayıEkle(değiştir dizin, 0x0201_4b50, 4)
+        sayıEkle(değiştir dizin, 20, 2)
+        dizin.ekleHepsi(ortak)
+        sayıEkle(değiştir dizin, 0, 6)
+        sayıEkle(değiştir dizin, 0, 4)
+        sayıEkle(değiştir dizin, yer, 4)
+        dizin.ekleHepsi(adı)
+        eğer r.uzunluk() + dizin.uzunluk() > 0xffff_fff0 ise
+            panik("sıkıştırma.zip: dosya 4 GB'ı aşıyor")
+        son
+    son
+    sabit dizinYeri = r.uzunluk()
+    r.ekleHepsi(dizin)
+    sayıEkle(değiştir r, 0x0605_4b50, 4)
+    sayıEkle(değiştir r, 0, 4)
+    sayıEkle(değiştir r, dosyalar.uzunluk(), 2)
+    sayıEkle(değiştir r, dosyalar.uzunluk(), 2)
+    sayıEkle(değiştir r, dizin.uzunluk(), 4)
+    sayıEkle(değiştir r, dizinYeri, 4)
+    sayıEkle(değiştir r, 0, 2)
+    döndür r
+son
+
+fonksiyon parçası(v: dilim<bayt>, baş: tam, n: tam) -> dizi<bayt> fırlatır SıkıştırmaHatası
+    eğer baş + n > v.uzunluk() ise
+        fırlat SıkıştırmaHatası.BozukVeri(YARIM)
+    son
+    değişken r: dizi<bayt> = []
+    her i baş..baş + n içinde
+        r.ekle(v[i])
+    son
+    döndür r
+son
+
+// Dosyalar, dizindeki sırayla. Klasör girdileri atlanır (klasör, dosya adının içindedir). `enÇok`: hepsinin toplam boyu.
+açık fonksiyon zipAç(veri: dilim<bayt>, enÇok: tam = BİR_GB) -> harita<metin, dizi<bayt>> fırlatır SıkıştırmaHatası
+    sınırDenetle(enÇok)
+    // Dizinin sonu: ardında yalnız kendi açıklaması olan son imza.
+    değişken s = veri.uzunluk() - 22
+    döngü s >= 0 ve ((dene sayıOku(veri, s, 4)) != 0x0605_4b50 veya s + 22 + (dene sayıOku(veri, s + 20, 2)) != veri.uzunluk()) iken
+        s = eğer veri.uzunluk() - s > 65557 ise -1 yoksa s - 1 son
+    son
+    eğer s < 0 ise
+        fırlat SıkıştırmaHatası.BozukVeri("zip dizini bulunamadı")
+    son
+    sabit adet = dene sayıOku(veri, s + 10, 2)
+    sabit dizinBoyu = dene sayıOku(veri, s + 12, 4)
+    değişken yer = dene sayıOku(veri, s + 16, 4)
+    eğer adet == 0xffff veya yer == 0xffff_ffff veya dizinBoyu == 0xffff_ffff ise
+        fırlat SıkıştırmaHatası.Desteklenmiyor("4 GB'ı aşan zip (zip64)")
+    son
+    eğer (dene sayıOku(veri, s + 4, 4)) != 0 veya (dene sayıOku(veri, s + 8, 2)) != adet ise
+        fırlat SıkıştırmaHatası.Desteklenmiyor("birden çok diske bölünmüş zip")
+    son
+    eğer yer + dizinBoyu != s ise
+        fırlat SıkıştırmaHatası.BozukVeri("zip dizininin yeri tutmuyor")
+    son
+
+    değişken r: harita<metin, dizi<bayt>> = [:]
+    değişken kalan = enÇok
+    her _i 0..adet içinde
+        eğer (dene sayıOku(veri, yer, 4)) != 0x0201_4b50 ise
+            fırlat SıkıştırmaHatası.BozukVeri("zip dizini bozuk")
+        son
+        sabit bayrak = dene sayıOku(veri, yer + 8, 2)
+        sabit yöntem = dene sayıOku(veri, yer + 10, 2)
+        sabit crc = dene sayıOku(veri, yer + 16, 4)
+        sabit küçükBoy = dene sayıOku(veri, yer + 20, 4)
+        sabit boy = dene sayıOku(veri, yer + 24, 4)
+        sabit adBoyu = dene sayıOku(veri, yer + 28, 2)
+        sabit girdi = dene sayıOku(veri, yer + 42, 4)
+        sabit adı = dene parçası(veri, yer + 46, adBoyu)
+        yer += 46 + adBoyu + (dene sayıOku(veri, yer + 30, 2)) + (dene sayıOku(veri, yer + 32, 2))
+        sabit ad = adı.metneÇevir() yakala _ => fırlat SıkıştırmaHatası.Desteklenmiyor("UTF-8 olmayan dosya adı")
+        eğer küçükBoy == 0xffff_ffff veya boy == 0xffff_ffff veya girdi == 0xffff_ffff ise
+            fırlat SıkıştırmaHatası.Desteklenmiyor("4 GB'ı aşan zip (zip64)")
+        son
+        sabit klasör = ad.ileBiter("/")
+        eğer değil adUygunMu(eğer klasör ise ad.parça(0, ad.uzunluk() - 1) yoksa ad son) ise
+            fırlat SıkıştırmaHatası.BozukVeri("dosya adı güvenli değil: '{ad}'")
+        son
+        eğer bayrak & 0x41 != 0 ise
+            fırlat SıkıştırmaHatası.Desteklenmiyor("parolalı zip")
+        son
+        eğer yöntem != 0 ve yöntem != 8 ise
+            fırlat SıkıştırmaHatası.Desteklenmiyor("{yöntem} numaralı sıkıştırma yöntemi ('{ad}')")
+        son
+        eğer (dene sayıOku(veri, girdi, 4)) != 0x0403_4b50 veya (dene sayıOku(veri, girdi + 26, 2)) != adBoyu ise
+            fırlat SıkıştırmaHatası.BozukVeri("'{ad}' girdisinin başlığı bozuk")
+        son
+        eğer (dene parçası(veri, girdi + 30, adBoyu)) != adı ise
+            fırlat SıkıştırmaHatası.BozukVeri("'{ad}' girdisinin iki yerdeki adı farklı")
+        son
+        eğer klasör ise
+            eğer boy != 0 ise
+                fırlat SıkıştırmaHatası.BozukVeri("'{ad}' klasörünün içeriği var")
+            son
+            devam
+        son
+        eğer r.içerir(ad) ise
+            fırlat SıkıştırmaHatası.BozukVeri("'{ad}' iki kez geçiyor")
+        son
+        eğer boy > kalan ise
+            fırlat SıkıştırmaHatası.ÇokBüyük(enÇok)
+        son
+        sabit başı = girdi + 30 + adBoyu + (dene sayıOku(veri, girdi + 28, 2))
+        değişken içerik = dene parçası(veri, başı, küçükBoy)
+        eğer yöntem == 8 ise
+            sabit küçük = içerik
+            içerik = []
+            sabit bitti = dene açıcı(değiştir içerik, küçük, 0, boy, -1)
+            eğer bitti != küçükBoy ise
+                fırlat SıkıştırmaHatası.BozukVeri("'{ad}' dosyasının boyu tutmuyor")
+            son
+        son
+        eğer içerik.uzunluk() != boy ise
+            fırlat SıkıştırmaHatası.BozukVeri("'{ad}' dosyasının boyu tutmuyor")
+        son
+        eğer özet.crc32(içerik).tam() != crc ise
+            fırlat SıkıştırmaHatası.BozukVeri("'{ad}' dosyasının denetim toplamı tutmuyor")
+        son
+        kalan -= boy
+        r[ad] = içerik
+    son
+    eğer yer != s ise
+        fırlat SıkıştırmaHatası.BozukVeri("zip dizini bozuk")
+    son
+    döndür r
+son

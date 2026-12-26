@@ -1,0 +1,108 @@
+kullan standart/json
+kullan standart/zaman
+
+yapı Gecikme
+    üye: metin
+    kitap: metin
+    gün: tam
+    sonGün: zaman.Tarih
+    iade: zaman.Tarih?
+    ceza: ondalık
+son
+
+// Tarih metni; hata iletisi rapordaki neden metnidir.
+fonksiyon tarihOku(m: metin) -> zaman.Tarih fırlatır Hata
+    döndür zaman.tarihÇözümle(m) yakala h
+        zaman.TarihHatası.GeçersizTarih(_) => fırlat "olmayan tarih"
+        yoksa => fırlat "tarih biçimi"
+    son
+son
+
+// Geçerli kayıt gecikmişse gecikmesini, gecikmemişse yok verir; geçersizse nedeni fırlatır.
+fonksiyon incele(k: json.Değer, bugün: zaman.Tarih, günlükCeza: ondalık) -> Gecikme? fırlatır Hata
+    değişken üye = k.al("üye").metinDeğeri()
+    değişken kitap = k.al("kitap").metinDeğeri()
+    değişken alış = k.al("alış").metinDeğeri()
+    değişken süre = k.al("süre").tamDeğeri()
+    değişken iade = k.al("iade").metinDeğeri()
+    eğer üye == yok veya kitap == yok veya alış == yok veya süre == yok veya süre < 1 ise
+        fırlat "eksik ya da hatalı alan"
+    son
+    eğer iade == yok ve değil k.al("iade").yokMu() ise
+        fırlat "eksik ya da hatalı alan"
+    son
+    değişken alışGünü = dene tarihOku(alış)
+    değişken iadeGünü: zaman.Tarih? = yok
+    eğer iade != yok ise
+        değişken g = dene tarihOku(iade)
+        eğer g.öncesindeMi(alışGünü) ise
+            fırlat "iade alıştan önce"
+        son
+        iadeGünü = g
+    son
+    değişken sonGün = alışGünü.günEkle(süre)
+    değişken gecikme = (iadeGünü ?? bugün).günFarkı(sonGün)
+    eğer gecikme <= 0 ise
+        döndür yok
+    son
+    döndür Gecikme(üye, kitap, gecikme, sonGün, iadeGünü, günlükCeza * gecikme)
+son
+
+fonksiyon rapor(girdi: metin) -> dizi<metin>
+    değişken kök = json.çözümle(girdi) yakala _ => döndür ["geçersiz JSON"]
+    değişken bugünMetni = kök.al("bugün").metinDeğeri()
+    değişken günlükCeza = kök.al("günlükCeza").sayıDeğeri()
+    değişken ödünçler = kök.al("ödünçler").diziDeğeri()
+    eğer bugünMetni == yok veya günlükCeza == yok veya günlükCeza < 0 veya ödünçler == yok ise
+        döndür ["geçersiz girdi"]
+    son
+    değişken bugün = zaman.tarihÇözümle(bugünMetni) yakala _ => döndür ["geçersiz girdi"]
+    değişken gecikenler: dizi<Gecikme> = []
+    değişken hatalar: dizi<metin> = []
+    her i, k ödünçler içinde
+        eşle incele(k, bugün, günlükCeza)
+            Tamam(g) =>
+                eğer g != yok ise
+                    gecikenler.ekle(g)
+                son
+            Hatalı(h) => hatalar.ekle("{i + 1}. kayıt: {h.mesaj()}")
+        son
+    son
+    gecikenler.sırala(fonksiyon(a: Gecikme, b: Gecikme) -> mantık
+        eğer a.gün != b.gün ise
+            döndür a.gün > b.gün
+        son
+        eğer a.üye != b.üye ise
+            döndür a.üye < b.üye
+        son
+        döndür a.kitap < b.kitap
+    son)
+    değişken satırlar = ["Rapor tarihi: " + bugün.biçimle("gg.aa.yyyy GÜN"), "Geciken kayıt: {gecikenler.uzunluk()}"]
+    değişken toplam = 0.0
+    her g gecikenler içinde
+        değişken iadeGünü = g.iade
+        değişken durum = "iade edilmedi"
+        eğer iadeGünü != yok ise
+            durum = "iade " + iadeGünü.biçimle("gg.aa.yyyy")
+        son
+        değişken sonGün = g.sonGün.biçimle("gg.aa.yyyy")
+        satırlar.ekle("- {g.üye} / {g.kitap}: {g.gün} gün (son gün {sonGün}), {durum}, ceza {g.ceza.yerelBiçim(2)} TL")
+        toplam += g.ceza
+    son
+    satırlar.ekle("Toplam ceza: {toplam.yerelBiçim(2)} TL")
+    satırlar.ekle("Hatalı kayıt: {hatalar.uzunluk()}")
+    her h hatalar içinde
+        satırlar.ekle("- " + h)
+    son
+    döndür satırlar
+son
+
+değişken girdi: dizi<metin> = []
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    girdi.ekle(s)
+son
+yaz(rapor(girdi.birleştir("\n")).birleştir("\n"))

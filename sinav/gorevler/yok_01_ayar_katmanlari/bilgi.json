@@ -1,0 +1,36 @@
+{
+  "kimlik": "yok_01_ayar_katmanlari",
+  "kategori": "yok",
+  "baslik": "Katmanlı ayarlar",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "harita",
+    "yok_guvenligi",
+    "daraltma",
+    "fonksiyon",
+    "metin_yontemleri",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "h.al(k) ile katman katman arama: T? dönen yardımcı fonksiyon, erken çıkış ve != yok sonrası daraltma. Doğal Swift/Kotlin yazımı 'a.al(k) ?? b.al(k) ?? c.al(k)' Entobi'de derlenmez (?? sağ tarafı T? olamaz; T002) — tanı ölçümü için. Gizli vakalar: değerde '=' ve boşluk (böl(\"=\")[1] ve böl(\" \")[1] yanlışlarını yakalar), değeri tek '=' olan ayar (silme sanılmamalı), değeri harfi harfine 'tanımsız' olan ayar (bekçi değer kullanan çözümü yakalar), yalnız belirtilen katmandan silme, boş girdi, büyük/küçük harf ayrımı, değerin başında boşluk (vaka 7: değeri kırpan çözümü yakalar; 'değer = sonraki her şey').",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Değeri kırpan (strip/kırp) yanlış çözüm 6 vakanın hepsini geçiyordu. Metin 'Değer, ilk = işaretinden sonraki her şeydir' diyor, ama hiçbir vakada değer boşlukla başlamıyordu. Metinde belirsizlik, başvuruda hata yok.",
+    "degisiklik": "vakalar/7 eklendi: değeri boşlukla başlayan ayarlar (' -- Ayşe', '  İyi çalışmalar  =)', ' a') ve değeri '=' olan ayar. Değeri kırpan mutant artık 7. vakada yakalanıyor. bilgi.json notuna eklendi. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ yok_01_ayar_katmanlari (7 vaka), uyarı yok",
+    "icerik_sha": "7709841d6731"
+  }
+}

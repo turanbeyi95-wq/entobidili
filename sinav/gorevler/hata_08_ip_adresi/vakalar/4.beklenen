@@ -1,0 +1,10 @@
+00.1.2.3 -> hata: 1. parça başında sıfır var: "00"
+1.2.3.00 -> hata: 4. parça başında sıfır var: "00"
+0.0.0.00 -> hata: 4. parça başında sıfır var: "00"
+1.2.3.099 -> hata: 4. parça başında sıfır var: "099"
+256.1.2.3 -> hata: 1. parça 255'ten büyük: "256"
+1.2.3.999 -> hata: 4. parça 255'ten büyük: "999"
+1.2.3.99999999999999999999 -> hata: 4. parça 255'ten büyük: "99999999999999999999"
+1.2.3.0099999999999999999999 -> hata: 4. parça başında sıfır var: "0099999999999999999999"
+300.01.x. -> hata: 1. parça 255'ten büyük: "300"
+geçerli: 0, geçersiz: 9

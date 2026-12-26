@@ -1,0 +1,11 @@
+değişken s = ""
+her i 0..1000000 içinde
+    s += "x"
+son
+yaz(s.uzunluk())
+değişken parçalar: dizi<metin> = []
+her i 0..200000 içinde
+    parçalar.ekle("öğe{i}")
+son
+değişken birleşik = parçalar.birleştir(",")
+yaz(birleşik.uzunluk())

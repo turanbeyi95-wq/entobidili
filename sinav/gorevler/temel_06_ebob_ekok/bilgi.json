@@ -1,0 +1,39 @@
+{
+  "kimlik": "temel_06_ebob_ekok",
+  "kategori": "temel",
+  "baslik": "EBOB ve EKOK",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "ozyineleme",
+    "fonksiyon",
+    "tam_bolme",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "dur_devam",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Özyinelemeli Öklid. Kalan bölenin işaretini alır: mutlak değer alınmazsa '12 -18' için EBOB -6 çıkar. 64 bit taşma tuzağı (sözlükte etiketi yok): Python alışkanlığı a * b / ebob ara çarpımda taşar, Entobi'de paniktir (6000000000 4000000000, 2^32 ve 1.5·2^32, 999999999999999999 333333333333333333); önce bölmek gerekir. Sıfırlı satırlarda ekok için 0'a bölme paniği (0 0 0). 1..42 satırı EKOK'u 2.19e17'ye götürür. Gizli vaka 7 (inceleme ekledi): 0 satırın sonunda ya da ortasındayken öncesindeki sayıların EKOK'u 64 biti aşar; EKOK'u satır boyunca biriktiren (ekok(0, x) = 0 olsa bile) Entobi çözümü 0'a gelmeden taşma paniği verir (başvuru çözümü de böyleydi, düzeltildi: önce 0 aranır). Metin 'Satırda 0 yoksa L ≤ 10^18' diye kesinleştirildi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(ii) Başvuru Entobi çözümü EKOK'u satır boyunca biriktiriyordu; ekok(0, x) = 0 olsa da 0'a gelmeden önce taşabiliyordu. Metne uygun '999999999999999989 999999999999999877 0' satırında (L = 0) taşma paniğiyle 101 çıkıyordu; Python başvurusu 'ebob=1 ekok=0' veriyordu. Metindeki 'L ≤ 10¹⁸' garantisi, satırda 0 varken öncesindeki sayıların EKOK'unu sınırlamıyor. Bunu sınayan vaka yoktu. Mutlak değer almamak, sıfır denetimi yapmamak, EKOK işaretini korumak ve Entobi'de önce çarpmak mutantları zaten yakalanıyordu.",
+    "degisiklik": "cozum/ana.ent artık önce satırda 0 arıyor. gorev.md'deki cümle 'Satırda 0 yoksa L'nin 10¹⁸'i aşmadığı garanti edilir.' oldu. Gizli vaka 7 eklendi: 0'dan önce EKOK'u 64 biti aşan sayılar; EBOB'u 6, 10¹⁷ ve 2·10¹⁷ olan 0'lı satırlar; sıfırı başta olan satır. Eski başvuru yeni vakada 101 ile düşüyor.",
+    "son_dogrulama": "✓ temel_06_ebob_ekok (7 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "2aaf7bba201d",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

@@ -1,0 +1,19 @@
+bölüm A
+çalışan K1 A -
+çalışan K2 A K1
+çalışan K3 A K2
+çalışan K4 A K3
+çalışan K5 A K4
+çalışan K6 A K5
+çalışan K7 A K6
+zincir K7
+zincir K4
+üst K7
+üst K2
+üst K1
+şehir K7
+ata A K7
+müdür K1
+ata A K3
+müdür K7
+zincir K1

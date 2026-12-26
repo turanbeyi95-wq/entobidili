@@ -1,0 +1,12 @@
+uyarı: İ-1 kritik seviyede (kalan 2, kritik 2)
+satır 7: I-2 için yetersiz stok (istenen 1, mevcut 0)
+uyarı: I-2 kritik seviyede (kalan 1, kritik 1)
+uyarı: I-1 kritik seviyede (kalan 0, kritik 0)
+uyarı: İ-1 kritik seviyede (kalan 2, kritik 2)
+satır 13: Ç-3 tanımlı değil
+stok durumu:
+İ-1 İp: 2 (kritik)
+I-1 Işık: 0 (kritik)
+I-2 Ilık Su: 1 (kritik)
+Ç-3 Çivi: 3 (kritik)
+hatalı satır: 2

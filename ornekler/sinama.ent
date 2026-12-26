@@ -1,0 +1,21 @@
+// Testler: 'sına' ile başlayan parametresiz fonksiyonlar.
+// Çalıştırmak için: entobi sına ornekler/sinama.ent
+
+fonksiyon kdvli(t: ondalık) -> ondalık
+    döndür t * 1.2
+son
+
+fonksiyon sınaKdv()
+    doğrula(kdvli(100) == 120.0, "100'ün KDV'lisi 120 olmalı")
+son
+
+fonksiyon sınaTürkçeHarf()
+    doğrula("ılık".büyükHarf() == "ILIK", "ı → I")
+    doğrula("İzmir".küçükHarf() == "izmir", "İ → i")
+son
+
+fonksiyon sınaSıralama()
+    değişken d = ["şeker", "çay", "su"]
+    d.sırala()
+    doğrula(d == ["çay", "su", "şeker"], "Türk alfabesi sırası")
+son

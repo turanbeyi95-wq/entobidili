@@ -1,0 +1,6 @@
+#1 Deniz | yaş: ? | diller: Python | bilinmiyor
+#2 Ece | yaş: 10 | diller: - | bilinmiyor
+#3 ? | yaş: ? | diller: - | pasif
+üye: 3
+aktif: 0, pasif: 1, bilinmiyor: 2
+ortalama yaş: 10.0

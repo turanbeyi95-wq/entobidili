@@ -1,0 +1,44 @@
+{
+  "kimlik": "metin_06_fis_dokumu",
+  "kategori": "metin",
+  "baslik": "Hizalı fiş dökümü",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dur_devam",
+    "fonksiyon",
+    "yapi",
+    "dizi",
+    "ondalik",
+    "yuvarlama",
+    "sayi_bicim",
+    "metin_yontemleri",
+    "hata_firlatir",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Tutarlar tam yarımda sıfırdan uzağa yuvarlanır: Python round() ve f'{x:.2f}' tam yarımda çifte yuvarlar (19,125 → 19,12; vaka 1, 2, 3). Toplam yuvarlanmış tutarların toplamıdır (vaka 2: 3 × 0,13 = 0,39, ham toplam 0,38 verirdi). Eksi tutar (vaka 3), binlik ayraç (vaka 3, 6), boş girdi (vaka 4). Vaka 7: sıfır fiyatlı iade (-1 × 0 = -0.0); ham çarpımı doğrudan biçimleyen çözüm Entobi'de (-0.0).yerelBiçim(2) ve Python'da f'{-0.0:.2f}' ile '-0,00' yazar, doğrusu '0,00' (kör incelemede eklendi). Bütün sayılar ikilik tabanda tam gösterilir: ondalık (Decimal) ve kayan noktalı hesap aynı sonucu verir.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(1) Ham çarpımı doğrudan biçimleyen makul bir çözüm sıfır fiyatlı iadede -1 × 0 = -0.0 için '-0,00' yazar. Entobi'de (-0.0).yerelBiçim(2), Python'da f'{-0.0:.2f}' böyle davranıyor. Hiçbir vaka bunu yakalamıyordu; metin de sıfırın işaretini açıkça söylemiyordu. (2) Entobi başvurusu alanları kırpmadan ondalık()'a veriyordu. Bu, rehberde yazmayan bir davranışa (ondalık()'ın boşlukları kendiliğinden atması) dayanıyordu.",
+    "degisiklik": "gorev.md'de 'Tutar yazımı' maddesine şu cümle eklendi: 'Sıfır eksi sayı değildir: tutarı sıfır olan kalem, miktarı eksi olsa da `0,00` yazılır.' vakalar/7.girdi eklendi (Kitap;2;32,5 / İade: Hediye;-1;0 / Ayraç;4;0,375; hepsi ikilik tabanda tam gösterilen sayılar). Beklenen çıktı --uret ile üretildi. cozum/ana.ent'te miktar ve fiyat artık kırp().ondalık() ile okunuyor. bilgi.json notuna vaka 7 eklendi.",
+    "son_dogrulama": "✓ metin_06_fis_dokumu (7 vaka), uyarısız. '-0,00' mutantı artık vaka 7'de yakalanıyor (Python ve Entobi); kör çözümlerim vaka 7'de de doğru. Öteki 3 mutant (Python round, ham toplamı yuvarlama, genişliği baytla ölçme) yakalanıyor.",
+    "icerik_sha": "3995eb889022"
+  }
+}

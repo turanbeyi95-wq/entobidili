@@ -1,0 +1,79 @@
+bölüm Yönetim Ankara
+bölüm Satış İzmir
+bölüm Ar-Ge
+çalışan Ada Yönetim -
+ata Hukuk Ada
+çalışan Barış Yönetim Ada
+çalışan Ceren Ar-Ge Barış
+ata Hukuk Yok
+çalışan Çağla Yönetim Barış
+çalışan Doğa Yönetim Ceren
+ata Hukuk Ada
+çalışan Emre - Ada
+çalışan Gül Yönetim Emre
+çalışan Hakan Satış Ceren
+çalışan Irmak Yönetim Ceren
+çalışan İpek - Doğa
+çalışan Kaan - Gül
+çalışan Leyla Depo Ada
+çalışan Mert Satış Emre
+bölüm Depo Gebze
+bölüm Hukuk
+çalışan Nil Depo Ceren
+çalışan Oğuz Depo Barış
+çalışan Öykü Satış -
+çalışan Pelin - Ada
+çalışan Rüzgar - Doğa
+çalışan Selin Hukuk Doğa
+çalışan Şahin Hukuk Öykü
+ata Depo Emre
+çalışan Tuna Satış Pelin
+ata Hukuk İpek
+çalışan Umut Depo Pelin
+çalışan Ümit - Tuna
+çalışan Volkan Yönetim Emre
+ata Hukuk Kaan
+çalışan Yağmur Yönetim Selin
+ata Ar-Ge Öykü
+çalışan Zeki Depo Nil
+ata Yönetim Mert
+müdür Gül
+zincir Doğa
+zincir Tuna
+şehir Pelin
+şehir Emre
+şehir Tuna
+zincir Ümit
+üst Tuna
+şehir Şahin
+müdür Irmak
+müdür Çağla
+zincir Selin
+üst Selin
+üst Şahin
+şehir Yağmur
+zincir Kaan
+üst Barış
+zincir Şahin
+zincir Ümit
+müdür Nil
+zincir Oğuz
+zincir Pelin
+üst Doğa
+şehir Tuna
+şehir Ada
+zincir Gül
+şehir Mert
+şehir Ada
+zincir Ceren
+üst Tuna
+zincir Rüzgar
+müdür Tuna
+müdür Çağla
+şehir Volkan
+zincir Hakan
+şehir Zeki
+üst İpek
+zincir Tuna
+şehir Emre
+üst Barış

@@ -1,0 +1,4 @@
+değişken h = ["a": 1]
+değişken x = h.al("a")
+yaz(x + 1)
+//! hata: 'yok' olabilir

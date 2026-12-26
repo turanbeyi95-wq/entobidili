@@ -1,0 +1,58 @@
+kullan standart/zaman
+
+// İki harf genişliğinde, sağa yaslı gün numarası.
+fonksiyon hücre(g: tam) -> metin
+    eğer g < 10 ise
+        döndür " {g}"
+    son
+    döndür g.metin()
+son
+
+fonksiyon takvimYaz(yıl: tam, ay: tam)
+    değişken ilk = zaman.Tarih(yıl, ay, 1)
+    yaz(ilk.biçimle("AY yyyy"))
+    yaz("Pt Sa Ça Pe Cu Ct Pz")
+    değişken hafta: dizi<metin> = []
+    her _ 1..ilk.haftanınGünü() içinde
+        hafta.ekle("  ")
+    son
+    değişken günler = zaman.aydakiGünSayısı(yıl, ay)
+    her g 1..=günler içinde
+        hafta.ekle(hücre(g))
+        eğer hafta.uzunluk() == 7 ise
+            yaz(hafta.birleştir(" "))
+            hafta.temizle()
+        son
+    son
+    eğer değil hafta.boşMu() ise
+        yaz(hafta.birleştir(" "))
+    son
+    değişken artık = "artık yıl değil"
+    eğer zaman.artıkYılMı(yıl) ise
+        artık = "artık yıl"
+    son
+    yaz("{günler} gün, {artık}")
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken p = satır.böl(" ")
+    değişken yıl = -1
+    değişken ay = -1
+    eğer p.uzunluk() == 2 ise
+        yıl = p[0].tam() yakala _ => -1
+        ay = p[1].tam() yakala _ => -1
+    son
+    eğer yıl < 1 veya yıl > 9999 veya ay < 1 veya ay > 12 ise
+        yaz("geçersiz satır: {satır}")
+    yoksa
+        takvimYaz(yıl, ay)
+    son
+    yaz("")
+son

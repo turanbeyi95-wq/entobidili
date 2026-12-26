@@ -1,0 +1,67 @@
+// `standart/desen` (öneri 011). Rastgele desenlerle Python'a karşı denetim: sinav/deney/desen_bulanik.py.
+kullan standart/desen
+
+fonksiyon kur(k: metin, harfAyrımı: mantık = doğru) -> desen.Desen
+    döndür desen.yeni(k, harfAyrımı) yakala h => panik(h.mesaj())
+son
+
+değişken tarih = kur("gün: (rakam 1..=2) '.' ay: (rakam 1..=2) '.' yıl: (rakam 4)")
+yaz(tarih.uyuyorMu("25.12.2026"), tarih.uyuyorMu("bugün 25.12.2026"))
+//> doğru yanlış
+değişken e = tarih.bul("bugün 25.12.2026, yarın 26.12.2026")
+eğer e != yok ise
+    yaz(e.metin, e.baş, e.bitiş, e.al("yıl") ?? "?")
+    //> 25.12.2026 6 16 2026
+son
+yaz(tarih.bul("tarih yok") == yok, tarih.bütünü("1.2.2026")?.al("ay") ?? "?")
+//> doğru 2
+yaz(tarih.dönüştür("25.12.2026 ve 1.1.2027", fonksiyon(e: desen.Eşleşme) -> metin
+    döndür "{e.al("yıl") ?? ""}-{e.al("ay") ?? ""}-{e.al("gün") ?? ""}"
+son))
+//> 2026-12-25 ve 2027-1-1
+
+// Yeni metin olduğu gibi konur.
+yaz(kur("boşluk+").değiştir("çok   boşluklu \t metin", " "), kur("'a'").değiştir("a-a", "$1"))
+//> çok boşluklu metin $1-$1
+yaz(kur("[',;'] boşluk*").böl("elma, armut;kiraz,"))
+//> ["elma", "armut", "kiraz", ""]
+
+// Boş eşleşme: önceki eşleşmenin bittiği yerdeki sayılmaz.
+yaz(kur("'x'*").değiştir("abxd", "-"), kur("").böl("ab"))
+//> -a-b-d- ["", "a", "b", ""]
+
+// Öncelik: soldaki kol; uzun ve kısa tekrar.
+yaz(kur("'a' veya 'ab'").bul("ab")?.metin ?? "?", kur("'<' herhangi+ '>'").bul("<a><b>")?.metin ?? "?", kur("'<' herhangi+ kısa '>'").bul("<a><b>")?.metin ?? "?")
+//> a <a><b> <a>
+yaz(kur("'a' veya 'ab'").uyuyorMu("ab"))
+//> doğru
+
+// Kullanılmayan öbek yok'tur.
+değişken s = kur("g: ('a') veya h: ('b')").bul("b")
+eğer s != yok ise
+    yaz(s.al("g") == yok, s.al("h") ?? "?")
+    //> doğru b
+son
+
+// Türk alfabesi, UTF-8 ve harf sırası.
+yaz(kur("harf+").hepsi("Çığ, ŞİİR; 日本 a1").dönüştür(fonksiyon(e: desen.Eşleşme) -> metin
+    döndür "{e.metin}@{e.baş}"
+son))
+//> ["Çığ@0", "ŞİİR@5", "日本@11", "a@14"]
+yaz(kur("'ılık içim'", harfAyrımı: yanlış).uyuyorMu("ILIK İÇİM"), kur("'ılık'", harfAyrımı: yanlış).uyuyorMu("İLIK"))
+//> doğru yanlış
+yaz(kur("büyükHarf küçükHarf+").uyuyorMu("İzmir"), kur("rakam").uyuyorMu("٣"), kur("''''").uyuyorMu("'"))
+//> doğru yanlış doğru
+
+// Yerler.
+yaz(kur("satırBaşı harf+ satırBitişi").hepsi("bir\niki üç\ndört").uzunluk(), kur("sözcükSınırı 'ev' sözcükSınırı").değiştir("ev, evde, sev ev", "EV"))
+//> 2 EV, evde, sev EV
+yaz(kur("baş rakam+ bitiş").bul("12a") == yok, kur("değil [rakam '-']+").bul("12-ab3")?.metin ?? "?")
+//> doğru ab
+
+yaz(kur("değil boşluk+").hepsi("ab  c").uzunluk(), kur("'<' değil '>'* '>'").bul("a<b c>d>")?.metin ?? "?")
+//> 2 <b c>
+
+// Geri izleyen motorların üstel yavaşladığı desen.
+yaz(kur("('a'*)* 'b'").uyuyorMu("a".tekrarla(5000)))
+//> yanlış

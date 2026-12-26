@@ -1,0 +1,93 @@
+{
+  "kimlik": "modul_07_lig_tablosu",
+  "kategori": "modul",
+  "baslik": "Lig tablosu (üç modül)",
+  "zorluk": 3,
+  "tur": "program",
+  "dosyalar": [
+    "ana.ent",
+    "moduller/mac.ent",
+    "moduller/okuma.ent",
+    "moduller/tablo.ent"
+  ],
+  "kullanmali": [
+    "moduller/okuma",
+    "moduller/tablo"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "uc_modul",
+    "hata_cesit",
+    "hata_firlatir",
+    "sonuc_esle",
+    "esle",
+    "gizli_yardimci",
+    "yapi",
+    "yontem",
+    "harita",
+    "sirala_karsilastirici",
+    "fonksiyon_degeri",
+    "turkce_sira",
+    "metin_yontemleri",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "turkce_sira",
+    "harita_sira"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "yabanci_durum_kalip",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [
+    "sırala(f) karşılaştırıcısının anlamı (doğru dönerse a, b'den önce gelir) ve kararlılığı rehberde yazılı değil; görünür örnek sırayı gösterir"
+  ],
+  "not": "Öneri 002 §9: üç modül (ortak tip mac.Maç üçüncü modülde; okuma ve tablo birbirini kullanmaz), modüllerde kökten yol (moduller/ içinden 'kullan \"mac\"' D001 verir), ana dosyada mac.Maç tip adı için de kullan gerekir (yoksa A001 'kullan standart/mac' önerir: bulgu). Hata sayımı modülün hata durumlarını ana dosyada ayırmayı ister (kalıpta okuma.OkumaHatası.<durum>(...); durum adları modelin). Gizli vakalar: bütün ölçütler eşitken Türk alfabesi sırası (C<Ç, I<İ, S<Ş, U<Ü; Python kod noktası sırası farklı), puan > averaj > atılan sırası, boş satırların satır numarasına dahil olması, kırpma, büyük/küçük harf duyarlı takım adı, denetim sırası (skor, aynı takımdan önce), hiç maç olmaması, boş girdi. Sözleşme olumsuz denetimle sınanır (bilerek yanlış tipe atama → T002): mac.Maç'ın dört açık alanı, okuma.satırÇöz (hata döndürebilen), okuma.OkumaHatası tipi, tablo.hesapla. Satır alanları ve hata durumu adları modelin tasarımı.",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/ortak_tip.ent",
+      "kod": "T002",
+      "aciklama": "Maç yapısı mac modülünde dört açık alanıyla (ev, deplasman, evGol, depGol) dışa açık değil; ortak tip üçüncü modülde olmalı."
+    },
+    {
+      "dosya": "surucu_olumsuz/satir_coz.ent",
+      "kod": "T002",
+      "aciklama": "okuma modülü satırÇöz(satır: metin) -> mac.Maç fırlatır OkumaHatası fonksiyonunu dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/okuma_hatasi.ent",
+      "kod": "T002",
+      "aciklama": "okuma modülü OkumaHatası tipini dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/hesapla.ent",
+      "kod": "T002",
+      "aciklama": "tablo modülü hesapla(maçlar: dizi<mac.Maç>) fonksiyonunu dışa açmıyor."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "Yalnız bilgi.json'a inceleme kaydı yazıldı. Şu yanlışların hepsi vakalarla yakalanıyor: kod noktası sırası, sıralama ölçütlerinin sırası, boş satırı numaraya saymama, kırpmama, harf duyarsız takım adı, aynı takımı skordan önce denetleme, '+0' averaj. Var olan rehber_disi kaydı (sırala karşılaştırıcısının anlamı) hâlâ geçerli.",
+    "son_dogrulama": "✓ modul_07_lig_tablosu (7 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "49c6a5bb4b8d",
+    "gorev_md_sha256": "77b76a2e2c17",
+    "ozet": "Sorun bulunmadı; kod noktası sırası, ölçüt sırası, boş satırı saymama, kırpmama, harf duyarsız takım, aynı takımı skordan önce denetleme ve '+0' averaj yanlışları vakalarla yakalanıyor. rehber_disi kaydı (sırala karşılaştırıcısının anlamı) hâlâ geçerli."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "ede2daa9095c"
+  }
+}

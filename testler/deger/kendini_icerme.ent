@@ -1,0 +1,126 @@
+// Değeri kendi içine koymak bağımsız kopya koyar; nesne kendini içeremez. Beklenen: Python copy.deepcopy modeli.
+// Rastgele sınaması: sinav/deney/deger_bulanik.py.
+yapı K
+    d: dizi<K> = []
+    h: harita<metin, K> = [:]
+    s: K? = yok
+    n: tam = 0
+son
+fonksiyon ekle1()
+    değişken k = K(n: 1)
+    k.d.ekle(k)
+    yaz("1", k)
+    k = K(n: 1)
+    k.h["a"] = k
+    yaz("2", k)
+    k = K(n: 1)
+    k.s = k
+    k.s = k
+    yaz("3", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d[0] = k
+    yaz("4", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d[0].s = k
+    yaz("5", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d[0].d.ekle(k)
+    yaz("6", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d.ekleHepsi(k.d)
+    k.d.araya(0, k)
+    yaz("7", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d.ekle(k.d[0])
+    k.d[0].n = 9
+    yaz("8", k)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d[0].d = k.d
+    yaz("9", k)
+    k = K(n: 1)
+    değişken p = [k]
+    p[0].d.ekle(p[0])
+    yaz("10", p)
+    k = K(d: [K(n: 5)], n: 1)
+    her değiştir x k.d içinde
+        x.d.ekle(x)
+    son
+    yaz("11", k)
+    k = K(n: 1)
+    k.d.ekle(K(s: k))
+    yaz("12", k)
+    k = K(n: 1)
+    k.d = [k, k]
+    k.d[0].d.ekle(k.d[1])
+    yaz("13", k)
+    p = [K(n: 1), K(n: 2)]
+    her i 0..2 içinde
+        her j 0..2 içinde
+            p[i].s = p[j]
+            p[i].d = p
+            p[i].d = p[j].d + p
+        son
+    son
+    yaz("14", p.metin().uzunluk(), p)
+    k = K(d: [K(n: 5)], n: 1)
+    k.d[0].d = k.d + k.d
+    k.d[0].s = k.s ?? k
+    yaz("15", k)
+    k = K(n: 1)
+    k.h["a"] = K(n: 2)
+    k.h["a"].h["b"] = k
+    k.h["a"].h = k.h
+    yaz("16", k)
+son
+fonksiyon par(değiştir k: K)
+    k.d.ekle(k)
+    k.h["b"] = k
+    yaz("p", k)
+son
+ekle1()
+değişken k = K(n: 1)
+par(değiştir k)
+k = K(n: 1)
+k.d.ekle(k)
+yaz("g1", k)
+k = K(n: 1)
+k.h["a"] = k
+yaz("g2", k)
+k = K(d: [K(n: 5)], n: 1)
+k.d[0].d.ekle(k)
+yaz("g3", k)
+k = K(d: [K(n: 5)], n: 1)
+k.d.araya(0, k)
+yaz("g4", k)
+k.d[1] = k
+k.d[0].d = k.d
+k.h["x"] = k.d[0]
+yaz("g5", k)
+
+değişken i = 0
+k = K(d: [K(n: 5)], n: 1)
+k.d[i].d.ekleHepsi(k.d)
+yaz("g6", k)
+//> 1 K(d: [K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)
+//> 2 K(d: [], h: ["a": K(d: [], h: [:], s: yok, n: 1)], s: yok, n: 1)
+//> 3 K(d: [], h: [:], s: K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), n: 1)
+//> 4 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)
+//> 5 K(d: [K(d: [], h: [:], s: K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), n: 5)], h: [:], s: yok, n: 1)
+//> 6 K(d: [K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> 7 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 5), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> 8 K(d: [K(d: [], h: [:], s: yok, n: 9), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> 9 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> 10 [K(d: [K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)]
+//> 11 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> 12 K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 0)], h: [:], s: yok, n: 1)
+//> 13 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)
+//> 14 19398 [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2), n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2)], h: [:], s: K(d: [K(d: [K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2), K(d: [K(d: [], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 1), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), K(d: [], h: [:], s: yok, n: 2)], h: [:], s: K(d: [], h: [:], s: yok, n: 2), n: 1), n: 2), n: 2)]
+//> 15 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), n: 5)], h: [:], s: yok, n: 1)
+//> 16 K(d: [], h: ["a": K(d: [], h: ["a": K(d: [], h: ["b": K(d: [], h: ["a": K(d: [], h: [:], s: yok, n: 2)], s: yok, n: 1)], s: yok, n: 2)], s: yok, n: 2)], s: yok, n: 1)
+//> p K(d: [K(d: [], h: [:], s: yok, n: 1)], h: ["b": K(d: [K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)], s: yok, n: 1)
+//> g1 K(d: [K(d: [], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)
+//> g2 K(d: [], h: ["a": K(d: [], h: [:], s: yok, n: 1)], s: yok, n: 1)
+//> g3 K(d: [K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> g4 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)
+//> g5 K(d: [K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1), K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: ["x": K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1), K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)], h: [:], s: yok, n: 1)], s: yok, n: 1)
+//> g6 K(d: [K(d: [K(d: [], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 5)], h: [:], s: yok, n: 1)

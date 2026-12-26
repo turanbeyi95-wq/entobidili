@@ -1,0 +1,13 @@
+1: hata: biçim hatası
+2: hata: biçim hatası
+3: hata: bilinmeyen işleç: ""
+4: hata: sayı değil: "x"
+5: hata: bilinmeyen işleç: "^"
+6: hata: bilinmeyen işleç: "x"
+7: hata: sayı değil: "a"
+8: hata: sayı değil: "b"
+9: hata: sayı değil: "x"
+10: hata: bilinmeyen işleç: "**"
+11: hata: sayı değil: "+"
+12: hata: sayı değil: "0x"
+başarılı: 0, hatalı: 12

@@ -1,0 +1,6 @@
+// Sözleşme denetimi: satranc modülü Taş çeşidini (At durumu dahil) dışa açmalı.
+// Çeşit böyleyse durumu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/satranc"
+
+değişken t: tam = satranc.Taş.At
+yaz(t)

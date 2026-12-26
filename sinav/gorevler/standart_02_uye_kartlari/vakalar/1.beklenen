@@ -1,0 +1,7 @@
+#1 Ayşe Yılmaz | yaş: 30 | diller: Türkçe, İngilizce | aktif
+#2 Can | yaş: 31 | diller: - | pasif
+#3 nesne değil
+#4 ? | yaş: ? | diller: Rust, C | bilinmiyor
+üye: 3
+aktif: 1, pasif: 1, bilinmiyor: 1
+ortalama yaş: 30.5

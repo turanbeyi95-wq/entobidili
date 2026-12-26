@@ -1,0 +1,40 @@
+hata: 7. harfte ']' bekleniyordu, ')' bulundu
+armut çay | asıl: çay armut
+x çay armut su | asıl: su armut çay x
+hata: 9. harfteki '[' kapanmadı (1 açık)
+hata: 15. harfte ')' bekleniyordu, ']' bulundu
+armut x armut su su | asıl: su su armut x armut
+armut ışık su su armut elma armut ışık | asıl: ışık armut elma armut su su ışık armut
+dengeli (en derin: 1)
+dengeli (en derin: 2)
+ışık su ışık çay armut | asıl: armut çay ışık su ışık
+dengeli (en derin: 2)
+hata: 14. harfteki '[' kapanmadı (3 açık)
+x armut çay su ışık | asıl: ışık su çay armut x
+hata: 23. harfteki '{' kapanmadı (1 açık)
+hata: 14. harfte beklenmeyen ')'
+su x çay çay x | asıl: x çay çay x su
+hata: 1. harfteki '[' kapanmadı (1 açık)
+dengeli (en derin: 6)
+hata: 7. harfteki '{' kapanmadı (3 açık)
+dengeli (en derin: 2)
+hata: 1. harfteki '{' kapanmadı (1 açık)
+hata: 9. harfteki '[' kapanmadı (2 açık)
+hata: 24. harfteki '[' kapanmadı (1 açık)
+ışık | asıl: ışık
+hata: 5. harfte beklenmeyen '}'
+çay ışık ışık çay su armut elma | asıl: elma armut su çay ışık ışık çay
+hata: 19. harfteki '{' kapanmadı (4 açık)
+dengeli (en derin: 4)
+hata: 26. harfteki '[' kapanmadı (9 açık)
+dengeli (en derin: 4)
+hata: 29. harfteki '{' kapanmadı (4 açık)
+dengeli (en derin: 5)
+hata: 25. harfte beklenmeyen ']'
+hata: 1. harfte beklenmeyen ']'
+dengeli (en derin: 2)
+armut ışık elma su | asıl: su elma ışık armut
+hata: 11. harfteki '(' kapanmadı (2 açık)
+hata: 1. harfteki '(' kapanmadı (1 açık)
+hata: 15. harfte ']' bekleniyordu, ')' bulundu
+hata: 7. harfteki '[' kapanmadı (3 açık)

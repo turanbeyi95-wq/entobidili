@@ -1,0 +1,78 @@
+# Entobi — VS Code eklentisi
+
+`.ent` dosyaları için Visual Studio Code (ve VSCodium, Code - OSS gibi türevleri) desteği. npm bağımlılığı yoktur;
+derleyiciyi (`entobi`) çağıran küçük bir `extension.js` içerir.
+
+## Ne yapar
+
+- **Anlık Türkçe hata gösterimi**: yazarken (300 ms sonra) ve kaydederken `entobi denetle --json --stdin` çağrılır;
+  tip, ad ve sözdizimi hataları kodun altında çizilir, not ve öneriler fareyle üstüne gelince görünür.
+- **Biçimlendirme**: "Belgeyi Biçimlendir" (Shift+Alt+F) `entobi biçimle --stdin` kullanır.
+- **Komut**: "Entobi: Dosyayı çalıştır" dosyayı kaydedip terminalde çalıştırır.
+- **Ayarlar**: `entobi.yol` (derleyici PATH'te değilse tam yolu, örn. `…/entobi/target/release/entobi`),
+  `entobi.anlıkDenetim` (kapalıysa yalnız kaydederken denetler).
+
+- **Sözdizimi renklendirme** (`syntaxes/entobi.tmLanguage.json`, kapsam adı `source.entobi`):
+  - Anahtar kelimeler görevine göre ayrı renklenir: koşul/döngü/akış (`eğer ise yoksa son döngü iken her içinde
+    dur devam döndür eşle dene yakala fırlat`), tanım (`değişken sabit fonksiyon yapı çeşit arayüz uygula`),
+    `kullan`, değerler (`doğru yanlış yok`), mantık işleçleri (`ve veya değil`) ve `öz`.
+  - Türkçe harfli adlar doğru ayrılır: `sonuç` anahtar kelime `son` sayılmaz, `değişkenler` de `değişken` sayılmaz.
+    Noktadan sonraki ad üye adıdır (`liste.son()` bir yöntem çağrısıdır).
+  - Yerleşik tipler (`tam ondalık mantık metin dizi harita Hata`), yerleşik fonksiyonlar (`yaz`, `yazBitişik`, `oku`,
+    `rastgele` …), `PI` ve `E` sabitleri.
+  - Büyük harfle başlayan adlar (`Ürün`, `Şekil`, `İptal`) tip/çeşit durumu; tamamı büyük harfli adlar (`KDV_ORANI`)
+    sabit olarak renklenir. Fonksiyon tanımı, fonksiyon ve yöntem çağrıları ayrıca işaretlenir.
+  - Metinler: kaçışlar (`\n \t \r \0 \\ \" \{ \} \u{00E7}`), geçersiz kaçışlar kırmızı, `"… {ifade} …"` içindeki
+    ifadeler normal kod gibi renklenir (iç içe metin ve süslü parantez dahil). Çok satırlı metinler desteklenir.
+  - Sayılar: `1_000_000`, `3.14`, `2.5e-3`, `0xff`, `0b1010`.
+  - Yorumlar: `// …` ve iç içe olabilen `/* … */`.
+- **Düzenleyici kuralları** (`language-configuration.json`): yorum kısayolu (Ctrl+/), parantez eşleme, otomatik
+  kapanan `() [] {} ""`, Türkçe harfleri kapsayan sözcük seçimi (çift tıklama), blok açan satırdan sonra girinti
+  (`eğer … ise`, `yoksa`, `döngü`, `her … içinde`, `fonksiyon`, `yapı`, `çeşit`, `arayüz`, `eşle`, `dene`, `yakala`
+  ve `=>` ile biten `eşle` kolları), `son` / `yoksa` / `yakala` yazınca girintiyi geri alma. Varsayılan girinti
+  4 boşluktur.
+- **Kod parçacıkları** (`snippets/entobi.json`): `eğer`, `eğer-yoksa`, `eğer-yoksa-eğer`, `her`, `her-aralık`,
+  `her-sıra`, `döngü`, `döngü-iken`, `fonksiyon`, `fonksiyon-isimsiz`, `yapı`, `çeşit`, `eşle`, `dene`, `arayüz`,
+  `uygula`, `değişken`, `yaz`. Önekin ilk harflerini yazıp listeden seçin, Tab ile alanlar arasında gezin.
+
+## Kurulum (yerel, internet gerekmez)
+
+Klasörü VS Code'un eklenti klasörüne bağlayın ya da kopyalayın, sonra VS Code'u yeniden başlatın:
+
+```sh
+ln -s ~/Gelistirme/Projelerim/entobi/editor/vscode ~/.vscode/extensions/entobi
+```
+
+Bağlantı (symlink) kullanırsanız klasördeki değişiklikler VS Code yeniden yüklenince (`Developer: Reload Window`)
+hemen görünür. VSCodium için klasör `~/.vscode-oss/extensions/` olur. Kaldırmak için bağlantıyı silmeniz yeterlidir.
+
+### İsteğe bağlı: .vsix paketi
+
+Başka bir makineye dağıtmak için paket üretilebilir. Bunun için `@vscode/vsce` aracı gerekir (internetten
+indirilir); yerel kullanım için **gerekli değildir**:
+
+```sh
+cd editor/vscode
+npx @vscode/vsce package --readme-path BENIOKU.md   # entobi-0.2.0.vsix üretir
+code --install-extension entobi-0.2.0.vsix
+```
+
+`vsce` eksik `repository` alanı ya da LICENSE dosyası için onay sorabilir; yerel paket için "y" demek yeterlidir.
+
+## Denemek
+
+- `ornek.ent` dilin bütün yapılarını içerir; açıp renklendirmeye bakın (`entobi denetle ornek.ent` hatasız geçer).
+- Bir simgenin hangi kapsamı aldığını görmek için: komut paleti → `Developer: Inspect Editor Tokens and Scopes`.
+- Otomatik dilbilgisi testi: `node test/dilbilgisi-testi.js`. VS Code'un kendi renklendirme motorunu
+  (`vscode-textmate` + `vscode-oniguruma`) kurulu bir VS Code türevinin içinden bulur, ağa çıkmaz; bulamazsa
+  klasörü `ENTOBI_TM_MODULLER=/yol/node_modules` ile verin. Her düzenli ifadenin derlendiğini, yaklaşık 110 tek
+  satırlık durumu ve `ornek.ent`'in geçersiz simge içermediğini denetler.
+
+## Bilinen sınırlar
+
+- Renklendirme sözcük düzeyindedir, anlam çözümlemesi yapmaz: kendi değişkeninize `metin` ya da `tam` adını
+  verirseniz tip gibi, `yaz` adlı kendi fonksiyonunuz yerleşik gibi renklenir.
+- Büyük harfle başlayan her ad tip sayılır (Entobi'de tip ve çeşit durumları büyük harfle yazılır).
+- Girinti kuralları satır kalıbına bakar: `arayüz` içindeki gövdesiz `fonksiyon ses(öz) -> metin` satırından sonra
+  da girinti artar; birden çok satırlık `eşle` kolundan sonraki kolun girintisini elle geri almanız gerekir.
+- Hata gösterme, tamamlama, tanıma gitme gibi özellikler için bir dil sunucusu (LSP) gerekir; bu eklentide yoktur.

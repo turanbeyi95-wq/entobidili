@@ -1,0 +1,130 @@
+// x86-64'ün 4 düzeyli sayfa tablosu (öneri 009, 5.11): eşleme kurma ve adres çevirme.
+// Beklenen değerler baytlar üzerinde yürüyen ayrı bir Python betiğiyle karşılaştırıldı.
+
+sabit SAYFA = 4096
+sabit GİRDİ = 512
+
+bitler SayfaGirdisi: doğal64
+    var: mantık
+    yazılır: mantık
+    kullanıcı: mantık
+    doğrudanYaz: mantık
+    önbelleksiz: mantık
+    erişildi: mantık
+    kirli: mantık
+    büyük: mantık
+    genel: mantık
+    _: 3 bit
+    çerçeve: 40 bit
+    _: 11 bit
+    çalıştırılmaz: mantık
+son
+
+yapı SayfaTablosu yerleşim 4096
+    girdiler: dizi<SayfaGirdisi, GİRDİ>
+son
+
+// İşlemcinin adresi böldüğü gibi: 12 bit sayfa içi, dört kez 9 bit sıra.
+bitler SanalAdres: doğal64
+    uzaklık: 12 bit
+    sıra1: 9 bit
+    sıra2: 9 bit
+    sıra3: 9 bit
+    sıra4: 9 bit
+    işaret: 16 bit
+    fonksiyon sıra(öz, düzey: tam) -> doğal16
+        eşle düzey
+            4 => döndür öz.sıra4
+            3 => döndür öz.sıra3
+            2 => döndür öz.sıra2
+            yoksa => döndür öz.sıra1
+        son
+    son
+son
+
+// Bellek: çerçeve numarası tablonun dizideki sırasıdır.
+yapı Bellek
+    tablolar: dizi<SayfaTablosu>
+
+    fonksiyon bağla(değiştir öz, sanal: doğal64, çerçeve: doğal64, yazılır: mantık)
+        değişken a = SanalAdres.sayıdan(sanal)
+        değişken t: doğal64 = 0
+        her düzey [4, 3, 2] içinde
+            değişken s = a.sıra(düzey)
+            eğer değil öz.tablolar[t].girdiler[s].var ise
+                öz.tablolar.ekle(SayfaTablosu.yeni())
+                değişken yeniÇerçeve = öz.tablolar.uzunluk() - 1
+                öz.tablolar[t].girdiler[s] = SayfaGirdisi.yeni()
+                öz.tablolar[t].girdiler[s].var = doğru
+                öz.tablolar[t].girdiler[s].yazılır = doğru
+                öz.tablolar[t].girdiler[s].çerçeve = yeniÇerçeve.doğal64()
+            son
+            t = öz.tablolar[t].girdiler[s].çerçeve
+        son
+        değiştir g = öz.tablolar[t].girdiler[a.sıra1]
+        g.var = doğru
+        g.yazılır = yazılır
+        g.çerçeve = çerçeve
+        g.çalıştırılmaz = yazılır
+    son
+
+    fonksiyon çevir(öz, sanal: doğal64) -> doğal64?
+        değişken a = SanalAdres.sayıdan(sanal)
+        değişken t: doğal64 = 0
+        her düzey [4, 3, 2, 1] içinde
+            değişken g = öz.tablolar[t].girdiler[a.sıra(düzey)]
+            eğer değil g.var ise
+                döndür yok
+            son
+            t = g.çerçeve
+        son
+        döndür t * SAYFA + a.uzaklık
+    son
+son
+
+fonksiyon göster(b: Bellek, sanal: doğal64)
+    değişken f = b.çevir(sanal)
+    eğer f == yok ise
+        yaz("{sanal.onaltılı()} → sayfa yok")
+    yoksa
+        yaz("{sanal.onaltılı()} → {f.onaltılı()}")
+    son
+son
+
+değişken b = Bellek([SayfaTablosu.yeni()])
+b.bağla(0xffffffff80000000, 0x200, yanlış)
+b.bağla(0xffffffff80001000, 0x201, doğru)
+b.bağla(0x400000, 0x12345, doğru)
+b.bağla(0x7fffffffe000, 0xffffffffff, doğru)
+göster(b, 0xffffffff80000abc)
+//> ffffffff80000abc → 200abc
+göster(b, 0xffffffff80001fff)
+//> ffffffff80001fff → 201fff
+göster(b, 0x400123)
+//> 400123 → 12345123
+göster(b, 0x7fffffffefff)
+//> 7fffffffefff → fffffffffffff
+göster(b, 0x401000)
+//> 401000 → sayfa yok
+yaz(b.tablolar.uzunluk(), SayfaTablosu.boy)
+//> 10 4096
+
+// Baytlara dökülen tablo geri okununca aynı çeviriyi verir; ilk tablonun dolu girdileri.
+değişken döküm: dizi<bayt> = []
+her t b.tablolar içinde
+    döküm.ekleHepsi(t.baytlar())
+son
+değişken geri = Bellek([])
+her i 0..döküm.uzunluk() / SAYFA içinde
+    geri.tablolar.ekle(SayfaTablosu.baytlardan(döküm, i * SAYFA) ?? SayfaTablosu.yeni())
+son
+yaz(geri == b, geri.çevir(0x400123) == b.çevir(0x400123))
+//> doğru doğru
+her i, g b.tablolar[0].girdiler içinde
+    eğer g.var ise
+        yaz(i, g.sayı().onaltılı())
+    son
+son
+//> 0 4003
+//> 255 7003
+//> 511 1003

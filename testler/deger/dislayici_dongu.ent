@@ -1,0 +1,23 @@
+// Öneri 005, 4.4: `her değiştir` sürerken çağrılan fonksiyonun aynı diziye dokunması; alan yolu adıyla.
+yapı D
+    d: dizi<tam>
+    b: tam
+son
+değişken k = D([1, 2, 3], 0)
+fonksiyon g()
+    k.b += 1
+    yaz(k.b)
+    eğer k.b == 2 ise
+        k.d.ekle(50)
+    son
+son
+fonksiyon tur()
+    her değiştir x k.d içinde
+        x += 1
+        g()
+    son
+son
+tur()
+//> 1
+//> 2
+//! panik: buradan 'k.d' kullanılamaz

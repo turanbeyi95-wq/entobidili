@@ -1,0 +1,42 @@
+// Sütunları hizalı metin tablosu. Satır olabilen her tip Satır arayüzünü uygular.
+
+açık arayüz Satır
+    fonksiyon hücreler(öz) -> dizi<metin>
+son
+
+// Satırın i. hücresi; satır daha az hücre veriyorsa boş metin.
+fonksiyon hücre(h: dizi<metin>, i: tam) -> metin
+    döndür h.al(i) ?? ""
+son
+
+fonksiyon doldur(m: metin, genişlik: tam) -> metin
+    döndür m + " ".tekrarla(genişlik - m.uzunluk())
+son
+
+fonksiyon satırMetni(h: dizi<metin>, genişlikler: dizi<tam>, ayraç: metin) -> metin
+    değişken parçalar: dizi<metin> = []
+    her i, g genişlikler içinde
+        parçalar.ekle(doldur(hücre(h, i), g))
+    son
+    döndür parçalar.birleştir(ayraç)
+son
+
+açık fonksiyon biçimle(başlıklar: dizi<metin>, satırlar: dizi<Satır>, ayraç: metin = " | ") -> metin
+    değişken hücreler = satırlar.dönüştür(fonksiyon(s: Satır) -> dizi<metin>
+        döndür s.hücreler()
+    son)
+    değişken genişlikler: dizi<tam> = []
+    her i, b başlıklar içinde
+        değişken g = b.uzunluk()
+        her h hücreler içinde
+            g = enBüyük(g, hücre(h, i).uzunluk())
+        son
+        genişlikler.ekle(g)
+    son
+    değişken toplam = genişlikler.toplam() + ayraç.uzunluk() * (genişlikler.uzunluk() - 1)
+    değişken çıktı = [satırMetni(başlıklar, genişlikler, ayraç), "-".tekrarla(toplam)]
+    her h hücreler içinde
+        çıktı.ekle(satırMetni(h, genişlikler, ayraç))
+    son
+    döndür çıktı.birleştir("\n")
+son

@@ -1,0 +1,46 @@
+{
+  "kimlik": "hata_07_iki_gecisli_fatura",
+  "kategori": "hata",
+  "baslik": "İki bölümlü fatura dökümü",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yapi",
+    "yontem",
+    "cesit",
+    "hata_cesit",
+    "hata_firlatir",
+    "dene",
+    "yakala_cok_kol",
+    "sonuc_esle",
+    "dizi",
+    "suz_donustur_indirge",
+    "ondalik",
+    "sayi_bicim",
+    "oku_dosya_sonu",
+    "metin_yontemleri",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Çıktı önce kalemler sonra hatalar: sonuçlar (Sonuç<Kalem, SatırHatası>) saklanıp iki kez eşle ile dolaşılır. Metinden tam ve ondalık sayıya çevirmede SayıHatası durumları ayrılır: Boş ('adet boş', 'fiyat boş') ile Geçersiz; tam'da Taşma 'aralık' iletisine gider. Virgüllü ondalık ('12,50') rehberde belgeli. Fiyatlar en çok 2 basamaklı olduğu için ADET × FİYAT kayan noktada da kuruşu kesin verir (vakalar Decimal ile ayrıca denetlendi); yerelBiçim(2) Türkçe biçim. Gizli vakalar: büyük tutar binlik ayracı, +işaret, 0 fiyat, denetim sırası, adet sınırları ve taşma, '1.234,50', boş girdi, yalnız hatalar, alan boşlukları, rastgele uzun girdi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde sorun bulunmadı. Girdilerdeki fiyat biçimlerini taradım: belirsiz biçim (.5, 5., 1e3, -0) yok, yani metindeki güvence tutuyor. Şu yanlış çözümler gizli vakalarla yakalanıyor: tek geçişte yazan, binlik ayracını unutan, '1.234,50'yi binlik ayraçlı sayı okuyan, taşmayı yanlış iletiye götüren. Kör Python çözümümde hata satırlarının başındaki iki boşluğu unutmuştum; bu benim hatamdı, metin açıktı ve kör aşamada düzelttim.",
+    "degisiklik": "Görevde değişiklik yok; yalnız bilgi.json'a inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ hata_07_iki_gecisli_fatura (7 vaka), uyarı yok",
+    "icerik_sha": "65955ec9d0a4",
+    "gorev_md_sha256": "3a31a493c21b",
+    "ozet": "Sorun bulunmadı; tek geçişli yazım, binlik ayracını unutma, '1.234,50'yi binlik ayraçlı okuma ve taşmayı yanlış iletiye götürme vakalarla yakalanıyor."
+  }
+}

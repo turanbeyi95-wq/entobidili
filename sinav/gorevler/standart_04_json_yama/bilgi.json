@@ -1,0 +1,49 @@
+{
+  "kimlik": "standart_04_json_yama",
+  "kategori": "standart",
+  "baslik": "JSON birleştirme yaması",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "json",
+    "json_uret",
+    "ozyineleme",
+    "harita",
+    "iki_boyutlu_dizi",
+    "yok_guvenligi",
+    "daraltma",
+    "yakala",
+    "oku_dosya_sonu",
+    "dongu_her_aralik",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "harita_sira",
+    "ondalik_yazim",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "json_deger_uzun",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [],
+  "not": "RFC 7386: özyinelemeli birleştirme, harita silme ve sıra (var olan alan yerinde, yeni alan sonda, silinip yeniden eklenen sonda), json.Değer başvuru tipi. Doğal işlev adı 'uygula' bir anahtar kelimedir (S011). Yakalanan yanlış çözümler: yeni nesneyi null'larıyla eklemek (vaka 2), dizilerin içindeki null'ları da silmek (vaka 2), sığ güncelleme (vaka 1), kök yaması nesne değilken (vaka 3), ilk geçersiz yamada durmak (vaka 4), alanı silip yeniden ekleyerek güncellemek (vaka 2, 6). Vaka 3 metin kaçışları (\\u015e, \\n, \\t, \\r, \\u0001), vaka 7 yinelenen alan ve yamasız girdi. Kör incelemede: vaka 3'ün son yamasına \\b ve \\f eklendi (json.dumps(ensure_ascii=False) bunları kısa kaçışla yazar, kural \\u0008, \\u000c ister); metin, geçersiz yamada belgenin hali yerine yalnız 'yama N geçersiz' yazıldığını açıkça söyleyecek biçimde kesinleştirildi (öteki okuma vaka 4'te ayrışır).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "(i) Metin belirsizdi. 'Her yamadan sonra belgenin o anki halini yazın' ile 'geçersiz yama için `yama N geçersiz` yazın' cümleleri, geçersiz yamada belgenin ayrıca yazılıp yazılmayacağını söylemiyordu. İki okuma vaka 4'te farklı çıktı verir. Kör okumam başvuruyla aynı çıktı, ama öteki okuma da makul. Ayrıca gizli vakalar json.dumps(ensure_ascii=False) ile dizgi yazan Python çözümünü yakalamıyordu (ölçüldü: 7/7 geçiyordu). Kör Entobi 1. denemede derlenmedi: doğal ad 'uygula' anahtar kelime (S011). Ardından gelen S012 'fazladan son' tanısı yanıltıcıydı (bulgu 3).",
+    "degisiklik": "gorev.md kesinleştirildi: 'Geçerli JSON olmayan yama için belgenin hali yerine yalnız `yama N geçersiz` satırı yazılır (N yamanın sırası, 1'den başlar)'. vakalar/3.girdi'deki son yama dizgisine \\b\\f eklendi (beklenen yeniden üretildi). bilgi.json notu güncellendi.",
+    "son_dogrulama": "✓ standart_04_json_yama (7 vaka), uyarısız",
+    "icerik_sha": "e54e8193d26e"
+  }
+}

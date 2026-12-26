@@ -1,0 +1,20 @@
+// Ad bağlanan yere beklenen tipe ait olmayan durum ya da hata tipi adı yazılınca T046. Eskiden yeni bir değişken
+// olup her hatayı sessizce tutuyordu: aşağıdaki program "mavi", 5 ve 0 yazıyordu.
+kullan standart/zaman
+çeşit Renk
+    Kırmızı
+    Mavi
+son
+eşle "x".tam()
+    Tamam(v) => yaz(v)
+    Hatalı(Mavi) => yaz("mavi")
+son
+değişken w = "y".tam() yakala Kırmızı => 5
+değişken z = "z".tam() yakala TarihBiçimi => 0
+değişken d = "d".tam() yakala DosyaHatası => 0
+yaz(w, z, d)
+//! hata: hata[T046]: 'Mavi' bir 'Renk' durumu; burada 'SayıHatası' tipinde bir değer bağlanır
+//! hata: 'Kırmızı' bir 'Renk' durumu
+//! hata: 'TarihBiçimi' bir 'zaman.TarihHatası' durumu
+//! hata: 'DosyaHatası' bir hata tipi
+//! hata: 'SayıHatası' durumları: Boş, Geçersiz(girdi, tip), Taşma(girdi)

@@ -1,0 +1,3 @@
+değişken d = [1.5]
+yaz(d.sonuncu(), d.sil(0))
+yaz(d.sonuncu())

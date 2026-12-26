@@ -1,0 +1,511 @@
+// Örnek: tarayıcıdan kullanılan küçük sipariş uygulaması.
+// Çalıştır:  entobi ornekler/siparis_web.ent              → http://localhost:8080
+// Port ve veri dosyası: entobi ornekler/siparis_web.ent 9000 dukkan.json
+//
+// Sayfalar: / (özet + siparişler + stok), /yeni (sipariş formu), /siparis/<no> (ayrıntı ve
+// durum değiştirme). Veriler her değişiklikte JSON dosyasına güvenli yazılır (yarım dosya
+// kalmaz) ve açılışta okunur. Dosya bozuksa panel üzerine yazmaz, açılmayı reddeder.
+
+kullan standart/web
+kullan standart/zaman
+kullan standart/json
+
+sabit KDV = 20
+
+yapı Ürün
+    kod: metin
+    ad: metin
+    fiyat: ondalık
+    stok: tam
+son
+
+çeşit Durum
+    Bekliyor
+    Kargoda(takipNo: metin)
+    Teslim
+    İptal(sebep: metin)
+son
+
+// Birim fiyat sipariş anında sabitlenir: ürünün fiyatı sonradan değişse de fatura değişmez.
+yapı Kalem
+    ürün: Ürün
+    adet: tam
+    birimFiyat: ondalık
+
+    fonksiyon tutar(öz) -> ondalık
+        döndür öz.birimFiyat * öz.adet
+    son
+son
+
+yapı Sipariş
+    no: tam
+    müşteri: metin
+    tarih: metin
+    kalemler: dizi<Kalem> = []
+    durum: Durum = Bekliyor
+
+    fonksiyon araToplam(öz) -> ondalık
+        değişken t = 0.0
+        her k öz.kalemler içinde
+            t += k.tutar()
+        son
+        döndür t
+    son
+
+    fonksiyon kdvTutarı(öz) -> ondalık
+        döndür öz.araToplam() * KDV / 100
+    son
+
+    fonksiyon genelToplam(öz) -> ondalık
+        döndür öz.araToplam() + öz.kdvTutarı()
+    son
+son
+
+// ---------------- veriler ----------------
+
+değişken ürünler = [
+    Ürün("K-01", "Kalem", 12.5, 100),
+    Ürün("D-02", "Defter", 45, 30),
+    Ürün("Ç-03", "Çanta", 380, 4),
+    Ürün("S-04", "Silgi", 7.9, 60),
+    Ürün("A-05", "Ajanda", 149.9, 12)
+]
+değişken siparişler: dizi<Sipariş> = []
+değişken sonrakiNo = 1001
+değişken takipSayacı = 55821
+
+// ---------------- kayıt ----------------
+
+değişken veriDosyası = "siparisler.json"
+
+fonksiyon durumJson(d: Durum) -> json.Değer
+    eşle d
+        Bekliyor => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Bekliyor")])
+        Kargoda(no) => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Kargoda"), "takipNo": json.Değer.Metin(no)])
+        Teslim => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Teslim")])
+        İptal(sebep) => döndür json.Değer.Nesne(["tür": json.Değer.Metin("İptal"), "sebep": json.Değer.Metin(sebep)])
+    son
+son
+
+fonksiyon kaydet() fırlatır DosyaHatası
+    değişken üj: dizi<json.Değer> = []
+    her ü ürünler içinde
+        üj.ekle(json.Değer.Nesne(["kod": json.Değer.Metin(ü.kod), "ad": json.Değer.Metin(ü.ad), "fiyat": json.Değer.Sayı(ü.fiyat), "stok": json.Değer.Sayı(ü.stok.ondalık())]))
+    son
+    değişken sj: dizi<json.Değer> = []
+    her s siparişler içinde
+        değişken kj: dizi<json.Değer> = []
+        her k s.kalemler içinde
+            kj.ekle(json.Değer.Nesne(["kod": json.Değer.Metin(k.ürün.kod), "adet": json.Değer.Sayı(k.adet.ondalık()), "birimFiyat": json.Değer.Sayı(k.birimFiyat)]))
+        son
+        sj.ekle(json.Değer.Nesne([
+            "no": json.Değer.Sayı(s.no.ondalık()),
+            "müşteri": json.Değer.Metin(s.müşteri),
+            "tarih": json.Değer.Metin(s.tarih),
+            "durum": durumJson(s.durum),
+            "kalemler": json.Değer.Dizi(kj)
+        ]))
+    son
+    değişken kök = json.Değer.Nesne([
+        "sürüm": json.Değer.Sayı(1),
+        "sonrakiNo": json.Değer.Sayı(sonrakiNo.ondalık()),
+        "takipSayacı": json.Değer.Sayı(takipSayacı.ondalık()),
+        "ürünler": json.Değer.Dizi(üj),
+        "siparişler": json.Değer.Dizi(sj)
+    ])
+    dene dosyaYazGüvenli(veriDosyası, json.güzel(kök) + "\n")
+son
+
+// Okurken eksik ya da yanlış tipli alan açık bir hatayla durdurur (sessizce 0/boş kabul edilmez).
+fonksiyon metinAlanı(j: json.Değer, ad: metin) -> metin fırlatır Hata
+    değişken m = j.al(ad).metinDeğeri()
+    eğer m == yok ise
+        fırlat "'{ad}' alanı eksik ya da metin değil"
+    son
+    döndür m
+son
+
+fonksiyon tamAlanı(j: json.Değer, ad: metin) -> tam fırlatır Hata
+    değişken t = j.al(ad).tamDeğeri()
+    eğer t == yok ise
+        fırlat "'{ad}' alanı eksik ya da tam sayı değil"
+    son
+    döndür t
+son
+
+fonksiyon sayıAlanı(j: json.Değer, ad: metin) -> ondalık fırlatır Hata
+    değişken x = j.al(ad).sayıDeğeri()
+    eğer x == yok ise
+        fırlat "'{ad}' alanı eksik ya da sayı değil"
+    son
+    döndür x
+son
+
+fonksiyon diziAlanı(j: json.Değer, ad: metin) -> dizi<json.Değer> fırlatır Hata
+    değişken d = j.al(ad).diziDeğeri()
+    eğer d == yok ise
+        fırlat "'{ad}' alanı eksik ya da dizi değil"
+    son
+    döndür d
+son
+
+fonksiyon durumOku(j: json.Değer) -> Durum fırlatır Hata
+    değişken tür = dene metinAlanı(j, "tür")
+    eşle tür
+        "Bekliyor" => döndür Bekliyor
+        "Kargoda" => döndür Kargoda(dene metinAlanı(j, "takipNo"))
+        "Teslim" => döndür Teslim
+        "İptal" => döndür İptal(dene metinAlanı(j, "sebep"))
+        yoksa => fırlat "bilinmeyen sipariş durumu '{tür}'"
+    son
+son
+
+fonksiyon yükle() fırlatır Hata
+    değişken kök = dene json.çözümle(dene dosyaOku(veriDosyası))
+    eğer dene tamAlanı(kök, "sürüm") != 1 ise
+        fırlat "desteklenmeyen veri sürümü"
+    son
+    değişken yeniÜrünler: dizi<Ürün> = []
+    her ü dene diziAlanı(kök, "ürünler") içinde
+        yeniÜrünler.ekle(Ürün(dene metinAlanı(ü, "kod"), dene metinAlanı(ü, "ad"), dene sayıAlanı(ü, "fiyat"), dene tamAlanı(ü, "stok")))
+    son
+    değişken katalog: harita<metin, Ürün> = [:]
+    her ü yeniÜrünler içinde
+        katalog[ü.kod] = ü
+    son
+    değişken yeniSiparişler: dizi<Sipariş> = []
+    her sj dene diziAlanı(kök, "siparişler") içinde
+        değişken s = Sipariş(dene tamAlanı(sj, "no"), dene metinAlanı(sj, "müşteri"), dene metinAlanı(sj, "tarih"))
+        s.durum = dene durumOku(sj.al("durum"))
+        her kj dene diziAlanı(sj, "kalemler") içinde
+            değişken kod = dene metinAlanı(kj, "kod")
+            değişken ü = katalog.al(kod)
+            eğer ü == yok ise
+                fırlat "#{s.no} siparişindeki '{kod}' ürünü katalogda yok"
+            son
+            s.kalemler.ekle(Kalem(ü, dene tamAlanı(kj, "adet"), dene sayıAlanı(kj, "birimFiyat")))
+        son
+        yeniSiparişler.ekle(s)
+    son
+    // Sipariş numarası hiçbir zaman yinelenmesin (dosya elle düzenlenmiş olsa bile).
+    değişken no = dene tamAlanı(kök, "sonrakiNo")
+    her s yeniSiparişler içinde
+        eğer s.no >= no ise
+            no = s.no + 1
+        son
+    son
+    // Hepsi okunduktan sonra değiştir: yarıda kalan okuma eski durumu bozmasın.
+    ürünler = yeniÜrünler
+    siparişler = yeniSiparişler
+    sonrakiNo = no
+    takipSayacı = dene tamAlanı(kök, "takipSayacı")
+son
+
+// Siparişin listedeki sırası; durumunu değiştiren kod siparişe bu sırayla erişir.
+fonksiyon siparişSırası(no: tam) -> tam?
+    her i, s siparişler içinde
+        eğer s.no == no ise
+            döndür i
+        son
+    son
+    döndür yok
+son
+
+// Ürünün stoğunu artırır ya da (eksi adetle) azaltır. Kalemler ürünün kopyasını taşır, stok yalnız buradadır.
+fonksiyon stokEkle(kod: metin, adet: tam)
+    her değiştir ü ürünler içinde
+        eğer ü.kod == kod ise
+            ü.stok += adet
+        son
+    son
+son
+
+fonksiyon iptalMi(d: Durum) -> mantık
+    eşle d
+        İptal(_) => döndür doğru
+        yoksa => döndür yanlış
+    son
+son
+
+// ---------------- görünüm ----------------
+
+fonksiyon tl(x: ondalık) -> metin
+    döndür x.yerelBiçim(2) + " ₺"
+son
+
+fonksiyon e(m: metin) -> metin
+    döndür web.htmlKaçış(m)
+son
+
+fonksiyon durumRozeti(d: Durum) -> metin
+    eşle d
+        Bekliyor => döndür "<span class=\"rozet bekliyor\">Hazırlanıyor</span>"
+        Kargoda(no) => döndür "<span class=\"rozet kargoda\">Kargoda · {e(no)}</span>"
+        Teslim => döndür "<span class=\"rozet teslim\">Teslim edildi</span>"
+        İptal(neden) => döndür "<span class=\"rozet iptal\">İptal · {e(neden)}</span>"
+    son
+son
+
+fonksiyon sayfa(başlık: metin, içerik: metin) -> web.Yanıt
+    değişken h = "<!DOCTYPE html>\n<html lang=\"tr\">\n<head>\n<meta charset=\"utf-8\">\n"
+    h += "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    h += "<title>{e(başlık)} · Sipariş Paneli</title>\n<style>\n"
+    h += "body \{ font-family: system-ui, sans-serif; background: #f4f5f7; color: #1d2433; margin: 0; \}\n"
+    h += "header \{ background: #1d2433; color: #fff; padding: 14px 32px; display: flex; gap: 24px; align-items: center; \}\n"
+    h += "header b \{ font-size: 17px; margin-right: auto; \} header a \{ color: #c9d3ea; text-decoration: none; \}\n"
+    h += "header a:hover \{ color: #fff; \}\n"
+    h += "main \{ max-width: 900px; margin: 0 auto; padding: 28px 32px; \}\n"
+    h += "h1 \{ margin: 0 0 18px; font-size: 24px; \} h2 \{ margin: 0 0 12px; font-size: 17px; \}\n"
+    h += ".ozet \{ display: flex; gap: 12px; margin-bottom: 20px; \}\n"
+    h += ".kutu \{ flex: 1; background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px #0001; \}\n"
+    h += ".kutu b \{ display: block; font-size: 22px; margin-top: 4px; \} .kutu span \{ color: #6b7385; font-size: 13px; \}\n"
+    h += "section \{ background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px #0001; \}\n"
+    h += "table \{ width: 100%; border-collapse: collapse; font-size: 14px; \}\n"
+    h += "th, td \{ padding: 8px 4px; border-bottom: 1px solid #eceef2; text-align: left; \}\n"
+    h += "th \{ color: #6b7385; font-weight: 500; \} .s \{ text-align: right; font-variant-numeric: tabular-nums; \}\n"
+    h += "tr.toplam td \{ border-bottom: none; font-weight: 600; \} td a \{ color: #1f4fbf; \}\n"
+    h += ".rozet \{ font-size: 12px; padding: 4px 10px; border-radius: 99px; font-weight: 600; white-space: nowrap; \}\n"
+    h += ".kargoda \{ background: #e3edff; color: #1f4fbf; \} .teslim \{ background: #dff5e7; color: #17733d; \}\n"
+    h += ".iptal \{ background: #fde4e4; color: #a82222; \} .bekliyor \{ background: #fff2d6; color: #8a5a00; \}\n"
+    h += ".az \{ color: #a82222; font-weight: 600; \} .bos \{ color: #6b7385; \}\n"
+    h += ".hata \{ background: #fde4e4; color: #a82222; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; \}\n"
+    h += ".bilgi \{ background: #dff5e7; color: #17733d; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; \}\n"
+    h += "label \{ display: block; font-size: 13px; color: #6b7385; margin-bottom: 4px; \}\n"
+    h += "input \{ font: inherit; padding: 8px 10px; border: 1px solid #cfd4de; border-radius: 6px; \}\n"
+    h += "input[type=number] \{ width: 80px; text-align: right; \} input[type=text] \{ width: 280px; \}\n"
+    h += "button, .dugme \{ font: inherit; background: #1f4fbf; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; text-decoration: none; display: inline-block; \}\n"
+    h += "button.ikincil \{ background: #fff; color: #a82222; border: 1px solid #e3b4b4; \}\n"
+    h += ".satir \{ display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 12px; \}\n"
+    h += "</style>\n</head>\n<body>\n"
+    h += "<header><b>Sipariş Paneli</b><a href=\"/\">Özet</a><a href=\"/yeni\">Yeni sipariş</a></header>\n"
+    h += "<main>\n" + içerik + "</main>\n</body>\n</html>\n"
+    döndür web.htmlYanıt(h)
+son
+
+fonksiyon özetSayfası() -> web.Yanıt
+    değişken ciro = 0.0
+    değişken açık = 0
+    her s siparişler içinde
+        eğer değil iptalMi(s.durum) ise
+            ciro += s.genelToplam()
+        son
+        eşle s.durum
+            Bekliyor, Kargoda(_) => açık += 1
+            yoksa =>
+        son
+    son
+    değişken h = "<h1>Özet</h1>\n<div class=\"ozet\">\n"
+    h += "<div class=\"kutu\"><span>Toplam sipariş</span><b>{siparişler.uzunluk()}</b></div>\n"
+    h += "<div class=\"kutu\"><span>Açık sipariş</span><b>{açık}</b></div>\n"
+    h += "<div class=\"kutu\"><span>Ciro (KDV dahil)</span><b>{tl(ciro)}</b></div>\n</div>\n"
+
+    h += "<section><h2>Siparişler</h2>\n"
+    eğer siparişler.boşMu() ise
+        h += "<p class=\"bos\">Henüz sipariş yok. <a href=\"/yeni\">İlk siparişi oluşturun.</a></p>\n"
+    yoksa
+        h += "<table><tr><th>No</th><th>Müşteri</th><th>Tarih</th><th class=\"s\">Tutar</th><th>Durum</th></tr>\n"
+        // En yeni üstte
+        her i 0..siparişler.uzunluk() içinde
+            değişken s = siparişler[siparişler.uzunluk() - 1 - i]
+            h += "<tr><td><a href=\"/siparis/{s.no}\">#{s.no}</a></td><td>{e(s.müşteri)}</td><td>{e(s.tarih)}</td>"
+            h += "<td class=\"s\">{tl(s.genelToplam())}</td><td>{durumRozeti(s.durum)}</td></tr>\n"
+        son
+        h += "</table>\n"
+    son
+    h += "</section>\n"
+
+    h += "<section><h2>Stok</h2>\n<table><tr><th>Kod</th><th>Ürün</th><th class=\"s\">Fiyat</th><th class=\"s\">Kalan</th></tr>\n"
+    her ü ürünler içinde
+        değişken sınıf = "s"
+        eğer ü.stok < 10 ise
+            sınıf = "s az"
+        son
+        h += "<tr><td>{e(ü.kod)}</td><td>{e(ü.ad)}</td><td class=\"s\">{tl(ü.fiyat)}</td><td class=\"{sınıf}\">{ü.stok}</td></tr>\n"
+    son
+    h += "</table>\n</section>\n"
+    döndür sayfa("Özet", h)
+son
+
+// Formu çizer; hata varsa üstte gösterilir, girilen değerler korunur.
+fonksiyon yeniFormu(hatalar: dizi<metin>, müşteri: metin, adetler: harita<metin, metin>) -> web.Yanıt
+    değişken h = "<h1>Yeni sipariş</h1>\n"
+    her m hatalar içinde
+        h += "<div class=\"hata\">{e(m)}</div>\n"
+    son
+    h += "<form method=\"post\" action=\"/yeni\"><section>\n"
+    h += "<label for=\"musteri\">Müşteri adı</label><input type=\"text\" id=\"musteri\" name=\"müşteri\" value=\"{e(müşteri)}\" required>\n"
+    h += "</section><section><h2>Ürünler</h2>\n"
+    h += "<table><tr><th>Ürün</th><th class=\"s\">Fiyat</th><th class=\"s\">Stok</th><th class=\"s\">Adet</th></tr>\n"
+    her ü ürünler içinde
+        değişken değer = adetler.al(ü.kod) ?? ""
+        h += "<tr><td>{e(ü.ad)}</td><td class=\"s\">{tl(ü.fiyat)}</td><td class=\"s\">{ü.stok}</td>"
+        h += "<td class=\"s\"><input type=\"number\" min=\"0\" name=\"adet_{e(ü.kod)}\" value=\"{e(değer)}\"></td></tr>\n"
+    son
+    h += "</table>\n<div class=\"satir\"><button type=\"submit\">Siparişi oluştur</button></div>\n</section></form>\n"
+    döndür sayfa("Yeni sipariş", h)
+son
+
+fonksiyon adetOku(m: metin) -> tam?
+    eğer m.kırp().boşMu() ise
+        döndür 0
+    son
+    değişken x = m.tam() yakala _ => döndür yok
+    döndür x
+son
+
+fonksiyon yeniKaydet(i: web.İstek) -> web.Yanıt fırlatır Hata
+    değişken müşteri = (i.değer("müşteri") ?? "").kırp()
+    değişken hatalar: dizi<metin> = []
+    değişken girilen: harita<metin, metin> = [:]
+    değişken kalemler: dizi<Kalem> = []
+    eğer müşteri.boşMu() ise
+        hatalar.ekle("Müşteri adı boş olamaz.")
+    son
+    her ü ürünler içinde
+        değişken ham = i.değer("adet_" + ü.kod) ?? ""
+        girilen[ü.kod] = ham
+        değişken adet = adetOku(ham)
+        eğer adet == yok veya adet < 0 ise
+            hatalar.ekle("{ü.ad}: adet sıfır ya da daha büyük bir tam sayı olmalı.")
+        yoksa eğer adet > ü.stok ise
+            hatalar.ekle("{ü.ad} için stok yetersiz: {ü.stok} var, {adet} istendi.")
+        yoksa eğer adet > 0 ise
+            kalemler.ekle(Kalem(ü, adet, ü.fiyat))
+        son
+    son
+    eğer hatalar.boşMu() ve kalemler.boşMu() ise
+        hatalar.ekle("En az bir ürün için adet girin.")
+    son
+    eğer değil hatalar.boşMu() ise
+        değişken y = yeniFormu(hatalar, müşteri, girilen)
+        y.durum = 422
+        döndür y
+    son
+    değişken s = Sipariş(sonrakiNo, müşteri, zaman.şimdikiTarih().biçimle())
+    sonrakiNo += 1
+    her k kalemler içinde
+        stokEkle(k.ürün.kod, -k.adet)
+        s.kalemler.ekle(k)
+    son
+    siparişler.ekle(s)
+    dene kaydet()
+    döndür web.yönlendir("/siparis/{s.no}?yeni=1")
+son
+
+fonksiyon ayrıntıSayfası(s: Sipariş, i: web.İstek) -> web.Yanıt
+    değişken h = "<h1>Sipariş #{s.no} {durumRozeti(s.durum)}</h1>\n"
+    eğer i.sorgu.içerir("yeni") ise
+        h += "<div class=\"bilgi\">Sipariş oluşturuldu, stok güncellendi.</div>\n"
+    son
+    h += "<section><p><b>{e(s.müşteri)}</b> · {e(s.tarih)}</p>\n"
+    h += "<table><tr><th>Ürün</th><th class=\"s\">Birim fiyat</th><th class=\"s\">Adet</th><th class=\"s\">Tutar</th></tr>\n"
+    her k s.kalemler içinde
+        h += "<tr><td>{e(k.ürün.ad)}</td><td class=\"s\">{tl(k.birimFiyat)}</td><td class=\"s\">{k.adet}</td><td class=\"s\">{tl(k.tutar())}</td></tr>\n"
+    son
+    h += "<tr><td colspan=\"3\" class=\"s\">Ara toplam</td><td class=\"s\">{tl(s.araToplam())}</td></tr>\n"
+    h += "<tr><td colspan=\"3\" class=\"s\">KDV (%{KDV})</td><td class=\"s\">{tl(s.kdvTutarı())}</td></tr>\n"
+    h += "<tr class=\"toplam\"><td colspan=\"3\" class=\"s\">Genel toplam</td><td class=\"s\">{tl(s.genelToplam())}</td></tr>\n"
+    h += "</table>\n</section>\n"
+
+    // Durum geçişleri: Hazırlanıyor → Kargoda → Teslim; iptal yalnız kargoya verilmeden.
+    değişken eylem = "/siparis/{s.no}/durum"
+    eşle s.durum
+        Bekliyor =>
+            h += "<section><h2>İşlemler</h2><div class=\"satir\">\n"
+            h += "<form method=\"post\" action=\"{eylem}\"><input type=\"hidden\" name=\"işlem\" value=\"kargo\"><button>Kargoya ver</button></form>\n"
+            h += "<form method=\"post\" action=\"{eylem}\" class=\"satir\" style=\"margin:0\"><input type=\"hidden\" name=\"işlem\" value=\"iptal\">"
+            h += "<div><label for=\"sebep\">İptal sebebi</label><input type=\"text\" id=\"sebep\" name=\"sebep\" placeholder=\"örn. müşteri vazgeçti\"></div>"
+            h += "<button class=\"ikincil\">Siparişi iptal et</button></form>\n</div></section>\n"
+        Kargoda(_) =>
+            h += "<section><h2>İşlemler</h2><form method=\"post\" action=\"{eylem}\"><input type=\"hidden\" name=\"işlem\" value=\"teslim\">"
+            h += "<button>Teslim edildi olarak işaretle</button></form></section>\n"
+        yoksa =>
+    son
+    döndür sayfa("Sipariş #{s.no}", h)
+son
+
+fonksiyon durumDeğiştir(sıra: tam, i: web.İstek) -> web.Yanıt fırlatır Hata
+    değişken s = siparişler[sıra]
+    değişken işlem = i.değer("işlem") ?? ""
+    eşle s.durum
+        Bekliyor =>
+            eğer işlem == "kargo" ise
+                siparişler[sıra].durum = Kargoda("TR-{takipSayacı}")
+                takipSayacı += 1
+            yoksa eğer işlem == "iptal" ise
+                değişken sebep = (i.değer("sebep") ?? "").kırp()
+                eğer sebep.boşMu() ise
+                    sebep = "sebep belirtilmedi"
+                son
+                // İptal edilen ürünler stoğa geri döner.
+                her k s.kalemler içinde
+                    stokEkle(k.ürün.kod, k.adet)
+                son
+                siparişler[sıra].durum = İptal(sebep)
+            son
+        Kargoda(_) =>
+            eğer işlem == "teslim" ise
+                siparişler[sıra].durum = Teslim
+            son
+        yoksa =>
+    son
+    dene kaydet()
+    döndür web.yönlendir("/siparis/{s.no}")
+son
+
+// ---------------- yönlendirme ----------------
+
+fonksiyon karşıla(i: web.İstek) -> web.Yanıt fırlatır Hata
+    değişken p = i.parçalar
+    eğer p.boşMu() ise
+        döndür özetSayfası()
+    son
+    eğer p.uzunluk() == 1 ve p[0] == "yeni" ise
+        eğer i.yöntem == "POST" ise
+            döndür dene yeniKaydet(i)
+        son
+        döndür yeniFormu([], "", [:])
+    son
+    eğer p[0] == "siparis" ve p.uzunluk() >= 2 ise
+        değişken no = adetOku(p[1])
+        değişken sıra: tam? = yok
+        eğer no != yok ise
+            sıra = siparişSırası(no)
+        son
+        eğer sıra == yok ise
+            döndür web.bulunamadı("Bu numarada bir sipariş yok.")
+        son
+        eğer p.uzunluk() == 2 ise
+            döndür ayrıntıSayfası(siparişler[sıra], i)
+        son
+        eğer p.uzunluk() == 3 ve p[2] == "durum" ve i.yöntem == "POST" ise
+            döndür dene durumDeğiştir(sıra, i)
+        son
+    son
+    döndür web.bulunamadı()
+son
+
+değişken port = 8080
+değişken arg = argümanlar()
+eğer arg.uzunluk() > 0 ise
+    port = dene arg[0].tam()
+son
+eğer arg.uzunluk() > 1 ise
+    veriDosyası = arg[1]
+son
+
+// Bozuk veri dosyasının üzerine yazılmaz: panel açılmayı reddeder.
+fonksiyon bozukVeri(m: metin)
+    yaz("Veri dosyası okunamadı ({veriDosyası}): {m}")
+    yaz("Dosyaya dokunulmadı. Düzeltin ya da yedeğini alıp kaldırın, sonra paneli yeniden başlatın.")
+    çık(1)
+son
+
+eğer dosyaVarMı(veriDosyası) ise
+    yükle() yakala h => bozukVeri(h.mesaj())
+    yaz("Veriler yüklendi: {veriDosyası} ({siparişler.uzunluk()} sipariş)")
+yoksa
+    dene kaydet()
+    yaz("Yeni veri dosyası oluşturuldu: {veriDosyası}")
+son
+dene web.sunucuBaşlat(port, karşıla)

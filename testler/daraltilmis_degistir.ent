@@ -1,0 +1,42 @@
+// Daraltılmış `T?` yeri `değiştir` ile verilir: ilkel içerik de yerine yazılır.
+fonksiyon koy<T>(değiştir x: T, y: T) -> T
+    değişken e = x
+    x = y
+    döndür e
+son
+yapı K
+    d: dizi<tam?> = [1, yok]
+son
+değişken g: tam? = 9
+fonksiyon f()
+    değişken v: tam? = 7
+    eğer v != yok ise
+        yaz(koy(değiştir v, 0), v)
+        v += 5
+    son
+    değişken m: metin? = "a"
+    eğer m != yok ise
+        yaz(koy(değiştir m, "b"))
+        m += "c"
+    son
+    değişken o: mantık? = doğru
+    eğer o != yok ise
+        yaz(koy(değiştir o, yanlış))
+    son
+    değişken k = K()
+    yaz(koy(değiştir k.d[1], 8), koy(değiştir k.d[0], yok))
+    yaz(v, m, o, k)
+son
+f()
+eğer g != yok ise
+    yaz(koy(değiştir g, 4))
+son
+yaz(g)
+
+//> 7 0
+//> a
+//> doğru
+//> yok 1
+//> 5 bc yanlış K(d: [yok, 8])
+//> 9
+//> 4

@@ -1,0 +1,4 @@
+değişken b: bayt = 200
+değişken n = -1
+yaz(b >> n)
+//! hata: kaydırma sayısı eksi olamaz: -1

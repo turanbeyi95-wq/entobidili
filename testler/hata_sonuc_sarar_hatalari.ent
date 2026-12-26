@@ -1,0 +1,16 @@
+// 'sarar' tanım hataları.
+yapı A uygula HataTürü
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+çeşit X uygula HataTürü
+    sarar B(h: A)
+    sarar C(h: A)
+    sarar D(x: tam, y: tam)
+    fonksiyon mesaj(öz) -> metin
+        döndür "x"
+    son
+son
+//! hata: 'A' hatasını iki durum sarıyor: 'B' ve 'C'
+//! hata: 'sarar' durumu 'D' tek alanlı olmalı

@@ -1,0 +1,40 @@
+kullan "moduller/ayar"
+
+fonksiyon yükle(satırlar: dizi<metin>) -> ayar.Ayar fırlatır Hata
+    döndür dene ayar.çözümle(satırlar)
+son
+
+fonksiyon ipucu(h: Hata) -> metin?
+    eşle h
+        ayar.AyarHatası.Eksik(alan) => döndür "'{alan} = ...' satırını ekleyin"
+        ayar.AyarHatası.Satır(s) =>
+            eşle s
+                ayar.SatırHatası.Değer(d) => döndür "{d.satır}. satırdaki '{d.alan}' değerini düzeltin: {d.açıklama}"
+                ayar.SatırHatası.Biçim(n) => döndür "{n}. satırı 'alan = değer' biçiminde yazın"
+                ayar.SatırHatası.Bilinmeyen(n, a) => döndür "{n}. satırdaki '{a}' alanını silin"
+                ayar.SatırHatası.Tekrar(n, a) => döndür "{n}. satırdaki ikinci '{a}' satırını silin"
+            son
+        yoksa => döndür yok
+    son
+son
+
+değişken satırlar: dizi<metin> = []
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    satırlar.ekle(s)
+son
+
+eşle yükle(satırlar)
+    Tamam(a) => yaz("ad={a.ad} port={a.port} işçi={a.işçi} kip={a.kip}")
+    Hatalı(h) =>
+        yaz("hata: " + h.mesaj())
+        değişken n = h.neden()
+        döngü n != yok iken
+            yaz("  neden: " + n.mesaj())
+            n = n.neden()
+        son
+        yaz("ipucu: " + (ipucu(h) ?? "-"))
+son

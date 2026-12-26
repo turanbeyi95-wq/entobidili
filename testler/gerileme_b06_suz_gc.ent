@@ -1,0 +1,19 @@
+// süz, çağrıldığı andaki dizide gezer: geri çağrının d'yi boşaltması sonucu etkilemez (değer anlamı).
+değişken d: dizi<metin> = []
+her i 0..5 içinde
+    d.ekle("öğe" + i.metin())
+son
+değişken e = d.süz(fonksiyon(x: metin) -> mantık
+    d.temizle()
+    değişken y = x
+    y = "başka"
+    değişken çöp: dizi<metin> = []
+    her j 0..50 içinde
+        çöp.ekle("ç" + j.metin())
+    son
+    döndür doğru
+son)
+yaz(e)
+yaz(d)
+//> ["öğe0", "öğe1", "öğe2", "öğe3", "öğe4"]
+//> []

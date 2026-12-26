@@ -1,0 +1,3 @@
+// En dış düzeyde fırlatılan hata: tek satırlık iz yazılmaz, çıkış kodu 1.
+yazBitişik("önce")
+fırlat "olmadı {3}"

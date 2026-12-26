@@ -1,0 +1,136 @@
+çeşit İşleç
+    Artı
+    Eksi
+    Çarpı
+    Bölü
+    Kalan
+
+    fonksiyon simge(öz) -> metin
+        eşle öz
+            Artı => döndür "+"
+            Eksi => döndür "-"
+            Çarpı => döndür "*"
+            Bölü => döndür "/"
+            Kalan => döndür "%"
+        son
+    son
+
+    // Sıfıra bölme Entobi'de paniktir; bölen önceden denetlenir, sıfırsa sonuç yok.
+    fonksiyon işlet(öz, a: tam, b: tam) -> tam?
+        eşle öz
+            Artı => döndür a + b
+            Eksi => döndür a - b
+            Çarpı => döndür a * b
+            Bölü =>
+                eğer b != 0 ise
+                    döndür a / b
+                son
+            Kalan =>
+                eğer b != 0 ise
+                    döndür a % b
+                son
+        son
+        döndür yok
+    son
+son
+
+çeşit İfade
+    Sayı(değer: tam)
+    İşlem(işleç: İşleç, sol: İfade, sağ: İfade)
+
+    fonksiyon yazım(öz) -> metin
+        eşle öz
+            Sayı(d) => döndür "{d}"
+            İşlem(i, a, b) => döndür "({a.yazım()} {i.simge()} {b.yazım()})"
+        son
+    son
+
+    fonksiyon hesapla(öz) -> tam?
+        eşle öz
+            Sayı(d) => döndür d
+            İşlem(i, a, b) =>
+                değişken x = a.hesapla()
+                değişken y = b.hesapla()
+                eğer x == yok veya y == yok ise
+                    döndür yok
+                son
+                döndür i.işlet(x, y)
+        son
+    son
+
+    fonksiyon derinlik(öz) -> tam
+        eşle öz
+            Sayı(_) => döndür 1
+            İşlem(_, a, b) => döndür 1 + enBüyük(a.derinlik(), b.derinlik())
+        son
+    son
+son
+
+fonksiyon işleçBul(p: metin) -> İşleç?
+    eşle p
+        "+" => döndür Artı
+        "-" => döndür Eksi
+        "*" => döndür Çarpı
+        "/" => döndür Bölü
+        "%" => döndür Kalan
+        yoksa => döndür yok
+    son
+son
+
+// Okuyucu başvuru tipidir: özyinelemeli çağrılar aynı sırayı ilerletir.
+yapı Okuyucu
+    parçalar: dizi<metin>
+    sıra: tam = 0
+son
+
+fonksiyon ayrıştır(değiştir o: Okuyucu) -> İfade?
+    değişken p = o.parçalar.al(o.sıra)
+    eğer p == yok ise
+        döndür yok
+    son
+    o.sıra += 1
+    değişken i = işleçBul(p)
+    eğer i == yok ise
+        değişken n = p.tam() yakala _ => döndür yok
+        döndür Sayı(n)
+    son
+    değişken sol = ayrıştır(değiştir o)
+    eğer sol == yok ise
+        döndür yok
+    son
+    değişken sağ = ayrıştır(değiştir o)
+    eğer sağ == yok ise
+        döndür yok
+    son
+    döndür İşlem(i, sol, sağ)
+son
+
+değişken geçerli = 0
+değişken tanımsız = 0
+değişken hatalı = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken o = Okuyucu(s.böl(" "))
+    değişken e = ayrıştır(değiştir o)
+    eğer e == yok veya o.sıra != o.parçalar.uzunluk() ise
+        yaz("hatalı ifade")
+        hatalı += 1
+        devam
+    son
+    değişken v = e.hesapla()
+    eğer v == yok ise
+        yaz("{e.yazım()} = tanımsız (derinlik {e.derinlik()})")
+        tanımsız += 1
+    yoksa
+        yaz("{e.yazım()} = {v} (derinlik {e.derinlik()})")
+        geçerli += 1
+    son
+son
+yaz("geçerli: {geçerli}, tanımsız: {tanımsız}, hatalı: {hatalı}")

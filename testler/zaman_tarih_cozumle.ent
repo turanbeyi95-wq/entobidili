@@ -1,0 +1,55 @@
+// LLM sınavı bulgusu A3 (belgeler/arastirma/llm-sinavi-gorev-bulgulari.md): zaman.tarihÇözümle biçime
+// uymayan girdiyi reddeder. Yıl dört rakam; ay, gün, saat, dakika, saniye bir ya da iki rakam; işaret, '_' ve
+// fazladan parça hatadır. Beklenenler Python ile üretildi.
+kullan standart/zaman
+
+değişken girdiler = [
+    "2026-10-30",
+    "2026-1-5",
+    "5.1.2026",
+    " 30.10.2026 ",
+    "2026-10-30 14:05",
+    "2026-10-30T14:05:09",
+    "30.10.2026 9:05:07",
+    "15.03.26",
+    "+1.03.2026",
+    "2024-01-01 10:00 fazla",
+    "+1.1_0.2024",
+    "026-10-30",
+    "20260-10-30",
+    "2026-010-30",
+    "30.10.2026T14:05",
+    "2026-10-30  14:05",
+    "29.02.2025",
+    "2026-10-30 +9:05",
+    "2026-10-30 14:5_0",
+    "2026-10-30T",
+    "2026-10-30 24:00",
+]
+her m girdiler içinde
+    eşle zaman.tarihÇözümle(m)
+        Tamam(t) => yaz("[{m}] {t.iso()}")
+        Hatalı(h) => yaz("[{m}] {h.mesaj()}")
+    son
+son
+//> [2026-10-30] 2026-10-30T00:00:00
+//> [2026-1-5] 2026-01-05T00:00:00
+//> [5.1.2026] 2026-01-05T00:00:00
+//> [ 30.10.2026 ] 2026-10-30T00:00:00
+//> [2026-10-30 14:05] 2026-10-30T14:05:00
+//> [2026-10-30T14:05:09] 2026-10-30T14:05:09
+//> [30.10.2026 9:05:07] 2026-10-30T09:05:07
+//> [15.03.26] tarih çözümlenemedi: "15.03.26" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [+1.03.2026] tarih çözümlenemedi: "+1.03.2026" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [2024-01-01 10:00 fazla] tarih çözümlenemedi: "2024-01-01 10:00 fazla" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [+1.1_0.2024] tarih çözümlenemedi: "+1.1_0.2024" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [026-10-30] tarih çözümlenemedi: "026-10-30" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [20260-10-30] tarih çözümlenemedi: "20260-10-30" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [2026-010-30] tarih çözümlenemedi: "2026-010-30" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [30.10.2026T14:05] tarih çözümlenemedi: "30.10.2026T14:05" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [2026-10-30  14:05] tarih çözümlenemedi: "2026-10-30  14:05" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> [29.02.2025] geçersiz tarih: "29.02.2025"
+//> [2026-10-30 +9:05] saat çözümlenemedi: "2026-10-30 +9:05" (beklenen: ss:dd ya da ss:dd:sn)
+//> [2026-10-30 14:5_0] saat çözümlenemedi: "2026-10-30 14:5_0" (beklenen: ss:dd ya da ss:dd:sn)
+//> [2026-10-30T] saat çözümlenemedi: "2026-10-30T" (beklenen: ss:dd ya da ss:dd:sn)
+//> [2026-10-30 24:00] geçersiz saat: "2026-10-30 24:00"

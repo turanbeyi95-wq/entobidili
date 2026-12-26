@@ -1,0 +1,50 @@
+kullan "moduller/toplu"
+
+yapı Ürün
+    ad: metin
+    kategori: metin
+    fiyat: ondalık
+    puan: tam
+son
+
+fonksiyon dahaUcuz(a: Ürün, b: Ürün) -> mantık
+    döndür a.fiyat < b.fiyat
+son
+
+değişken ürünler: dizi<Ürün> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.böl(";")
+    ürünler.ekle(Ürün(p[0], p[1], dene p[2].ondalık(), dene p[3].tam()))
+son
+
+yaz("en ucuz: {toplu.enİyisi(ürünler, dahaUcuz)?.ad ?? "-"}")
+değişken gruplar = toplu.grupla(ürünler, fonksiyon(ü: Ürün) -> metin
+    döndür ü.kategori
+son)
+her kategori, grup gruplar içinde
+    değişken beğenilen = toplu.enİyisi(grup, fonksiyon(a: Ürün, b: Ürün) -> mantık
+        döndür a.puan > b.puan
+    son)
+    yaz("{kategori}: {grup.uzunluk()} ürün, en beğenilen {beğenilen?.ad ?? "-"}")
+son
+değişken adlar = ürünler.dönüştür(fonksiyon(ü: Ürün) -> metin
+    döndür ü.ad
+son)
+değişken uzun = toplu.enİyisi(adlar, fonksiyon(a: metin, b: metin) -> mantık
+    döndür a.uzunluk() > b.uzunluk()
+son)
+yaz("en uzun ad: {uzun ?? "-"}")
+değişken puanlar = ürünler.dönüştür(fonksiyon(ü: Ürün) -> tam
+    döndür ü.puan
+son)
+yaz("ilk düşük puan: {toplu.ilkUyan(puanlar, fonksiyon(p: tam) -> mantık
+    döndür p < 3
+son)}")
+değişken pahalı = toplu.ilkUyan(ürünler, fonksiyon(ü: Ürün) -> mantık
+    döndür ü.fiyat >= 1000
+son)
+yaz("ilk pahalı: {pahalı?.ad ?? "-"} {pahalı?.fiyat}")

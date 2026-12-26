@@ -1,0 +1,43 @@
+// B2, parantez içi: çağrıya verilen isimsiz fonksiyonun gövde satırları parantezin içinde de ayrı deyimdir; orada
+// da '//' yorum başlatır, satırın kalanı sessizce düşer (döndür x // 2 → döndür x). Çıktılar bu yorumlu anlamdır;
+// Python'un '//'su (Entobi'de '/') [3, 5, 7, 12], [15, 24] ve [1, 2, 3, 6] verirdi. Kuyrukta ikinci '//' olsa da
+// (a // (b // 2)) uyarır; sondan bir önceki yaz '/' karşılığıdır. Beklenenler Python ile üretildi.
+değişken d = [7, 10, 15, 24]
+yaz(d.dönüştür(fonksiyon(x: tam) -> tam
+    döndür x // 2
+son))
+yaz(d.süz(fonksiyon(x: tam) -> mantık
+    değişken y = x // 2
+    döndür y > 6
+son))
+yaz(d.dönüştür(fonksiyon(x: tam) -> tam
+    değişken y = x
+    y //= 4
+    döndür y
+son))
+değişken a = 17
+değişken b = 5
+değişken p = a // (b // 2) // yarının yarısı
+yaz(p, d.dönüştür(fonksiyon(x: tam) -> tam
+    döndür x // (x // 5 + 1)
+son))
+yaz(d.dönüştür(fonksiyon(x: tam) -> tam
+    döndür x / (x / 5 + 1)
+son), a / (b / 2))
+// Gövdedeki açıklama yorumu uyarı almaz.
+d.sırala(fonksiyon(x: tam, y: tam) -> mantık
+    döndür x > y // büyükten küçüğe
+son)
+yaz(d)
+//> [7, 10, 15, 24]
+//> [7, 10, 15, 24]
+//> [7, 10, 15, 24]
+//> 17 [7, 10, 15, 24]
+//> [3, 3, 3, 4] 8
+//> [24, 15, 10, 7]
+//! uyarı: "satir":7,"sutun":14,"bitis_satir":7,"bitis_sutun":16,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":10,"sutun":20,"bitis_satir":10,"bitis_sutun":22,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":15,"sutun":7,"bitis_satir":15,"bitis_sutun":10,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":15,"sutun":5,"bitis_satir":15,"bitis_sutun":6,"duzey":"uyari","kod":"U001"
+//! uyarı: "oneri":"değişken p = a / (b / 2) // yarının yarısı — yorum amaçlandıysa ayrı satıra yazın"
+//! uyarı: "satir":22,"sutun":14,"bitis_satir":22,"bitis_sutun":16,"duzey":"uyari","kod":"U013"

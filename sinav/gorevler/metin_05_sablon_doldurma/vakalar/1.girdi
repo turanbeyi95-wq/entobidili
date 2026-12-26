@@ -1,0 +1,8 @@
+ad=ayşe yılmaz
+şehir=İZMİR
+tutar=1.250,00 TL
+---
+Sayın {ad|başlık},
+{şehir|başlık} şubemizden {tutar} tutarındaki ödemeniz alındı.
+Şablon örneği: {{ad}} yazınca ad yazılır.
+Kod: {kod}, {ad|büyük}

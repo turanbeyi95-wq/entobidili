@@ -1,0 +1,9 @@
+isim=ılgaz IŞIK
+yer=istanbul'DA çay bahçesi
+kent=iğdır
+boşluklu=  çift  boşluk  
+---
+{isim|büyük} / {isim|küçük} / {isim|başlık}
+{yer|başlık}
+{kent|büyük} {kent|başlık} {kent}
+[{boşluklu|başlık}]

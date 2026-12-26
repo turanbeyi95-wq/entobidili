@@ -1,0 +1,10 @@
+// Karar verme
+değişken not_ = 72
+
+eğer not_ >= 85 ise
+    yaz("Pekiyi")
+yoksa eğer not_ >= 50 ise
+    yaz("Geçtin")
+yoksa
+    yaz("Tekrar dene")
+son

@@ -1,0 +1,42 @@
+// Fatura dökümü: tutarlar kuruş cinsinden tam sayıdır; her satırın KDV'si ayrı yuvarlanır.
+
+fonksiyon tl(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+değişken araToplam = 0
+değişken kdvToplamı = 0
+değişken matrahlar: harita<tam, tam> = [:]
+değişken kdvler: harita<tam, tam> = [:]
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken p = satır.böl(";").dönüştür(fonksiyon(x: metin) -> metin
+        döndür x.kırp()
+    son)
+    değişken adet = dene p[1].tam()
+    değişken birimFiyat = dene p[2].ondalık()
+    değişken oran = dene p[3].tam()
+    değişken fiyat = (birimFiyat * 100).yuvarla()
+    değişken tutar = adet * fiyat
+    değişken kdv = (tutar * oran / 100.0).yuvarla() // yarım kuruş yukarı
+    araToplam += tutar
+    kdvToplamı += kdv
+    matrahlar[oran] = (matrahlar.al(oran) ?? 0) + tutar
+    kdvler[oran] = (kdvler.al(oran) ?? 0) + kdv
+    yaz("{p[0]}: {adet} x {tl(fiyat)} = {tl(tutar)} TL, KDV %{oran} = {tl(kdv)} TL")
+son
+
+yaz("ara toplam: {tl(araToplam)} TL")
+değişken oranlar = matrahlar.anahtarlar()
+oranlar.sırala()
+her oran oranlar içinde
+    yaz("KDV %{oran} (matrah {tl(matrahlar[oran])} TL): {tl(kdvler[oran])} TL")
+son
+yaz("KDV toplamı: {tl(kdvToplamı)} TL")
+yaz("genel toplam: {tl(araToplam + kdvToplamı)} TL")

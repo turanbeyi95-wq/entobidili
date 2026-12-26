@@ -1,0 +1,28 @@
+Entobi programlama dili
+Telif hakkı 2026 Ferat Turan
+
+Entobi, Apache Lisansı 2.0 ile ve aşağıdaki ek izinle dağıtılır. Bağlayıcı metin LICENSE
+dosyasındadır (lisansın resmî dili İngilizcedir); buradaki açıklama onun Türkçe özetidir.
+
+Yapabilecekleriniz
+  - Entobi'yi her amaçla, ücretsiz kullanmak; ticari kullanım da serbesttir.
+  - Değiştirmek, kopyalamak, dağıtmak, kendi ürününüzün içine koymak ve satmak.
+
+Entobi'yi ya da değiştirdiğiniz hâlini dağıtırken
+  - LICENSE dosyasını ve NOTICE dosyasındaki telif satırını birlikte verin.
+  - Değiştirdiğiniz dosyalarda değişiklik yaptığınızı belirtin.
+  - Kaynaktaki telif, patent, marka ve atıf bildirimlerini koruyun.
+
+Entobi ile yazdığınız program sizindir (ek izin)
+  Programınızı Entobi ile derlediğinizde, çalıştırdığınızda ya da paketlediğinizde Entobi'nin
+  kütüphanesinden ve ürettiği koddan parçalar sonuca girebilir. O sonucu istediğiniz koşullarla
+  dağıtabilirsiniz: Entobi'nin lisansını ya da adını eklemeniz gerekmez. Bu izin, Entobi'nin
+  kendisini ya da değiştirilmiş hâlini dağıtmayı kapsamaz.
+
+Bilmeniz gerekenler
+  - Entobi olduğu gibi verilir; garanti yoktur. Yasanın izin verdiği ölçüde, kullanımından doğan
+    zarardan yazarları sorumlu değildir.
+  - Lisans, Entobi adını ve logosunu kullanma hakkı vermez; kaynağı belirtmek için adını anmak serbesttir.
+  - Katkı verenler, katkılarını kapsayan patentlerini de kullandırır. Entobi yüzünden patent
+    davası açan, bu patent iznini kaybeder.
+  - Aksini açıkça yazmadıkça, Entobi'ye gönderdiğiniz katkı da bu lisansla verilmiş sayılır.

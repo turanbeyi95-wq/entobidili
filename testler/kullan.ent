@@ -1,0 +1,5 @@
+kullan "moduller/para"
+yaz(para.tlBiçimle(para.kdvli(100)))
+yaz(para.KDV_ORANI)
+//> 120,00 TL
+//> 20

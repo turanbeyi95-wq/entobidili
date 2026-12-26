@@ -1,0 +1,7 @@
+//! panik: aygıt: adres 18446744073709551609; 8 bayt 64 bitlik adrese sığmıyor
+//> 18446744073709551608
+fonksiyon kur(a: doğal64) -> aygıt<dizi<bayt, 8>>
+    döndür güvensiz "okunmaz" aygıt<dizi<bayt, 8>>(a)
+son
+yaz(kur(18446744073709551608))
+yaz(kur(18446744073709551609))

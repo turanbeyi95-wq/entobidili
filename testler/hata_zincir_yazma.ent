@@ -1,0 +1,21 @@
+// `?.` ile de okunur parametre, sabit, döngü değişkeni ve geçici değer değiştirilemez.
+yapı K
+    d: dizi<tam>?
+    fonksiyon art(değiştir öz)
+        öz.d?.ekle(1)
+    son
+son
+fonksiyon oku(s: K?)
+    s?.art()
+son
+sabit SB: K? = K([])
+SB?.art()
+değişken s: K? = K([])
+her x [s] içinde
+    x?.art()
+son
+s?.d?.ekle(4)
+//! hata: 's' parametresi okunur
+//! hata: 'SB' sabittir
+//! hata: 'x' döngü değişkeni öğenin kopyasıdır
+//! hata: 'ekle' alıcısını değiştirir; geçici bir değer üzerinde çağrılamaz

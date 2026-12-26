@@ -1,0 +1,16 @@
+// b05: 'devam' ile biten dal döngü başına durumunu taşır
+fonksiyon f(x: metin?)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    her i 0..3 içinde
+        yaz(y.uzunluk())
+        eğer i == 0 ise
+            y = yok
+            devam
+        son
+    son
+son
+f("abc")
+//! hata: 'yok' olabilen

@@ -1,0 +1,577 @@
+// Entobi standart kütüphanesi: web (bu bilgisayarda çalışan küçük web sunucusu)
+//
+// Kullanım:
+//   kullan standart/web
+//
+//   fonksiyon karşıla(i: web.İstek) -> web.Yanıt fırlatır Hata
+//       eğer i.yol == "/" ise
+//           döndür web.htmlYanıt("<h1>Merhaba {web.htmlKaçış(i.değer("ad") ?? "dünya")}</h1>")
+//       son
+//       döndür web.bulunamadı()
+//   son
+//
+//   dene web.sunucuBaşlat(8080, karşıla)     // tarayıcıda: http://localhost:8080/?ad=Ayşe
+//
+// Sunucu yalnız bu bilgisayardan erişilir (127.0.0.1). İstekler sırayla, tek tek işlenir.
+// İşleyicinin hatası (fırlat) programı durdurmaz, tarayıcıya 500 sayfası olarak döner. Panik
+// (programcı hatası) sunucuyu durdurur: açık bağlantıya 500 yazılır, süreç 101 ile biter
+// (yarım kalmış durumla hizmeti sürdürmek kalıcı veriyi bozabilir; öneri 001, 4.8).
+// HTTP/1.1 kuralları ve güvenlik (başlık çözümleme, başka siteden gelen istekler, sınırlar) bu dosyanın sonundadır; yerleşik
+// ağ katmanı yalnız bağlantıları okur ve yazar. Kararlar: belgeler/TASARIM.md "Web sunucusu".
+
+açık yapı İstek
+    açık yöntem: metin
+    // Yüzde kodları çözülmüş yol: "/sipariş/12"
+    açık yol: metin
+    // Yolun "/" ile ayrılmış boş olmayan parçaları: ["sipariş", "12"]
+    açık parçalar: dizi<metin>
+    // Adresteki ?a=1&b=2 değerleri
+    açık sorgu: harita<metin, metin>
+    // Gönderilen formun değerleri (application/x-www-form-urlencoded)
+    açık form: harita<metin, metin>
+    // Başlık adları küçük harfle: "content-type"
+    açık başlıklar: harita<metin, metin>
+    açık gövde: metin
+
+    // Önce formda, sonra adreste arar.
+    açık fonksiyon değer(öz, ad: metin) -> metin?
+        değişken f = öz.form.al(ad)
+        eğer f != yok ise
+            döndür f
+        son
+        döndür öz.sorgu.al(ad)
+    son
+
+    açık fonksiyon başlık(öz, ad: metin) -> metin?
+        döndür öz.başlıklar.al(ad.küçükHarf())
+    son
+son
+
+açık yapı Yanıt
+    açık durum: tam = 200
+    açık türü: metin = "text/html; charset=utf-8"
+    açık gövde: metin = ""
+    açık başlıklar: harita<metin, metin> = [:]
+son
+
+açık fonksiyon htmlYanıt(gövde: metin, durum: tam = 200) -> Yanıt
+    döndür Yanıt(durum: durum, gövde: gövde)
+son
+
+açık fonksiyon metinYanıt(gövde: metin, durum: tam = 200) -> Yanıt
+    döndür Yanıt(durum: durum, türü: "text/plain; charset=utf-8", gövde: gövde)
+son
+
+// gövde hazır JSON metnidir (json modülünün jsonMetni() çıktısı gibi).
+açık fonksiyon jsonYanıt(gövde: metin, durum: tam = 200) -> Yanıt
+    döndür Yanıt(durum: durum, türü: "application/json; charset=utf-8", gövde: gövde)
+son
+
+// Form gönderildikten sonra başka sayfaya geçmek için (303: tarayıcı GET ile gider;
+// sayfa yenilenince form yeniden gönderilmez).
+açık fonksiyon yönlendir(adres: metin) -> Yanıt
+    değişken y = Yanıt(durum: 303)
+    y.başlıklar["Location"] = adres
+    döndür y
+son
+
+açık fonksiyon bulunamadı(ileti: metin = "Aradığınız sayfa bulunamadı.") -> Yanıt
+    döndür htmlYanıt(basitSayfa("Sayfa bulunamadı", ileti), 404)
+son
+
+// HTML içinde özel anlamı olan karakterleri zararsız hale getirir. Kullanıcıdan gelen her
+// metin sayfaya bununla yazılmalı; yoksa sayfaya başkasının kodu karışabilir.
+açık fonksiyon htmlKaçış(m: metin) -> metin
+    döndür m.değiştir("&", "&amp;").değiştir("<", "&lt;").değiştir(">", "&gt;").değiştir("\"", "&quot;").değiştir("'", "&#39;")
+son
+
+// "a=1&b=%C3%A7" → ["a": "1", "b": "ç"]. Aynı ad iki kez geçerse sonuncusu kalır.
+açık fonksiyon formÇöz(m: metin) -> harita<metin, metin>
+    değişken h: harita<metin, metin> = [:]
+    eğer m.boşMu() ise
+        döndür h
+    son
+    her parça m.böl("&") içinde
+        eğer parça.boşMu() ise
+            devam
+        son
+        değişken i = parça.bul("=")
+        eğer i == yok ise
+            h[urlÇöz(parça)] = ""
+        yoksa
+            h[urlÇöz(parça.parça(0, i))] = urlÇöz(parça.parça(i + 1, parça.uzunluk()))
+        son
+    son
+    döndür h
+son
+
+fonksiyon basitSayfa(başlık: metin, ileti: metin) -> metin
+    değişken b = htmlKaçış(başlık)
+    değişken h = "<!DOCTYPE html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title>{b}</title></head>"
+    h += "<body style=\"font-family: system-ui, sans-serif; margin: 40px; color: #1d2433\">"
+    h += "<h1>{b}</h1><p>{htmlKaçış(ileti)}</p><p><a href=\"/\">Ana sayfa</a></p></body></html>"
+    döndür h
+son
+
+fonksiyon istekOluştur(b: Baş, gövde: metin) -> İstek
+    // Aynı başlık birden çok kez geldiyse virgülle birleştirilir (RFC 9110 §5.3).
+    değişken başlıklar: harita<metin, metin> = [:]
+    her i 0..b.adlar.uzunluk() içinde
+        değişken önceki = başlıklar.al(b.adlar[i])
+        eğer önceki != yok ise
+            başlıklar[b.adlar[i]] = önceki + ", " + b.değerler[i]
+        yoksa
+            başlıklar[b.adlar[i]] = b.değerler[i]
+        son
+    son
+    değişken parçalar: dizi<metin> = []
+    her p b.yol.böl("/") içinde
+        eğer değil p.boşMu() ise
+            parçalar.ekle(p)
+        son
+    son
+    değişken form: harita<metin, metin> = [:]
+    değişken tür = başlıklar.al("content-type") ?? ""
+    eğer küçült(tür).ileBaşlar("application/x-www-form-urlencoded") ise
+        form = formÇöz(gövde)
+    son
+    döndür İstek(b.yöntem, b.yol, parçalar, formÇöz(b.sorgu), form, başlıklar, gövde)
+son
+
+// Yanıt gönderilebilir mi: durum kodu ve başlıklar (satır sonu, sunucunun kendi başlıkları).
+fonksiyon yanıtSorunu(y: Yanıt) -> metin?
+    eğer y.durum < 200 veya y.durum > 599 ise
+        döndür "yanıt durum kodu 200 ile 599 arasında olmalı, {y.durum} verildi"
+    son
+    her a, d y.başlıklar içinde
+        değişken s = başlıkSorunu(a, d)
+        eğer s != yok ise
+            döndür s
+        son
+    son
+    döndür başlıkSorunu("Content-Type", y.türü)
+son
+
+// Ağ sunucusu açılamadı (sunucuBaşlat).
+açık çeşit AğHatası genişler uygula HataTürü
+    PortKullanımda(port: tam)
+    PortİzniYok(port: tam)
+    Açılamadı(port: tam, açıklama: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            PortKullanımda(p) => döndür "{p} portu kullanımda; başka bir port seçin ya da o portu kullanan programı kapatın"
+            PortİzniYok(p) => döndür "{p} portunu açma izni yok; 1024'ten büyük bir port seçin"
+            Açılamadı(p, a) => döndür "{p} portu açılamadı: {a}"
+        son
+    son
+son
+
+// Sunucuyu başlatır ve her isteği işleyiciye verir; program Ctrl+C ile durdurulur.
+// port 0 verilirse boş bir port seçilir. Port açılamazsa AğHatası.
+açık fonksiyon sunucuBaşlat(port: tam, işleyici: fonksiyon(İstek) -> Yanıt fırlatır Hata) fırlatır AğHatası
+    eğer port < 0 veya port > 65535 ise
+        panik("web sunucusu: port 0 ile 65535 arasında olmalı, {port} verildi")
+    son
+    değişken s = dene ağDinle(port)
+    yaz("Web sunucusu çalışıyor: http://localhost:{ağPort(s)}  (durdurmak için Ctrl+C)")
+    // Başlığı çözülmüş, gövdesi beklenen istekler (bağlantı numarasıyla).
+    değişken bekleyen: harita<tam, Baş> = [:]
+    döngü
+        değişken olay = ağBekle(s)
+        değişken bağlantı = olay / 8
+        eğer olay % 8 == BAŞLIK ise
+            eşle başlıkÇöz(ağMetin(s, bağlantı))
+                Tamam(b) =>
+                    eğer b.boy == 0 ise
+                        karşıla(s, bağlantı, b, "", işleyici)
+                    yoksa
+                        ağGövde(s, bağlantı, b.boy, b.sürdür)
+                        bekleyen[bağlantı] = b
+                    son
+                Hatalı(r) => reddet(s, bağlantı, r)
+            son
+        yoksa eğer olay % 8 == GÖVDE ise
+            değişken b = bekleyen[bağlantı]
+            bekleyen.sil(bağlantı)
+            karşıla(s, bağlantı, b, ağMetin(s, bağlantı), işleyici)
+        yoksa
+            reddet(s, bağlantı, olayReddi(olay % 8))
+        son
+    son
+son
+
+fonksiyon karşıla(s: tam, bağlantı: tam, b: Baş, gövde: metin, işleyici: fonksiyon(İstek) -> Yanıt fırlatır Hata)
+    değişken başla = geçenSüre()
+    değişken i = istekOluştur(b, gövde)
+    değişken y = Yanıt(durum: 500)
+    değişken hataMesajı = ""
+    eşle işleyici(i)
+        Tamam(v) => y = v
+        Hatalı(h) =>
+            hataMesajı = h.mesaj()
+            y = htmlYanıt(basitSayfa("Programda hata oluştu", h.mesaj()), 500)
+    son
+    // Kurallara uymayan yanıt (örneğin başlıkta satır sonu) yerine 500 gönderilir.
+    değişken sorun = yanıtSorunu(y)
+    eğer sorun != yok ise
+        hataMesajı = sorun
+        y = metinYanıt("500: " + sorun, 500)
+    son
+    gönder(s, bağlantı, y, i.yöntem == "HEAD")
+    değişken ms = ((geçenSüre() - başla) * 1000).yuvarla()
+    yaz("{i.yöntem} {i.yol} → {y.durum} ({ms} ms)")
+    eğer değil hataMesajı.boşMu() ise
+        yaz("  hata: {hataMesajı}")
+    son
+son
+
+// ---- HTTP/1.1 (RFC 9110, RFC 9112; OWASP CSRF Prevention Cheat Sheet) ----
+
+// `ağBekle`nin olayları: bağlantı * 8 + tür.
+sabit BAŞLIK = 0
+sabit GÖVDE = 1
+sabit EN_ÇOK_GÖVDE = 1048576
+sabit EN_ÇOK_BAŞLIK_SAYISI = 100
+
+// Reddedilen istek: HTTP durum kodu ve açıklama.
+yapı Ret uygula HataTürü
+    kod: tam
+    açıklama: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür öz.açıklama
+    son
+son
+
+// Çözülmüş istek satırı ve başlıklar.
+yapı Baş
+    yöntem: metin
+    yol: metin
+    sorgu: metin
+    // Adlar küçük harfle, geliş sırasıyla.
+    adlar: dizi<metin>
+    değerler: dizi<metin>
+    // Gövdenin bayt sayısı.
+    boy: tam
+    // İstemci gövdeyi göndermeden önce "100 Continue" bekliyor.
+    sürdür: mantık
+
+    fonksiyon hepsi(öz, ad: metin) -> dizi<metin>
+        değişken d: dizi<metin> = []
+        her i 0..öz.adlar.uzunluk() içinde
+            eğer öz.adlar[i] == ad ise
+                d.ekle(öz.değerler[i])
+            son
+        son
+        döndür d
+    son
+son
+
+fonksiyon olayReddi(tür: tam) -> Ret
+    eşle tür
+        2 => döndür Ret(431, "istek başlıkları çok büyük (en çok 16 KiB)")
+        3 => döndür Ret(408, "istek zamanında tamamlanmadı")
+        4 => döndür Ret(408, "istek gövdesi zamanında gelmedi")
+        5 => döndür Ret(400, "istek başlıkları geçerli UTF-8 değil")
+        6 => döndür Ret(400, "istek gövdesi geçerli UTF-8 metin değil")
+        yoksa => döndür Ret(503, "sunucu çok meşgul, biraz sonra yeniden deneyin")
+    son
+son
+
+fonksiyon reddet(s: tam, bağlantı: tam, r: Ret)
+    gönder(s, bağlantı, metinYanıt("{r.kod} {durumAdı(r.kod)}: {r.açıklama}\n", r.kod), yanlış)
+son
+
+// HTTP adları ve değerleri Türkçe kurala göre değil ASCII'ye göre küçülür ("I" → "i"); öteki harflere dokunulmaz.
+fonksiyon küçült(m: metin) -> metin
+    değişken s = ""
+    her h m içinde
+        değişken k = h.harfKodu()
+        eğer k >= 65 ve k <= 90 ise
+            s += harfKodundan(k + 32)
+        yoksa
+            s += h
+        son
+    son
+    döndür s
+son
+
+// RFC 9110 §5.6.2 "token".
+fonksiyon simgeMi(m: metin) -> mantık
+    her h m içinde
+        değişken k = h.harfKodu()
+        eğer (k >= 97 ve k <= 122) veya (k >= 65 ve k <= 90) veya (k >= 48 ve k <= 57) ise
+            devam
+        son
+        eğer değil "!#$%&'*+-.^_`|~".içerir(h) ise
+            döndür yanlış
+        son
+    son
+    döndür değil m.boşMu()
+son
+
+// Sekme dışında denetim karakteri var mı.
+fonksiyon denetimVar(m: metin) -> mantık
+    her h m içinde
+        değişken k = h.harfKodu()
+        eğer (k < 32 ve k != 9) veya (k >= 127 ve k < 160) ise
+            döndür doğru
+        son
+    son
+    döndür yanlış
+son
+
+// Baştaki ve sondaki boşluk ve sekmeler (yalnız bu ikisi).
+fonksiyon boşlukKırp(m: metin) -> metin
+    değişken bitiş = m.uzunluk()
+    değişken baş = 0
+    döngü baş < bitiş ve (m[baş] == " " veya m[baş] == "\t") iken
+        baş += 1
+    son
+    döngü bitiş > baş ve (m[bitiş - 1] == " " veya m[bitiş - 1] == "\t") iken
+        bitiş -= 1
+    son
+    döndür m.parça(baş, bitiş)
+son
+
+// `Host` başlığı yerel bir adı mı gösteriyor (port göz ardı edilir)? DNS yeniden bağlama saldırısını önler.
+fonksiyon yerelMi(host: metin) -> mantık
+    değişken ad = küçült(host)
+    eğer ad.ileBaşlar("[") ise
+        değişken i = ad.bul("]")
+        döndür i != yok ve ad.parça(0, i + 1) == "[::1]"
+    son
+    değişken parçalar = ad.böl(":")
+    eğer parçalar.uzunluk() > 1 ise
+        parçalar.çıkar()
+        ad = parçalar.birleştir(":")
+    son
+    döndür ad == "localhost" veya ad == "127.0.0.1" veya ad.ileBiter(".localhost")
+son
+
+// İstek satırını ve başlıkları çözer, güvenlik kurallarını uygular.
+fonksiyon başlıkÇöz(ham: metin) -> Baş fırlatır Ret
+    değişken satırlar: dizi<metin> = []
+    her l ham.böl("\n") içinde
+        eğer l.ileBiter("\r") ise
+            satırlar.ekle(l.parça(0, l.uzunluk() - 1))
+        yoksa
+            satırlar.ekle(l)
+        son
+    son
+    // RFC 9112 §2.2: istek satırından önceki boş satırlar yok sayılabilir.
+    değişken n = 0
+    döngü n < satırlar.uzunluk() ve satırlar[n].boşMu() iken
+        n += 1
+    son
+    eğer n == satırlar.uzunluk() ise
+        fırlat Ret(400, "istek satırı yok")
+    son
+    değişken p = satırlar[n].böl(" ")
+    eğer p.uzunluk() != 3 ise
+        fırlat Ret(400, "istek satırı 'YÖNTEM /yol HTTP/1.1' biçiminde değil")
+    son
+    değişken yöntem = p[0]
+    değişken hedef = p[1]
+    eğer değil simgeMi(yöntem) ise
+        fırlat Ret(400, "geçersiz yöntem adı")
+    son
+    değişken eski = p[2] == "HTTP/1.0"
+    eğer değil eski ve p[2] != "HTTP/1.1" ise
+        eğer p[2].ileBaşlar("HTTP/") ise
+            fırlat Ret(505, "yalnız HTTP/1.0 ve HTTP/1.1 destekleniyor")
+        son
+        fırlat Ret(400, "geçersiz HTTP sürümü")
+    son
+    // Kodlanmamış UTF-8 harfler (curl `?ad=çay` gibi) hoş görülür; boşluk ve denetim karakterleri olmaz.
+    eğer değil hedef.ileBaşlar("/") ise
+        fırlat Ret(400, "geçersiz istek yolu")
+    son
+    her h hedef içinde
+        değişken k = h.harfKodu()
+        eğer k <= 32 veya k == 127 ise
+            fırlat Ret(400, "geçersiz istek yolu")
+        son
+    son
+
+    değişken b = Baş(yöntem, "", "", [], [], 0, yanlış)
+    her i n + 1..satırlar.uzunluk() içinde
+        değişken l = satırlar[i]
+        eğer l.boşMu() ise
+            dur
+        son
+        eğer l.ileBaşlar(" ") veya l.ileBaşlar("\t") ise
+            fırlat Ret(400, "katlanmış başlık satırı desteklenmiyor")
+        son
+        değişken iki = l.bul(":")
+        eğer iki == yok ise
+            fırlat Ret(400, "başlık satırında ':' yok")
+        son
+        // RFC 9112 §5.1: ad ile ':' arasında boşluk olamaz; ad bir simge olmalı.
+        değişken ad = l.parça(0, iki)
+        eğer değil simgeMi(ad) ise
+            fırlat Ret(400, "geçersiz başlık adı")
+        son
+        değişken değer = boşlukKırp(l.parça(iki + 1, l.uzunluk()))
+        eğer denetimVar(değer) ise
+            fırlat Ret(400, "başlık değerinde denetim karakteri var")
+        son
+        eğer b.adlar.uzunluk() >= EN_ÇOK_BAŞLIK_SAYISI ise
+            fırlat Ret(431, "çok fazla başlık")
+        son
+        b.adlar.ekle(küçült(ad))
+        b.değerler.ekle(değer)
+    son
+
+    değişken hostlar = b.hepsi("host")
+    eğer hostlar.uzunluk() > 1 veya (değil eski ve hostlar.boşMu()) ise
+        fırlat Ret(400, "tek bir Host başlığı gerekli")
+    son
+    eğer değil hostlar.boşMu() ve değil yerelMi(hostlar[0]) ise
+        fırlat Ret(403, "bu sunucuya yalnız bu bilgisayardan (localhost) erişilebilir")
+    son
+    // Durum değiştirebilen yöntemler (RFC 9110 §9.2.1): başka sitenin sayfası bu sunucuya istek yaptıramaz.
+    eğer değil ["GET", "HEAD", "OPTIONS", "TRACE"].içerir(yöntem) ise
+        değişken yabancı = yanlış
+        her d b.hepsi("sec-fetch-site") içinde
+            eğer küçült(d) == "cross-site" ise
+                yabancı = doğru
+            son
+        son
+        değişken kaynak = b.hepsi("origin").al(0)
+        eğer kaynak != yok ise
+            eğer hostlar.boşMu() veya küçült(kaynak) != küçült("http://" + (hostlar.al(0) ?? "")) ise
+                yabancı = doğru
+            son
+        son
+        eğer yabancı ise
+            fırlat Ret(403, "başka bir siteden gönderilen istek reddedildi")
+        son
+    son
+    // Gövde uzunluğu yalnız Content-Length ile belirlenir: istek kaçakçılığına yol açan belirsizlik doğmaz.
+    eğer değil b.hepsi("transfer-encoding").boşMu() ise
+        fırlat Ret(501, "parçalı (Transfer-Encoding) gövde desteklenmiyor; Content-Length kullanın")
+    son
+    değişken boy = -1
+    her d b.hepsi("content-length") içinde
+        her ham2 d.böl(",") içinde
+            değişken m = ham2.kırp()
+            her h m içinde
+                eğer h.harfKodu() < 48 veya h.harfKodu() > 57 ise
+                    fırlat Ret(400, "geçersiz Content-Length")
+                son
+            son
+            eğer m.boşMu() ise
+                fırlat Ret(400, "geçersiz Content-Length")
+            son
+            // Sığmayan sayı sınırın çok üstündedir.
+            değişken x = m.tam() yakala _ => 9223372036854775807
+            eğer boy >= 0 ve boy != x ise
+                fırlat Ret(400, "birbiriyle çelişen Content-Length değerleri")
+            son
+            boy = x
+        son
+    son
+    eğer boy > EN_ÇOK_GÖVDE ise
+        fırlat Ret(413, "istek gövdesi çok büyük (en çok 1 MiB)")
+    son
+    eğer boy > 0 ise
+        b.boy = boy
+    son
+    değişken beklenti = b.hepsi("expect").al(0)
+    eğer beklenti != yok ise
+        eğer küçült(beklenti) != "100-continue" ise
+            fırlat Ret(417, "desteklenmeyen Expect değeri")
+        son
+        b.sürdür = değil eski
+    son
+
+    değişken soru = hedef.bul("?")
+    değişken yol = hedef
+    eğer soru != yok ise
+        yol = hedef.parça(0, soru)
+        b.sorgu = hedef.parça(soru + 1, hedef.uzunluk())
+    son
+    // Yolda `+` boşluk değildir. `urlÇöz` UTF-8 olmayan baytları U+FFFD yapar: istemcinin yazdığından çoksa yol geçersizdir.
+    b.yol = urlÇöz(yol.değiştir("+", "%2B"))
+    değişken yazılan = küçült(yol.değiştir("\u{FFFD}", "%ef%bf%bd")).böl("%ef%bf%bd").uzunluk()
+    eğer b.yol.böl("\u{FFFD}").uzunluk() > yazılan ise
+        fırlat Ret(400, "yol geçerli UTF-8 değil")
+    son
+    döndür b
+son
+
+// Yanıt başlığı kurala uymuyorsa nedeni: sunucunun kendi yazdığı başlıklar ve satır sonu (başlık enjeksiyonu) yasak.
+fonksiyon başlıkSorunu(ad: metin, değer: metin) -> metin?
+    eğer değil simgeMi(ad) ise
+        döndür "'{ad}' geçerli bir başlık adı değil (harf, rakam ve -_ kullanın)"
+    son
+    eğer ["content-length", "transfer-encoding", "connection"].içerir(küçült(ad)) ise
+        döndür "'{ad}' başlığını sunucu kendisi yazar"
+    son
+    eğer denetimVar(değer) ise
+        döndür "'{ad}' başlığının değeri satır sonu ya da denetim karakteri içeremez"
+    son
+    döndür yok
+son
+
+fonksiyon gönder(s: tam, bağlantı: tam, y: Yanıt, yalnızBaşlık: mantık)
+    değişken adlar: dizi<metin> = []
+    değişken h = "HTTP/1.1 {y.durum} {durumAdı(y.durum)}\r\n"
+    her a, d y.başlıklar içinde
+        h += "{a}: {d}\r\n"
+        adlar.ekle(küçült(a))
+    son
+    eğer değil adlar.içerir("content-type") ise
+        h += "Content-Type: {y.türü}\r\n"
+    son
+    değişken gövde = y.gövde
+    eğer y.durum == 204 veya y.durum == 304 ise
+        gövde = ""
+    yoksa
+        h += "Content-Length: {ağBoy(gövde)}\r\n"
+    son
+    // Güvenli varsayılanlar: tarayıcı tür tahmin etmesin; sayfa başka sitenin çerçevesine gömülüp habersiz tıklatılamasın.
+    eğer değil adlar.içerir("x-content-type-options") ise
+        h += "X-Content-Type-Options: nosniff\r\n"
+    son
+    eğer değil adlar.içerir("x-frame-options") ise
+        h += "X-Frame-Options: DENY\r\n"
+    son
+    eğer yalnızBaşlık ise
+        gövde = ""
+    son
+    ağYanıtla(s, bağlantı, h + "Connection: close\r\n\r\n", gövde)
+son
+
+fonksiyon durumAdı(kod: tam) -> metin
+    eşle kod
+        200 => döndür "OK"
+        201 => döndür "Created"
+        202 => döndür "Accepted"
+        204 => döndür "No Content"
+        301 => döndür "Moved Permanently"
+        302 => döndür "Found"
+        303 => döndür "See Other"
+        304 => döndür "Not Modified"
+        307 => döndür "Temporary Redirect"
+        308 => döndür "Permanent Redirect"
+        400 => döndür "Bad Request"
+        401 => döndür "Unauthorized"
+        403 => döndür "Forbidden"
+        404 => döndür "Not Found"
+        405 => döndür "Method Not Allowed"
+        408 => döndür "Request Timeout"
+        409 => döndür "Conflict"
+        413 => döndür "Content Too Large"
+        415 => döndür "Unsupported Media Type"
+        417 => döndür "Expectation Failed"
+        422 => döndür "Unprocessable Content"
+        429 => döndür "Too Many Requests"
+        431 => döndür "Request Header Fields Too Large"
+        500 => döndür "Internal Server Error"
+        501 => döndür "Not Implemented"
+        503 => döndür "Service Unavailable"
+        505 => döndür "HTTP Version Not Supported"
+        yoksa => döndür ""
+    son
+son

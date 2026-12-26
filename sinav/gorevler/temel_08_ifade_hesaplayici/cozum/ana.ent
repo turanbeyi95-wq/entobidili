@@ -1,0 +1,158 @@
+// Tam sayı ifadesi hesaplayıcı: özyinelemeli iniş ile ayrıştırma, ardından ağacın hesabı.
+// Önce bütün satır ayrıştırılır (söz dizimi hatası önceliklidir), sonra ağaç soldan sağa hesaplanır.
+sabit RAKAMLAR = "0123456789"
+sabit İŞARETLER = "+-*/%^()"
+
+çeşit Düğüm
+    Sayı(değer: tam)
+    Eksi(iç: Düğüm)
+    İkili(işleç: metin, sol: Düğüm, sağ: Düğüm)
+son
+
+// Satırı simgelere ayırır: rakam dizileri tek simge, her işaret ayrı simge; boşluklar atlanır.
+fonksiyon simgelereAyır(satır: metin) -> dizi<metin> fırlatır Hata
+    değişken simgeler: dizi<metin> = []
+    değişken sayı = ""
+    her h satır içinde
+        eğer RAKAMLAR.içerir(h) ise
+            sayı += h
+            devam
+        son
+        eğer değil sayı.boşMu() ise
+            simgeler.ekle(sayı)
+            sayı = ""
+        son
+        eğer İŞARETLER.içerir(h) ise
+            simgeler.ekle(h)
+        yoksa eğer h != " " ise
+            fırlat "geçersiz ifade"
+        son
+    son
+    eğer değil sayı.boşMu() ise
+        simgeler.ekle(sayı)
+    son
+    döndür simgeler
+son
+
+yapı Ayrıştırıcı
+    simgeler: dizi<metin>
+    konum: tam = 0
+
+    fonksiyon bak(öz) -> metin
+        döndür öz.simgeler.al(öz.konum) ?? ""
+    son
+
+    fonksiyon al(değiştir öz) -> metin
+        değişken s = öz.bak()
+        öz.konum += 1
+        döndür s
+    son
+
+    // ifade = terim { ("+" | "-") terim }
+    fonksiyon ifade(değiştir öz) -> Düğüm fırlatır Hata
+        değişken sol = dene öz.terim()
+        döngü öz.bak() == "+" veya öz.bak() == "-" iken
+            değişken işleç = öz.al()
+            sol = İkili(işleç, sol, dene öz.terim())
+        son
+        döndür sol
+    son
+
+    // terim = tekli { ("*" | "/" | "%") tekli }
+    fonksiyon terim(değiştir öz) -> Düğüm fırlatır Hata
+        değişken sol = dene öz.tekli()
+        döngü öz.bak() == "*" veya öz.bak() == "/" veya öz.bak() == "%" iken
+            değişken işleç = öz.al()
+            sol = İkili(işleç, sol, dene öz.tekli())
+        son
+        döndür sol
+    son
+
+    // tekli = "-" tekli | üslü
+    fonksiyon tekli(değiştir öz) -> Düğüm fırlatır Hata
+        eğer öz.bak() == "-" ise
+            öz.al()
+            döndür Eksi(dene öz.tekli())
+        son
+        döndür dene öz.üslü()
+    son
+
+    // üslü = öğe [ "^" tekli ]
+    fonksiyon üslü(değiştir öz) -> Düğüm fırlatır Hata
+        değişken taban = dene öz.öğe()
+        eğer öz.bak() == "^" ise
+            öz.al()
+            döndür İkili("^", taban, dene öz.tekli())
+        son
+        döndür taban
+    son
+
+    // öğe = sayı | "(" ifade ")"
+    fonksiyon öğe(değiştir öz) -> Düğüm fırlatır Hata
+        değişken s = öz.al()
+        eğer s == "(" ise
+            değişken iç = dene öz.ifade()
+            eğer öz.al() != ")" ise
+                fırlat "geçersiz ifade"
+            son
+            döndür iç
+        son
+        değişken değer = s.tam() yakala _ => fırlat "geçersiz ifade"
+        döndür Sayı(değer)
+    son
+son
+
+fonksiyon ayrıştır(satır: metin) -> Düğüm fırlatır Hata
+    değişken a = Ayrıştırıcı(dene simgelereAyır(satır))
+    değişken ağaç = dene a.ifade()
+    eğer a.konum != a.simgeler.uzunluk() ise
+        fırlat "geçersiz ifade"
+    son
+    döndür ağaç
+son
+
+// Önce sol, sonra sağ işlenen; ilk hesap hatası iletilir.
+fonksiyon hesapla(d: Düğüm) -> tam fırlatır Hata
+    eşle d
+        Sayı(v) => döndür v
+        Eksi(iç) => döndür -(dene hesapla(iç))
+        İkili(işleç, sol, sağ) =>
+            değişken a = dene hesapla(sol)
+            değişken b = dene hesapla(sağ)
+            eşle işleç
+                "+" => döndür a + b
+                "-" => döndür a - b
+                "*" => döndür a * b
+                "^" =>
+                    eğer b < 0 ise
+                        fırlat "eksi üs"
+                    son
+                    döndür a.üs(b)
+                yoksa =>
+                    eğer b == 0 ise
+                        fırlat "sıfıra bölme"
+                    son
+                    eğer işleç == "/" ise
+                        döndür a / b          // tabana yuvarlar: -7 / 2 = -4
+                    son
+                    döndür a % b              // bölenin işaretini alır: 7 % -3 = -2
+            son
+    son
+son
+
+fonksiyon çöz(satır: metin) -> metin
+    değişken ağaç = ayrıştır(satır) yakala _ => döndür "hata: geçersiz ifade"
+    değişken değer = hesapla(ağaç) yakala h => döndür "hata: " + h.mesaj()
+    döndür değer.metin()
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    yaz(çöz(satır))
+son

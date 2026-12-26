@@ -1,0 +1,16 @@
+// A1: ad bağlanan yere yazılan durum adı, her değeri tutan yeni bir ad olmaz (T046); iç içe kalıp yok.
+// Eskiden ikisi de sessizce her hatayı tutuyordu: "x" Geçersiz olduğu hâlde "boş" ve 0 yazılıyordu.
+eşle "x".tam()
+    Tamam(v) => yaz(v)
+    Hatalı(Boş) => yaz("boş")
+son
+değişken v = "x".tam() yakala Boş => 0
+yaz(v)
+// Çok kollu yakala durumları ayırır ve kapsayıcıdır: karşılanmayan durum sessizce düşmez.
+değişken w = "x".tam() yakala h
+    Boş => 0
+son
+yaz(w)
+//! hata: hata[T046]: 'Boş' bir 'SayıHatası' durumu; kalıbın içinde durum yazılamaz
+//! hata: hata[T046]: 'Boş' bir 'SayıHatası' durumu; tek kollu 'yakala' durum ayırmaz
+//! hata: eksik: Geçersiz, Taşma

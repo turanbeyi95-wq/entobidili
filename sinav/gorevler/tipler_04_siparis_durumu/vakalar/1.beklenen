@@ -1,0 +1,12 @@
+hata: S1 zaten var
+hata: S1 Kargoda durumunda, 'iptal' yapılamaz
+hata: S2 kapalı sipariş
+hata: S3 Hazırlanıyor durumunda, 'teslim' yapılamaz
+S1: 3 günde teslim edildi
+S3: hazırlanıyor
+hata: S4 bulunamadı
+hata: bilinmeyen komut 'onayla'
+Sipariş(no: "S1", durum: Teslim(3), değişiklik: 3)
+Sipariş(no: "S2", durum: İptal("stok yok"), değişiklik: 1)
+Sipariş(no: "S3", durum: Hazırlanıyor, değişiklik: 1)
+açık: 1, kapalı: 2

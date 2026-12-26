@@ -1,0 +1,43 @@
+{
+  "kimlik": "yok_03_yonetim_zinciri",
+  "kategori": "yok",
+  "baslik": "Şirket rehberi",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yapi",
+    "guvenli_zincir",
+    "yok_guvenligi",
+    "daraltma",
+    "dongu_iken",
+    "harita",
+    "esle_metin",
+    "fonksiyon",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "İç içe yapılarda ?. zinciri: ç?.bölüm?.müdür?.ad, ç?.yönetici?.yönetici?.ad, ç?.bölüm?.şehir; birbirine başvuran iki yapı (Bölüm.müdür: Çalışan?, Çalışan.bölüm: Bölüm?). h.al(ad) doğrudan T? alana yazılır ('-' tanımlı olmadığı için yok olur); d.al(2) isteğe bağlı şehir. zincir: döngü koşulunda daraltma. Gizli vakalar: ata tanımdan önce gelir (adı sorgu anında çözen tembel çözümü yakalar), yöneticisi kendisinden sonra tanımlanan çalışan (vaka 7: yönetici adını saklayıp sorgu anında çözen tembel çözümü yakalar; önceki vakaların hiçbiri yakalamıyordu), müdürü kaldırma, tanımsız bölüme ata, uzun zincir, bilinmeyen çalışan her sorguda.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yöneticiyi adıyla saklayıp sorgu anında çözen 'tembel' yanlış çözüm 6 vakanın hepsini geçiyordu: hiçbir vakada yöneticisi kendisinden sonra tanımlanan bir çalışan yoktu. Metin 'o ana kadar tanımlanmış' ve 'sonradan yapılan tanım önceki komutların sonucunu değiştirmez' diyor. Bölüm ve müdür için tembel çözümler zaten yakalanıyordu.",
+    "degisiklik": "vakalar/7 eklendi: ileri başvurular (Ali→Veli, Deniz→Eren) ve bunlara zincir, üst, müdür, şehir sorguları. Tembel mutant artık yakalanıyor. bilgi.json notu güncellendi.",
+    "son_dogrulama": "✓ yok_03_yonetim_zinciri (7 vaka), uyarı yok",
+    "icerik_sha": "0999d3fec702"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "f2d94dd2e806"
+  }
+}

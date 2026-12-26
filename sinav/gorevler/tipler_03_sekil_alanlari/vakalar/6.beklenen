@@ -1,0 +1,11 @@
+1. üçgen: alan 2.90, çevre 9.00
+2. daire: alan 3.14, çevre 6.28
+3. daire: alan 314.16, çevre 62.83
+4. kare: alan 10000.00, çevre 400.00
+5. üçgen: alan 12.00, çevre 16.00
+6. üçgen: alan 26.83, çevre 24.00
+7. daire: alan 0.79, çevre 3.14
+8. dikdörtgen: alan 100.00, çevre 41.00
+9. kare: alan 100.00, çevre 40.00
+büyükten küçüğe: kare 10000.00, daire 314.16, dikdörtgen 100.00, kare 100.00, üçgen 26.83, üçgen 12.00, daire 3.14, üçgen 2.90, daire 0.79
+toplam alan: 10559.82

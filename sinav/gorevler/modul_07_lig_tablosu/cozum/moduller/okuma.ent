@@ -1,0 +1,48 @@
+// "ev;deplasman;evGol-depGol" satırını Maç'a çevirir.
+kullan "moduller/mac"
+
+açık çeşit OkumaHatası uygula HataTürü
+    AlanSayısı(bulunan: tam)
+    Skor(yazılan: metin)
+    AynıTakım(takım: metin)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            AlanSayısı(n) => döndür "3 alan bekleniyordu, {n} bulundu"
+            Skor(s) => döndür "geçersiz skor: '{s}'"
+            AynıTakım(t) => döndür "takım kendisiyle oynayamaz: {t}"
+        son
+    son
+son
+
+// Eksi olmayan tam sayı değilse yok.
+fonksiyon golOku(m: metin) -> tam?
+    değişken g = m.tam() yakala _ => döndür yok
+    eğer g < 0 ise
+        döndür yok
+    son
+    döndür g
+son
+
+açık fonksiyon satırÇöz(satır: metin) -> mac.Maç fırlatır OkumaHatası
+    değişken alanlar = satır.böl(";")
+    eğer alanlar.uzunluk() != 3 ise
+        fırlat AlanSayısı(alanlar.uzunluk())
+    son
+    değişken ev = alanlar[0].kırp()
+    değişken deplasman = alanlar[1].kırp()
+    değişken skor = alanlar[2].kırp()
+    değişken p = skor.böl("-")
+    eğer p.uzunluk() != 2 ise
+        fırlat Skor(skor)
+    son
+    değişken a = golOku(p[0])
+    değişken b = golOku(p[1])
+    eğer a == yok veya b == yok ise
+        fırlat Skor(skor)
+    son
+    eğer ev == deplasman ise
+        fırlat AynıTakım(ev)
+    son
+    döndür mac.Maç(ev, deplasman, a, b)
+son

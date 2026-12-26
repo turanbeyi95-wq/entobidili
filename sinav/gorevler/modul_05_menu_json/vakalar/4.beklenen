@@ -1,0 +1,8 @@
+değer (lokanta, boş olamaz): 'lokanta' boş olamaz
+değer (yemekler[0].ad, boş olamaz): 'yemekler[0].ad' boş olamaz
+değer (yemekler[0].fiyat, sıfırdan büyük olmalı): 'yemekler[0].fiyat' sıfırdan büyük olmalı
+değer (yemekler[0].fiyat, sıfırdan büyük olmalı): 'yemekler[0].fiyat' sıfırdan büyük olmalı
+değer (yemekler[2].ad, tekrar ediyor): 'yemekler[2].ad' tekrar ediyor
+yapı (yemekler[0].fiyat, sayı): 'yemekler[0].fiyat' sayı olmalı
+yapı (yemekler[1], nesne): 'yemekler[1]' nesne olmalı
+değer (yemekler[1].ad, tekrar ediyor): 'yemekler[1].ad' tekrar ediyor

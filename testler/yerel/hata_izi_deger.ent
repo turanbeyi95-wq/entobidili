@@ -1,0 +1,357 @@
+// Hata değerinin iz numarası: kutudaki hata, yeniden kullanılan yer, elle kurulan hata, yarıda kalan kurma, aynı satır.
+arayüz A
+    fonksiyon ad(öz) -> metin
+    fonksiyon değer(öz, n: tam) -> tam
+    fonksiyon oran(öz) -> ondalık
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+son
+yapı K1 uygula A
+    x: tam
+    fonksiyon ad(öz) -> metin
+        döndür "k1"
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.x + n
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.x.ondalık() / 4
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür [m, "{öz.x}"]
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.x += n
+        döndür öz.x
+    son
+son
+yapı K2 uygula A
+    s: metin
+    d: dizi<tam>
+    o: ondalık
+    fonksiyon ad(öz) -> metin
+        döndür öz.s
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.d.uzunluk() * n
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.o
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür öz.d.dönüştür(fonksiyon(x: tam) -> metin
+            döndür "{m}{x}"
+        son)
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.d.ekle(n)
+        öz.s = öz.s + "+"
+        öz.o += 0.5
+        döndür öz.d.uzunluk()
+    son
+son
+çeşit K3 uygula A
+    Boş
+    Tek(n: tam)
+    İç(m: metin, a: A)
+    fonksiyon ad(öz) -> metin
+        eşle öz
+            Boş => döndür "boş"
+            Tek(n) => döndür "tek" + "{n}"
+            İç(m, a) => döndür m + a.ad()
+        son
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        eşle öz
+            İç(_, a) => döndür a.değer(n) + 1
+            yoksa => döndür n
+        son
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür -0.0
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        eşle öz
+            İç(k, a) => döndür a.liste(k + m)
+            yoksa => döndür []
+        son
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        yaz("büyümez", n)
+        döndür n
+    son
+son
+çeşit K5 uygula A
+    Kuzey
+    Güney
+    fonksiyon ad(öz) -> metin
+        döndür "{öz}"
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür n - 1
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür 1.5
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür [m]
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        yaz(öz)
+        döndür -n
+    son
+son
+yapı K4 uygula A
+    a: A
+    b: A?
+    fonksiyon ad(öz) -> metin
+        döndür öz.a.ad() + (öz.b?.ad() ?? "-")
+    son
+    fonksiyon değer(öz, n: tam) -> tam
+        döndür öz.a.değer(n) + (öz.b?.değer(n) ?? 0)
+    son
+    fonksiyon oran(öz) -> ondalık
+        döndür öz.a.oran() + 1
+    son
+    fonksiyon liste(öz, m: metin) -> dizi<metin>
+        döndür öz.a.liste(m) + öz.a.liste("4")
+    son
+    fonksiyon büyüt(değiştir öz, n: tam) -> tam
+        öz.b = öz.a
+        döndür öz.a.büyüt(n)
+    son
+son
+çeşit E1 uygula HataTürü
+    Bir
+    Üç(s: metin, d: dizi<tam>)
+    İki(n: tam)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bir => döndür "bir"
+            İki(n) => döndür "iki {n}"
+            Üç(s, d) => döndür s + "{d}"
+        son
+    son
+son
+fonksiyon iç(n: tam) -> tam fırlatır E1
+    eğer n > 1 ise
+        fırlat E1.İki(n)
+    son
+    döndür n
+son
+yapı E2 uygula HataTürü
+    k: tam
+    a: A
+    fonksiyon mesaj(öz) -> metin
+        değişken t = iç(öz.k) yakala _ => 7
+        döndür "e2 {t} {öz.a.ad()}"
+    son
+son
+çeşit E3 uygula HataTürü
+    sarar Bir3(h: E1)
+    sarar İki3(h: E2)
+    Kendi
+    Söz(m: metin?)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bir3(h) => döndür "3: " + h.mesaj()
+            İki3(h) => döndür "3: " + h.mesaj()
+            Kendi => döndür "kendi"
+            Söz(m) => döndür m ?? "söz yok"
+        son
+    son
+son
+çeşit E4 uygula HataTürü
+    Yalın
+    Düz
+    fonksiyon mesaj(öz) -> metin
+        döndür "düz"
+    son
+son
+
+çeşit D uygula HataTürü
+    Uç
+    Zincir(n: tam, sonraki: D)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Uç => döndür "uç"
+            Zincir(n, s) => döndür "{n}>" + s.mesaj()
+        son
+    son
+son
+fonksiyon at4(n: tam) -> tam fırlatır E4
+    fırlat E4.Düz
+son
+fonksiyon elle4(n: tam) -> Sonuç<tam, E4>
+    eğer n == 0 ise
+        döndür at4(1)
+    son
+    döndür Hatalı(E4.Yalın)
+son
+fonksiyon ilet4(n: tam) -> tam fırlatır E4
+    döndür dene elle4(n)
+son
+// Henüz hiç iz yokken elle kurulan hata iletilir: iz burada başlar.
+yaz(ilet4(1) yakala h => h.iz().uzunluk())
+fonksiyon at2(n: tam) -> tam fırlatır E2
+    fırlat E2(1, K1(n))
+son
+fonksiyon elle2(n: tam) -> Sonuç<tam, E2>
+    eğer n == 0 ise
+        döndür at2(1)
+    son
+    döndür Hatalı(E2(n, K3.Boş))
+son
+fonksiyon atS(n: tam) -> tam fırlatır SayıHatası
+    döndür dene "a{n}".tam()
+son
+fonksiyon elleS(n: tam) -> Sonuç<tam, SayıHatası>
+    eğer n == 0 ise
+        döndür atS(1)
+    son
+    döndür "b{n}".tam()
+son
+fonksiyon elleH(n: tam) -> Sonuç<tam, Hata>
+    eğer n == 0 ise
+        döndür Hatalı(Hata("h"))
+    son
+    döndür Hatalı(Hata("h{n}"))
+son
+her i 0..3 içinde
+    değişken a = elle4(i)
+    değişken b = elle2(i)
+    değişken c = elleS(i)
+    değişken d = elleH(i)
+    eşle a
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, "[{h.iz()}]")
+    son
+    eşle b
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, "[{h.iz()}]")
+    son
+    eşle c
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, "[{h.iz()}]")
+    son
+    eşle d
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, "[{h.iz()}]")
+    son
+son
+// Kutudaki hata paylaşılırken fırlatılır: her fırlatış kendi kutusunu alır.
+değişken ortakD = D.Zincir(1, D.Zincir(2, D.Uç))
+fonksiyon d1(n: tam) -> tam fırlatır D
+    eğer n == 0 ise
+        fırlat D.Uç
+    son
+    fırlat ortakD
+son
+fonksiyon d2(n: tam) -> tam fırlatır D
+    fırlat ortakD
+son
+her s [d1(0), d1(1), d2(1), d1(0)] içinde
+    eşle s
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, h.mesaj(), h.iz(), h == ortakD)
+    son
+son
+yaz(ortakD, "[{ortakD.iz()}]")
+// Saklanan hata iletilince: aynı tipte iz sürer, tip değişince yeni değere geçer.
+fonksiyon aynı(s: Sonuç<tam, D>) -> tam fırlatır D
+    döndür dene s
+son
+fonksiyon genel(s: Sonuç<tam, D>) -> tam fırlatır Hata
+    döndür dene s
+son
+fonksiyon izi(s: Sonuç<tam, D>) -> metin
+    eşle s
+        Tamam(x) => döndür "{x}"
+        Hatalı(h) => döndür "[{h.iz()}]"
+    son
+son
+değişken sd = d1(1)
+yaz(izi(sd))
+yaz(aynı(sd) yakala h => h.iz().uzunluk(), izi(sd))
+yaz(genel(sd) yakala h => h.iz().uzunluk(), izi(sd))
+yaz(genel(sd) yakala h => h.iz().uzunluk(), izi(sd))
+// Aynı satırdan art arda geçen iz tek satırdır.
+fonksiyon in(n: tam) -> tam fırlatır D
+    eğer n == 0 ise
+        döndür dene d1(0)
+    son
+    döndür dene in(n - 1)
+son
+eşle in(5)
+    Tamam(x) => yaz(x)
+    Hatalı(h) => yaz(h.iz())
+son
+// Kurma yarıda kalırsa kutunun yalnız kurulmuş parçaları bırakılır.
+fonksiyon yarım(n: tam) -> A fırlatır D
+    değişken doldur: A = K2("dolu" + "{n}", [1, 2, 3], 1.0)
+    yaz(doldur)
+    döndür K2("y{n}", [n, dene d2(n)], 0.0)
+son
+fonksiyon yarım2(n: tam) -> A fırlatır D
+    döndür K4(K2("y{n}", [n], 0.0), K1(dene d2(n)))
+son
+her i 0..5 içinde
+    eşle yarım(i)
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h)
+    son
+    eşle yarım2(i)
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h)
+    son
+son
+yapı P
+    s: metin
+    d: dizi<tam>
+son
+fonksiyon yarımP(n: tam) -> P fırlatır D
+    eğer n > 1 ise
+        döndür P("y{n}", [n, d1(n) yakala _ => döndür P("erken{n}", [n])])
+    son
+    döndür P("y{n}", [n, dene d1(n)])
+son
+her i 0..4 içinde
+    değişken q = yarımP(i)
+    eşle q
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h)
+    son
+son
+fonksiyon yarım3(n: tam) -> A fırlatır D
+    değişken doldur: A = K2("dolu" + "{n}", [1, 2, 3], 1.0)
+    yaz(doldur)
+    döndür K2("y{dene d2(n)}", [n], 0.0)
+son
+her i 0..4 içinde
+    eşle yarım3(i)
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h)
+    son
+son
+// Aynı geçici yere art arda kurulan düz (yalnız sayı taşıyan) hata, önceki turun izini taşımaz.
+yapı Düz2 uygula HataTürü
+    k: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "düz"
+    son
+son
+fonksiyon atDüz(n: tam) -> tam fırlatır Düz2
+    fırlat Düz2(n)
+son
+fonksiyon elleDüz(n: tam) -> Sonuç<tam, Düz2>
+    eğer n == 0 ise
+        döndür atDüz(1)
+    son
+    döndür Hatalı(Düz2(n))
+son
+her i 0..3 içinde
+    eşle elleDüz(i)
+        Tamam(x) => yaz(x)
+        Hatalı(h) => yaz(h, "[{h.iz()}]")
+    son
+son

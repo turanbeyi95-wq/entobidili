@@ -1,0 +1,10 @@
+{"lokanta": "a" "yemekler": []}
+{'lokanta': 'a'}
+{"lokanta": "a", "yemekler": [1, 2,]}
+{"lokanta": "a", "yemekler": [] }x
+{"lokanta": "\q"}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": -}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": 012}]}
+{"lokanta": "a", "yemekler": [{"ad": "b", "fiyat": 1,}]}
+{"lokanta": tru}
+{"lokanta": "a	b", "yemekler": []}

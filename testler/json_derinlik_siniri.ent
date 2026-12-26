@@ -1,0 +1,39 @@
+// İnceleme bulgusu (A4'ün ikinci yolu): json.çözümle dizi ve nesneyi özyinelemeyle okur. Derinlik sınırı yokken
+// 100 KB'lık "[[[…" VM yığınını taşırıp yakalanamayan panik veriyordu (çıkış 101; web sunucusu tek istekle
+// duruyordu). Artık en çok 1000 düzey; daha derini konumlu json.ÇözümlemeHatası verir, `yakala` tutar. Derinlik
+// düzey düzey sayılır (yan yana kaplar toplanmaz), metin içindeki ayraç sayılmaz.
+// Beklenen konumlar Python'da bağımsız bir derinlik tarayıcısıyla, geçerli vakalar Python json ile doğrulandı.
+kullan standart/json
+
+değişken nesneAç = "\{\"a\":"
+değişken vakalar: dizi<metin> = [
+    "[".tekrarla(1000) + "]".tekrarla(1000),
+    nesneAç.tekrarla(1000) + "1" + "}".tekrarla(1000),
+    ("[" + nesneAç).tekrarla(500) + "null" + "}]".tekrarla(500),
+    "[" + "[".tekrarla(999) + "]".tekrarla(999) + "," + "[".tekrarla(999) + "]".tekrarla(999) + "]",
+    "[" + "[],".tekrarla(1499) + "[]]",
+    "[\"" + "[".tekrarla(5000) + "\"]",
+    "[".tekrarla(1001) + "]".tekrarla(1001),
+    nesneAç.tekrarla(1001) + "1" + "}".tekrarla(1001),
+    ("[" + nesneAç).tekrarla(500) + "[]" + "}]".tekrarla(500),
+    "[".tekrarla(100000),
+]
+her m vakalar içinde
+    eşle json.çözümle(m)
+        Tamam(j) => yaz("geçerli: {m.uzunluk()} harf, üst uzunluk {j.uzunluk()}, metni aynı: {json.metni(j) == m}")
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+değişken sonra = dene json.çözümle("[1, [2]]")
+yaz("sonraki çözümleme: {json.metni(sonra)}")
+//> geçerli: 2000 harf, üst uzunluk 1, metni aynı: doğru
+//> geçerli: 6001 harf, üst uzunluk 1, metni aynı: doğru
+//> geçerli: 4004 harf, üst uzunluk 1, metni aynı: doğru
+//> geçerli: 3999 harf, üst uzunluk 2, metni aynı: doğru
+//> geçerli: 4501 harf, üst uzunluk 1500, metni aynı: doğru
+//> geçerli: 5004 harf, üst uzunluk 1, metni aynı: doğru
+//> JSON hatası (1001. harf): iç içe dizi ya da nesne çok derin (en çok 1000 düzey)
+//> JSON hatası (5001. harf): iç içe dizi ya da nesne çok derin (en çok 1000 düzey)
+//> JSON hatası (3001. harf): iç içe dizi ya da nesne çok derin (en çok 1000 düzey)
+//> JSON hatası (1001. harf): iç içe dizi ya da nesne çok derin (en çok 1000 düzey)
+//> sonraki çözümleme: [1,[2]]

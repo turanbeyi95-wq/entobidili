@@ -1,0 +1,41 @@
+{
+  "kimlik": "metin_02_sayi_yaziyla",
+  "kategori": "metin",
+  "baslik": "Sayıyı yazıyla okuma",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dur_devam",
+    "fonksiyon",
+    "dizi",
+    "tam_bolme",
+    "metin_yontemleri",
+    "sayi_bicim",
+    "metin_ici_ifade",
+    "yakala"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Kurallar: 'bir yüz' değil 'yüz', binler grubunda 'bir bin' değil 'bin' (ama 'yüz bir bin', 'bir milyon'). Vaka 5: 64 bitin dışındaki sayı (tam() Taşma verir; 'sınır dışı' olmalı) ve -9223372036854775808 (aralık denetiminden önce mutlak()/eksi alınırsa taşma paniği). Python büyük tam sayıyla bunları hiç görmez. Vaka 7: başında çok sıfır olan sayılar; sınırı yazımın uzunluğuyla (19+ harf = sınır dışı) denetleyen çözüm, baştaki sıfırları da saydığı için yanlış verir (kör incelemede eklendi).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Makul bir yanlış çözüm hiçbir gizli vakada yakalanmıyordu: sınırı yazımın uzunluğuyla denetlemek ('19 ya da daha çok harf ise sınır dışı'). Bu çözüm baştaki sıfırları da saydığı için 000…042 gibi küçük bir sayıyı sınır dışı sayar. Hem Python hem Entobi mutantıyla ölçtüm: önceki 6 vakanın hepsini geçiyordu. Metin zaten kesindi ('başında sıfır olabilir', sınır mutlak değere göre).",
+    "degisiklik": "vakalar/7.girdi eklendi: 000000000000000000000000042, -00000000000000000000000000, '  0012  ', sıfırla doldurulmuş 999999999999999999 ve sıfırla doldurulmuş -10¹⁸. Beklenen çıktı --uret ile cozum.py'den üretildi. bilgi.json notuna vaka 7 eklendi. Metne ve çözümlere dokunulmadı.",
+    "son_dogrulama": "✓ metin_02_sayi_yaziyla (7 vaka), uyarısız. Uzunluk mutantı artık vaka 7'de yakalanıyor (Python ve Entobi); kör çözümlerim vaka 7'de de doğru. Öteki 3 mutant ('bir yüz', 'bir bin', baştaki sıfırlarla ham yazım) zaten yakalanıyordu.",
+    "icerik_sha": "181b63e1f581"
+  }
+}

@@ -1,0 +1,19 @@
+// Boy hesabının uçları: tek öğeli dizi, eksi sayının kaydırılması, birbirini gösteren sabitler, tanımsız öğe ve sayı.
+değişken t: dizi<tam, 1> = [7; 2]
+sabit EKSİ = (-1 << 2) + 10
+yapı A
+    a: dizi<tam, EKSİ>
+son
+sabit P = (R + 1)
+sabit R = (P + 1)
+yapı B
+    a: dizi<tam, P>
+son
+değişken u = [olmayan; 2]
+değişken y = [1; olmayan2]
+//! hata: dizi 1 öğe ister, 2 yazıldı
+//! hata: dizinin boyu derlemede belli değil
+//! hata: 'R' tanımlı değil
+//! hata: 'olmayan' tanımlı değil
+//! hata: 'olmayan2' tanımlı değil
+//! hata sayısı: 6

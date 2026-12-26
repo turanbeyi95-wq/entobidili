@@ -1,0 +1,16 @@
+fonksiyon al(k: tam) -> tam
+    değişken t = 0
+    döngü doğru iken
+        değişken s = oku()
+        eğer s == yok ise
+            döndür t
+        son
+        t += s.tam() yakala _ => 0
+    son
+    döndür t
+son
+değişken a = başlat al(1)
+değişken b = başlat al(2)
+değişken c = başlat al(3)
+değişken e = başlat al(4)
+yaz(a.sonuç() + b.sonuç() + c.sonuç() + e.sonuç())

@@ -1,0 +1,68 @@
+// Taksit planı: vadeler alış tarihine göre ay ay ilerler, hafta sonu vadesi Pazartesiye kayar.
+kullan standart/zaman
+
+sabit EN_ÇOK_TAKSİT = 36
+
+açık yapı Taksit
+    açık no: tam
+    açık vade: zaman.Tarih
+    açık kuruş: tam
+son
+
+açık çeşit TaksitHatası uygula HataTürü
+    Sayı(taksit: tam)
+    Tutar(kuruş: tam)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Sayı(n) => döndür "taksit sayısı 1 ile {EN_ÇOK_TAKSİT} arasında olmalı: {n}"
+            Tutar(k) => döndür "tutar sıfırdan büyük olmalı: {k}"
+        son
+    son
+son
+
+// t'den n ay sonrası; o ayda o gün yoksa ayın son günü.
+fonksiyon ayEkle(t: zaman.Tarih, n: tam) -> zaman.Tarih
+    değişken aylar = t.yıl * 12 + t.ay - 1 + n
+    değişken yıl = aylar / 12
+    değişken ay = aylar % 12 + 1
+    döndür zaman.Tarih(yıl, ay, enKüçük(t.gün, zaman.aydakiGünSayısı(yıl, ay)))
+son
+
+// Cumartesi ve Pazar sonraki Pazartesiye kayar.
+fonksiyon işGünü(t: zaman.Tarih) -> zaman.Tarih
+    eşle t.haftanınGünü()
+        6 => döndür t.günEkle(2)
+        7 => döndür t.günEkle(1)
+        yoksa => döndür t
+    son
+son
+
+açık fonksiyon plan(alış: zaman.Tarih, toplamKuruş: tam, taksitSayısı: tam) -> dizi<Taksit> fırlatır TaksitHatası
+    eğer taksitSayısı < 1 veya taksitSayısı > EN_ÇOK_TAKSİT ise
+        fırlat Sayı(taksitSayısı)
+    son
+    eğer toplamKuruş <= 0 ise
+        fırlat Tutar(toplamKuruş)
+    son
+    değişken pay = toplamKuruş / taksitSayısı
+    değişken liste: dizi<Taksit> = []
+    her i 1..=taksitSayısı içinde
+        değişken tutar = pay
+        eğer i == taksitSayısı ise
+            tutar = toplamKuruş - pay * (taksitSayısı - 1)
+        son
+        liste.ekle(Taksit(i, işGünü(ayEkle(alış, i)), tutar))
+    son
+    döndür liste
+son
+
+// 123456 → "1.234,56 TL"
+açık fonksiyon tl(kuruş: tam) -> metin
+    değişken k = kuruş % 100
+    değişken sıfır = ""
+    eğer k < 10 ise
+        sıfır = "0"
+    son
+    döndür "{(kuruş / 100).yerelBiçim()},{sıfır}{k} TL"
+son

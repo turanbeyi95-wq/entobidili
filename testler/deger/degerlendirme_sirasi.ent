@@ -1,0 +1,48 @@
+// İşlenenler ve argümanlar soldan sağa okunur: sonraki ifadenin 'değiştir' ile yaptığı yazma öncekini etkilemez.
+fonksiyon art(değiştir x: tam) -> tam
+    x += 10
+    döndür x
+son
+yapı P
+    a: tam
+    d: dizi<tam>
+son
+fonksiyon artP(değiştir p: P) -> tam
+    p.a += 10
+    p.d.ekle(7)
+    döndür p.a
+son
+fonksiyon artD(değiştir d: dizi<tam>) -> tam
+    d[0] += 1
+    döndür d[0]
+son
+fonksiyon iki(a: tam, b: tam) -> metin
+    döndür "{a} {b}"
+son
+fonksiyon ikiP(p: P, b: tam) -> metin
+    döndür "{p.a} {p.d.uzunluk()} {b}"
+son
+fonksiyon dene1(değiştir n: tam)
+    yaz(n + art(değiştir n), iki(n, art(değiştir n)))
+son
+fonksiyon ana()
+    değişken x = 1
+    yaz(x + art(değiştir x), iki(x, art(değiştir x)))
+    değişken p = P(1, [1])
+    yaz(p.a + artP(değiştir p), iki(p.a, artP(değiştir p)), ikiP(p, artP(değiştir p)))
+    yaz(p.d[artP(değiştir p) - 41 + 1])
+    değişken m = [P(1, [1])]
+    yaz(m[0].a + artP(değiştir m[0]), ikiP(m[0], artP(değiştir m[0])), m[0].d.çıkar())
+    dene1(değiştir x)
+    değişken e = [4, 5]
+    yaz(e[artD(değiştir e) - 5], e)
+    yaz(p, m)
+son
+ana()
+//> 12 11 21
+//> 12 11 21 21 3 31
+//> 7
+//> 12 11 2 21 7
+//> 52 31 41
+//> 4 [5, 5]
+//> P(a: 41, d: [1, 7, 7, 7, 7]) [P(a: 21, d: [1, 7])]

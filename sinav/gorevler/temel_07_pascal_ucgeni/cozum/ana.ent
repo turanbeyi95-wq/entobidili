@@ -1,0 +1,45 @@
+// Pascal üçgeni: satırlar toplama kuralıyla kurulur. Çarpımlı formül (c * (n - i) / (i + 1)) büyük n'de
+// ara çarpımda 64 biti aşar; toplama kuralında hiçbir ara değer sonuçtan büyük değildir.
+sabit EN_BÜYÜK_N = 66
+
+fonksiyon üçgenKur() -> dizi<dizi<tam>>
+    değişken satırlar: dizi<dizi<tam>> = [[1]]
+    her n 1..=EN_BÜYÜK_N içinde
+        değişken önceki = satırlar[n - 1]
+        değişken yeni = [1]
+        her k 1..n içinde
+            yeni.ekle(önceki[k - 1] + önceki[k])
+        son
+        yeni.ekle(1)
+        satırlar.ekle(yeni)
+    son
+    döndür satırlar
+son
+
+değişken üçgen = üçgenKur()
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    değişken n = p[0].tam() yakala _ => -1
+    eğer n < 0 veya n > EN_BÜYÜK_N ise
+        yaz("geçersiz")
+        devam
+    son
+    eğer p.uzunluk() == 1 ise
+        yaz(üçgen[n].birleştir(" "))
+        devam
+    son
+    değişken k = p[1].tam() yakala _ => -1
+    eğer k < 0 veya k > n ise
+        yaz(0)
+    yoksa
+        yaz(üçgen[n][k])
+    son
+son

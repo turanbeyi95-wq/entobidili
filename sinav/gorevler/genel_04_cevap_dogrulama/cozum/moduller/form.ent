@@ -1,0 +1,66 @@
+// Form alanlarını doğrulayan yardımcılar; her biri her tipte olabilen bir Cevap verir.
+
+açık çeşit Cevap<T>
+    Oldu(değer: T)
+    Olmadı(neden: metin)
+
+    // Oldu ise değer, Olmadı ise verilen varsayılan.
+    açık fonksiyon değerVeya(öz, varsayılan: T) -> T
+        eşle öz
+            Oldu(d) => döndür d
+            Olmadı(_) => döndür varsayılan
+        son
+    son
+
+    // Olmadı ise neden, Oldu ise yok.
+    açık fonksiyon sorun(öz) -> metin?
+        eşle öz
+            Oldu(_) => döndür yok
+            Olmadı(n) => döndür n
+        son
+    son
+son
+
+açık fonksiyon metinAl(m: metin?) -> Cevap<metin>
+    eğer m == yok ise
+        döndür Olmadı("eksik")
+    son
+    değişken k = m.kırp()
+    eğer k.boşMu() ise
+        döndür Olmadı("eksik")
+    son
+    döndür Oldu(k)
+son
+
+açık fonksiyon tamAl(m: metin?, alt: tam, üst: tam) -> Cevap<tam>
+    eğer m == yok ise
+        döndür Olmadı("eksik")
+    son
+    değişken n = m.tam() yakala _ => döndür Olmadı("sayı değil: '{m}'")
+    eğer n < alt veya n > üst ise
+        döndür Olmadı("{alt} ile {üst} arasında değil: {n}")
+    son
+    döndür Oldu(n)
+son
+
+açık fonksiyon seçimAl(m: metin?, seçenekler: dizi<metin>) -> Cevap<metin>
+    eğer m == yok ise
+        döndür Olmadı("eksik")
+    son
+    eğer değil seçenekler.içerir(m) ise
+        döndür Olmadı("geçersiz seçim: '{m}' ({seçenekler.birleştir(", ")})")
+    son
+    döndür Oldu(m)
+son
+
+// Hepsi Oldu ise değerler sırayla; değilse ilk Olmadı'nın nedeni.
+açık fonksiyon hepsi<T>(d: dizi<Cevap<T>>) -> Cevap<dizi<T>>
+    değişken değerler: dizi<T> = []
+    her c d içinde
+        eşle c
+            Oldu(x) => değerler.ekle(x)
+            Olmadı(n) => döndür Olmadı(n)
+        son
+    son
+    döndür Oldu(değerler)
+son

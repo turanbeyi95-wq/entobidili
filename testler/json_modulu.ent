@@ -1,0 +1,47 @@
+kullan standart/json
+
+değişken metin1 = "\{\"ad\": \"Ayşe Çelik\", \"yaş\": 30, \"aktif\": true, \"puanlar\": [1.5, 2, -3e2], \"adres\": null, \"not\": \"satır\\nikinci \\u00e7 \\ud83d\\ude00\"\}"
+değişken j = dene json.çözümle(metin1)
+yaz(j.al("ad").metinDeğeri() ?? "?")
+yaz(j.al("yaş").tamDeğeri() ?? 0, j.al("aktif").mantıkDeğeri() ?? yanlış, j.al("adres").yokMu())
+yaz(j.al("puanlar").uzunluk(), j.al("puanlar").öğe(2).sayıDeğeri() ?? 0.0)
+yaz(j.al("yok_alan").yokMu(), j.al("not").metinDeğeri() ?? "")
+yaz(json.metni(j))
+yaz(json.güzel(dene json.çözümle("[1, \{\"a\": []\}, \{\}]")))
+
+// Oluşturma
+değişken ürün = json.Değer.Nesne([
+    "kod": json.Değer.Metin("K-01"),
+    "fiyat": json.Değer.Sayı(12.5),
+    "etiketler": json.Değer.Dizi([json.Değer.Metin("kırtasiye"), json.Değer.Metin("okul")]),
+])
+yaz(json.metni(ürün))
+// Gidiş-dönüş
+yaz(json.metni(dene json.çözümle(json.metni(ürün))) == json.metni(ürün))
+
+her hatalı ["\{\"a\": \}", "[1, 2", "tru", "\"kapanmamış"] içinde
+    json.çözümle(hatalı) yakala h => yaz(h.mesaj())
+son
+// Sınırlar: ilk öğe, öğe dışı, tam sayılan en büyük değer.
+sabit sınır = dene json.çözümle("[8999999999999999, 9000000000000000, -1.5]")
+yaz(sınır.öğe(0).tamDeğeri(), sınır.öğe(1).tamDeğeri(), sınır.öğe(2).tamDeğeri(), sınır.öğe(3).yokMu(), sınır.öğe(-1).yokMu())
+//> Ayşe Çelik
+//> 30 doğru doğru
+//> 3 -300.0
+//> doğru satır
+//> ikinci ç 😀
+//> {"ad":"Ayşe Çelik","yaş":30,"aktif":true,"puanlar":[1.5,2,-300],"adres":null,"not":"satır\nikinci ç 😀"}
+//> [
+//>   1,
+//>   {
+//>     "a": []
+//>   },
+//>   {}
+//> ]
+//> {"kod":"K-01","fiyat":12.5,"etiketler":["kırtasiye","okul"]}
+//> doğru
+//> JSON hatası (7. harf): beklenmeyen karakter '}'
+//> JSON hatası (6. harf): ']' bekleniyordu
+//> JSON hatası (4. harf): 'true' bekleniyordu
+//> JSON hatası (12. harf): metin kapatılmadı
+//> 8999999999999999 yok yok doğru doğru

@@ -1,0 +1,6 @@
+// Sözleşme denetimi: satranc modülü Renk çeşidini (Siyah durumu dahil) dışa açmalı.
+// Çeşit böyleyse durumu tam sayıya atamak tip hatası (T002) verir.
+kullan "moduller/satranc"
+
+değişken r: tam = satranc.Renk.Siyah
+yaz(r)

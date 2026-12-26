@@ -1,0 +1,131 @@
+// Öneri 017: değer veren `eğer` ve `eşle`.
+değişken puan = 70
+değişken durum = eğer puan >= 50 ise "geçti" yoksa "kaldı" son
+yaz(durum)
+//> geçti
+değişken adet = 40
+değişken indirim = eğer adet > 100 ise
+    20
+yoksa eğer adet > 10 ise
+    5
+yoksa
+    0
+son
+yaz(indirim)
+//> 5
+çeşit Gün
+    Cuma
+    Cumartesi
+    Pazar
+son
+fonksiyon ad(g: Gün) -> metin
+    döndür eşle g
+        Cumartesi, Pazar => "hafta sonu"
+        yoksa => "hafta içi"
+    son
+son
+yaz(ad(Gün.Pazar), ad(Gün.Cuma))
+//> hafta sonu hafta içi
+
+// Tip: yerin tipi, yoksa kolların ortak tipi.
+yaz(eğer adet > 1 ise 1 yoksa 2.5 son, eğer adet > 1 ise yok yoksa 3 son)
+//> 1.0 yok
+değişken z: ondalık = eğer adet > 1 ise 7 yoksa 8 son
+değişken b: bayt = eğer adet > 1 ise 200 yoksa 0 son
+değişken boş: dizi<tam> = eğer adet > 1 ise [] yoksa [1] son
+yaz(z, b, boş, b + eğer adet > 1 ise 1 yoksa 0 son)
+//> 7.0 200 [] 201
+arayüz Ses
+    fonksiyon ses(öz) -> metin
+son
+yapı Kedi uygula Ses
+    yaş: tam = eğer adetli() ise 3 yoksa 4 son
+    fonksiyon ses(öz) -> metin
+        döndür "miyav {öz.yaş}"
+    son
+son
+yapı Köpek uygula Ses
+    fonksiyon ses(öz) -> metin
+        döndür "hav"
+    son
+son
+fonksiyon adetli() -> mantık
+    döndür yanlış
+son
+değişken s: Ses = eğer adet > 1 ise Kedi() yoksa Köpek() son
+yaz(s.ses())
+//> miyav 4
+
+// Kol ya bir değerdir ya da akışı bitirir; daraltma kolda ve çıkıştan sonra geçerlidir.
+fonksiyon artır(x: tam?) -> tam
+    değişken y = eğer x != yok ise x + 1 yoksa döndür -1 son
+    döndür y * 2
+son
+yaz(artır(3), artır(yok))
+//> 8 -1
+değişken toplam = 0
+her i 0..9 içinde
+    toplam += 100 * eğer i == 1 ise devam yoksa eğer i == 4 ise dur yoksa i son
+son
+yaz(toplam)
+//> 500
+fonksiyon böl(x: tam, y: tam) -> tam fırlatır Hata
+    döndür eğer y == 0 ise fırlat "sıfıra bölme" yoksa x / y son
+son
+yaz(böl(7, 2) yakala _ => -1, böl(7, 0) yakala h => eğer h.mesaj() == "" ise 0 yoksa -5 son)
+//> 3 -5
+yaz(eğer (böl(8, 0) yakala _ => 3) > 2 ise "bozuk" yoksa "?" son)
+//> bozuk
+fonksiyon dolaylı(k: mantık) -> tam fırlatır Hata
+    döndür eğer k ise dene böl(9, 3) yoksa dene böl(1, 0) son
+son
+yaz(dolaylı(doğru) yakala _ => 0, dolaylı(yanlış) yakala h => h.mesaj().uzunluk())
+//> 3 12
+
+// Çeşit durumunun alanları kolda; iç içe ve `eşle` kolunun gövdesinde.
+çeşit Şekil
+    Daire(r: tam)
+    Kare(a: tam)
+    Boş
+son
+fonksiyon alan(ş: Şekil, büyük: mantık) -> tam
+    eşle ş
+        Boş =>
+            değişken k = eşle büyük
+                doğru => 10
+                yanlış => 1
+            son
+            döndür k
+        yoksa => döndür (eşle ş
+            Daire(r) => 3 * r * r
+            Kare(a) => a * a
+            Boş => döndür 0
+        son) * eğer büyük ise 100 yoksa 1 son
+    son
+son
+yaz(alan(Şekil.Daire(2), yanlış), alan(Şekil.Kare(3), doğru), alan(Şekil.Boş, doğru))
+//> 12 900 10
+
+// Değer anlamı: seçilen değer kopyadır.
+değişken a = [1]
+değişken c = [5]
+değişken seçilen = (eğer a[0] == 1 ise a yoksa c son).kopya()
+seçilen.ekle(2)
+yaz(a, seçilen, "içeride {eğer c[0] > 1 ise "metin" yoksa "" son}")
+//> [1] [1, 2] içeride metin
+fonksiyon seç<T>(k: mantık, a: T, b: T) -> T
+    döndür eğer k ise a yoksa b son
+son
+yaz(seç(yanlış, [1], [2, 3]), seç(doğru, "a", "b"))
+//> [2, 3] a
+değişken kareler = [1, 2, 3, 4].dönüştür(fonksiyon(n: tam) -> tam döndür eğer n % 2 == 0 ise n * n yoksa a[0] son son)
+yaz(kareler)
+//> [1, 4, 1, 16]
+a[0] = eğer a[0] == 1 ise 9 yoksa 8 son
+yaz(a)
+//> [9]
+değişken alt = eğer a[0] == 9 ise 1
+yoksa 2
+son
+yaz(alt)
+//> 1

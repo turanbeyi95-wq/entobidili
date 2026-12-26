@@ -1,0 +1,12 @@
+ekle çay 2 45
+ekle ılık-su 1 5
+ekle İnci 1 10
+ekle çay 1 50
+sil ılık-su
+ekle ılık-su 3 2,5
+göster
+sil çay
+sil İnci
+sil ılık-su
+göster
+sil çay

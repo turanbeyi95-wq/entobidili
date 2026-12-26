@@ -1,0 +1,28 @@
+// Öneri 017'nin tanıları (tip ve akış).
+fonksiyon at() -> tam fırlatır Hata
+    fırlat "x"
+son
+fonksiyon f(x: tam?, k: mantık) -> tam
+    değişken a = eğer k ise 1 yoksa "a" son
+    //! hata: hata[T002]: kolların değerleri aynı tipte değil
+    //! hata: bu kol 'metin' veriyor
+    değişken b: metin = eğer k ise 1 yoksa "a" son
+    //! hata: 'metin' bekleniyordu, 'tam' bulundu
+    değişken c = eğer k ise at() yoksa 0 son
+    //! hata: hata verebilen kolu açın
+    değişken d = eğer k ise döndür 1 yoksa döndür 2 son
+    //! hata: hata[T126]: kolların hiçbiri değer vermiyor
+    değişken e = eğer k ise yaz("a") yoksa 3 son
+    //! hata: 'yaz' değer döndürmüyor
+    değişken g = eşle x ?? 0
+        1 => "a"
+    son
+    //! hata: değer veren 'eşle'de 'yoksa =>' kolu eksik
+    eğer k ve (eğer x != yok ise doğru yoksa döndür 0 son) ise
+        yaz(x + 1)
+        //! hata: '+' işlemi 'tam?' ve 'tam' için tanımlı değil
+    son
+    değişken h: bayt = eğer k ise 300 yoksa 0 son
+    //! hata: 300, 'bayt' tipine sığmıyor
+    döndür 0
+son

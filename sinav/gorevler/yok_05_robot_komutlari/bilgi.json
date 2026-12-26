@@ -1,0 +1,40 @@
+{
+  "kimlik": "yok_05_robot_komutlari",
+  "kategori": "yok",
+  "baslik": "Robot komutları",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "yok_guvenligi",
+    "daraltma",
+    "dizi",
+    "esle_metin",
+    "yakala",
+    "fonksiyon",
+    "tam_bolme",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "İsteğe bağlı argüman: p.al(1) -> metin?, '?? \"sağ\"' ile varsayılan; T? dönen ayrıştırma yardımcısı (tam() yakala _ => döndür yok), erken çıkışla daraltma. Tuzak: p[1] argüman yokken panik verir (Python'da IndexError); p.al(1) ya da uzunluk denetimi gerekir. Sola dönüşte (yön - 1) % 4 Entobi'de de Python'da da tabana yuvarlar. Gizli vakalar: boş girdi, '007' geçerli, '3.5'/'1e3'/'SAĞ'/'Ileri' geçersiz, geçersiz komuttan sonra durumun değişmediği, büyük adım (10^9), rastgele uzun dizi.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (yok_genel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:yok_genel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Küçük bir tutarsızlık: metin 'hiçbir satırda aşağıda gösterilenden fazla parça yoktur' diyor, gizli 5. vakada ise üç parçalı bilinmeyen komut 'git 1 2' var. Çıktıyı etkilemiyor, değiştirilmedi. Tanımlı mutantların hepsi (başında sıfır reddi, büyük/küçük harf, ondalık kabulü, p[1] paniği) yakalanıyor.",
+    "degisiklik": "",
+    "son_dogrulama": "✓ yok_05_robot_komutlari (5 vaka), uyarı yok",
+    "icerik_sha": "3cb46b745224"
+  }
+}

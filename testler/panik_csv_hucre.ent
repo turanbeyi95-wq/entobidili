@@ -1,0 +1,8 @@
+// Tek hücreye sığmayan alan verinin değil programın kusurudur: panik, alanın adıyla.
+kullan standart/csv
+yapı Öğrenci uygula Kaydedilebilir
+    ad: metin
+    notlar: dizi<tam>
+son
+yaz(csv.yaz([Öğrenci("Ayşe", [90])]))
+//! hata: csv: 'notlar' alanı tek hücreye sığmaz

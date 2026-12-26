@@ -1,0 +1,11 @@
+// '_' Entobi'de kalıp değil; 'yoksa' önerilir. Ardından "eksik durum" zinciri gelmez.
+çeşit Renk
+    Kırmızı
+    Yeşil
+son
+eşle Renk.Kırmızı
+    Kırmızı => yaz(1)
+    _ => yaz(2)
+son
+
+//! hata: '_' kalıbı yok; kalan durumlar için 'yoksa' yazılır

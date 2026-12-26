@@ -1,0 +1,14 @@
+// Öneri 005, 4.4: bilinmeyen çağrı (fonksiyon değeri, arayüz) üzerinden dolaylı erişim.
+değişken d = [1]
+fonksiyon uygula2(değiştir p: dizi<tam>, f: fonksiyon(tam) -> tam)
+    p.ekle(f(1))
+son
+uygula2(değiştir d, fonksiyon(x: tam) -> tam
+    döndür x + 1
+son)
+yaz(d)
+uygula2(değiştir d, fonksiyon(x: tam) -> tam
+    döndür d.uzunluk()
+son)
+//> [1, 2]
+//! panik: 'd' şu anda başka bir yerde değiştiriliyor

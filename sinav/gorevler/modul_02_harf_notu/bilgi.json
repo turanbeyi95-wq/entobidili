@@ -1,0 +1,69 @@
+{
+  "kimlik": "modul_02_harf_notu",
+  "kategori": "modul",
+  "baslik": "Harf notu (olarak ile modül)",
+  "zorluk": 3,
+  "tur": "program",
+  "dosyalar": [
+    "ana.ent",
+    "moduller/harf-notu.ent"
+  ],
+  "kullanmali": [
+    "moduller/harf-notu"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "olarak",
+    "gizli_yardimci",
+    "esle_aralik",
+    "tam_bolme",
+    "yok_guvenligi",
+    "yakala",
+    "oku_dosya_sonu",
+    "metin_yontemleri",
+    "turkce_harf"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: olarak (dosya adı 'harf-notu' ad olamaz → D005), açık sabit; gizli yardımcı doğal tasarımdır (sınanamadığı için metinde şart değil). Not eşikleri dizi sabiti olarak yazılırsa kütüphanede D003 verir (rehber §13: dizi sabiti yok). Gizli vakalar: x,5 ortalama (tam bölme/kesme yanlışını yakalar), eşik sınırları (59,5 → 60 DD geçti), 0/100, '+5' ve '-0' gibi işaretli yazımlar (işaret kuralı metinde), eşitlikte ilk öğrenci, hiç geçerli öğrenci olmaması. Vaka 7: bütün harf eşiklerinin alt ve üst sınırları (89, 84, 80, 79, 74, 70, 69, 65, 64, 59, 49; '85..89' gibi dışlayan aralık yazımı 89'u kaçırır) ve 0,3/0,7 kayan noktalı ağırlığın yarımı kaçırdığı beş çift (21 76: 3·21 + 7·76 = 595 → 60 DD geçti; 0,3·21 + 0,7·76 = 59,49999999999999 → 59 FD kaldı). (3v + 7f) / 10.0 bölmesi kesindir, doğru sonuç verir. Modülün API'si (açık sabit ve iki fonksiyon) olumsuz denetimle sınanır: bilerek yanlış tipe atama, API doğruysa T002, ad yoksa/gizliyse A001/A006 verir.",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/gecme_notu.ent",
+      "kod": "T002",
+      "aciklama": "harf-notu modülü GEÇME_NOTU adlı tam sayı sabitini dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/ortalama.ent",
+      "kod": "T002",
+      "aciklama": "harf-notu modülü ortalama(vize: tam, final: tam) -> tam fonksiyonunu dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/harf_notu.ent",
+      "kod": "T002",
+      "aciklama": "harf-notu modülü harfNotu(puan: tam) -> metin fonksiyonunu dışa açmıyor."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Metin '+5' / '-0' gibi işaretli sayı yazımını tanımlamıyordu. Vaka 4 'Oya +5 -0' satırını geçerli bekliyor; yalnız rakam kabul eden okuma bu vakada düşüyordu. Gizli vakalar iki makul yanlışı da yakalamıyordu. Birincisi 0,3·vize + 0,7·final kayan noktalı hesap: 101×101 çiftin 172'sinde yarımı kaçırıyor (ör. 21 76 için 59 FD kaldı çıkıyor, doğrusu 60 DD geçti). Entobi'de (0.3*v + 0.7*f).yuvarla() eski 6 vakanın hepsini geçiyordu. İkincisi '85..89 => BA' gibi dışlayan aralık yazımı: 89, 84, 79, 74, 69, 64, 59, 49 üst sınırlarının hiçbiri vakalarda yoktu; 80/70/65 eşik kaymaları da geçiyordu. bilgi.json notundaki 'kayan noktalı 0,3/0,7 çözümü de bu vakalarda doğru sonuç verir' iddiası doğruydu ama vakaların zayıf olduğunu gösteriyordu. Zorluk 2 yazıyordu; başvuru 71 satır (60–120 ölçütüyle 3).",
+    "degisiklik": "gorev.md'ye şu cümle eklendi: 'Sayının başında bir + ya da - işareti bulunabilir: +5 beş, -0 sıfır sayılır (-1 ise aralık dışıdır).' Vaka 7 eklendi: 11 eşik sınırı ve 5 kayan nokta çifti. Entobi'deki kayan nokta ve dışlayan aralık türevleri yalnız bu vakada düşüyor; kesin olan (3v+7f)/10.0 yazımı geçiyor. bilgi.json: zorluk 2→3, not düzeltildi, inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ modul_02_harf_notu (7 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "4c046f51ef45",
+    "gorev_md_sha256": "1cafe98a9891",
+    "ozet": "Sorun: metin '+5'/'-0' işaretli yazımı tanımlamıyordu (vaka 4 'Oya +5 -0' satırını geçerli bekler; yalnız rakam kabul eden okuma düşüyordu). 0,3/0,7 kayan noktalı ağırlık (172 vize/final çiftinde yarımı kaçırır, ör. 21 76 → 59 FD kaldı; doğrusu 60 DD geçti), 80/70/65 eşik kaymaları ve '85..89' gibi dışlayan aralıklar bütün vakaları geçiyordu. Değişiklik: işaret kuralı metne yazıldı; vaka 7 (bütün eşik sınırları + beş kayan nokta çifti) eklendi; zorluk 2→3 (başvuru 71 satır)."
+  }
+}

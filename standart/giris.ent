@@ -1,0 +1,81 @@
+// Giriş modülü: her programa kendiliğinden yüklenir (belgeler/oneriler/001-hata-modeli.md).
+
+// Hata tipi olabilmenin koşulu: hatanın Türkçe bir açıklaması olmalı.
+arayüz HataTürü
+    fonksiyon mesaj(öz) -> metin
+son
+
+// Hata döndürebilen bir işlemin sonucu: ya başarı değeri ya hata.
+çeşit Sonuç<T, H>
+    Tamam(değer: T)
+    Hatalı(hata: H)
+son
+
+// Dosya işlemlerinin hatası: dosyaOku, dosyaYaz, dosyaEkle, dosyaYazGüvenli, dosyaBaytOku, dosyaBaytYaz ve standart/dosya.
+çeşit DosyaHatası genişler uygula HataTürü
+    Bulunamadı(yol: metin)
+    İzinYok(yol: metin)
+    Diğer(yol: metin, açıklama: metin)
+    ZatenVar(yol: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bulunamadı(y) => döndür "'{y}' bulunamadı"
+            İzinYok(y) => döndür "'{y}' için erişim izni yok"
+            Diğer(y, a) => döndür "'{y}': {a}"
+            ZatenVar(y) => döndür "'{y}' zaten var"
+        son
+    son
+son
+
+// Baytları metne çevirme hatası: b.metneÇevir(). Sıra, çözülemeyen ilk baytınkidir (0'dan başlar).
+çeşit MetinHatası uygula HataTürü
+    GeçersizBayt(sıra: tam)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            GeçersizBayt(s) => döndür "baytlar metne çevrilemez: {s} sırasındaki bayt geçerli UTF-8 değil"
+        son
+    son
+son
+
+// Metni sayıya çevirme hatası: "12".tam(), "3,5".ondalık().
+çeşit SayıHatası uygula HataTürü
+    Boş
+    Geçersiz(girdi: metin, tip: metin)
+    Taşma(girdi: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Boş => döndür "boş metin sayıya çevrilemez"
+            Geçersiz(g, t) => döndür "\"{g}\" {t} sayıya çevrilemez"
+            Taşma(g) => döndür "\"{g}\" sayı sınırını aşıyor"
+        son
+    son
+son
+
+// Verinin tipe uymaması: `json.oku<Öğrenci>(m)`, veritabanı (öneri 022).
+yapı KayıtHatası uygula HataTürü
+    // Uymayan yer: `öğrenciler[3].not`; verinin tamamıysa boş.
+    yol: metin
+    açıklama: metin
+
+    fonksiyon mesaj(öz) -> metin
+        döndür eğer öz.yol.boşMu() ise öz.açıklama yoksa "{öz.yol}: {öz.açıklama}" son
+    son
+
+    // Aynı hata bir üst düzeyden görüldüğünde.
+    fonksiyon yolda(öz, adım: metin) -> KayıtHatası
+        sabit ara = eğer öz.yol.boşMu() veya öz.yol.ileBaşlar("[") ise "" yoksa "." son
+        döndür KayıtHatası(adım + ara + öz.yol, öz.açıklama)
+    son
+son
+
+// `[değer; n]` (öneri 009, 5.4).
+fonksiyon _doldur<T>(v: T, n: tam) -> dizi<T>
+    eğer n < 0 ise
+        panik("dizinin boyu eksi olamaz: {n}")
+    son
+    değişken d: dizi<T> = []
+    her _ 0..n içinde
+        d.ekle(v)
+    son
+    döndür d
+son

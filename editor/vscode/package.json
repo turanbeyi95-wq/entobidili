@@ -1,0 +1,84 @@
+{
+  "name": "entobi",
+  "displayName": "Entobi",
+  "description": "Türkçe anahtar kelimeli Entobi programlama dili: anlık Türkçe hata gösterimi, biçimlendirme, sözdizimi renklendirme, girinti kuralları ve kod parçacıkları.",
+  "version": "0.2.0",
+  "publisher": "entobi",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "entobi",
+    "türkçe",
+    "turkish",
+    "programlama dili"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "entobi",
+        "aliases": [
+          "Entobi",
+          "entobi"
+        ],
+        "extensions": [
+          ".ent"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "entobi",
+        "scopeName": "source.entobi",
+        "path": "./syntaxes/entobi.tmLanguage.json",
+        "tokenTypes": {
+          "meta.interpolation": "other",
+          "meta.interpolation string": "string",
+          "meta.interpolation comment": "comment"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "entobi",
+        "path": "./snippets/entobi.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[entobi]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
+      }
+    },
+    "configuration": {
+      "title": "Entobi",
+      "properties": {
+        "entobi.yol": {
+          "type": "string",
+          "default": "entobi",
+          "description": "entobi derleyicisinin yolu (PATH'te değilse tam yol, örn. /home/ad/entobi/target/release/entobi)."
+        },
+        "entobi.anlıkDenetim": {
+          "type": "boolean",
+          "default": true,
+          "description": "Yazarken hataları denetle (kapalıysa yalnız kaydederken)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "entobi.calistir",
+        "title": "Entobi: Dosyayı çalıştır"
+      }
+    ]
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:entobi"
+  ]
+}

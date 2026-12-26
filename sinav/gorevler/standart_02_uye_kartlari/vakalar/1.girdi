@@ -1,0 +1,6 @@
+[
+  {"ad": "Ayşe Yılmaz", "yaş": 30, "diller": ["Türkçe", "İngilizce"], "aktif": true},
+  {"ad": "Can", "yaş": 31.0, "diller": "Go", "aktif": false},
+  42,
+  {"yaş": "29", "diller": ["Rust", null, 7, "C"]}
+]

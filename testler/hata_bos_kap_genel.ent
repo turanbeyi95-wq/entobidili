@@ -1,0 +1,10 @@
+// Boş kap genel fonksiyonun tipini belirlemez; başka bir genel çağrının argümanıyken de söylenir.
+fonksiyon kimlik<T>(x: T) -> T
+    döndür x
+son
+fonksiyon seç<T>(a: T, b: T) -> T
+    döndür a
+son
+yaz(seç(kimlik([:]), ["a": 1]))
+
+//! hata: 'kimlik' kullanımında 'T' tipi çıkarılamadı

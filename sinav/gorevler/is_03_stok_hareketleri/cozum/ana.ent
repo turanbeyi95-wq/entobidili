@@ -1,0 +1,125 @@
+// Stok hareketleri: hatalı satırlar ve kritik stok uyarıları anında, stok durumu en sonda yazılır.
+// Hareket türü ve ürün kodu Türkçe kurallarla büyük harfe çevrilerek karşılaştırılır.
+
+çeşit SatırHatası uygula HataTürü
+    BilinmeyenHareket(tür: metin)
+    AlanSayısı
+    GeçersizAdet(girdi: metin)
+    GeçersizKritik(girdi: metin)
+    ZatenTanımlı(kod: metin)
+    Tanımsız(kod: metin)
+    Yetersiz(kod: metin, istenen: tam, mevcut: tam)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            BilinmeyenHareket(t) => döndür "bilinmeyen hareket '{t}'"
+            AlanSayısı => döndür "alan sayısı yanlış"
+            GeçersizAdet(g) => döndür "geçersiz adet '{g}'"
+            GeçersizKritik(g) => döndür "geçersiz kritik seviye '{g}'"
+            ZatenTanımlı(k) => döndür "{k} zaten tanımlı"
+            Tanımsız(k) => döndür "{k} tanımlı değil"
+            Yetersiz(k, i, m) => döndür "{k} için yetersiz stok (istenen {i}, mevcut {m})"
+        son
+    son
+son
+
+yapı Ürün
+    ad: metin
+    kritik: tam
+    stok: tam = 0
+son
+
+değişken ürünler: harita<metin, Ürün> = [:]
+değişken hatalı = 0
+
+// enAz ile 1.000.000 arasında bir tam sayı değilse yok.
+fonksiyon sayı(m: metin, enAz: tam) -> tam?
+    değişken n = m.tam() yakala _ => döndür yok
+    eğer n < enAz veya n > 1_000_000 ise
+        döndür yok
+    son
+    döndür n
+son
+
+fonksiyon ürünTanımla(p: dizi<metin>) fırlatır SatırHatası
+    eğer p.uzunluk() != 4 ise
+        fırlat AlanSayısı
+    son
+    değişken kritik = sayı(p[3], 0)
+    eğer kritik == yok ise
+        fırlat GeçersizKritik(p[3])
+    son
+    değişken kod = p[1].büyükHarf()
+    eğer ürünler.içerir(kod) ise
+        fırlat ZatenTanımlı(kod)
+    son
+    ürünler[kod] = Ürün(p[2], kritik)
+son
+
+fonksiyon hareket(p: dizi<metin>, giriş: mantık) fırlatır SatırHatası
+    eğer p.uzunluk() != 3 ise
+        fırlat AlanSayısı
+    son
+    değişken adet = sayı(p[2], 1)
+    eğer adet == yok ise
+        fırlat GeçersizAdet(p[2])
+    son
+    değişken kod = p[1].büyükHarf()
+    değişken ü = ürünler.al(kod)
+    eğer ü == yok ise
+        fırlat Tanımsız(kod)
+    son
+    eğer giriş ise
+        ü.stok += adet
+    yoksa
+        eğer adet > ü.stok ise
+            fırlat Yetersiz(kod, adet, ü.stok)
+        son
+        değişken önceki = ü.stok
+        ü.stok -= adet
+        eğer önceki > ü.kritik ve ü.stok <= ü.kritik ise
+            yaz("uyarı: {kod} kritik seviyede (kalan {ü.stok}, kritik {ü.kritik})")
+        son
+    son
+    ürünler[kod] = ü
+son
+
+fonksiyon işle(p: dizi<metin>) fırlatır SatırHatası
+    eşle p[0].büyükHarf()
+        "ÜRÜN" => dene ürünTanımla(p)
+        "GİRİŞ" => dene hareket(p, doğru)
+        "ÇIKIŞ" => dene hareket(p, yanlış)
+        yoksa => fırlat BilinmeyenHareket(p[0])
+    son
+son
+
+fonksiyon bildir(no: tam, h: SatırHatası)
+    hatalı += 1
+    yaz("satır {no}: {h.mesaj()}")
+son
+
+değişken no = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    no += 1
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken p = satır.böl(";").dönüştür(fonksiyon(x: metin) -> metin
+        döndür x.kırp()
+    son)
+    işle(p) yakala h => bildir(no, h)
+son
+
+yaz("stok durumu:")
+her kod, ü ürünler içinde
+    değişken ek = ""
+    eğer ü.stok <= ü.kritik ise
+        ek = " (kritik)"
+    son
+    yaz("{kod} {ü.ad}: {ü.stok}{ek}")
+son
+yaz("hatalı satır: {hatalı}")

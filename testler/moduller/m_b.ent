@@ -1,0 +1,4 @@
+// Öneri 002 testleri: m_a ile aynı adlı açık fonksiyon.
+açık fonksiyon biçimle(x: tam) -> metin
+    döndür "b{x}"
+son

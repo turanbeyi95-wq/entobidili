@@ -1,0 +1,25 @@
+// Başka dosyanın yerleşimli yapısı.
+kullan "moduller/m_yerlesim" olarak m
+
+değişken x = m.Açık.yeni()
+x.bayrak.a = 9
+yaz(x.baytlar(), m.Açık.boy, m.Gizli.boy)
+//> [77, 90, 9, 0, 0, 0, 0, 16] 8 4
+yaz(m.Açık.baytlardan(x.baytlar()) == x, m.Açık([1, 2], m.Bayrak(3), 4).baytlar())
+//> doğru [1, 2, 3, 0, 0, 0, 0, 4]
+
+yapı Dış yerleşim 17
+    ön: bayt
+    iç: dizi<m.Açık, 2>
+son
+yaz(Dış.yeni().baytlar())
+//> [0, 77, 90, 0, 0, 0, 0, 0, 16, 77, 90, 0, 0, 0, 0, 0, 16]
+
+// Gizli alanlı tip tanımlayan dosyanın işleviyle okunur; eşitlik ve gösterim açıktır.
+değişken g = m.gizliOku([1, 2, 3, 4])
+eğer g != yok ise
+    yaz(g.a, g.içi(), g)
+    //> 513 1027 Gizli(a: 513, iç: 1027)
+son
+yaz(m.sarılıKur().d[0].içi())
+//> 7

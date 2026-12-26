@@ -1,0 +1,8 @@
+1. daire: alan 12.57, çevre 12.57
+2. dikdörtgen: alan 12.00, çevre 14.00
+3. üçgen: alan 6.00, çevre 12.00
+4. geçersiz
+5. kare: alan 6.25, çevre 10.00
+6. geçersiz
+büyükten küçüğe: daire 12.57, dikdörtgen 12.00, kare 6.25, üçgen 6.00
+toplam alan: 36.82

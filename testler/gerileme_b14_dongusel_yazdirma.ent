@@ -1,0 +1,31 @@
+// b14: 'a.l = a' başvuru anlamında döngü kuruyordu ve yazdırmak donuyordu. Değer anlamında döngü kurulamaz:
+// a'nın o anki kopyası alana konur.
+yapı N
+    l: N? = yok
+    r: N? = yok
+son
+değişken a = N()
+a.l = a
+a.r = a
+yaz(a)
+yaz("{a}".uzunluk())
+// aynı değer iki alanda: iki kez tam yazılır
+değişken b = N()
+değişken c = N(b, b)
+yaz(c)
+// kap kendi kopyasını içerebilir
+yapı Kutu
+    içerik: dizi<Kutu>
+son
+değişken k = Kutu([])
+k.içerik.ekle(k)
+k.içerik.ekle(Kutu([]))
+yaz(k)
+değişken hh: harita<metin, Kutu> = [:]
+hh["x"] = k
+yaz(hh)
+//> N(l: N(l: yok, r: yok), r: N(l: N(l: yok, r: yok), r: yok))
+//> 59
+//> N(l: N(l: yok, r: yok), r: N(l: yok, r: yok))
+//> Kutu(içerik: [Kutu(içerik: []), Kutu(içerik: [])])
+//> ["x": Kutu(içerik: [Kutu(içerik: []), Kutu(içerik: [])])]

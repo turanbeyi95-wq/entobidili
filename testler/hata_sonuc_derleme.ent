@@ -1,0 +1,38 @@
+// Öneri 001 derleme hataları.
+yapı E uygula HataTürü
+    fonksiyon mesaj(öz) -> metin
+        döndür "e"
+    son
+son
+yapı D uygula HataTürü
+    fonksiyon mesaj(öz) -> metin
+        döndür "d"
+    son
+son
+fonksiyon f() -> tam fırlatır E
+    fırlat E()
+son
+fonksiyon g() -> tam fırlatır D
+    döndür dene f()
+son
+fonksiyon h() -> tam fırlatır E
+    fırlat "metin hatası"
+son
+fonksiyon k() -> tam
+    döndür dene f()
+son
+fonksiyon m() -> tam fırlatır tam
+    döndür 1
+son
+f()
+değişken a = dene 5
+değişken b = 5 yakala _ => 0
+değişken c: tam = f()
+//! hata: 'E' hatası 'D' hatasına dönüştürülemez
+//! hata: 'metin' hatası 'E' hatasına dönüştürülemez
+//! hata: 'dene' yalnız hata döndürebilen fonksiyonda kullanılabilir
+//! hata: 'tam' hata tipi olarak kullanılamaz
+//! hata: hata yok sayılamaz
+//! hata: gereksiz 'dene'
+//! hata: 'yakala' yalnız hata döndürebilen bir işlemin sonucunda kullanılabilir
+//! hata: değeri açın: dene f(...)

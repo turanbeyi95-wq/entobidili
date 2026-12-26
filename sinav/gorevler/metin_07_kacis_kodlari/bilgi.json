@@ -1,0 +1,43 @@
+{
+  "kimlik": "metin_07_kacis_kodlari",
+  "kategori": "metin",
+  "baslik": "Unicode kaçış kodları",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dongu_her_aralik",
+    "dur_devam",
+    "fonksiyon",
+    "metin_yontemleri",
+    "metin_kacis",
+    "tam_bolme",
+    "esle_metin",
+    "hata_firlatir",
+    "hata_yapi",
+    "yakala",
+    "yapi",
+    "dizi"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "harfKodu/harfKodundan ve elle onaltılık çevirme. Entobi metninde ters bölü '\\\\' yazılır; '\\u00e7' Entobi metninde derleme hatasıdır (S007). harfKodundan geçersiz kodda (D800–DFFF, 10FFFF üstü) paniktir: önce denetlenmeli (vaka 4). Python'da unicode_escape (\\xe7 verir), json.dumps (vekil çift, \\t) ve büyük harfli onaltılık yanlıştır; codecs ile çözme \\x41'i kabul eder. Konum harf sırasıyla, 1'den sayılır (vaka 4: önceki 10 harflik kaçıştan sonra).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ metin_07_kacis_kodlari (6 vaka), uyarısız. 5 mutant (eksik basamağı kabul etme, büyük harfli onaltılık, vekil çift, 0'dan sayılan konum, açgözlü onaltılık okuma) hepsi yakalanıyor.",
+    "icerik_sha": "5a2b44df92a1"
+  }
+}

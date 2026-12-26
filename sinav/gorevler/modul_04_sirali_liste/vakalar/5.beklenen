@@ -1,0 +1,7 @@
+kopyalar: 4 0 0
+sayılar: [1, 2, 3] (3) en küçük 1, en büyük 3
+kelimeler: ["g", "ğ", "h"] (3) en küçük g, en büyük h
+ilk 10: [1, 2, 3] ["g", "ğ", "h"]
+kopyalar: 5 0 0
+sayılar: [0, 1, 2, 3] (4) en küçük 0, en büyük 3
+kelimeler: ["g", "ğ", "h"] (3) en küçük g, en büyük h

@@ -1,0 +1,6 @@
+// Dizi sınırı aşımı programcı hatasıdır: panik (öneri 001, 4.9). Panik etmeyen kardeş: d.al(i).
+değişken d = [1, 2, 3]
+yaz(d.al(10) ?? -1)
+yaz(d[10])
+//> -1
+//! hata: panik: dizi sınırı aşıldı: indeks 10, dizinin uzunluğu 3

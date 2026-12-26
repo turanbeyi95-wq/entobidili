@@ -1,0 +1,18 @@
+Karakter(ad: "Şahin", can: 100, güç: 100, zırh: 0, galibiyet: 0)
+Karakter(ad: "Çelik", can: 100, güç: 100, zırh: 0, galibiyet: 0)
+Karakter(ad: "İnci", can: 50, güç: 10, zırh: 0, galibiyet: 0)
+Karakter(ad: "ılgaz", can: 50, güç: 10, zırh: 0, galibiyet: 0)
+Şahin → İnci: 100 hasar, kalan can 0
+İnci yenildi
+Çelik → ılgaz: 100 hasar, kalan can 0
+ılgaz yenildi
+hata: 'İnci' zaten var
+hata: 'İnci' savaş dışı
+Şahin → Çelik: 100 hasar, kalan can 0
+Çelik yenildi
+hata: 'Çelik' savaş dışı
+hata: 'Çelik' savaş dışı
+Karakter(ad: "Şahin", can: 100, güç: 100, zırh: 0, galibiyet: 2)
+hata: bilinmeyen komut 'zıpla'
+ayakta: Şahin
+en çok galibiyet: Şahin (2)

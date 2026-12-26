@@ -1,0 +1,10 @@
+// Para hesapları için yardımcılar (kullan ile alınır).
+açık sabit KDV_ORANI = 20
+
+açık fonksiyon kdvli(tutar: ondalık) -> ondalık
+    döndür tutar * (1 + KDV_ORANI / 100.0)
+son
+
+açık fonksiyon tlBiçimle(tutar: ondalık) -> metin
+    döndür tutar.biçimle(2).değiştir(".", ",") + " TL"
+son

@@ -1,0 +1,120 @@
+yapı Karakter
+    ad: metin
+    can: tam = 100
+    güç: tam = 10
+    zırh: tam = 0
+    galibiyet: tam = 0
+
+    fonksiyon ayakta(öz) -> mantık
+        döndür öz.can > 0
+    son
+
+    // Hedefin canı çağıranın değişkeninde azalır.
+    fonksiyon saldır(değiştir öz, değiştir hedef: Karakter)
+        değişken hasar = enBüyük(1, öz.güç - hedef.zırh)
+        hedef.can = enBüyük(0, hedef.can - hasar)
+        yaz("{öz.ad} → {hedef.ad}: {hasar} hasar, kalan can {hedef.can}")
+        eğer değil hedef.ayakta() ise
+            öz.galibiyet += 1
+            yaz("{hedef.ad} yenildi")
+        son
+    son
+son
+
+değişken karakterler: harita<metin, Karakter> = [:]
+
+// Ek parçaları çağıranın karakterine uygular;
+// bilinmeyen bir alan görürse onun adını döndürür.
+fonksiyon alanlarıUygula(değiştir k: Karakter, parçalar: dizi<metin>) -> metin?
+    her parça parçalar içinde
+        değişken ad_değer = parça.böl("=")
+        değişken değer = ad_değer[1].tam() yakala _ => 0
+        eşle ad_değer[0]
+            "can" => k.can = değer
+            "güç" => k.güç = değer
+            "zırh" => k.zırh = değer
+            yoksa => döndür ad_değer[0]
+        son
+    son
+    döndür yok
+son
+
+fonksiyon yarat(p: dizi<metin>)
+    eğer karakterler.içerir(p[1]) ise
+        yaz("hata: '{p[1]}' zaten var")
+    yoksa
+        değişken k = Karakter(ad: p[1])
+        değişken bilinmeyen = alanlarıUygula(değiştir k, p.dilim(2, p.uzunluk()))
+        eğer bilinmeyen != yok ise
+            yaz("hata: bilinmeyen alan '{bilinmeyen}'")
+        yoksa
+            karakterler[k.ad] = k
+            yaz(k)
+        son
+    son
+son
+
+fonksiyon saldırı(a: metin, b: metin)
+    değişken x = karakterler.al(a)
+    değişken y = karakterler.al(b)
+    eğer a == b ise
+        yaz("hata: kendine saldıramaz")
+    yoksa eğer x == yok ise
+        yaz("hata: '{a}' yok")
+    yoksa eğer y == yok ise
+        yaz("hata: '{b}' yok")
+    yoksa eğer değil x.ayakta() ise
+        yaz("hata: '{a}' savaş dışı")
+    yoksa eğer değil y.ayakta() ise
+        yaz("hata: '{b}' savaş dışı")
+    yoksa
+        x.saldır(değiştir y)
+        karakterler[a] = x
+        karakterler[b] = y
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    eşle p[0]
+        "yarat" => yarat(p)
+        "saldır" => saldırı(p[1], p[2])
+        "göster" =>
+            değişken k = karakterler.al(p[1])
+            eğer k == yok ise
+                yaz("hata: '{p[1]}' yok")
+            yoksa
+                yaz(k)
+            son
+        yoksa => yaz("hata: bilinmeyen komut '{p[0]}'")
+    son
+son
+
+değişken ayaktakiler: dizi<metin> = []
+değişken enİyi: Karakter? = yok
+her k karakterler.değerler() içinde
+    eğer k.ayakta() ise
+        ayaktakiler.ekle(k.ad)
+    son
+    eğer k.galibiyet > (enİyi?.galibiyet ?? 0) ise
+        enİyi = k
+    son
+son
+eğer ayaktakiler.boşMu() ise
+    yaz("ayakta: -")
+yoksa
+    yaz("ayakta: " + ayaktakiler.birleştir(", "))
+son
+eğer enİyi == yok ise
+    yaz("en çok galibiyet: -")
+yoksa
+    yaz("en çok galibiyet: {enİyi.ad} ({enİyi.galibiyet})")
+son

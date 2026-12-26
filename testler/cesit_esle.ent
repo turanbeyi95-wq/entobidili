@@ -1,0 +1,43 @@
+çeşit Şekil
+    Daire(yarıçap: ondalık)
+    Dikdörtgen(en: ondalık, boy: ondalık)
+    Nokta
+
+    fonksiyon alan(öz) -> ondalık
+        eşle öz
+            Daire(r) => döndür PI * r * r
+            Dikdörtgen(e, b) => döndür e * b
+            Nokta => döndür 0.0
+        son
+    son
+son
+
+değişken şekiller = [Daire(1.0), Şekil.Dikdörtgen(2, 3), Nokta]
+her ş şekiller içinde
+    yaz(ş, ş.alan().biçimle(2))
+son
+
+fonksiyon notu(puan: tam) -> metin
+    eşle puan
+        90..=100 => döndür "pekiyi"
+        70..90 => döndür "iyi"
+        50, 51, 52 => döndür "geçer (sınırda)"
+        yoksa => döndür "kaldı"
+    son
+son
+yaz(notu(95), notu(70), notu(51), notu(10))
+
+değişken komut = "başla"
+eşle komut
+    "başla" =>
+        yaz("Başlatılıyor...")
+        yaz("tamam")
+    "durdur" => yaz("Durduruluyor...")
+    yoksa => yaz("Bilinmeyen komut")
+son
+//> Daire(1.0) 3.14
+//> Dikdörtgen(2.0, 3.0) 6.00
+//> Nokta 0.00
+//> pekiyi iyi geçer (sınırda) kaldı
+//> Başlatılıyor...
+//> tamam

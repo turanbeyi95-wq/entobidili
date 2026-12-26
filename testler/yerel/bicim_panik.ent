@@ -1,0 +1,6 @@
+// Sonsuzun Türkçe biçimi yoktur.
+fonksiyon f(x: ondalık) -> metin
+    döndür x.yerelBiçim(2)
+son
+yaz(f(-1234.5))
+yaz(f(-1.0 / 0.0))

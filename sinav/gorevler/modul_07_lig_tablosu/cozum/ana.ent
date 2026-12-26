@@ -1,0 +1,47 @@
+kullan "moduller/mac"
+kullan "moduller/okuma"
+kullan "moduller/tablo"
+
+fonksiyon averajMetni(a: tam) -> metin
+    eğer a > 0 ise
+        döndür "+{a}"
+    son
+    döndür a.metin()
+son
+
+değişken maçlar: dizi<mac.Maç> = []
+değişken alanHatası = 0
+değişken skorHatası = 0
+değişken aynıTakım = 0
+değişken no = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    no += 1
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    eşle okuma.satırÇöz(satır)
+        Tamam(m) => maçlar.ekle(m)
+        Hatalı(h) =>
+            yaz("satır {no}: {h.mesaj()}")
+            eşle h
+                okuma.OkumaHatası.AlanSayısı(_) => alanHatası += 1
+                okuma.OkumaHatası.Skor(_) => skorHatası += 1
+                okuma.OkumaHatası.AynıTakım(_) => aynıTakım += 1
+            son
+    son
+son
+
+eğer maçlar.boşMu() ise
+    yaz("maç yok")
+yoksa
+    her i, s tablo.hesapla(maçlar) içinde
+        değişken özet = "{s.oynanan} maç ({s.galibiyet}-{s.beraberlik}-{s.mağlubiyet})"
+        yaz("{i + 1}. {s.takım}: {s.puan} puan, {özet}, gol {s.atılan}:{s.yenilen}, averaj {averajMetni(s.averaj())}")
+    son
+son
+değişken atlanan = alanHatası + skorHatası + aynıTakım
+yaz("atlanan: {atlanan} (alan sayısı {alanHatası}, skor {skorHatası}, aynı takım {aynıTakım})")

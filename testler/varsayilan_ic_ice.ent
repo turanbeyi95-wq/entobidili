@@ -1,0 +1,11 @@
+// b09: döngü olmayan iç içe varsayılanlar çalışmaya devam eder
+fonksiyon f(a: tam = f(5) + 1) -> tam
+    döndür a
+son
+yaz(f(), f(2))
+fonksiyon s(a: tam = 1, b: tam = s(10, 0) * 2) -> tam
+    döndür a + b
+son
+yaz(s())
+//> 6 2
+//> 21

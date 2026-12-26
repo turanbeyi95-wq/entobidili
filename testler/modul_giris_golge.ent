@@ -1,0 +1,21 @@
+// Öneri 002, 4.6: dosyanın kendi adı giriş modülününkini gölgeler; hata modeli etkilenmez.
+çeşit Sonuç
+    İyi
+    Kötü
+son
+
+fonksiyon f(x: tam) -> tam fırlatır Hata
+    eğer x < 0 ise
+        fırlat "eksi"
+    son
+    döndür x
+son
+
+değişken s = Sonuç.İyi
+eşle s
+    İyi => yaz("iyi")
+    Kötü => yaz("kötü")
+son
+yaz(f(3) yakala _ => 0, f(-1) yakala _ => 0)
+//> iyi
+//> 3 0

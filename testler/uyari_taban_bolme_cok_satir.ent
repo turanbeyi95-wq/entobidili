@@ -1,0 +1,24 @@
+// B2 devamı: parantez sonraki satırda kapanınca (çok satırlı çağrının ya da dizinin son öğesi) de U013. Eskiden
+// uyarısızdı: aşağıdaki program 15 ve [1, 15] yazıyor, Python (x // 2, x // 3) 7 ve [1, 5] verir. Sayıdan sonra
+// yalnız sayı (60 // 24) ve tanımsız ad (x // dakika) açıklamadır, uyarmaz. Anlam değişmez: '//' yorumdur.
+değişken x = 15
+yaz(
+    x // 2
+)
+değişken d = [
+    1,
+    x // 3
+
+]
+değişken saatler = [
+    24,
+    60 // 24
+]
+değişken e = [
+    x // dakika
+]
+yaz(d, saatler, e)
+//> 15
+//> [1, 15] [24, 60] [15]
+//! uyarı: "satir":6,"sutun":7,"bitis_satir":6,"bitis_sutun":9,"duzey":"uyari","kod":"U013"
+//! uyarı: "satir":10,"sutun":7,"bitis_satir":10,"bitis_sutun":9,"duzey":"uyari","kod":"U013"

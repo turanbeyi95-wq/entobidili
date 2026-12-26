@@ -1,0 +1,10 @@
+// Baytları yarım kalan harf ekranı bozmaz, belleğin dışına çıkmaz.
+kullan standart/ekran
+değişken b = "tamam\nüç €".baytlar()
+ekran.bas(b[0..b.uzunluk()])
+yaz()
+her n 1..=3 içinde
+    ekran.bas(b[0..b.uzunluk() - n])
+son
+//> tamam
+//> üç €

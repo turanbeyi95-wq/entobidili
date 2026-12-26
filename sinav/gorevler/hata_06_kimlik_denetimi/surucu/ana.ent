@@ -1,0 +1,37 @@
+kullan "moduller/kimlik"
+
+fonksiyon açıkla(h: Hata) -> metin
+    eşle h
+        kimlik.KimlikHatası(k) => döndür "kural {k.kural} ihlali: {k.no}"
+        yoksa => döndür "genel hata: " + h.mesaj()
+    son
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken p = satır.kırp()
+    değişken komut = p
+    değişken veri = ""
+    değişken i = p.bul(" ")
+    eğer i != yok ise
+        komut = p.parça(0, i)
+        veri = p.parça(i + 1, p.uzunluk())
+    son
+    eşle komut
+        "tek" =>
+            eşle kimlik.denetle(veri)
+                Tamam(no) => yaz("geçerli: {no}")
+                Hatalı(h) => yaz("geçersiz (kural {h.kural}): {h.mesaj()}")
+            son
+        "liste" =>
+            eşle kimlik.listeDenetle(veri)
+                Tamam(d) => yaz("liste geçerli: " + d.birleştir(" "))
+                Hatalı(h) => yaz("liste reddedildi: " + açıkla(h))
+            son
+        "ayıkla" => yaz("ayıklandı: [" + kimlik.ayıkla(veri).birleştir(" ") + "]")
+        yoksa => yaz("bilinmeyen komut: {komut}")
+    son
+son

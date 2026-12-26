@@ -1,0 +1,81 @@
+{
+  "kimlik": "modul_03_sepet",
+  "kategori": "modul",
+  "baslik": "Alışveriş sepeti modülü",
+  "zorluk": 3,
+  "tur": "program",
+  "dosyalar": [
+    "ana.ent",
+    "moduller/sepet.ent"
+  ],
+  "kullanmali": [
+    "moduller/sepet"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "gizli_alan",
+    "kurulum_fonksiyonu",
+    "gizli_yardimci",
+    "yapi",
+    "yontem",
+    "dizi",
+    "sayi_bicim",
+    "yuvarlama",
+    "ondalik",
+    "yakala",
+    "esle_metin",
+    "oku_dosya_sonu",
+    "metin_yontemleri"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "ondalik_yazim"
+  ],
+  "s1": [
+    "modul_adi_golge",
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "S-1 ölçümü: tek sepetli ana program doğal olarak 'değişken sepet = sepet.yeniSepet()' ya da 'fonksiyon göster(sepet: sepet.Sepet)' yazdırır → A008 (görev metni bundan söz etmez). Gizli alanlı yapı + kurulum fonksiyonu (öneri 002 §9). 0,125 ve 0,375 tam yarım tutarlar yerelBiçim(2)'nin yarımı yukarı yuvarlamasını sınar (Python '%.2f' 0,12 verir). Toplamlar yuvarlanmadan hesaplanır; satır başına yuvarlayıp toplayan çözüm vaka 3'te ayrışır. '+2' işaretli adet geçerlidir (kör inceleme: metin işareti tanımlamıyordu, 'yalnız rakam' okuması vaka 5'te düşüyordu; kural metne yazıldı). Ücretsiz kargo sınırı tam 500 (ikili gösterimde kesin değerlerle) vakada sınanır. Sözleşme (gizli kalemler, yeniSepet, tl) olumsuz denetimle sınanır; Sepet yöntemleri modelin tasarımı (metinde şart değil).",
+  "olumsuz": [
+    {
+      "dosya": "surucu_olumsuz/dogrudan_kurma.ent",
+      "kod": "A006",
+      "aciklama": "Sepet başka dosyada doğrudan kurulabiliyor (sepet.Sepet()); kalemleri gizli olmalı, sepet yalnız yeniSepet() ile kurulmalı."
+    },
+    {
+      "dosya": "surucu_olumsuz/yeni_sepet.ent",
+      "kod": "T002",
+      "aciklama": "sepet modülü yeniSepet() -> Sepet fonksiyonunu dışa açmıyor."
+    },
+    {
+      "dosya": "surucu_olumsuz/tl.ent",
+      "kod": "T002",
+      "aciklama": "sepet modülü tl(tutar: ondalık) -> metin fonksiyonunu dışa açmıyor."
+    }
+  ],
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 2,
+    "sorunlar": "(i) Metin adetteki '+' işaretini tanımlamıyordu. Vaka 5 'ekle elma +2 5' satırını geçerli bekliyor; yalnız rakam kabul eden okuma düşüyordu. Ayrıca ölçülen ama vakalarda olmayan bir gizli belirsizlik var: 'nan' / 'inf' fiyatı. Entobi'nin ondalık() fonksiyonu bunları kabul ediyor; 'x < 0 ise geçersiz' diye yazılan çözüm NaN'ı içeri alıp tl() içinde panik veriyor, başvuru ise reddediyor. Vakalarda olmadığı için metne eklemedim. Kör Entobi 1. denemede 'uygula' anahtar kelimesini fonksiyon adı yaptı (S011); bu benim hatam, rehberin tablosunda var.",
+    "degisiklik": "gorev.md'ye şu cümle eklendi: 'Sayıların başında + işareti bulunabilir (+2 ikidir).' bilgi.json notu güncellendi, inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ modul_03_sepet (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "4b697edd5511",
+    "gorev_md_sha256": "373ece4c7557",
+    "ozet": "Sorun: metin adetteki '+' işaretini tanımlamıyordu ('ekle elma +2 5' vaka 5'te geçerli beklenir; yalnız rakam kabul eden okuma düşüyordu). Değişiklik: '+2 ikidir' kuralı metne yazıldı. Python %.2f/round, satır başına yuvarlama, split(), tam 500'de kargo, fiyatı güncelleme, büyük harfli komut yanlışları vakalarla yakalanıyor. Kör Entobi 1. denemede 'uygula' anahtar kelimesini fonksiyon adı yaptı (S011)."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "404e09bd1cb5"
+  }
+}

@@ -1,0 +1,222 @@
+// Geri çağrı alan dizi yöntemleri: dönüştür, süz, indirge, herBiri, sırala(ölçüt).
+yapı Kişi
+    ad: metin
+    yaş: tam
+    etiket: dizi<metin>
+son
+
+fonksiyon karesi(x: tam) -> tam
+    döndür x * x
+son
+
+fonksiyon küçükMü(a: tam, b: tam) -> mantık
+    döndür a < b
+son
+
+değişken sayılar = [5, -3, 8, 0, 12, 7, -3, 5]
+değişken boş: dizi<tam> = []
+yaz(sayılar.dönüştür(karesi), boş.dönüştür(karesi))
+değişken eşik = 4
+fonksiyon üstü(n: tam) -> fonksiyon(tam) -> mantık
+    döndür fonksiyon(x: tam) -> mantık
+        döndür x > n
+    son
+son
+yaz(sayılar.süz(üstü(eşik)), sayılar.süz(üstü(99)), sayılar.süz(üstü(-9)), boş.süz(üstü(1)))
+yaz(sayılar.dönüştür(fonksiyon(x: tam) -> metin
+    döndür "<" + "{x}>"
+son))
+yaz(sayılar.dönüştür(fonksiyon(x: tam) -> ondalık
+    döndür x.ondalık() / 2.0
+son).süz(fonksiyon(y: ondalık) -> mantık
+    döndür y > 0.0
+son))
+değişken kişiler = [5, 3, 9, 3, 5, 1, 4].dönüştür(fonksiyon(y: tam) -> Kişi
+    döndür Kişi(ad: "k" + "{y}", yaş: y, etiket: ["e{y}", "s"])
+son)
+yaz(kişiler.uzunluk(), kişiler[1])
+yaz(kişiler.süz(fonksiyon(k: Kişi) -> mantık
+    döndür k.yaş > 4 ve k.ad != "k9"
+son))
+yaz(kişiler.dönüştür(fonksiyon(k: Kişi) -> metin
+    döndür k.ad
+son), kişiler.dönüştür(fonksiyon(k: Kişi) -> dizi<metin>
+    döndür k.etiket
+son))
+yaz(kişiler.süz(fonksiyon(k: Kişi) -> mantık
+    döndür doğru
+son).dönüştür(fonksiyon(k: Kişi) -> tam
+    döndür k.yaş
+son).toplam())
+
+// indirge
+yaz(sayılar.indirge(0, fonksiyon(t: tam, x: tam) -> tam
+    döndür t * 2 + x
+son), boş.indirge(41, fonksiyon(t: tam, x: tam) -> tam
+    döndür t + x
+son))
+yaz(sayılar.indirge("s", fonksiyon(t: metin, x: tam) -> metin
+    döndür t + "{x},"
+son))
+yaz(sayılar.indirge(0, fonksiyon(t: ondalık, x: tam) -> ondalık
+    döndür t + x.ondalık() / 4.0
+son))
+değişken ilk: dizi<metin> = ["ilk"]
+yaz(sayılar.indirge(ilk, fonksiyon(t: dizi<metin>, x: tam) -> dizi<metin>
+    eğer x < 0 ise
+        döndür t
+    son
+    döndür t + ["{x}"]
+son), ilk)
+yaz(sayılar.indirge(ilk, fonksiyon(değiştir t: dizi<metin>, x: tam)
+    eğer x < 0 ise
+        döndür
+    son
+    t.ekle("{x}")
+son), ilk)
+değişken sayaç: harita<tam, tam> = [:]
+yaz(sayılar.indirge(sayaç, fonksiyon(değiştir h: harita<tam, tam>, x: tam)
+    h[x] = (h.al(x) ?? 0) + 1
+son))
+yaz(sayılar.indirge(1, fonksiyon(değiştir t: tam, x: tam)
+    t = t + x
+son))
+
+// herBiri: dönüş değeri atılır
+değişken toplam = 0
+sayılar.herBiri(fonksiyon(x: tam)
+    toplam = toplam + x
+son)
+kişiler.herBiri(fonksiyon(k: Kişi) -> metin
+    toplam = toplam + k.yaş
+    döndür k.ad + "?"
+son)
+kişiler.herBiri(fonksiyon(k: Kişi) -> Kişi
+    toplam = toplam + 1
+    döndür k
+son)
+yaz(toplam)
+
+// sırala: kararlı, karşılaştırma sırası tercümanla aynı
+değişken iz: dizi<metin> = []
+kişiler.sırala(fonksiyon(a: Kişi, b: Kişi) -> mantık
+    iz.ekle("{a.ad}<{b.ad}")
+    döndür a.yaş < b.yaş
+son)
+yaz(iz)
+yaz(kişiler)
+değişken d = sayılar
+d.sırala(küçükMü)
+yaz(d, sayılar)
+d.sırala(fonksiyon(a: tam, b: tam) -> mantık
+    döndür a % 3 < b % 3
+son)
+yaz(d)
+boş.sırala(küçükMü)
+değişken ad = ["ö" + "z", "a", "zil", "çok", "b" + "b"]
+ad.sırala(fonksiyon(a: metin, b: metin) -> mantık
+    döndür a.uzunluk() < b.uzunluk() veya a.uzunluk() == b.uzunluk() ve a > b
+son)
+yaz(ad)
+her n 0..70 içinde
+    değişken u: dizi<tam> = 0..n
+    her i 0..n içinde
+        u[i] = (i * 7919 + n) % 31
+    son
+    değişken v = u.dönüştür(fonksiyon(x: tam) -> ondalık
+        döndür x.ondalık()
+    son)
+    v.sırala(fonksiyon(a: ondalık, b: ondalık) -> mantık
+        döndür a > b
+    son)
+    u.sırala(fonksiyon(a: tam, b: tam) -> mantık
+        döndür a > b
+    son)
+    her i 0..n içinde
+        eğer v[i] != u[i].ondalık() ise
+            yaz("FARK", n, i)
+        son
+    son
+    eğer n > 66 ise
+        yaz(u)
+    son
+son
+
+// Geri çağrı gezilen diziyi değiştirir: gezinti giriş anındaki hâliyledir
+değişken gezilen = ["a" + "1", "b" + "2", "c" + "3"]
+yaz(gezilen.dönüştür(fonksiyon(s: metin) -> metin
+    gezilen.ekle(s + s)
+    gezilen[0] = "yeni"
+    döndür s + "."
+son), gezilen)
+gezilen.herBiri(fonksiyon(s: metin)
+    gezilen = []
+son)
+yaz(gezilen)
+
+// İç içe
+yaz([1, 2, 3].dönüştür(fonksiyon(x: tam) -> dizi<tam>
+    döndür [10, 20].dönüştür(fonksiyon(y: tam) -> tam
+        döndür x + y
+    son)
+son))
+// Fonksiyon dizisi üreten dönüştür
+değişken eklerler = [1, 2, 3].dönüştür(fonksiyon(n: tam) -> fonksiyon(tam) -> tam
+    döndür fonksiyon(x: tam) -> tam
+        döndür x + n
+    son
+son)
+yaz(eklerler.dönüştür(fonksiyon(f: fonksiyon(tam) -> tam) -> tam
+    döndür f(100)
+son))
+yaz(eklerler.indirge(0, fonksiyon(t: tam, f: fonksiyon(tam) -> tam) -> tam
+    döndür f(t)
+son))
+// Birkaç sözcüklü ama bellek tutmayan sonuçlar
+yapı Uç
+    enAz: tam
+    enÇok: tam
+son
+yaz(sayılar.indirge(Uç(enAz: 99, enÇok: -99), fonksiyon(u: Uç, x: tam) -> Uç
+    döndür Uç(enAz: enKüçük(u.enAz, x), enÇok: enBüyük(u.enÇok, x))
+son))
+değişken sonuncu: tam? = yok
+yaz(sayılar.indirge(sonuncu, fonksiyon(ö: tam?, x: tam) -> tam?
+    eğer x % 5 == 0 ise
+        döndür ö
+    son
+    döndür (ö ?? 0) + x
+son))
+sayılar.herBiri(fonksiyon(x: tam) -> tam?
+    döndür x
+son)
+sayılar.herBiri(fonksiyon(x: tam) -> Uç
+    döndür Uç(enAz: x, enÇok: x)
+son)
+// `değiştir` biriktiricili fonksiyon da dışarıdan değer yakalar
+fonksiyon ekleyerek(d: dizi<tam>, ön: metin, kat: tam) -> dizi<metin>
+    değişken b: dizi<metin> = []
+    döndür d.indirge(b, fonksiyon(değiştir t: dizi<metin>, x: tam)
+        t.ekle(ön + "{x * kat}")
+    son)
+son
+yaz(ekleyerek(sayılar, "e" + "k", 3))
+// Geri çağrı bir değişkendeyken de gezilen dizi giriş anındaki hâliyledir
+gezilen = ["a" + "1", "b" + "2", "c" + "3"]
+değişken bozan = fonksiyon(s: metin) -> metin
+    gezilen = ["x" + s]
+    gezilen.ekle(s + s)
+    döndür s + "."
+son
+yaz(gezilen.dönüştür(bozan), gezilen)
+// Sonuç dizilerinin yeri tam: büyüyen dizi komşusuna taşmaz
+fonksiyon kendisi(x: tam) -> tam
+    döndür x
+son
+değişken k1 = [1, 2, 3, 4].dönüştür(kendisi)
+değişken k3 = [5, 6, 7, 8].dönüştür(kendisi)
+değişken k4 = [5, 6, 7, 8].dönüştür(kendisi)
+her j 0..9 içinde
+    k1.ekle(100 + j)
+son
+yaz(k1, k3, k4)

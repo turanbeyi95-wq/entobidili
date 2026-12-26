@@ -1,0 +1,5 @@
+// Merhaba
+// Bu bir Entobi programı. Üstteki "Çalıştır"a basın, sonra adı değiştirip yeniden deneyin.
+değişken ad = "Ayşe"
+yaz("Merhaba {ad}!")
+yaz("Adın {ad.uzunluk()} harf, büyük yazılışı {ad.büyükHarf()}.")

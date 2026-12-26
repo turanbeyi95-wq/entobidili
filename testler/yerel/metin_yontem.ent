@@ -1,0 +1,95 @@
+değişken küresel = "Küresel Şey"
+fonksiyon boz() -> metin
+    küresel = "yeni {küresel.uzunluk()}"
+    döndür "e"
+son
+fonksiyon gez(s: metin)
+    yaz("[{s}]", s.uzunluk(), s.boşMu(), s.ters(), s.kırp().uzunluk(), s.büyükHarf(), s.küçükHarf())
+    yaz(s.harfler(), s.satırlar(), s.böl(","), s.böl(""), s.böl("ab"))
+    değişken t = ""
+    her i, h s içinde
+        t = h + t + "{i}"
+        eğer i == 5 ise
+            devam
+        son
+        eğer i > 40 ise
+            dur
+        son
+        yazBitişik(h.harfKodu(), "/", harfKodundan(h.harfKodu()) == h, " ")
+    son
+    yaz(t == t.kırp(), t)
+    her i 0..s.uzunluk() içinde
+        yazBitişik(s[i], s[-1 - i], s.parça(i, s.uzunluk()), s.parça(0, i), s.parça(-1 - i, s.uzunluk()), "|")
+    son
+    yaz("")
+son
+// Harf imleci: aynı adreste kurulan yeni metin eskisinin yerini kullanmamalı.
+fonksiyon imlec()
+    değişken y = "ığ"
+    her i 0..40 içinde
+        değişken a = "{"şa".tekrarla(i % 3)}ğ{i}çöz"
+        yazBitişik(a[2], a[3], a[1], a[-1], " ")
+        a = "x{i}şüa"
+        yazBitişik(a[3], a[2], a.parça(2, 4), " ")
+        // Bırakılan metnin adresi hemen yeniden kullanılır.
+        a = "ığş{i}"
+        yazBitişik(a[2])
+        a = "kısa"
+        a = "xy{i}ğ"
+        yazBitişik(a[2], a[3], " ")
+        y += "{i}ş"
+        yazBitişik(y[i], y[i + 2], y[0], y.uzunluk(), " ")
+    son
+    yaz(y)
+son
+// Gövde gezilen metni değiştirir; metnin başka tutanı yoktur, eskisi bırakılır.
+fonksiyon gezerken(n: tam)
+    değişken u = "abş{n}çd"
+    her h u içinde
+        u += h + "sekiz bayttan uzun"
+        yazBitişik(h)
+    son
+    her h u içinde
+        u = "yeni{n}"
+        yazBitişik(h)
+    son
+    yaz(u)
+son
+fonksiyon ana()
+    gezerken(7)
+    imlec()
+    değişken ms = ["", "a", "ı", "abc", "İstanbul IŞIK ılık", "  boş \n", "sekizhrf", "sekizhrfşekiz", "sekizhrfaa", "a,b,,c", ",", "ababab", "\r\n", "x\r\ny\nz\r", "\n\n", "çğıöşüÇĞİÖŞÜ", "ß ŉ ΐ ǆ ﬁ Σς ДЖ €", "😀👍a", "i\u{307}z I\u{307}", "\u{2003}\u{3000}boşluk\u{85}\u{A0}", "otuz iki bayttan epey uzun, virgüllü bir metin; içinde ab var", "Ali", "ali", "âlâ", "alâ", "K", "zz", "9", "-"]
+    her s ms içinde
+        gez(s)
+    son
+    her a ms içinde
+        her b ms içinde
+            yazBitişik(a.içerir(b), a.bul(b), a.ileBaşlar(b), a.ileBiter(b), a.karşılaştır(b), a < b, a <= b, a > b, a >= b, " ")
+            eğer a < b ise
+                yazBitişik("<")
+            son
+            eğer değil (a >= b) ise
+                yazBitişik("!")
+            son
+            eğer değil b.boşMu() ise
+                yazBitişik(a.değiştir(b, "<{a}>").uzunluk(), a.değiştir(b, ""), a.böl(b).uzunluk())
+            son
+        son
+        yaz(a.tekrarla(3), a.tekrarla(0).boşMu(), ms.birleştir(a).uzunluk())
+    son
+    yaz([1, 2, 3].birleştir("-"), [0.5].birleştir(", "), [["a"], []].birleştir("+"), ["tek"].birleştir("x"))
+    değişken u = "abc"
+    u += "d"
+    yaz(u.uzunluk())
+    u += "ş"
+    yaz(u.uzunluk(), u[4], u.kırp() == u)
+    her h u içinde
+        u += h
+    son
+    yaz(u, u.uzunluk())
+    yaz(küresel.içerir(boz()), küresel)
+    yaz(küresel.değiştir("e", boz()), küresel[0], küresel[-1])
+    yaz("ab".tekrarla(5).değiştir("ba", "X"), "aaaa".değiştir("aa", "a"), "".tekrarla(9000000000000000000) == "")
+son
+ana()
+ana()

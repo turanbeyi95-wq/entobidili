@@ -1,0 +1,24 @@
+1. disk 1: B -> A
+2. disk 2: B -> C
+3. disk 1: A -> C
+4. disk 3: B -> A
+5. disk 1: C -> B
+6. disk 2: C -> A
+7. disk 1: B -> A
+toplam: 7 hamle
+1. disk 1: C -> A
+2. disk 2: C -> B
+3. disk 1: A -> B
+4. disk 3: C -> A
+5. disk 1: B -> C
+6. disk 2: B -> A
+7. disk 1: C -> A
+8. disk 4: C -> B
+9. disk 1: A -> B
+10. disk 2: A -> C
+11. disk 1: B -> C
+12. disk 3: A -> B
+13. disk 1: C -> A
+14. disk 2: C -> B
+15. disk 1: A -> B
+toplam: 15 hamle

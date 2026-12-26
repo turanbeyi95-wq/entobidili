@@ -1,0 +1,10 @@
+#1 nesne değil
+#2 Oya | yaş: 13 | diller: - | bilinmiyor
+#3 nesne değil
+#4 Nur | yaş: 14 | diller: - | aktif
+#5 Efe | yaş: 14 | diller: Ç, Ö, Ü | bilinmiyor
+#6 nesne değil
+#7 ? | yaş: ? | diller: - | bilinmiyor
+üye: 4
+aktif: 1, pasif: 0, bilinmiyor: 3
+ortalama yaş: 13.7

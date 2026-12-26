@@ -1,0 +1,840 @@
+// Entobi standart kütüphanesi: bağlantı (iki bilgisayar arasında bayt akışı; öneri 020)
+//
+// Kullanım:
+//   kullan standart/bağlantı
+//   değişken b = dene bağlantı.bağlan("ornek.com", 80)
+//   dene b.yaz("merhaba\n".baytlar())
+//   değişken tampon: dizi<bayt> = [0; 4096]
+//   sabit n = dene b.oku(değiştir tampon)      // 0: karşı taraf bitirdi
+//
+// `güvenliBağlan("ornek.com", 443)` aynı yöntemleri taşıyan, şifreli bağlantı verir (TLS 1.3): karşıdakinin gerçekten o ad olduğu
+// işletim sisteminin kök sertifikalarıyla denetlenir. Denetimi kapatan bir ayar yoktur.
+// Bağlantı kapsamdan çıkınca kendiliğinden kapanır. Her bekleyişin sınırı vardır.
+// Ad çözme RFC 1035'e göredir: önce /etc/hosts, sonra /etc/resolv.conf'taki sunucular.
+kullan standart/iç/tls
+kullan standart/şifre
+
+açık çeşit BağlantıHatası genişler uygula HataTürü
+    AdBulunamadı(ad: metin)
+    Bağlanılamadı(adres: metin, açıklama: metin)
+    SüreDoldu(adres: metin)
+    Koptu(adres: metin, açıklama: metin)
+    // Karşıdakinin kim olduğu doğrulanamadı ya da veri yolda değişti.
+    GüvenliDeğil(adres: metin, açıklama: metin)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            AdBulunamadı(ad) => döndür "'{ad}' adında bir adres bulunamadı; yazımı ve internet bağlantısını denetleyin"
+            Bağlanılamadı(a, n) => döndür "{a}: bağlanılamadı, {n}"
+            SüreDoldu(a) => döndür "{a} süresinde yanıt vermedi"
+            Koptu(a, n) => döndür "{a} ile bağlantı koptu: {n}"
+            GüvenliDeğil(a, n) => döndür "{a} ile güvenli bağlantı kurulamadı: {n}"
+        son
+    son
+son
+
+// İşletim sisteminin hata kodu (Linux).
+fonksiyon açıkla(kod: tam) -> metin
+    döndür eşle kod
+        32, 104 => "karşı taraf bağlantıyı kesti"
+        101, 113 => "ağa ulaşılamıyor"
+        111 => "bu kapıda dinleyen yok"
+        38 => "bu ortamda ağ kullanılamaz"
+        1, 13 => "izin yok"
+        yoksa => "işletim sistemi hatası {kod}"
+    son
+son
+
+açık kopyasız yapı Bağlantı
+    no: tam
+    // "ad:kapı"
+    yer: metin
+    // Bağlanılan sayısal adres.
+    sayısal: metin
+    // `süreVer`le verilen, milisaniye.
+    süresi: tam
+    // Güvenli bağlantının durumu: düz bağlantıda boş, güvenlide tek öğe.
+    kanal: dizi<tls.Tls> = []
+    // Kanaldan gelenin programa verilmiş kısmı.
+    verilen: tam = 0
+    // Güvenliği bozulmuş bağlantı bir daha kullanılmaz: nedeni.
+    bozuk: metin = ""
+    // Yarıda kalan yazma: karşı tarafa ne kadarı gittiği bilinmez, ardına veri eklenemez. Okuma sürer.
+    yarım: mantık = yanlış
+    // Soketin o anki bekleme sınırı.
+    sınırı: tam = 0
+
+    açık fonksiyon adres(öz) -> metin
+        döndür öz.sayısal
+    son
+
+    // Gelmiş olan kadarını okur, en az bir bayt bekler. 0: karşı taraf gönderecek bir şeyi kalmadığını bildirdi.
+    açık fonksiyon oku(değiştir öz, değiştir tampon: dilim<bayt>) -> tam fırlatır BağlantıHatası
+        eğer tampon.uzunluk() == 0 ise
+            panik("bağlantı.oku: tampon boş")
+        son
+        sabit bitiş = öz.bitişi()
+        eğer öz.kanal.boşMu() ise
+            dene öz.bekle(bitiş)
+            döndür dene sonuç(öz.yer, uçOku(değiştir tampon, öz.no))
+        son
+        // Karşı taraf damla damla ya da boş kayıt göndererek okumayı uzatamaz: süre, programa veri çıkana dek geçenin tamamıdır.
+        döngü öz.verilen == öz.kanal[0].gelen.uzunluk() iken
+            eğer öz.kanal[0].bitti ve öz.bozuk.boşMu() ise
+                döndür 0
+            son
+            öz.kanal[0].gelen = []
+            öz.verilen = 0
+            dene öz.ilerlet(bitiş)
+        son
+        sabit n = enKüçük(tampon.uzunluk(), öz.kanal[0].gelen.uzunluk() - öz.verilen)
+        her i 0..n içinde
+            tampon[i] = öz.kanal[0].gelen[öz.verilen + i]
+        son
+        öz.verilen += n
+        döndür n
+    son
+
+    fonksiyon bitişi(öz) -> ondalık
+        döndür geçenSüre() + öz.süresi.ondalık() / 1000.0
+    son
+
+    // Sıradaki ağ işi en çok `bitiş`e dek beklesin.
+    fonksiyon bekle(değiştir öz, bitiş: ondalık) fırlatır BağlantıHatası
+        sabit kalan = kalanMs(bitiş)
+        eğer kalan < 1 ise
+            fırlat BağlantıHatası.SüreDoldu(öz.yer)
+        son
+        eğer kalan != öz.sınırı ise
+            öz.sınırı = kalan
+            uçİşi(öz.no, 0, kalan)
+        son
+    son
+
+    // Güvenli kanalın birikmiş yanıtlarını gönderir, sonra ağdan bir parça okuyup işler.
+    fonksiyon ilerlet(değiştir öz, bitiş: ondalık) fırlatır BağlantıHatası
+        eğer öz.yarım ise
+            öz.kanal[0].çıkacak = []
+        son
+        dene öz.boşalt(bitiş)
+        dene öz.bekle(bitiş)
+        değişken t: dizi<bayt> = [0; 65536]
+        sabit n = dene sonuç(öz.yer, uçOku(değiştir t, öz.no))
+        eğer n == 0 ise
+            // Kapanış bildirimi olmadan biten veri, yolda kesilmiş olabilir.
+            fırlat BağlantıHatası.Koptu(öz.yer, "karşı taraf kapanışı bildirmeden bağlantıyı kesti")
+        son
+        eşle öz.kanal[0].al(t[0..n])
+            Tamam(_t) => döndür
+            Hatalı(h) =>
+                öz.bozuk = h.mesaj()
+                eğer h.uyarı >= 0 ise
+                    öz.kanal[0].bildir(h.uyarı)
+                    öz.gönder(öz.kanal[0].çıkacak, bitiş) yakala _ => yok
+                son
+                fırlat BağlantıHatası.GüvenliDeğil(öz.yer, öz.bozuk)
+        son
+    son
+
+    fonksiyon boşalt(değiştir öz, bitiş: ondalık) fırlatır BağlantıHatası
+        eğer değil öz.bozuk.boşMu() ise
+            fırlat BağlantıHatası.GüvenliDeğil(öz.yer, öz.bozuk)
+        son
+        eğer değil öz.kanal[0].çıkacak.boşMu() ise
+            sabit giden = öz.kanal[0].çıkacak
+            öz.kanal[0].çıkacak = []
+            dene öz.gönder(giden, bitiş)
+        son
+    son
+
+    // Hepsi `bitiş`e dek gitmeli: karşı taraf azar azar okuyarak uzatamaz.
+    fonksiyon gönder(değiştir öz, veri: dilim<bayt>, bitiş: ondalık) fırlatır BağlantıHatası
+        eğer öz.yarım ise
+            fırlat BağlantıHatası.Koptu(öz.yer, "önceki yazma yarıda kaldı")
+        son
+        değişken i = 0
+        öz.yarım = doğru
+        döngü i < veri.uzunluk() iken
+            dene öz.bekle(bitiş)
+            i += dene sonuç(öz.yer, uçYaz(veri[i..veri.uzunluk()], öz.no))
+        son
+        öz.yarım = yanlış
+    son
+
+    // Hepsini yazar.
+    açık fonksiyon yaz(değiştir öz, veri: dilim<bayt>) fırlatır BağlantıHatası
+        // Parça parça: büyük verinin tamamı ikinci kez belleğe alınmaz, süre her parça için yeniden başlar.
+        değişken i = 0
+        döngü i < veri.uzunluk() iken
+            sabit n = enKüçük(veri.uzunluk() - i, 65_536)
+            eğer öz.kanal.boşMu() ise
+                dene öz.gönder(veri[i..i + n], öz.bitişi())
+            yoksa
+                öz.kanal[0].ver(veri[i..i + n])
+                dene öz.boşalt(öz.bitişi())
+            son
+            i += n
+        son
+    son
+
+    // Karşı tarafa "gönderecek verim kalmadı" der; okuma sürer.
+    açık fonksiyon yazmayıBitir(değiştir öz) fırlatır BağlantıHatası
+        eğer değil öz.kanal.boşMu() ise
+            öz.kanal[0].bildir(0)
+            dene öz.boşalt(öz.bitişi())
+        son
+        dene sonuç(öz.yer, uçİşi(öz.no, 1, 0))
+    son
+
+    // Bir okumanın veri gelene dek, bir yazmanın (her 64 KB'ı için) gidene dek en çok süresi, milisaniye.
+    açık fonksiyon süreVer(değiştir öz, ms: tam)
+        süreDenetle(ms)
+        öz.süresi = ms
+    son
+
+    fonksiyon kapanırken(değiştir öz)
+        eğer değil öz.kanal.boşMu() ve öz.bozuk.boşMu() ve değil öz.yarım ise
+            // Karşı taraf verinin yarıda kesilmediğini bilsin; okumuyorsa beklenmez.
+            öz.kanal[0].bildir(0)
+            öz.gönder(öz.kanal[0].çıkacak, geçenSüre() + 0.5) yakala _ => yok
+        son
+        uçİşi(öz.no, 2, 0)
+    son
+son
+
+fonksiyon sonuç(yer: metin, r: tam) -> tam fırlatır BağlantıHatası
+    eğer r == -11 veya r == -110 ise
+        fırlat BağlantıHatası.SüreDoldu(yer)
+    son
+    eğer r < 0 ise
+        fırlat BağlantıHatası.Koptu(yer, açıkla(-r))
+    son
+    döndür r
+son
+
+fonksiyon süreDenetle(ms: tam)
+    eğer ms < 1 veya ms > 86_400_000 ise
+        panik("bağlantı: süre 1 ile 86400000 milisaniye (bir gün) arasında olmalı, {ms} verildi")
+    son
+son
+
+// `ad`: alan adı ya da sayısal adres. Adın bütün adresleri sırayla denenir. `süre` (ms) hepsinin toplamıdır; sonra her okuma ve
+// yazmanın bekleme sınırı olur.
+açık fonksiyon bağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> Bağlantı fırlatır BağlantıHatası
+    süreDenetle(süre)
+    eğer kapı < 1 veya kapı > 65535 ise
+        panik("bağlantı.bağlan: kapı 1 ile 65535 arasında olmalı, {kapı} verildi")
+    son
+    sabit yer = eğer ad.içerir(":") ise "[{ad}]:{kapı}" yoksa "{ad}:{kapı}" son
+    sabit bitiş = geçenSüre() + süre.ondalık() / 1000.0
+    değişken neden = 0
+    değişken denendi = yanlış
+    // IPv6 adresleri ancak IPv4'le olmayınca sorulur.
+    her tür [1, 28] içinde
+        sabit liste = dene ara(ad, tür, bitiş)
+        her i, a liste içinde
+            sabit kalan = kalanMs(bitiş)
+            eğer kalan < 1 ise
+                fırlat BağlantıHatası.SüreDoldu(yer)
+            son
+            // Yanıt vermeyen adres, sonrakilere de süre bırakır.
+            sabit pay = enBüyük(enKüçük(kalan, 1000), kalan / (liste.uzunluk() - i))
+            denendi = doğru
+            sabit no = uçBağlan(a, kapı, 0, pay)
+            eğer no >= 0 ise
+                değişken b = Bağlantı(no, yer, adresYaz(a), süre)
+                döndür b
+            son
+            neden = -no
+        son
+    son
+    eğer değil denendi ise
+        fırlat BağlantıHatası.AdBulunamadı(ad)
+    son
+    eğer neden == 110 ise
+        fırlat BağlantıHatası.SüreDoldu(yer)
+    son
+    fırlat BağlantıHatası.Bağlanılamadı(yer, açıkla(neden))
+son
+
+// Kök sertifikaların yeri: Debian, Arch; Fedora; openSUSE; Alpine.
+fonksiyon kökler() -> metin?
+    her yol ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"] içinde
+        sabit m = dosyaOku(yol) yakala _ => ""
+        eğer değil m.boşMu() ise
+            döndür m
+        son
+    son
+    döndür yok
+son
+
+// Şifreli bağlantı (TLS 1.3). Sertifika `ad` için verilmiş, süresi geçmemiş ve bilinen bir kurumdan olmalıdır; değilse `GüvenliDeğil`.
+açık fonksiyon güvenliBağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> Bağlantı fırlatır BağlantıHatası
+    sabit bitiş = geçenSüre() + süre.ondalık() / 1000.0
+    değişken b = dene bağlan(ad, kapı, süre)
+    sabit güvenilen = kökler()
+    eğer güvenilen == yok ise
+        fırlat BağlantıHatası.GüvenliDeğil(b.yer, "bu bilgisayarda kök sertifika listesi bulunamadı (/etc/ssl/certs/ca-certificates.crt); 'ca-certificates' paketini kurun")
+    son
+    sabit sayısal = adresOku(ad) ?? []
+    değişken kimlik = ağAdı(ad) ?? ""
+    eğer kimlik.ileBiter(".") ise
+        kimlik = kimlik.parça(0, kimlik.uzunluk() - 1)
+    son
+    b.kanal = [tls.başla(kimlik, sayısal, güvenilen, şimdi().tam(), şifre.rastgeleBaytlar(96))]
+    döngü değil b.kanal[0].kuruldu() iken
+        dene b.ilerlet(bitiş)
+        eğer b.kanal[0].bitti ise
+            fırlat BağlantıHatası.Koptu(b.yer, "karşı taraf bağlantıyı kurmadan kapattı")
+        son
+    son
+    dene b.boşalt(bitiş)
+    döndür b
+son
+
+// Adın sayısal adresleri; önce IPv4.
+açık fonksiyon adresler(ad: metin, süre: tam = 10_000) -> dizi<metin> fırlatır BağlantıHatası
+    süreDenetle(süre)
+    sabit bitiş = geçenSüre() + süre.ondalık() / 1000.0
+    değişken r: dizi<metin> = []
+    her tür [1, 28] içinde
+        her a dene ara(ad, tür, bitiş) içinde
+            r.ekle(adresYaz(a))
+        son
+    son
+    eğer r.boşMu() ise
+        fırlat BağlantıHatası.AdBulunamadı(ad)
+    son
+    döndür r
+son
+
+// Yukarı yuvarlanır: sıfırsa süre gerçekten dolmuştur.
+fonksiyon kalanMs(bitiş: ondalık) -> tam
+    sabit s = bitiş - geçenSüre()
+    döndür eğer s > 0.0 ise enKüçük((s * 1000.0).tam() + 1, 86_400_000) yoksa 0 son
+son
+
+// ==================================================================== sayısal adres
+
+// "192.0.2.7" → 4 bayt, "2001:db8::1" → 16 bayt; değilse `yok`. Sayının başında sıfır olmaz (sekizlik sanan programlar vardır).
+açık fonksiyon adresOku(m: metin) -> dizi<bayt>?
+    döndür eğer m.içerir(":") ise altı(m) yoksa dört(m) son
+son
+
+fonksiyon dört(m: metin) -> dizi<bayt>?
+    sabit p = m.böl(".")
+    eğer p.uzunluk() != 4 ise
+        döndür yok
+    son
+    değişken r: dizi<bayt> = []
+    her x p içinde
+        eğer değil rakamMı(x, 10) veya x.uzunluk() > 3 veya (x.uzunluk() > 1 ve x.ileBaşlar("0")) ise
+            döndür yok
+        son
+        sabit n = x.tam() yakala _ => 256
+        eğer n > 255 ise
+            döndür yok
+        son
+        r.ekle(n.bayt())
+    son
+    döndür r
+son
+
+fonksiyon rakamMı(x: metin, taban: tam) -> mantık
+    her b x.baytlar() içinde
+        eğer değil (b >= 48 ve b <= 57 veya taban == 16 ve (b | 32) >= 97 ve (b | 32) <= 102) ise
+            döndür yanlış
+        son
+    son
+    döndür değil x.boşMu()
+son
+
+fonksiyon altı(m: metin) -> dizi<bayt>?
+    // "::" en çok bir kez, eksik sıfırların yerine.
+    sabit yarı = m.böl("::")
+    eğer yarı.uzunluk() > 2 ise
+        döndür yok
+    son
+    sabit baş = öbekler(yarı[0], yarı.uzunluk() == 1)
+    eğer baş == yok ise
+        döndür yok
+    son
+    eğer yarı.uzunluk() == 1 ise
+        döndür eğer baş.uzunluk() == 16 ise baş yoksa yok son
+    son
+    sabit sonu = öbekler(yarı[1], doğru)
+    eğer sonu == yok ise
+        döndür yok
+    son
+    eğer baş.uzunluk() + sonu.uzunluk() > 14 ise
+        döndür yok
+    son
+    sabit ara: dizi<bayt> = [0; 16 - baş.uzunluk() - sonu.uzunluk()]
+    döndür baş + ara + sonu
+son
+
+// `sonda`: ardında başka öbek yok; son öbek dört noktalı yazılabilir.
+fonksiyon öbekler(m: metin, sonda: mantık) -> dizi<bayt>?
+    değişken r: dizi<bayt> = []
+    eğer m.boşMu() ise
+        döndür r
+    son
+    sabit p = m.böl(":")
+    her i, x p içinde
+        eğer sonda ve i == p.uzunluk() - 1 ve x.içerir(".") ise
+            sabit d = dört(x)
+            eğer d == yok ise
+                döndür yok
+            son
+            r.ekleHepsi(d)
+            devam
+        son
+        eğer değil rakamMı(x, 16) veya x.uzunluk() > 4 ise
+            döndür yok
+        son
+        değişken n = 0
+        her b x.baytlar() içinde
+            n = n * 16 + (eğer b <= 57 ise b.tam() - 48 yoksa (b | 32).tam() - 87 son)
+        son
+        r.ekle((n >> 8).bayt())
+        r.ekle((n & 255).bayt())
+    son
+    döndür r
+son
+
+// RFC 5952: küçük harf, baştaki sıfırlar atılmış, en uzun (en az iki) sıfır öbeği "::".
+fonksiyon adresYaz(a: dizi<bayt>) -> metin
+    değişken p: dizi<metin> = []
+    eğer a.uzunluk() == 4 ise
+        her b a içinde
+            p.ekle("{b}")
+        son
+        döndür p.birleştir(".")
+    son
+    değişken enBaş = -1
+    değişken enBoy = 1
+    değişken boy = 0
+    her i 0..8 içinde
+        sabit n = a[2 * i].tam() * 256 + a[2 * i + 1].tam()
+        p.ekle(n.onaltılı())
+        boy = eğer n == 0 ise boy + 1 yoksa 0 son
+        eğer boy > enBoy ise
+            enBoy = boy
+            enBaş = i + 1 - boy
+        son
+    son
+    eğer enBaş < 0 ise
+        döndür p.birleştir(":")
+    son
+    döndür p.dilim(0, enBaş).birleştir(":") + "::" + p.dilim(enBaş + enBoy, 8).birleştir(":")
+son
+
+// ==================================================================== ad çözme
+
+// `tür`: 1 IPv4, 28 IPv6. Bulunmayan ad boş listedir.
+fonksiyon ara(ad: metin, tür: tam, bitiş: ondalık) -> dizi<dizi<bayt>> fırlatır BağlantıHatası
+    sabit boy = eğer tür == 1 ise 4 yoksa 16 son
+    sabit sayı = adresOku(ad)
+    eğer sayı != yok ise
+        döndür eğer sayı.uzunluk() == boy ise [sayı] yoksa [] son
+    son
+    sabit soru = ağAdı(ad)
+    eğer soru == yok ise
+        fırlat BağlantıHatası.AdBulunamadı(ad)
+    son
+    değişken r: dizi<dizi<bayt>> = []
+    değişken burada = yanlış
+    her satır (dosyaOku("/etc/hosts") yakala _ => "").böl("\n") içinde
+        sabit p = sözcükler(satır.böl("#")[0])
+        eğer p.uzunluk() > 1 ve p.dilim(1, p.uzunluk()).içerir(soru) ise
+            sabit a = adresOku(p[0])
+            eğer a != yok ise
+                burada = doğru
+                eğer a.uzunluk() == boy ise
+                    r.ekle(a)
+                son
+            son
+        son
+    son
+    // Bu bilgisayarın adı dışarıya sorulmaz (RFC 6761).
+    eğer burada ise
+        döndür r
+    son
+    eğer soru == "localhost" veya soru.ileBiter(".localhost") ise
+        döndür eğer tür == 1 ise [[127, 0, 0, 1]] yoksa [] son
+    son
+    döndür dene sor(ad, soru, tür, bitiş)
+son
+
+fonksiyon sözcükler(m: metin) -> dizi<metin>
+    değişken r: dizi<metin> = []
+    her x m.değiştir("\t", " ").değiştir("\r", " ").böl(" ") içinde
+        eğer x != "" ise
+            r.ekle(küçült(x))
+        son
+    son
+    döndür r
+son
+
+fonksiyon küçükBayt(b: bayt) -> bayt
+    döndür eğer b >= 65 ve b <= 90 ise b | 32 yoksa b son
+son
+
+// Yalnız İngilizce harfler: ağ adlarında "I" ile "i" aynıdır.
+fonksiyon küçült(m: metin) -> metin
+    değişken b = m.baytlar()
+    her i 0..b.uzunluk() içinde
+        b[i] = küçükBayt(b[i])
+    son
+    döndür b.metneÇevir() yakala _ => m
+son
+
+// Adın ağdaki yazımı: küçük harfli, İngilizce olmayan harfleri "xn--" yazımına çevrilmiş. Yazımı yanlışsa `yok`.
+açık fonksiyon ağAdı(ad: metin) -> metin?
+    değişken p: dizi<metin> = []
+    sabit çıplak = eğer ad.ileBiter(".") ise ad.parça(0, ad.uzunluk() - 1) yoksa ad son
+    her x çıplak.böl(".") içinde
+        // Önce İngilizce harfler: "I" burada "i" olur, "ı" değil.
+        // Kısa tutulur: çeviri karesel iştir, adres yabancı bir yönlendirmeden de gelebilir.
+        eğer x.uzunluk() > 63 ise
+            döndür yok
+        son
+        değişken e = küçült(x).küçükHarf()
+        eğer e.baytlar().uzunluk() != e.uzunluk() ise
+            e = "xn--" + punycode(e)
+        son
+        sabit b = e.baytlar()
+        eğer b.uzunluk() < 1 veya b.uzunluk() > 63 ise
+            döndür yok
+        son
+        her c b içinde
+            eğer değil (c >= 97 ve c <= 122 veya c >= 48 ve c <= 57 veya c == 45 veya c == 95) ise
+                döndür yok
+            son
+        son
+        p.ekle(e)
+    son
+    // Sonu sayı olan ad, yanlış yazılmış bir sayısal adrestir: "10.0.1".
+    eğer rakamMı(p[-1], 10) ise
+        döndür yok
+    son
+    sabit r = p.birleştir(".")
+    döndür eğer r.uzunluk() > 253 ise yok yoksa r son
+son
+
+// RFC 3492.
+fonksiyon punycode(m: metin) -> metin
+    değişken harfler: dizi<tam> = []
+    değişken r = ""
+    her h m içinde
+        harfler.ekle(h.harfKodu())
+        eğer h.harfKodu() < 128 ise
+            r += h
+        son
+    son
+    sabit düz = r.uzunluk()
+    değişken yazılan = düz
+    eğer düz > 0 ise
+        r += "-"
+    son
+    değişken n = 128
+    değişken fark = 0
+    değişken kayma = 72
+    döngü yazılan < harfler.uzunluk() iken
+        değişken sıradaki = 0x10_ffff
+        her c harfler içinde
+            eğer c >= n ise
+                sıradaki = enKüçük(sıradaki, c)
+            son
+        son
+        fark += (sıradaki - n) * (yazılan + 1)
+        n = sıradaki
+        her c harfler içinde
+            eğer c < n ise
+                fark += 1
+            son
+            eğer c == n ise
+                değişken q = fark
+                değişken k = 36
+                döngü
+                    sabit t = enBüyük(1, enKüçük(26, k - kayma))
+                    eğer q < t ise
+                        dur
+                    son
+                    r += basamak(t + (q - t) % (36 - t))
+                    q = (q - t) / (36 - t)
+                    k += 36
+                son
+                r += basamak(q)
+                // Uyarlama (RFC 3492 §6.1).
+                fark = eğer yazılan == düz ise fark / 700 yoksa fark / 2 son
+                fark += fark / (yazılan + 1)
+                k = 0
+                döngü fark > 455 iken
+                    fark = fark / 35
+                    k += 36
+                son
+                kayma = k + 36 * fark / (fark + 38)
+                fark = 0
+                yazılan += 1
+            son
+        son
+        fark += 1
+        n += 1
+    son
+    döndür r
+son
+
+fonksiyon basamak(x: tam) -> metin
+    döndür "abcdefghijklmnopqrstuvwxyz0123456789".parça(x, x + 1)
+son
+
+fonksiyon adSunucuları() -> dizi<dizi<bayt>>
+    değişken r: dizi<dizi<bayt>> = []
+    her satır (dosyaOku("/etc/resolv.conf") yakala _ => "").böl("\n") içinde
+        sabit p = sözcükler(satır)
+        eğer p.uzunluk() >= 2 ve p[0] == "nameserver" ve r.uzunluk() < 3 ise
+            sabit a = adresOku(p[1])
+            eğer a != yok ise
+                r.ekle(a)
+            son
+        son
+    son
+    döndür eğer r.boşMu() ise [[127, 0, 0, 1]] yoksa r son
+son
+
+fonksiyon sor(ad: metin, soru: metin, tür: tam, bitiş: ondalık) -> dizi<dizi<bayt>> fırlatır BağlantıHatası
+    sabit sunucular = adSunucuları()
+    // Her sunucuya iki tur sorulur; ilk turda beklemek kısa sürer.
+    her sabır [2000, 5000] içinde
+        her s sunucular içinde
+            sabit kalan = enKüçük(sabır, kalanMs(bitiş))
+            eğer kalan < 1 ise
+                fırlat BağlantıHatası.SüreDoldu("ad sunucusu ('{ad}' sorulurken)")
+            son
+            sabit r = dene tekSoru(s, soru, tür, kalan)
+            eğer r != yok ise
+                döndür r
+            son
+        son
+    son
+    // Süre dolmadan bütün sunucular bitti: ulaşılamıyor ya da bilemediler.
+    fırlat BağlantıHatası.Bağlanılamadı("ad sunucusu ('{ad}' sorulurken)", "hiçbiri yanıt vermedi, internet bağlantısını denetleyin")
+son
+
+fonksiyon sayı16(v: dilim<bayt>, i: tam) -> tam
+    döndür v[i].tam() * 256 + v[i + 1].tam()
+son
+
+fonksiyon ekle16(değiştir r: dizi<bayt>, x: tam)
+    r.ekle((x >> 8).bayt())
+    r.ekle((x & 255).bayt())
+son
+
+// Tek sunucuya tek soru. `yok`: yanıt alınamadı ya da sunucu bilemedi, sıradaki denensin.
+fonksiyon tekSoru(sunucu: dizi<bayt>, soru: metin, tür: tam, ms: tam) -> dizi<dizi<bayt>>? fırlatır BağlantıHatası
+    // Numara tahmin edilemez: araya giren biri sahte yanıtı tutturamasın (RFC 5452). Kaynak kapıyı işletim sistemi rastgele seçer.
+    değişken p = şifre.rastgeleBaytlar(2) + [1, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+    her x soru.böl(".") içinde
+        p.ekle(x.uzunluk().bayt())
+        p.ekleHepsi(x.baytlar())
+    son
+    p.ekle(0)
+    ekle16(değiştir p, tür)
+    ekle16(değiştir p, 1)
+    sabit bitiş = geçenSüre() + ms.ondalık() / 1000.0
+    sabit no = uçBağlan(sunucu, 53, 1, ms)
+    // Ortamda ağ hiç yok (tarayıcı): başka sunucu denemek ya da bağlantıyı denetletmek boşunadır.
+    eğer no == -38 ise
+        fırlat BağlantıHatası.Bağlanılamadı("'{soru}'", açıkla(38))
+    son
+    eğer no < 0 ise
+        döndür yok
+    son
+    değişken uç = Bağlantı(no, "", "", enBüyük(1, kalanMs(bitiş)))
+    uç.yaz(p) yakala _ => döndür yok
+    değişken tampon: dizi<bayt> = [0; 4096]
+    döngü
+        sabit kalan = kalanMs(bitiş)
+        eğer kalan < 1 ise
+            döndür yok
+        son
+        uç.süreVer(kalan)
+        // Çekirdek süreyi bir iki milisaniye erken bitirebilir: kalan süreye yine bakılır.
+        sabit n = uç.oku(değiştir tampon) yakala
+            SüreDoldu(_) => devam
+            yoksa => döndür yok
+        son
+        // Başkasının yanıtı atlanır, beklemek sürer.
+        eğer n >= p.uzunluk() ve bizimMi(tampon[0..n], p) ise
+            eğer tampon[2] & 2 != 0 ise
+                döndür uzunSoru(sunucu, p, tür, enBüyük(1, kalanMs(bitiş)))
+            son
+            döndür yanıtOku(tampon[0..n], p, tür)
+        son
+    son
+son
+
+// Yanıt mı, numarası ve sorusu sorduğumuzla aynı mı.
+fonksiyon bizimMi(v: dilim<bayt>, p: dizi<bayt>) -> mantık
+    eğer v[0] != p[0] veya v[1] != p[1] veya v[2] & 0xf8 != 0x80 veya sayı16(v, 4) != 1 ise
+        döndür yanlış
+    son
+    her i 12..p.uzunluk() içinde
+        // Sunucu adı büyük harfle geri yazabilir.
+        eğer küçükBayt(v[i]) != p[i] ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// Tek pakete sığmayan yanıt: aynı soru TCP ile (RFC 7766).
+fonksiyon uzunSoru(sunucu: dizi<bayt>, p: dizi<bayt>, tür: tam, ms: tam) -> dizi<dizi<bayt>>?
+    sabit bitiş = geçenSüre() + ms.ondalık() / 1000.0
+    sabit no = uçBağlan(sunucu, 53, 0, ms)
+    eğer no < 0 ise
+        döndür yok
+    son
+    değişken uç = Bağlantı(no, "", "", enBüyük(1, kalanMs(bitiş)))
+    değişken gidecek: dizi<bayt> = []
+    ekle16(değiştir gidecek, p.uzunluk())
+    uç.yaz(gidecek + p) yakala _ => döndür yok
+    değişken gelen: dizi<bayt> = []
+    değişken tampon: dizi<bayt> = [0; 4096]
+    döngü gelen.uzunluk() < 2 veya gelen.uzunluk() < 2 + sayı16(gelen, 0) iken
+        sabit kalan = kalanMs(bitiş)
+        eğer kalan < 1 ise
+            döndür yok
+        son
+        uç.süreVer(kalan)
+        sabit n = uç.oku(değiştir tampon) yakala
+            SüreDoldu(_) => devam
+            yoksa => döndür yok
+        son
+        eğer n == 0 ise
+            döndür yok
+        son
+        gelen.ekleHepsi(tampon.dilim(0, n))
+    son
+    sabit v = gelen.dilim(2, 2 + sayı16(gelen, 0))
+    eğer v.uzunluk() < p.uzunluk() veya değil bizimMi(v, p) ise
+        döndür yok
+    son
+    döndür yanıtOku(v, p, tür)
+son
+
+// Yanıttan okunan ad (yazılırken kısaltılmış olabilir) ve ardındaki yer. Adlar ağdaki baytlarıyla, küçük harfe çevrilip karşılaştırılır.
+yapı Okunan
+    ad: dizi<bayt>
+    yer: tam
+son
+
+fonksiyon adOku(v: dilim<bayt>, baş: tam) -> Okunan?
+    değişken ad: dizi<bayt> = []
+    değişken i = baş
+    değişken ardı = -1
+    // Gösterge yalnız geriye, okunan parçanın başından da önceye olabilir: döngü kurulamaz. İlk 12 bayt ad içermez.
+    değişken enSon = baş
+    döngü
+        eğer i >= v.uzunluk() ise
+            döndür yok
+        son
+        sabit n = v[i].tam()
+        eğer n == 0 ise
+            döndür Okunan(ad, eğer ardı < 0 ise i + 1 yoksa ardı son)
+        son
+        eğer n >= 0xc0 ise
+            eğer i + 1 >= v.uzunluk() ise
+                döndür yok
+            son
+            ardı = eğer ardı < 0 ise i + 2 yoksa ardı son
+            sabit yeni = (n & 63) * 256 + v[i + 1].tam()
+            eğer yeni >= enSon veya yeni < 12 ise
+                döndür yok
+            son
+            enSon = yeni
+            i = yeni
+        yoksa
+            eğer n > 63 veya i + 1 + n > v.uzunluk() ise
+                döndür yok
+            son
+            her j i..i + 1 + n içinde
+                ad.ekle(küçükBayt(v[j]))
+            son
+            i += 1 + n
+        son
+        eğer ad.uzunluk() > 254 ise
+            döndür yok
+        son
+    son
+son
+
+yapı Kayıt
+    ad: dizi<bayt>
+    tür: tam
+    baş: tam
+    boy: tam
+son
+
+fonksiyon yanıtOku(v: dilim<bayt>, p: dizi<bayt>, tür: tam) -> dizi<dizi<bayt>>?
+    // 3: böyle bir ad yok. Öbür hatalarda sıradaki sunucu bilebilir.
+    sabit kod = v[3] & 15
+    eğer kod != 0 ise
+        döndür eğer kod == 3 ise [] yoksa yok son
+    son
+    değişken kayıtlar: dizi<Kayıt> = []
+    değişken i = p.uzunluk()
+    her _j 0..sayı16(v, 6) içinde
+        sabit a = adOku(v, i)
+        eğer a == yok ise
+            döndür yok
+        son
+        i = a.yer
+        eğer i + 10 > v.uzunluk() ise
+            döndür yok
+        son
+        sabit boy = sayı16(v, i + 8)
+        eğer i + 10 + boy > v.uzunluk() ise
+            döndür yok
+        son
+        eğer sayı16(v, i + 2) == 1 ise
+            kayıtlar.ekle(Kayıt(a.ad, sayı16(v, i), i + 10, boy))
+        son
+        i += 10 + boy
+    son
+    // Takma adlar (CNAME) izlenir; yalnız sorduğumuz adın zincirindeki adresler alınır.
+    // Sorunun adı 12. bayttan başlar; ardında sıfır, tür ve sınıf vardır.
+    değişken ad = p.dilim(12, p.uzunluk() - 5)
+    her _tur 0..9 içinde
+        değişken r: dizi<dizi<bayt>> = []
+        değişken takma: dizi<bayt>? = yok
+        her k kayıtlar içinde
+            eğer k.ad != ad ise
+                devam
+            son
+            eğer k.tür == tür ve k.boy == (eğer tür == 1 ise 4 yoksa 16 son) ise
+                değişken a: dizi<bayt> = []
+                her j k.baş..k.baş + k.boy içinde
+                    a.ekle(v[j])
+                son
+                r.ekle(a)
+            son
+            eğer k.tür == 5 ise
+                sabit t = adOku(v, k.baş)
+                eğer t == yok ise
+                    döndür yok
+                son
+                takma = t.ad
+            son
+        son
+        eğer değil r.boşMu() ise
+            döndür r
+        son
+        eğer takma == yok ise
+            döndür []
+        son
+        ad = takma
+    son
+    döndür []
+son

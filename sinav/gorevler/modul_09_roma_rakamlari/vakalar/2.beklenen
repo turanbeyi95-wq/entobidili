@@ -1,0 +1,10 @@
+1 → I
+3999 → MMMCMXCIX
+4000 → aralık dışı (4000): 1 ile 3999 arasında olmalı: 4000
+-1 → aralık dışı (-1): 1 ile 3999 arasında olmalı: -1
+'MMMCMXCIX' → 3999
+'MMMM' → standart değil (MMMM): kurala uymayan yazım: MMMM
+'I' → 1
+'i' → 1
+'MMMDCCCLXXXVIII' → 3888
+3888 → MMMDCCCLXXXVIII

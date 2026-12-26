@@ -1,0 +1,51 @@
+// A1'in önerdiği yazımlar: iç içe kalıp yerine önce ada bağla, sonra kolda 'eşle' ile ayır;
+// durumları çok kollu 'yakala' ayırır. Beklenenler Python int() ile (64 bit sınırı) üretildi.
+fonksiyon tür(m: metin) -> metin
+    eşle m.tam()
+        Tamam(v) => döndür "sayı {v}"
+        Hatalı(h) =>
+            eşle h
+                Boş => döndür "boş"
+                Geçersiz(g, _) => döndür "geçersiz {g}"
+                Taşma(g) => döndür "taşma {g}"
+            son
+    son
+son
+her m ["12", "", "x", "99999999999999999999"] içinde
+    yaz(tür(m))
+    değişken n = m.tam() yakala h
+        Boş => 0
+        yoksa => -1
+    son
+    yaz(n)
+son
+// Genel Hata'da tip ve durum birlikte: 'DosyaHatası.Bulunamadı' yalnız o durumu tutar.
+çeşit AyarHatası uygula HataTürü
+    Eksik(alan: metin)
+    fonksiyon mesaj(öz) -> metin
+        döndür "ayar eksik"
+    son
+son
+fonksiyon ayarOku(n: tam) -> tam fırlatır Hata
+    eğer n == 0 ise
+        döndür dene dosyaOku("/yok/ayar.txt").uzunluk()
+    son
+    fırlat AyarHatası.Eksik("ad")
+son
+her n 0..2 içinde
+    değişken a = ayarOku(n) yakala h
+        DosyaHatası.Bulunamadı => 1
+        yoksa => 2
+    son
+    yaz(a)
+son
+//> sayı 12
+//> 12
+//> boş
+//> 0
+//> geçersiz x
+//> -1
+//> taşma 99999999999999999999
+//> -1
+//> 1
+//> 2

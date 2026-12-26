@@ -1,0 +1,57 @@
+// `olarak "…"` (öneri 022, adım 4): alanın, durumun ve durum alanının verideki adı. Programda kendi adıyla kullanılır.
+kullan standart/json
+
+yapı Kullanıcı uygula Kaydedilebilir
+    ad: metin olarak "first_name"
+    soyad: metin olarak "last_name" = "?"
+    etiketler: dizi<metin>? olarak "tag \"x\" \{y\}\n" = yok
+    renk: Renk = Renk.Kırmızı
+son
+
+çeşit Renk uygula Kaydedilebilir
+    Kırmızı olarak "red"
+    Özel(k: bayt olarak "r", y: bayt, m: bayt olarak "b") olarak "custom"
+    Mavi
+son
+
+// Genel tipte de; iki alanın adları yer değiştirebilir.
+yapı Çift<T> uygula Kaydedilebilir
+    a: T olarak "b"
+    b: T olarak "a"
+son
+
+// `olarak` ad olarak serbest kalır.
+yapı Eski uygula Kaydedilebilir
+    olarak: tam olarak "olarak"
+son
+
+sabit k = Kullanıcı("Ayşe", etiketler: ["a"], renk: Renk.Özel(1, 2, 3))
+yaz(k)
+yaz(json.yaz(k))
+yaz(dene json.oku<Kullanıcı>(json.yaz(k)) == k)
+yaz(dene json.oku<Kullanıcı>("\{\"first_name\":\"Can\",\"ad\":\"yok sayılır\",\"renk\":\"red\"\}"))
+yaz(json.yaz(Çift(1, 2)), dene json.oku<Çift<metin>>("\{\"a\":\"x\",\"b\":\"y\"\}"))
+yaz(json.yaz(Eski(5)), json.yaz([Renk.Kırmızı, Renk.Mavi]))
+
+// Hata yolunda verideki ad görünür.
+fonksiyon dene_(m: metin)
+    json.oku<Kullanıcı>(m) yakala h => yaz(h.mesaj())
+son
+dene_("\{\"ad\":\"Can\"\}")
+dene_("\{\"first_name\":1\}")
+dene_("\{\"first_name\":\"\",\"first_name\":\"\"\}")
+dene_("\{\"first_name\":\"\",\"renk\":\"Kırmızı\"\}")
+dene_("\{\"first_name\":\"\",\"renk\":\{\"custom\":\{\"r\":1,\"y\":2,\"m\":3\}\}\}")
+dene_("\{\"first_name\":\"\",\"renk\":\{\"custom\":\{\"r\":300\}\}\}")
+//> Kullanıcı(ad: "Ayşe", soyad: "?", etiketler: ["a"], renk: Özel(1, 2, 3))
+//> {"first_name":"Ayşe","last_name":"?","tag \"x\" {y}\n":["a"],"renk":{"custom":{"r":1,"y":2,"b":3}}}
+//> doğru
+//> Kullanıcı(ad: "Can", soyad: "?", etiketler: yok, renk: Kırmızı)
+//> {"b":1,"a":2} Çift(a: "y", b: "x")
+//> {"olarak":5} ["red","Mavi"]
+//> first_name: bu alan verilmemiş
+//> first_name: metin bekleniyordu, sayı bulundu
+//> first_name: bu alan iki kez verilmiş
+//> renk: 'Kırmızı' diye bir durum yok; olabilecekler: red, custom, Mavi
+//> renk.custom.b: bu alan verilmemiş
+//> renk.custom.r: 0 ile 255 arasında tam sayı bekleniyordu, 300 bulundu

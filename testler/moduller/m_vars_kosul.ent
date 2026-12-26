@@ -1,0 +1,18 @@
+sabit İÇ1 = 4
+sabit İÇ2 = 5
+açık sabit DIŞ = 6
+açık fonksiyon f(n: tam = eşle DIŞ
+    6 => İÇ1
+    yoksa => 1
+son) -> tam
+    döndür n
+son
+açık fonksiyon g(n: tam = eğer DIŞ > 3 ise 1 yoksa İÇ2 son) -> tam
+    döndür n
+son
+açık fonksiyon h(n: tam = eşle "4".tam()
+    Tamam(İÇ1) => İÇ1
+    Hatalı(_) => DIŞ
+son) -> tam
+    döndür n
+son

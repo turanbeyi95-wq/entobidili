@@ -1,0 +1,18 @@
+// b04: döngü … son içinde geri dönüş kenarı
+fonksiyon f(x: tam?)
+    değişken y = x
+    eğer y == yok ise
+        döndür
+    son
+    değişken n = 0
+    döngü
+        yaz(y + 1)
+        y = yok
+        n += 1
+        eğer n > 2 ise
+            dur
+        son
+    son
+son
+f(1)
+//! hata: 'tam?' ve 'tam'

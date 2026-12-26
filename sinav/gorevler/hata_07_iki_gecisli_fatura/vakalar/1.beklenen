@@ -1,0 +1,11 @@
+kalemler:
+  Defter: 3 x 12,50 = 37,50
+  Kalem: 10 x 2,50 = 25,00
+  Boya kalemi: 12 x 7,99 = 95,88
+hatalı satırlar:
+  3. satır: ürün adı boş
+  4. satır: adet tam sayı değil: "iki"
+  5. satır: fiyat boş
+  6. satır: fiyat negatif: "-4"
+  7. satır: 3 alan bekleniyordu, 2 alan var
+toplam: 158,38 (3 kalem, 5 hatalı satır)

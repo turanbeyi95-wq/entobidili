@@ -1,0 +1,25 @@
+// Aynı içerik aynı sonucu verir: eşitlik, dizinin bellekte paylaşılıp paylaşılmadığına bağlı değildir (SayıDeğil kendine eşit olmaz).
+yapı Kap
+    x: ondalık?
+    alt: dizi<Kap>
+son
+değişken n = 0.0 / 0.0
+değişken a = [n]
+değişken b = a
+yaz(a == b, a == a, [n] == [n], a == a.kopya())
+//> yanlış yanlış yanlış yanlış
+değişken k = Kap(1.5, [Kap(yok, [])])
+değişken m = k
+yaz(k == m, k == Kap(1.5, [Kap(yok, [])]))
+//> doğru doğru
+k = Kap(1.5, [Kap(n, [])])
+m = k
+yaz(k == m, [k] == [m], ["a": k] == ["a": m])
+//> yanlış yanlış yanlış
+// enBüyük ve enKüçük: SayıDeğil yok sayılır, -0.0 < 0.0; sıra sonucu değiştirmez.
+yaz(enBüyük(0.0, -0.0), enBüyük(-0.0, 0.0), enKüçük(0.0, -0.0), enKüçük(-0.0, 0.0))
+//> 0.0 0.0 -0.0 -0.0
+yaz(enBüyük(n, 1.0), enBüyük(1.0, n), enKüçük(n, 1.0), enKüçük(1.0, n), enBüyük(n, n))
+//> 1.0 1.0 1.0 1.0 SayıDeğil
+yaz(enBüyük(-2.5, 1.0), enKüçük(-2.5, 1.0), enBüyük(3.0, 3.0))
+//> 1.0 -2.5 3.0

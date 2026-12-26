@@ -1,0 +1,5 @@
+// Yerinde sıralayan işlev değer döndürmez; öneri hazır işlevin imzasını değiştirmeyi söylemez.
+değişken ş = ["Van", "Bursa"]
+yaz(ş.sırala())
+//! hata sayısı: 1
+//! hata: önce ayrı satırda çağırın: ş.sırala(...), sonra ş adını kullanın

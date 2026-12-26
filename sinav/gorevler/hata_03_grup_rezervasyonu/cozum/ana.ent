@@ -1,0 +1,136 @@
+sabit SIRALAR = "ABCDEF"
+sabit RAKAMLAR = "0123456789"
+
+çeşit RezervasyonHatası uygula HataTürü
+    Biçim
+    BilinmeyenKomut(sözcük: metin)
+    GeçersizKoltuk(kod: metin)
+    Tekrar(kod: metin)
+    Dolu(kod: metin, sahip: metin)
+    AdınaDeğil(ad: metin, kod: metin)
+    Koltuk(sıra: tam, hata: RezervasyonHatası)
+
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Biçim => döndür "biçim hatası"
+            BilinmeyenKomut(s) => döndür "bilinmeyen komut: \"{s}\""
+            GeçersizKoltuk(k) => döndür "geçersiz koltuk: \"{k}\""
+            Tekrar(k) => döndür "tekrarlanan koltuk: {k}"
+            Dolu(k, s) => döndür "dolu: {k} ({s})"
+            AdınaDeğil(a, k) => döndür "{a} adına değil: {k}"
+            Koltuk(i, h) => döndür "{i}. koltuk: " + h.mesaj()
+        son
+    son
+son
+
+değişken salon: harita<metin, metin> = [:] // koltuk kodu → sahibi
+
+fonksiyon kodDenetle(kod: metin) fırlatır RezervasyonHatası
+    eğer kod.uzunluk() < 2 veya değil SIRALAR.içerir(kod[0]) ise
+        fırlat GeçersizKoltuk(kod)
+    son
+    değişken numara = kod.parça(1, kod.uzunluk())
+    her h numara içinde
+        eğer değil RAKAMLAR.içerir(h) ise
+            fırlat GeçersizKoltuk(kod)
+        son
+    son
+    değişken n = numara.tam() yakala _ => 0
+    eğer n < 1 veya n > 10 ise
+        fırlat GeçersizKoltuk(kod)
+    son
+son
+
+fonksiyon koltukDenetle(ayır: mantık, ad: metin, kod: metin, görülen: dizi<metin>) fırlatır RezervasyonHatası
+    dene kodDenetle(kod)
+    eğer görülen.içerir(kod) ise
+        fırlat Tekrar(kod)
+    son
+    değişken sahip = salon.al(kod)
+    eğer ayır ise
+        eğer sahip != yok ise
+            fırlat Dolu(kod, sahip)
+        son
+    yoksa eğer sahip != ad ise
+        fırlat AdınaDeğil(ad, kod)
+    son
+son
+
+// Ya hep ya hiç: önce bütün kodlar denetlenir, hepsi geçerse salon değişir.
+fonksiyon ayırVeyaİptal(ayır: mantık, ad: metin, kodlar: dizi<metin>) fırlatır RezervasyonHatası
+    değişken görülen: dizi<metin> = []
+    her i, kod kodlar içinde
+        koltukDenetle(ayır, ad, kod, görülen) yakala h => fırlat Koltuk(i + 1, h)
+        görülen.ekle(kod)
+    son
+    her kod kodlar içinde
+        eğer ayır ise
+            salon[kod] = ad
+        yoksa
+            salon.sil(kod)
+        son
+    son
+son
+
+fonksiyon liste()
+    // Salon sırayla dolaşılır: her müşterinin koltukları kendiliğinden sıralı gelir.
+    değişken müşteriler: harita<metin, dizi<metin>> = [:]
+    her sıra SIRALAR içinde
+        her n 1..=10 içinde
+            değişken kod = "{sıra}{n}"
+            değişken sahip = salon.al(kod)
+            eğer sahip != yok ise
+                eğer değil müşteriler.içerir(sahip) ise
+                    müşteriler[sahip] = []
+                son
+                müşteriler[sahip].ekle(kod)
+            son
+        son
+    son
+    eğer müşteriler.boşMu() ise
+        yaz("liste boş")
+        döndür
+    son
+    değişken adlar = müşteriler.anahtarlar()
+    adlar.sırala()
+    her ad adlar içinde
+        yaz("{ad}: " + müşteriler[ad].birleştir(" "))
+    son
+son
+
+fonksiyon komut(p: dizi<metin>) fırlatır RezervasyonHatası
+    eşle p[0]
+        "ayır", "iptal" =>
+            eğer p.uzunluk() < 3 ise
+                fırlat Biçim
+            son
+            dene ayırVeyaİptal(p[0] == "ayır", p[1], p.dilim(2, p.uzunluk()))
+        "liste" =>
+            eğer p.uzunluk() != 1 ise
+                fırlat Biçim
+            son
+            liste()
+        yoksa => fırlat BilinmeyenKomut(p[0])
+    son
+son
+
+değişken satırNo = 0
+değişken reddedilen = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    satırNo += 1
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    eşle komut(s.böl(" "))
+        Tamam(_) => devam
+        Hatalı(h) =>
+            reddedilen += 1
+            yaz("{satırNo}. satır: {h.mesaj()}")
+    son
+son
+yaz("dolu: {salon.uzunluk()}, reddedilen: {reddedilen}")

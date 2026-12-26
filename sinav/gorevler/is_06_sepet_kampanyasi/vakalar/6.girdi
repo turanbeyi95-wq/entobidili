@@ -1,0 +1,15 @@
+ÜRÜN;Dizüstü Bilgisayar;elektronik;3;45999,90
+ÜRÜN;Fare;elektronik;12;249,99
+ÜRÜN;Klavye;elektronik;5;749,50
+KAMPANYA;ÇOKLU;Fare;4;3
+KAMPANYA;ÇOKLU;Klavye;6;5
+KAMPANYA;YÜZDE;elektronik;7
+KAMPANYA;SEPET;100000;2500
+KAMPANYA;SEPET;150000;5000
+KAMPANYA;SEPET;120000;2500
+ÜRÜN;Kablo;aksesuar;10;0,04
+ÜRÜN;Etiket;aksesuar;1;0,04
+KAMPANYA;YÜZDE;aksesuar;10
+ÜRÜN;Vida;hırdavat;10000;0,15
+KAMPANYA;ÇOKLU;Vida;100;99
+KAMPANYA;YÜZDE;hırdavat;1

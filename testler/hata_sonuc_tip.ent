@@ -1,0 +1,105 @@
+// Öneri 001, 4.5: genel Hata asıl tipi korur; tip kalıbı, durum kalıbı, h.neden(), h.iz().
+çeşit OkumaHatası uygula HataTürü
+    Bulunamadı(yol: metin)
+    İzinYok(yol: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bulunamadı(y) => döndür "'{y}' bulunamadı"
+            İzinYok(y) => döndür "'{y}' için izin yok"
+        son
+    son
+son
+
+yapı ZamanAşımı uygula HataTürü
+    süre: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "{öz.süre} sn içinde yanıt yok"
+    son
+son
+
+çeşit AyarHatası uygula HataTürü
+    sarar Dosya(hata: OkumaHatası)
+    Eksik(alan: metin)
+    fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Dosya(h) => döndür "ayar dosyası: " + h.mesaj()
+            Eksik(a) => döndür "ayarda '{a}' yok"
+        son
+    son
+son
+
+fonksiyon oku(yol: metin) -> metin fırlatır OkumaHatası
+    eğer yol == "gizli" ise
+        fırlat OkumaHatası.İzinYok(yol)
+    son
+    fırlat OkumaHatası.Bulunamadı(yol)
+son
+
+fonksiyon ayar(yol: metin) -> metin fırlatır AyarHatası
+    döndür dene oku(yol)
+son
+
+fonksiyon bekle() -> tam fırlatır ZamanAşımı
+    fırlat ZamanAşımı(30)
+son
+
+fonksiyon işle(n: tam) -> metin fırlatır Hata
+    eğer n == 0 ise
+        döndür dene oku("a.txt")
+    yoksa eğer n == 1 ise
+        döndür dene oku("gizli")
+    yoksa eğer n == 2 ise
+        dene bekle()
+    yoksa eğer n == 3 ise
+        döndür dene ayar("b.txt")
+    son
+    fırlat "düz hata"
+son
+
+her n 0..5 içinde
+    değişken s = işle(n) yakala h
+        OkumaHatası.Bulunamadı(y) => "yok: " + y
+        OkumaHatası(d) => "başka dosya hatası: " + d.mesaj()
+        ZamanAşımı(z) => "zaman: {z.süre}"
+        yoksa => "diğer: " + h.mesaj()
+    son
+    yaz(s)
+son
+
+// neden zinciri
+değişken s3 = işle(3) yakala h => h.mesaj() + " / neden: " + (h.neden()?.mesaj() ?? "-")
+yaz(s3)
+değişken s4 = işle(4) yakala h => h.mesaj() + " / neden: " + (h.neden()?.mesaj() ?? "-")
+yaz(s4)
+yaz(işle(1) yakala h => h.iz())
+// Sarılmış hatanın durumu ve neden zinciri
+değişken s5 = işle(3) yakala h
+    AyarHatası.Dosya(d) => "ayar/dosya: " + d.mesaj()
+    yoksa => "?"
+son
+yaz(s5)
+// İz, araya başka hatalar girse de hataya bağlı kalır.
+değişken ilk = işle(0)
+her i 0..5 içinde
+    değişken _x = işle(4) yakala _ => ""
+son
+eşle ilk
+    Hatalı(h) => yaz(h.iz())
+    Tamam(_) => yaz("?")
+son
+yaz(Hata("x"))
+yaz(Hata(mesaj: "y") == Hata("y"))
+//> yok: a.txt
+//> başka dosya hatası: 'gizli' için izin yok
+//> zaman: 30
+//> diğer: ayar dosyası: 'b.txt' bulunamadı
+//> diğer: düz hata
+//> ayar dosyası: 'b.txt' bulunamadı / neden: 'b.txt' bulunamadı
+//> düz hata / neden: -
+//> fırlatıldı  hata_sonuc_tip.ent:33  oku
+//> iletildi    hata_sonuc_tip.ent:50  işle
+//> ayar/dosya: 'b.txt' bulunamadı
+//> fırlatıldı  hata_sonuc_tip.ent:35  oku
+//> iletildi    hata_sonuc_tip.ent:48  işle
+//> Hata(mesaj: "x")
+//> doğru

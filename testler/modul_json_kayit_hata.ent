@@ -1,0 +1,65 @@
+// Öneri 022: kaydedilemeyen tipler.
+//! hata: 'B' kaydedilemez: 'a' alanındaki 'A' tipi 'Kaydedilebilir' değil
+//! hata: 'B' kaydedilemez: 'f' alanındaki 'fonksiyon(tam) -> tam' tipi 'Kaydedilebilir' değil
+//! hata: 'B' kaydedilemez: 'g' alanındaki 'A' tipi 'Kaydedilebilir' değil
+//! hata: kopyasız 'S' kaydedilemez
+//! hata: 'Ş' kaydedilemez: 'a' alanındaki 'A' tipi 'Kaydedilebilir' değil
+//! hata: 'Yaz' kaydedilemez: 'd' alanındaki 'A' tipi 'Kaydedilebilir' değil
+//! hata: 'yaz' için 'A' tipi uygun değil
+//! hata: içindeki 'A' kaydedilemiyor
+//! hata: 'oku' için 'dizi<A>' tipi uygun değil
+//! hata: 'oku' kullanımında 'T' tipi çıkarılamadı
+//! hata: 'Genel' kaydedilemez: 'e' alanındaki 'A' tipi 'Kaydedilebilir' değil
+//! hata: T: Kaydedilebilir
+//! hata sayısı: 13
+kullan standart/json
+yapı A
+    x: tam
+son
+yapı B uygula Kaydedilebilir
+    a: A
+    f: fonksiyon(tam) -> tam
+    g: dizi<dizi<A>>
+    e: dizi<tam>?
+son
+yapı C<T> uygula Kaydedilebilir
+    t: T
+son
+kopyasız yapı S uygula Kaydedilebilir
+    t: tam
+son
+çeşit Ş uygula Kaydedilebilir
+    X(a: A)
+    Y
+son
+yapı Yaz uygula Kaydedilebilir
+    d: C<A>
+son
+// Kendi tanımında hatalı olan tipi kullanan yapıda ikinci hata yok.
+yapı Taşıyan uygula Kaydedilebilir
+    ş: Ş
+    y: dizi<Yaz>
+son
+çeşit E<T> uygula Kaydedilebilir
+    Dolu(x: T)
+    Boş
+son
+yapı Genel uygula Kaydedilebilir
+    e: E<A>
+son
+fonksiyon kısıtsız<T>(x: T) -> metin
+    döndür json.yaz(x)
+son
+yapı Uzun uygula Kaydedilebilir
+    m: metin
+
+    fonksiyon mesaj(öz) -> metin
+        döndür öz.m
+    son
+son
+yaz(json.yaz(A(1)))
+yaz(json.oku<A>("1") yakala _ => A(1))
+yaz(json.yaz(C(A(1))))
+yaz(json.oku<dizi<A>>("1") yakala _ => [])
+yaz(json.oku("1") yakala _ => 1)
+sabit x: tam = json.oku("1") yakala _ => 1

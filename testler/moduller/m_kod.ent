@@ -1,0 +1,5 @@
+// Öneri 002: açık adı olan dosyada çalışan kod (D003)
+yaz("yüklendi")
+açık fonksiyon f() -> tam
+    döndür 1
+son

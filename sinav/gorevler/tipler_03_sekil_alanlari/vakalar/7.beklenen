@@ -1,0 +1,6 @@
+1. dikdörtgen: alan 4.00, çevre 8.00
+2. kare: alan 4.00, çevre 8.00
+3. üçgen: alan 6.00, çevre 12.00
+4. dikdörtgen: alan 6.00, çevre 10.00
+büyükten küçüğe: dikdörtgen 6.00, üçgen 6.00, kare 4.00, dikdörtgen 4.00
+toplam alan: 20.00

@@ -1,0 +1,17 @@
+sabit VARSAYILAN_KDV = 20
+
+fonksiyon fiyat(tutar: ondalık, kdv: tam = VARSAYILAN_KDV, indirim: ondalık = 0) -> ondalık
+    döndür tutar * (1 + kdv / 100.0) - indirim
+son
+yaz(fiyat(100), fiyat(100, 50), fiyat(100, indirim: 5), fiyat(indirim: 1, tutar: 10, kdv: 0))
+
+yapı Selamlayıcı
+    ad: metin
+    fonksiyon selam(öz, ek: metin = "!", tekrar: tam = 1) -> metin
+        döndür ("Merhaba {öz.ad}" + ek).tekrarla(tekrar)
+    son
+son
+değişken s = Selamlayıcı("Can")
+yaz(s.selam(), s.selam("?"), s.selam(tekrar: 2))
+//> 120.0 150.0 115.0 9.0
+//> Merhaba Can! Merhaba Can? Merhaba Can!Merhaba Can!

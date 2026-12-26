@@ -1,0 +1,35 @@
+{
+  "kimlik": "standart_10_plaka",
+  "kategori": "standart",
+  "baslik": "Plaka denetimi",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "desen",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_buyuk_harf",
+    "tam_eslesme"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "i → I (Türkçe büyük harf İ verir). Arap rakamı rakam değildir. Baştaki ve sondaki boşluk geçersiz.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet kör inceleme ajanı",
+    "kaynak": "desen görevleri, tek ajan",
+    "tarih": "2026-12-25",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yakalanmayan yanlış çözümler ve metinde eksik cümleler bildirildi.",
+    "degisiklik": "Metne boşluk cümlesi; vaka 6 (tek yanda boşluk, sekme).",
+    "son_dogrulama": "Kör Python ve Entobi çözümleri değişiklikten sonraki bütün vakalarda yeniden koşuldu: doğru.",
+    "icerik_sha": "1f718c6d87a1"
+  }
+}

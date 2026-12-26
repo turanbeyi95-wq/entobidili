@@ -1,0 +1,27 @@
+// İnceleme bulgusu (A3'ün izi): iso() yılı dört rakamla yazmıyordu (Tarih(26, 3, 15).iso() → "26-03-15T00:00:00").
+// Bu ISO 8601 değil; A3'ten sonra yılı dört rakam isteyen tarihÇözümle de kendi iso() çıktısını reddediyordu.
+// Artık yıl sıfırla dört rakama tamamlanır ve gidiş-dönüş tutar. Beklenenler Python datetime.isoformat ve
+// fromisoformat ile üretildi (0 yılı Python'da yok: "%04d" biçimiyle).
+kullan standart/zaman
+
+değişken tarihler = [
+    zaman.Tarih(26, 3, 15),
+    zaman.Tarih(999, 12, 31, 23, 59, 0),
+    zaman.Tarih(1, 1, 1, 0, 0, 1),
+    zaman.Tarih(0, 2, 29),
+    zaman.Tarih(2026, 3, 15, 9, 5, 7),
+    zaman.Tarih(9999, 12, 31, 23, 59, 59),
+]
+her t tarihler içinde
+    değişken m = t.iso()
+    eşle zaman.tarihÇözümle(m)
+        Tamam(d) => yaz("{m} geri okundu: {d.yıl} {d.ay} {d.gün} {d.saat} {d.dakika} {d.saniye}")
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+//> 0026-03-15T00:00:00 geri okundu: 26 3 15 0 0 0
+//> 0999-12-31T23:59:00 geri okundu: 999 12 31 23 59 0
+//> 0001-01-01T00:00:01 geri okundu: 1 1 1 0 0 1
+//> 0000-02-29T00:00:00 geri okundu: 0 2 29 0 0 0
+//> 2026-03-15T09:05:07 geri okundu: 2026 3 15 9 5 7
+//> 9999-12-31T23:59:59 geri okundu: 9999 12 31 23 59 59

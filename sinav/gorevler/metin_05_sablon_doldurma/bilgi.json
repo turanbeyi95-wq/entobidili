@@ -1,0 +1,51 @@
+{
+  "kimlik": "metin_05_sablon_doldurma",
+  "kategori": "metin",
+  "baslik": "Şablon doldurma",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "oku_dosya_sonu",
+    "dongu_iken",
+    "dur_devam",
+    "fonksiyon",
+    "harita",
+    "dizi",
+    "metin_kacis",
+    "metin_ici_ifade",
+    "metin_yontemleri",
+    "turkce_harf",
+    "esle_metin",
+    "yapi",
+    "yok_guvenligi"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "metin_suslu",
+    "bul_eksi_bir",
+    "turkce_buyuk_harf"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Çıktıda süslü parantez var: Entobi metninde '{' metin içi ifade başlatır, düz süslü parantez '\\{' yazılır. 'bul' başlangıç konumu almaz ve bulamazsa -1 verir. Python str.title() 'İZMİR'i 'İzmi̇r', \"istanbul'da\"yı \"Istanbul'Da\" yapar; str.upper() 'i'yi 'I' yapar (vaka 1, 3). Vaka 2 kaçış ve geçersiz yer tutucu kurallarını, vaka 4 eksik ad sırasını, vaka 5 değerin yeniden işlenmemesini ve son tanımın geçerliliğini, vaka 6 tanımsız girdiyi sınar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (metin kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:metin",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Görevde sorun yok; metin kesin, vaka 2 kaçış kurallarını iyi kapsıyor. Modelin en çok takılacağı yer derleyicinin süslü parantez tanısı: kaçışsız '{' yanıltıcı hata veriyor, '\"{\" + x + \"}\"' ise hiç tanı vermeden yanlış derleniyor. Bulgulara yazdım; görünür vaka bu hatayı yakalıyor.",
+    "degisiklik": "25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ metin_05_sablon_doldurma (7 vaka), uyarısız. 4 mutant (değeri yeniden tarama, str.upper/lower, değeri kırpma, süzgeci büyük/küçük harf duyarsız ya da boş kabul etme) hepsi yakalanıyor.",
+    "icerik_sha": "ea7a9233ea6a"
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "7914442eb47c"
+  }
+}

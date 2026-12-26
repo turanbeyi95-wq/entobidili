@@ -1,0 +1,4 @@
+hata: ayar dosyası hatalı
+  neden: geçersiz değer
+  neden: 2. satır: 'işçi' 1-64 aralığında olmalı
+ipucu: 2. satırdaki 'işçi' değerini düzeltin: 1-64 aralığında olmalı

@@ -1,0 +1,34 @@
+// `standart/csv` (öneri 012). Rastgele tablolarla Python'a karşı denetim: sinav/deney/csv_bulanik.py.
+kullan standart/csv
+
+yaz(dene csv.çözümle("ad,not\r\n\"Kaya, Ada\",90\n\n\"iki\nsatır\",\"a \"\"b\"\"\"\rson,"))
+//> [["ad", "not"], ["Kaya, Ada", "90"], ["iki\nsatır", "a \"b\""], ["son", ""]]
+yaz(dene csv.çözümle("\u{feff}a;b", ayraç: ";"), dene csv.çözümle(""), dene csv.çözümle("\"\"\n"))
+//> [["a", "b"]] [] [[""]]
+değişken t = [["a,b", "\"", "ç\n"], ["", "x"], [""]]
+yaz(csv.metni(t) == "\"a,b\",\"\"\"\",\"ç\n\"\r\n,x\r\n\"\"\r\n", dene csv.çözümle(csv.metni(t)) == t)
+//> doğru doğru
+her k dene csv.kayıtlar("ad;fiyat\nDefter;12,50\nKalem;4", ayraç: ";") içinde
+    yaz(k["ad"], k["fiyat"])
+son
+//> Defter 12,50
+//> Kalem 4
+
+fonksiyon ileti(m: metin) -> metin
+    eşle csv.kayıtlar(m)
+        Hatalı(h) => döndür h.mesaj()
+        Tamam(k) => döndür "{k.uzunluk()} kayıt"
+    son
+son
+yaz(ileti("a,b\n1,\"2"))
+//> CSV hatası (2. satır): tırnak kapanmadı
+yaz(ileti("a,b\n\"1\"x,2"))
+//> CSV hatası (2. satır): kapanan tırnaktan sonra ayraç ya da satır sonu bekleniyordu
+yaz(ileti("a,b\n1\"x,2"))
+//> CSV hatası (2. satır): tırnaksız alanın içinde tırnak var; alan bütünüyle tırnağa alınır, içindeki tırnak iki kez yazılır
+yaz(ileti("a,b\n\"x\ny\",2\n\n3"))
+//> CSV hatası (5. satır): 2 alan bekleniyordu, 1 alan var
+yaz(ileti("a,b,a\n1,2,3"))
+//> CSV hatası (1. satır): 'a' başlığı iki kez geçiyor
+yaz(ileti(""), ileti("a,b"))
+//> 0 kayıt 0 kayıt

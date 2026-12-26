@@ -1,0 +1,42 @@
+// Sayı istatistikleri: adet, toplam, en küçük, en büyük, ortalama, medyan ve standart sapma.
+fonksiyon medyan(sıralı: dizi<tam>) -> ondalık
+    değişken n = sıralı.uzunluk()
+    eğer n % 2 == 1 ise
+        döndür sıralı[n / 2].ondalık()
+    son
+    döndür (sıralı[n / 2 - 1] + sıralı[n / 2]) / 2.0
+son
+
+değişken sayılar: dizi<tam> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    sayılar.ekle(s.tam() yakala _ => 0)
+son
+
+eğer sayılar.boşMu() ise
+    yaz("veri yok")
+yoksa
+    değişken n = sayılar.uzunluk()
+    değişken toplam = sayılar.toplam()
+    değişken ortalama = toplam / n.ondalık()     // tam / tam tabana yuvarlardı
+    değişken kareler = 0.0
+    her x sayılar içinde
+        kareler += (x - ortalama) * (x - ortalama)
+    son
+    değişken sıralı = sayılar.kopya()
+    sıralı.sırala()
+    yaz("adet: {n}")
+    yaz("toplam: {toplam}")
+    yaz("en küçük: {sıralı[0]}")
+    yaz("en büyük: {sıralı[-1]}")
+    yaz("ortalama: {ortalama.biçimle(2)}")
+    yaz("medyan: {medyan(sıralı).biçimle(1)}")
+    yaz("standart sapma: {karekök(kareler / n).biçimle(2)}")
+son

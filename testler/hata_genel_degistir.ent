@@ -1,0 +1,40 @@
+// `değiştir` kuralları genel fonksiyon çağrısında da geçerlidir (öneri 005, 4.3).
+fonksiyon koy<T>(değiştir x: T, y: T)
+    x = y
+son
+fonksiyon iki<T>(değiştir x: T, değiştir y: T)
+    x = y
+son
+fonksiyon oku_<T>(x: T)
+    yaz(x)
+son
+sabit S = 1
+fonksiyon f(p: tam)
+    değişken v = 1
+    koy(v, 2)
+    koy(değiştir p, 2)
+    koy(değiştir S, 2)
+    iki(değiştir v, değiştir v)
+    oku_(değiştir v)
+    oku_(v, x: 2)
+    her i 0..3 içinde
+        koy(değiştir i, 2)
+    son
+    değişken g = fonksiyon() -> tam
+        koy(değiştir v, 2)
+        döndür v
+    son
+    koy(değiştir v, 2.5)
+    yaz(v, g())
+son
+f(1)
+
+//! hata: 'x' parametresi değiştirilir; çağrıda 'değiştir' yazın
+//! hata: 'p' parametresi okunur
+//! hata: 'S' sabittir
+//! hata: aynı çağrıda aynı yere iki 'değiştir' erişimi
+//! hata: 'x' parametresi 'değiştir' değil; işaret gereksiz
+//! hata: 'x' parametresine iki kez değer verildi
+//! hata: 'i' döngü değişkeni öğenin kopyasıdır
+//! hata: 'v' dış fonksiyondan yakalandı
+//! hata: 'değiştir' argümanının tipi 'ondalık' olmalı, 'tam' verildi

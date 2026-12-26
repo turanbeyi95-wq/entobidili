@@ -1,0 +1,18 @@
+// Büyük parçalar bırakılıp yeniden verilir: toplam 40 kez 16 MB, makine 64 MB.
+değişken t = 0
+her k 0..40 içinde
+    değişken d: dizi<tam> = []
+    her i 0..1000000 içinde
+        d.ekle(i + k)
+    son
+    t += d[-1]
+son
+değişken h: harita<tam, tam> = [:]
+her k 0..5 içinde
+    h = [:]
+    her i 0..200000 içinde
+        h[i * 7] = i
+    son
+son
+yaz(t, h.uzunluk(), h[7 * 199999])
+//> 40000740 200000 199999

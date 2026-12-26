@@ -1,0 +1,4 @@
+//! hata: bağlantı.bağlan: kapı 1 ile 65535 arasında olmalı, 0 verildi
+kullan standart/bağlantı
+değişken b = dene bağlantı.bağlan("127.0.0.1", 0)
+yaz(b.adres())

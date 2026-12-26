@@ -1,0 +1,4 @@
+// Tipi belli olmayan boş kabın öğesi sessizce `yok` olmaz.
+yaz([:].al("a") == yok)
+
+//! hata: ifadenin tipi çıkarılamadı

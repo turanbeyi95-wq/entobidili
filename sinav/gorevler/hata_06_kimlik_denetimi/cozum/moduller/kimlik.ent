@@ -1,0 +1,68 @@
+// T.C. kimlik numarası denetimi: tipli hata (KimlikHatası) ve genel Hata ile liste denetimi.
+
+açık yapı KimlikHatası uygula HataTürü
+    açık no: metin
+    açık kural: tam
+
+    fonksiyon mesaj(öz) -> metin
+        değişken a = ""
+        eşle öz.kural
+            1 => a = "11 hane olmalı"
+            2 => a = "yalnız rakam içermeli"
+            3 => a = "ilk hane 0 olamaz"
+            4 => a = "10. hane tutmuyor"
+            yoksa => a = "11. hane tutmuyor"
+        son
+        döndür "'{öz.no}': {a}"
+    son
+son
+
+açık fonksiyon denetle(no: metin) -> metin fırlatır KimlikHatası
+    eğer no.uzunluk() != 11 ise
+        fırlat KimlikHatası(no, 1)
+    son
+    değişken h: dizi<tam> = []
+    her c no içinde
+        h.ekle(c.tam() yakala _ => fırlat KimlikHatası(no, 2))
+    son
+    eğer h[0] == 0 ise
+        fırlat KimlikHatası(no, 3)
+    son
+    değişken tek = h[0] + h[2] + h[4] + h[6] + h[8]
+    değişken çift = h[1] + h[3] + h[5] + h[7]
+    eğer (tek * 7 - çift) % 10 != h[9] ise
+        fırlat KimlikHatası(no, 4)
+    son
+    eğer h.dilim(0, 10).toplam() % 10 != h[10] ise
+        fırlat KimlikHatası(no, 5)
+    son
+    döndür no
+son
+
+açık fonksiyon listeDenetle(liste: metin) -> dizi<metin> fırlatır Hata
+    eğer liste.kırp().boşMu() ise
+        fırlat "liste boş"
+    son
+    değişken sonuç: dizi<metin> = []
+    her i, ham liste.böl(",") içinde
+        değişken no = ham.kırp()
+        eğer no.boşMu() ise
+            fırlat "boş öğe: {i + 1}. sıra"
+        son
+        dene denetle(no) // KimlikHatası, tipini koruyarak genel Hata'ya çevrilir
+        eğer sonuç.içerir(no) ise
+            fırlat "tekrarlanan numara: {no}"
+        son
+        sonuç.ekle(no)
+    son
+    döndür sonuç
+son
+
+açık fonksiyon ayıkla(liste: metin) -> dizi<metin>
+    değişken sonuç: dizi<metin> = []
+    her ham liste.böl(",") içinde
+        değişken no = denetle(ham.kırp()) yakala _ => devam
+        sonuç.ekle(no)
+    son
+    döndür sonuç
+son

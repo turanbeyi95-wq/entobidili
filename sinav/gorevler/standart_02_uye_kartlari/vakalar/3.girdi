@@ -1,0 +1,5 @@
+[
+  {"ad": "Deniz", "yaş": true, "aktif": "true", "diller": [["Go"], "Python"]},
+  {"ad": "Eda", "ad": "Ece", "yaş": 1e1, "aktif": null, "diller": []},
+  {"ad": ["Mert"], "yaş": 27.5, "diller": {"0": "C"}, "aktif": false}
+]

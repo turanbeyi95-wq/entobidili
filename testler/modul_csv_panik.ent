@@ -1,0 +1,3 @@
+kullan standart/csv
+yaz(csv.metni([["a"]], ayraç: ";;"))
+//! hata: csv: ayraç tek harf olmalı

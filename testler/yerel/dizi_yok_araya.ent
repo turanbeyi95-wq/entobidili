@@ -1,0 +1,5 @@
+değişken d = [1, 2]
+d.araya(2, 3)
+d.araya(-3, 0)
+yaz(d)
+d.araya(-5, 9)

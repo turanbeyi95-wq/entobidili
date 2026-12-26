@@ -1,0 +1,17 @@
+beyaz piyon a2-a3: geçerli
+beyaz piyon a2-a4: geçerli
+beyaz piyon a3-a5: geçersiz
+beyaz piyon a3-a2: geçersiz
+beyaz piyon a2-b3: geçersiz
+beyaz piyon a2-b2: geçersiz
+beyaz piyon h7-h8: geçerli
+beyaz piyon h2-h5: geçersiz
+siyah piyon a7-a6: geçerli
+siyah piyon a7-a5: geçerli
+siyah piyon a6-a4: geçersiz
+siyah piyon a6-a7: geçersiz
+siyah piyon b2-b1: geçerli
+siyah piyon b7-c6: geçersiz
+siyah piyon h2-h4: geçersiz
+geçerli: 6 / 15
+şah 0, vezir 0, kale 0, fil 0, at 0, piyon 6

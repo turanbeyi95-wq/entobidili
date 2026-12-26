@@ -1,0 +1,67 @@
+// Öneri 005, 4.4: ihlal olmayan yollar. `kirlet` izlenen yeri çekişmeli kılar, böylece işaret komutları gerçekten
+// üretilir; erişim çağrı dönünce (hata dönüşünde de) kapanır, ayrı alanlar ayrı yerlerdir.
+yapı Oyuncu
+    ad: metin
+    puan: tam
+son
+
+yapı Dünya
+    oyuncular: dizi<Oyuncu>
+    hız: tam
+    tur: tam
+    fonksiyon adım(değiştir öz)
+        öz.tur += 1
+    son
+son
+
+değişken dünya = Dünya([Oyuncu("a", 1), Oyuncu("b", 2)], 3, 0)
+değişken kirli = yanlış
+
+fonksiyon kirlet()
+    eğer kirli ise
+        dünya.oyuncular.ekle(Oyuncu("z", 0))
+        dünya.hız = 0
+    son
+son
+
+fonksiyon güncelle(değiştir o: Oyuncu)
+    o.puan += dünya.hız
+    dünya.tur += 1
+    kirlet()
+son
+
+fonksiyon tur()
+    her değiştir o dünya.oyuncular içinde
+        güncelle(değiştir o)
+        eğer o.puan > 4 ise
+            dur
+        son
+    son
+    değiştir ilk = dünya.oyuncular[0]
+    güncelle(değiştir ilk)
+    dünya.adım()
+son
+
+fonksiyon dene_et(değiştir q: dizi<Oyuncu>, m: metin) -> tam fırlatır SayıHatası
+    q[0].puan += dünya.tur
+    kirlet()
+    döndür dene m.tam()
+son
+
+fonksiyon hepsi() -> tam
+    döndür dünya.oyuncular.uzunluk() + dünya.hız
+son
+
+tur()
+yaz(dünya)
+değişken r = dene_et(değiştir dünya.oyuncular, "y") yakala _ => -1
+yaz(r, hepsi())
+r = dene_et(değiştir dünya.oyuncular, "42") yakala _ => -1
+yaz(r, hepsi())
+kirli = doğru
+kirlet()
+yaz(hepsi(), dünya.oyuncular.uzunluk())
+//> Dünya(oyuncular: [Oyuncu(ad: "a", puan: 7), Oyuncu(ad: "b", puan: 5)], hız: 3, tur: 4)
+//> -1 5
+//> 42 5
+//> 3 3

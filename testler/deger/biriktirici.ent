@@ -1,0 +1,18 @@
+// Öneri 005 S-9: `indirge` biriktiricisi `değiştir` ile yerinde büyür (Swift `reduce(into:)`); adım başına
+// kopya yok, değersiz `döndür` erken çıkar, değişkenden gelen başlangıç değeri değişmez.
+değişken d: dizi<tam> = []
+her i 0..2000 içinde
+    d.ekle(i)
+son
+değişken çift = d.indirge([], fonksiyon(değiştir t: dizi<tam>, x: tam)
+    eğer x % 2 == 1 ise
+        döndür
+    son
+    t.ekle(x * 2)
+son)
+yaz(çift.uzunluk(), çift[999])
+değişken başlangıç = [7]
+değişken s = [1, 2, 3].indirge(başlangıç, fonksiyon(değiştir t: dizi<tam>, x: tam) t.ekle(x) son)
+yaz(s, başlangıç)
+//> 1000 3996
+//> [7, 1, 2, 3] [7]

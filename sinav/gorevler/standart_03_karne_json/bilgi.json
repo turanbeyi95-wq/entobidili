@@ -1,0 +1,51 @@
+{
+  "kimlik": "standart_03_karne_json",
+  "kategori": "standart",
+  "baslik": "Not çizelgesinden JSON karne",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "json_uret",
+    "metin_yontemleri",
+    "yuvarlama",
+    "tam_bolme",
+    "ondalik",
+    "suz_donustur_indirge",
+    "fonksiyon_degeri",
+    "yok_guvenligi",
+    "yakala",
+    "dizi",
+    "oku_dosya_sonu",
+    "dur_devam"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim",
+    "tam_bolme",
+    "ondalik_yazim",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [
+    "json_deger_uzun",
+    "nitelik_tekrari",
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "json.Değer.Nesne/Dizi/Metin/Sayı/Yok ile karne kurup json.güzel ile yazma. Görünür vakada Can 95/2: tam bölme 47 verir. Vaka 2 ve 7'de ortalama tam 87.625: Python round ve '%.2f' 87.62 verir, doğrusu 87.63. Vaka 3 çoklu boşluk (böl(\" \") boş parça üretir), tırnak ve ters bölü kaçışı; vaka 5 sınır notlar (101, -5, 85.5, boş ad, ':' yok). Python tuzakları: json.dumps ensure_ascii ve 84.0 yazımı. Vaka 5'teki 'Ali: 70: 80' satırı, ilk ':' yerine böl(\":\")[1] alıp ikinci ':' sonrasını atan çözümü yakalar ('Deniz: Su: 50' yakalamıyordu; kör incelemede eklendi).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (standart kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:standart",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Vaka 5'teki 'Deniz: Su: 50' satırı 'ilk : işareti' kuralını sınamıyordu, çünkü ' Su' zaten geçersiz bir not. Yalnız böl(\":\")[1]'i alıp ikinci ':' sonrasını atan yanlış çözümler (Python ve Entobi türevi) 7 vakanın hepsini geçiyordu (ölçüldü). Küçük belirsizlik: 'ortalama 50 ya da daha büyükse' ifadesinin yuvarlanmış mı ham ortalama mı olduğu açık değil. Ancak fark ancak ≥200 notlu bir satırda çıkar, vakalarda yok. Başvurunun yuvarlaması (tam sayı aritmetiği / float yuvarla) kesin rasyonelle aynı sonucu veriyor.",
+    "degisiklik": "vakalar/5.girdi'ye 'Ali: 70: 80' satırı eklendi (hatalıSatır 7 → 8, beklenen yeniden üretildi). bilgi.json notu güncellendi. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ standart_03_karne_json (7 vaka), uyarısız",
+    "icerik_sha": "9aec874ab4db"
+  }
+}

@@ -1,0 +1,18 @@
+// b13: yapı alanı varsayılanı en dış düzey sabit/değişkenleri görür, her oluşturmada yeniden hesaplanır
+sabit V = 5
+değişken SAYAÇ = 100
+yapı S
+    a: tam = V
+    b: tam = SAYAÇ + 1
+    c: dizi<tam> = []
+son
+fonksiyon yap() -> S
+    döndür S()
+son
+değişken s = S()
+s.c.ekle(1)
+yaz(s.a, s.b, s.c, S().c)
+SAYAÇ = 7
+yaz(yap().b)
+//> 5 101 [1] []
+//> 8

@@ -1,0 +1,16 @@
+// T4a (LLM sınavı): değersiz tanımda öneri ve makine düzeltmesi tipe uyar; eskiden her tipe "= 0" öneriliyordu.
+değişken a: metin
+değişken b: tam?
+değişken c: dizi<tam>
+değişken d: harita<metin, tam>
+sabit e: ondalık
+değişken f
+yaz(1)
+//! hata: hata_degersiz_tanim.ent:2:18
+//! hata: öneri: tipin sonuna boş başlangıç değerini ekleyin: = ""
+//! hata: öneri: tipin sonuna boş başlangıç değerini ekleyin: = yok
+//! hata: öneri: tipin sonuna boş başlangıç değerini ekleyin: = []
+//! hata: öneri: tipin sonuna boş başlangıç değerini ekleyin: = [:]
+//! hata: öneri: tipin sonuna boş başlangıç değerini ekleyin: = 0.0
+//! hata: hata_degersiz_tanim.ent:7:11
+//! hata: öneri: örnek: değişken f = 0 (tip yazarsanız: değişken f: metin = "")

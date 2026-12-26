@@ -1,0 +1,45 @@
+// Bozuk satırda durmayan okuma: `csv.ayıkla` (öneri 022, adım 6). Beklenen: sinav/deney/csv_bulanik.py'nin modeli.
+kullan standart/csv
+kullan standart/zaman
+
+yapı Satış uygula Kaydedilebilir
+    şehir: metin
+    tutar: ondalık?
+    tarih: zaman.Tarih olarak "gün"
+    teslim: zaman.Tarih? = yok
+son
+
+sabit m = "şehir;tutar;gün;teslim\nAnkara;12,50;01.02.2026;2026-02-03 14:05\n\nİzmir;üç;2026-02-01;\nBursa;3\nVan;4;31.02.2026;\nMuş;;2026-3-4;\nAğrı;5;1/2/2026;\n"
+sabit a = dene csv.ayıkla<Satış>(m, ayraç: ";")
+yaz(csv.yaz(a.satırlar, ayraç: ";", kesirAyracı: ",").değiştir("\r\n", "|"))
+değişken düzeltilecek = [a.başlık]
+her b a.bozuklar içinde
+    yaz(b.satır, b.açıklama)
+    düzeltilecek.ekle(b.hücreler)
+son
+yaz(csv.metni(düzeltilecek, ayraç: ";").değiştir("\r\n", "|"))
+
+fonksiyon dene_(m: metin)
+    eşle csv.ayıkla<Satış>(m)
+        Hatalı(h) => yaz(h.mesaj())
+        Tamam(t) => yaz(t.başlık, t.satırlar.uzunluk(), t.bozuklar.uzunluk())
+    son
+son
+dene_("")
+dene_("şehir,tutar,gün\n")
+dene_("şehir,tutar\nVan,4\n")                 // sütun yok: satırın değil tablonun kusuru
+dene_("şehir,tutar\nVan,x\nMuş,4\n")
+dene_("şehir,şehir\nVan,4\n")
+dene_("şehir,tutar,gün\nVan,4,\"2026-01-01\n")
+//> şehir;tutar;gün;teslim|Ankara;12,5;2026-02-01;2026-02-03 14:05:00|Muş;;2026-03-04;|
+//> 4 tutar: sayı bekleniyordu, 'üç' bulundu
+//> 5 4 alan bekleniyordu, 2 alan var
+//> 6 gün: geçersiz tarih: "31.02.2026"
+//> 8 gün: tarih çözümlenemedi: "1/2/2026" (beklenen: yyyy-aa-gg ya da gg.aa.yyyy)
+//> şehir;tutar;gün;teslim|İzmir;üç;2026-02-01;|Bursa;3|Van;4;31.02.2026;|Ağrı;5;1/2/2026;|
+//> [] 0 0
+//> ["şehir", "tutar", "gün"] 0 0
+//> CSV hatası (1. satır): gün: bu alan verilmemiş
+//> CSV hatası (1. satır): gün: bu alan verilmemiş
+//> CSV hatası (1. satır): 'şehir' başlığı iki kez geçiyor
+//> CSV hatası (2. satır): tırnak kapanmadı

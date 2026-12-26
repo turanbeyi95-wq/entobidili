@@ -1,0 +1,5 @@
+{"lokanta": "Köşe", "puan": 4.5, "yemekler": [{"ad": "İçli köfte", "fiyat": 1e2, "etiketler": null, "acı": true}]}
+{"yemekler": [{"fiyat": 0.125, "ad": "Simit", "etiketler": ["vegan", "vegan"]}, {"ad": "Poğaça", "fiyat": 0.125}], "lokanta": "Fırın"}
+{"lokanta": "Ali\"nin yeri", "yemekler": [{"ad": "Tost\\Ayran", "fiyat": 12.345, "etiketler": ["Vegan", "vejetaryen"]}, {"ad": "çay", "fiyat": 7}, {"ad": "Çay", "fiyat": 7}]}
+{"lokanta": "\u00c7ar\u015f\u0131", "yemekler": [{"ad": "Pide", "fiyat": 150.0, "etiketler": []}, {"ad": "Lahmacun", "fiyat": 99.995}]}
+  { "lokanta" : "Boşluklu" , "yemekler" : [ { "ad" : "Su" , "fiyat" : 5 , "etiketler" : [ "vegan" ] } ] }  

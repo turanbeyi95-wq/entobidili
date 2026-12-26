@@ -1,0 +1,200 @@
+// `dilim<T>` (öneri 009, §6): dizinin parçasını kopyalamadan alan parametre.
+kullan "moduller/m_dilim" olarak m
+
+yapı Nokta
+    x: tam
+    ad: metin
+son
+
+yapı Kap
+    v: dizi<tam>
+    iç: dizi<dizi<tam>>
+
+    fonksiyon koy(değiştir öz, d: dilim<tam>) -> tam
+        öz.iç.ekle(d.dizi())
+        döndür d.uzunluk()
+    son
+
+    fonksiyon doldur(değiştir öz, x: tam)
+        sıfırla(değiştir öz.v[0..öz.v.uzunluk() / 2], x)
+    son
+son
+
+yapı Başlık yerleşim 4
+    tür: bayt
+    düzey: bayt
+    boyu: büyükUçlu doğal16
+son
+
+değişken küresel = [1, 2, 3, 4]
+
+fonksiyon ara(d: dilim<tam>, x: tam) -> mantık
+    eğer d.boşMu() ise
+        döndür yanlış
+    son
+    değişken o = d.uzunluk() / 2
+    eğer d[o] == x ise
+        döndür doğru
+    son
+    eğer d[o] < x ise
+        döndür ara(d[o + 1..d.uzunluk()], x)
+    son
+    döndür ara(d[0..o], x)
+son
+
+fonksiyon sırala(değiştir d: dilim<tam>)
+    eğer d.uzunluk() < 2 ise
+        döndür
+    son
+    değişken p = d[d.uzunluk() / 2]
+    değişken i = 0
+    değişken j = d.uzunluk() - 1
+    döngü i <= j iken
+        döngü d[i] < p iken
+            i += 1
+        son
+        döngü d[j] > p iken
+            j -= 1
+        son
+        eğer i <= j ise
+            değişken t = d[i]
+            d[i] = d[j]
+            d[j] = t
+            i += 1
+            j -= 1
+        son
+    son
+    sırala(değiştir d[0..j + 1])
+    sırala(değiştir d[i..d.uzunluk()])
+son
+
+fonksiyon sıfırla(değiştir d: dilim<tam>, x: tam = 0)
+    her değiştir y d içinde
+        y = x
+    son
+son
+
+fonksiyon adlar(d: dilim<Nokta>) -> metin
+    değişken s = ""
+    her i, n d içinde
+        s += "{i}{n.ad} "
+    son
+    döndür s
+son
+
+fonksiyon taşı(değiştir d: dilim<Nokta>)
+    her i, değiştir n d içinde
+        n.x += i
+    son
+    d[-1].ad = "son"
+    artır(değiştir d[0].x)
+son
+
+fonksiyon artır(değiştir n: tam)
+    n += 100
+son
+
+// Okunan dilim, yazıldığı andaki dizinin görüntüsüdür: küresel dizi değişse de aynı kalır.
+fonksiyon görüntü(d: dilim<tam>) -> dizi<tam>
+    küresel = [9]
+    döndür d.dizi()
+son
+
+// Gövde yazarken bile döngü girişteki öğelerde gezer.
+fonksiyon biriktir(değiştir d: dilim<tam>)
+    her i, x d içinde
+        eğer i + 1 < d.uzunluk() ise
+            d[i + 1] += x
+        son
+    son
+son
+
+fonksiyon iki(a: dilim<tam>, değiştir b: dilim<tam>, c: dizi<tam>) -> metin
+    b[0] = 7
+    döndür "{a.dizi()} {b.dizi()} {c}"
+son
+
+fonksiyon varsay(d: dilim<tam> = [4, 5, 6], n: tam = 1) -> tam
+    döndür d[n]
+son
+
+fonksiyon oku(veri: dilim<bayt>) -> tam
+    değişken b = Başlık.baytlardan(veri, 0)
+    eğer b == yok ise
+        döndür -1
+    son
+    döndür b.boyu.tam() + b.tür.tam()
+son
+
+fonksiyon kaydır(veri: dilim<bayt>, s: tam) -> metin
+    döndür "{Başlık.baytlardan(veri, s)}"
+son
+
+fonksiyon ekle(değiştir w: dizi<tam>, x: tam) -> tam
+    w.ekle(x)
+    döndür x
+son
+
+fonksiyon ana()
+    değişken v = [5, 8, 3, 9, 1, 7, 2, 6]
+    yaz(m.topla(v), m.topla(v[2..5]), m.topla(v[-2..8], 10), m.topla([1, 2, 3][1..3]), m.topla(v[3..3]), m.topla(kat: 2, d: v[0..1]))
+    //> 41 13 80 5 0 10
+    sırala(değiştir v[2..6])
+    yaz(v)
+    //> [5, 8, 1, 3, 7, 9, 2, 6]
+    sırala(değiştir v)
+    yaz(v, ara(v, 7), ara(v[0..5], 7), ara(v, 4))
+    //> [1, 2, 3, 5, 6, 7, 8, 9] doğru yanlış yanlış
+
+    // Boyu yazılı dizi, iç dizi, yapı alanı, küresel kök
+    değişken t: dizi<tam, 5> = [1; 5]
+    sıfırla(değiştir t[1..-1])
+    yaz(t, m.topla(t[0..5]))
+    //> [1, 0, 0, 0, 1] 2
+    değişken k = Kap([1, 2, 3, 4], [[1, 2, 3], [4, 5]])
+    m.döndür1(değiştir k.iç[0][1..3])
+    m.döndür1(değiştir k.iç)
+    k.doldur(6)
+    yaz(k.koy(v[0..2]), k.koy(k.v[2..4]), k)
+    //> 2 2 Kap(v: [6, 6, 3, 4], iç: [[4, 5], [1, 3, 2], [1, 2], [3, 4]])
+    yaz(görüntü(küresel[1..3]), küresel)
+    //> [2, 3] [9]
+    sıfırla(değiştir küresel, 8)
+    yaz(küresel)
+    //> [8]
+
+    // Bileşik öğe
+    değişken n = [Nokta(1, "a"), Nokta(2, "b"), Nokta(3, "c"), Nokta(4, "d")]
+    taşı(değiştir n[1..4])
+    yaz(n, adlar(n[0..2]))
+    //> [Nokta(x: 1, ad: "a"), Nokta(x: 102, ad: "b"), Nokta(x: 4, ad: "c"), Nokta(x: 6, ad: "son")] 0a 1b 
+    m.döndür1(değiştir n[0..3])
+    yaz(adlar(n), adlar([Nokta(1, "geçici"), Nokta(2, "x")][0..1]))
+    //> 0b 1c 2a 3son  0geçici 
+
+    değişken w = [1, 1, 1, 1]
+    biriktir(değiştir w[1..4])
+    yaz(w)
+    //> [1, 1, 2, 2]
+
+    // Aynı dizi hem okunup hem değiştirilebilir: okunan görüntüdür.
+    yaz(iki(w[0..2], değiştir w[1..3], w))
+    //> [1, 1] [7, 2] [1, 1, 2, 2]
+    // Sonraki argüman diziyi büyütür: `değiştir` dilimi çağrı anındaki, okunan dilim yazıldığı andaki diziye bakar.
+    değişken b = [1, 2]
+    yaz(m.topla(b, ekle(değiştir b, 10)), b)
+    //> 30 [1, 2, 10]
+    sıfırla(değiştir b, ekle(değiştir b, 5))
+    yaz(b)
+    //> [5, 5, 5, 5]
+    yaz(varsay(), varsay(n: 2), varsay([1, 2], 0))
+    //> 5 6 1
+
+    değişken ham: dizi<bayt> = [9, 9, 1, 0, 1, 2, 7]
+    yaz(oku(ham[2..6]), oku(ham[2..7]), oku(ham[2..5]), oku([]))
+    //> 259 259 -1 -1
+    yaz(kaydır(ham[1..7], 1), kaydır(ham[1..7], 2), kaydır(ham[1..7], 3), kaydır(ham[1..7], -1), kaydır(ham, 9223372036854775807))
+    //> Başlık(tür: 1, düzey: 0, boyu: 258) Başlık(tür: 0, düzey: 1, boyu: 519) yok yok yok
+son
+
+ana()

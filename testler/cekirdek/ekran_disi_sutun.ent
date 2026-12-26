@@ -1,0 +1,5 @@
+//! çıkış: 101
+kullan standart/ekran
+ekran.git(24, 79)
+ekran.git(0, 80)
+//> panik: doğrulama başarısız: ekran: 0. satır, 80. sütun yok; ekran 25 satır, 80 sütun

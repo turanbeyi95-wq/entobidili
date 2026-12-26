@@ -1,0 +1,279 @@
+// Entobi standart kütüphanesi: Türkçe yazım (öneri 023): sayının yazıyla okunuşu, özel ada doğru ek
+//
+// Kullanım:
+//   kullan standart/türkçe
+//   yaz(türkçe.yazıyla(1250))              // bin iki yüz elli
+//   yaz(türkçe.yönelme("Ayşe"))            // Ayşe'ye
+//   yaz(türkçe.ayrılma("2026"))            // 2026'dan
+//
+// Kurallar: TDK, "Sayıların Yazılışı", "Kesme İşareti", "Kısaltmalar", "İle'nin Yazılışı".
+
+// ==================================================================== sayılar
+
+fonksiyon birler(r: tam) -> metin
+    döndür ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"][r]
+son
+
+fonksiyon onlar(r: tam) -> metin
+    döndür ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"][r]
+son
+
+// Üçlü basamak öbeğinin adı: 0 birler, 1 binler, 2 milyonlar…
+fonksiyon öbekAdı(i: tam) -> metin
+    döndür ["", "bin", "milyon", "milyar", "trilyon", "katrilyon", "kentilyon"][enKüçük(i, 6)]
+son
+
+// Sayının okunuşu. Sözcükler ayrı yazılır; çek, senet ve para işlemlerinde `bitişik: doğru` (altıyüzelli).
+açık fonksiyon yazıyla(n: tam, bitişik: mantık = yanlış) -> metin
+    eğer n == 0 ise
+        döndür "sıfır"
+    son
+    değişken s: dizi<metin> = []
+    // Rakamlar metinden alınır: en küçük `tam`ın artısı yoktur.
+    sabit m = "{n}".değiştir("-", "").baytlar()
+    her i, b m içinde
+        sabit r = b.tam() - 48
+        sabit kalan = m.uzunluk() - 1 - i      // sağındaki basamak sayısı
+        eğer r != 0 ise
+            eşle kalan % 3
+                2 =>
+                    eğer r > 1 ise
+                        s.ekle(birler(r))
+                    son
+                    s.ekle("yüz")
+                1 => s.ekle(onlar(r))
+                yoksa =>
+                    // "bir bin" denmez, "yirmi bir bin" denir.
+                    eğer r != 1 veya kalan != 3 veya öbekDoluMu(m, i - 1, 2) ise
+                        s.ekle(birler(r))
+                    son
+            son
+        son
+        eğer kalan % 3 == 0 ve kalan > 0 ve öbekDoluMu(m, i, 3) ise
+            s.ekle(öbekAdı(kalan / 3))
+        son
+    son
+    döndür (eğer n < 0 ise "eksi " yoksa "" son) + s.birleştir(eğer bitişik ise "" yoksa " " son)
+son
+
+// `i` ile biten `n` basamaktan biri sıfırdan farklı mı?
+fonksiyon öbekDoluMu(m: dizi<bayt>, i: tam, n: tam) -> mantık
+    her j enBüyük(0, i - n + 1)..=i içinde
+        eğer m[j] != 48 ise
+            döndür doğru
+        son
+    son
+    döndür yanlış
+son
+
+// ==================================================================== ekler
+
+// Adın eki belirleyen ucu, söylenişine göre.
+yapı Uç
+    ünlü: metin          // uyulan ünlü: a ı o u e i ö ü
+    bitiş: metin         // son harf, küçük; harf yoksa boş
+son
+
+fonksiyon ünlüMü(c: metin) -> mantık
+    döndür "aıoueiöü".içerir(c)
+son
+
+fonksiyon harfMi(c: metin) -> mantık
+    döndür c.büyükHarf() != c.küçükHarf()
+son
+
+fonksiyon rakamMı(c: metin) -> mantık
+    döndür "0123456789".içerir(c)
+son
+
+// Son ünlüsü kalın okunup ince ek alan sözcükler (Kemal'e, saat'e). Beş harf ve uzunu bileşik adın sonunda da aranır (Abdülcemal).
+sabit İNCELER = " kemal cemal celal bilal hilal iclal nihal zuhal zühal ikbal istiklal istikbal hayal meral şevval zülal neval nevval nevsal seyyal leyal zeval emsal daniyal selsal şehbal senegal nepal bengal montreal hal lal sual misal ideal general amiral mareşal kardinal festival final yarıfinal moral normal sosyal portal lokal global radikal kristal metal mineral santral terminal sinyal katedral dijital kapital materyal orijinal ihtimal ihmal iptal işgal ithal ishal helal mahal resul makbul makul meşgul mesul meçhul mahsul kabul usul ampul rol gol hol ekol kontrol protokol petrol alkol sembol metropol saat sıhhat dikkat hakikat seyahat semahat nebahat sabahat nezahat mübahat refakat sadakat liyakat şefkat şefaat cemaat kabahat menfaat itaat kanaat ziraat sürat harf harp kalp idrak iştirak alp "
+
+fonksiyon inceMi(sözcük: metin) -> mantık
+    eğer İNCELER.içerir(" {sözcük} ") veya sözcük.ileBiter("alp") ise
+        döndür doğru
+    son
+    sabit h = sözcük.harfler()
+    her i 1..h.uzunluk() - 4 içinde
+        eğer İNCELER.içerir(" " + h.dilim(i, h.uzunluk()).birleştir("") + " ") ise
+            döndür doğru
+        son
+    son
+    döndür yanlış
+son
+
+// Türkçe sözcük sonunda bulunabilen ünsüz çiftleri; başkasıyla biten kısa kısaltma harf harf okunur (ABD, AKP, ÖTV).
+sabit ÇİFTLER = " lç lk lp lt nç nk ns nt rç rf rk rm rn rp rs rt rz st şk şt vk ft "
+
+// Büyük harfli kısaltma harf harf mi okunur? Sözcük gibi okunan (NATO, BOTAŞ) ünlü uyumuna girer.
+fonksiyon harfHarfMi(h: dizi<metin>) -> mantık
+    sabit n = h.uzunluk()
+    eğer n > 5 veya ünlüMü(h[n - 1]) ise
+        döndür yanlış
+    son
+    döndür n == 2 veya (n > 2 ve değil ünlüMü(h[n - 2]) ve değil ÇİFTLER.içerir(" {h[n - 2]}{h[n - 1]} "))
+son
+
+// Son sözcüğün ucu; düzeltme işareti (^) uyumu değiştirmez.
+fonksiyon sözcükUcu(ham: metin) -> Uç
+    sabit sözcük = ham.küçükHarf().değiştir("â", "a").değiştir("î", "i").değiştir("û", "u")
+    sabit h = sözcük.harfler()
+    değişken ünlü = ""
+    her c h içinde
+        eğer ünlüMü(c) ise
+            ünlü = c
+        son
+    son
+    eğer ünlü == "" ise
+        eşle sözcük
+            "kg", "g", "gr", "mg" => döndür Uç("a", "m")     // gram
+            "dk" => döndür Uç("a", "a")                      // dakika
+            "kr" => döndür Uç("u", "ş")                      // kuruş
+            yoksa => döndür Uç("e", "e")                     // harf adı: be, ce, de…
+        son
+    son
+    eğer ham == ham.büyükHarf() ve h.uzunluk() > 1 ve harfHarfMi(h) ise
+        döndür Uç("e", "e")
+    son
+    eğer inceMi(sözcük) ise
+        ünlü = eşle ünlü
+            "a" => "e"
+            "o", "u" => "ü"
+            yoksa => ünlü
+        son
+    son
+    döndür Uç(ünlü, h[h.uzunluk() - 1])
+son
+
+// Adın sonundaki sayının rakamları: binlik noktası atlanır (1.000), 00 olan dakika ya da kuruş okunmaz (11.00, 5,00).
+fonksiyon sondakiSayı(h: dizi<metin>) -> dizi<metin>
+    değişken bitiş = h.uzunluk()
+    değişken baş = rakamBaşı(h, bitiş)
+    döngü bitiş - baş == 2 ve h[baş] == "0" ve h[baş + 1] == "0" ve bölümBaşıMı(h, baş, ".,:") iken
+        bitiş = baş - 1
+        baş = rakamBaşı(h, bitiş)
+    son
+    değişken s = h.dilim(baş, bitiş)
+    döngü bitiş - baş == 3 ve bölümBaşıMı(h, baş, ".") iken
+        bitiş = baş - 1
+        baş = rakamBaşı(h, bitiş)
+        s = h.dilim(baş, bitiş) + s
+    son
+    döndür s
+son
+
+fonksiyon rakamBaşı(h: dizi<metin>, bitiş: tam) -> tam
+    değişken i = bitiş
+    döngü i > 0 ve rakamMı(h[i - 1]) iken
+        i -= 1
+    son
+    döndür i
+son
+
+fonksiyon bölümBaşıMı(h: dizi<metin>, i: tam, ayraçlar: metin) -> mantık
+    döndür i >= 2 ve ayraçlar.içerir(h[i - 1]) ve rakamMı(h[i - 2])
+son
+
+// Sayının okunuşundaki son sözcük: 5 → beş, 40 → kırk, 1250 → elli, 1.000 → bin.
+fonksiyon sonSayıSözcüğü(s: dizi<metin>) -> metin
+    değişken sıfır = 0
+    döngü sıfır < s.uzunluk() ve s[s.uzunluk() - 1 - sıfır] == "0" iken
+        sıfır += 1
+    son
+    eğer sıfır == s.uzunluk() ise
+        döndür "sıfır"
+    son
+    sabit r = "0123456789".bul(s[s.uzunluk() - 1 - sıfır]) ?? 0
+    döndür eşle sıfır
+        0 => birler(r)
+        1 => onlar(r)
+        2 => "yüz"
+        yoksa => öbekAdı(sıfır / 3)
+    son
+son
+
+// Bu sözcükle biten çok sözcüklü ad bir tamlamadır: Boğaziçi Üniversitesi'ne, Van Gölü'nde.
+sabit TAMLANANLAR = " adası ajansı akademisi alanı anıtı antlaşması apartmanı ağacı bahçesi bakanlığı bankası barajı başkanlığı bayramı belediyesi birliği boğazı bulvarı burnu bölgesi caddesi camii camisi cephesi cumhuriyeti denizi dergisi derneği dağı dükkanı eczanesi enstitüsü evi fabrikası fakültesi federasyonu festivali gazetesi gölü günü hanı hastanesi havaalanı havalimanı imparatorluğu ırmağı istasyonu kalesi kanalı kanunu kapısı kitabevi komisyonu komutanlığı konseyi koyu kulesi kulübü kupası kurulu kurumu köprüsü körfezi köyü kütüphanesi kılavuzu lisesi limanı lokantası mahallesi mahkemesi meclisi merkezi meydanı muharebesi mücadelesi müdürlüğü müzesi nehri odası okulu ormanı ortaokulu otogarı ovası parkı partisi pasajı pazarı sarayı savaşı sendikası sitesi sokağı stadı stadyumu tarihi tepesi tiyatrosu türbesi tüneli vadisi vakfı valiliği yarımadası yasası yaylası yolu yurdu zirvesi çarşısı çayı çeşmesi çölü üniversitesi şelalesi şirketi "
+
+fonksiyon tamlamaMı(ad: metin) -> mantık
+    sabit s = ad.küçükHarf().kırp().böl(" ")
+    sabit son_ = s[s.uzunluk() - 1]
+    döndür s.uzunluk() > 1 ve (TAMLANANLAR.içerir(" {son_} ") veya son_.ileBiter("ları") veya son_.ileBiter("leri"))
+son
+
+fonksiyon uç(ad: metin) -> Uç
+    sabit h = ad.harfler()
+    değişken bitiş = h.uzunluk()
+    döngü bitiş > 0 ve değil harfMi(h[bitiş - 1]) ve değil rakamMı(h[bitiş - 1]) iken
+        bitiş -= 1
+    son
+    eğer bitiş == 0 ise
+        döndür Uç("e", "")
+    son
+    eğer rakamMı(h[bitiş - 1]) ise
+        döndür sözcükUcu(sonSayıSözcüğü(sondakiSayı(h.dilim(0, bitiş))))
+    son
+    değişken baş = bitiş
+    döngü baş > 0 ve harfMi(h[baş - 1]) iken
+        baş -= 1
+    son
+    döndür sözcükUcu(h.dilim(baş, bitiş).birleştir(""))
+son
+
+// Ortak iş: `kalıp`ta A → a/e, I → ı/i/u/ü, D → d/t; baştaki ünlüden önce ünlüyle biten ada `kaynaştırma` harfi girer.
+fonksiyon ekle(ad: metin, okunuş: metin, tamlama: mantık?, kesme: mantık, kalıp: metin, kaynaştırma: metin) -> metin
+    sabit u = uç(eğer okunuş == "" ise ad yoksa okunuş son)
+    sabit ünlüyleBiter = u.bitiş != "" ve ünlüMü(u.bitiş)
+    değişken ek = kalıp
+    eğer ünlüyleBiter ise
+        eğer kalıp == "lA" ise
+            ek = "ylA"
+        yoksa eğer tamlama ?? tamlamaMı(ad) ise
+            ek = "n" + kalıp
+        yoksa eğer kalıp.ileBaşlar("A") veya kalıp.ileBaşlar("I") ise
+            ek = kaynaştırma + kalıp
+        son
+    son
+    sabit dar = eşle u.ünlü
+        "a", "ı" => "ı"
+        "o", "u" => "u"
+        "ö", "ü" => "ü"
+        yoksa => "i"
+    son
+    ek = ek.değiştir("A", eğer "aıou".içerir(u.ünlü) ise "a" yoksa "e" son).değiştir("I", dar)
+    ek = ek.değiştir("D", eğer u.bitiş != "" ve "fstkçşhp".içerir(u.bitiş) ise "t" yoksa "d" son)
+    döndür ad + (eğer kesme ise "'" yoksa "" son) + ek
+son
+
+// Hepsinde: `okunuş`, yazıldığı gibi okunmayan ad için (`türkçe.yönelme("Google", okunuş: "gugıl")`). `kesme: yanlış`, kurum adları için
+// (Türk Dil Kurumuna). `tamlama`, bilinen tamlama adları listesinin yerine geçer: doğruysa araya `y` değil `n` girer.
+
+// -i: Ayşe'yi, Can'ı, 5'i
+açık fonksiyon belirtme(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, tamlama, kesme, "I", "y")
+son
+
+// -e: Ayşe'ye, Can'a, 5'e
+açık fonksiyon yönelme(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, tamlama, kesme, "A", "y")
+son
+
+// -de: Ayşe'de, Umut'ta, 5'te
+açık fonksiyon bulunma(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, tamlama, kesme, "DA", "")
+son
+
+// -den: Ayşe'den, Umut'tan, 5'ten
+açık fonksiyon ayrılma(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, tamlama, kesme, "DAn", "")
+son
+
+// -in: Ayşe'nin, Can'ın, 5'in
+açık fonksiyon tamlayan(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, tamlama, kesme, "In", "n")
+son
+
+// ile: Ayşe'yle, Can'la, 5'le
+açık fonksiyon birliktelik(ad: metin, okunuş: metin = "", kesme: mantık = doğru) -> metin
+    döndür ekle(ad, okunuş, yok, kesme, "lA", "")
+son

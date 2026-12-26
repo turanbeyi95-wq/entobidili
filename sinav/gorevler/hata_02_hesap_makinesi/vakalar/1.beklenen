@@ -1,0 +1,7 @@
+1: 42
+2: hata: sıfıra bölme
+3: -4
+5: hata: bilinmeyen işleç: "^"
+6: hata: sayı değil: "x"
+7: hata: sayı çok büyük: "4000000000"
+başarılı: 2, hatalı: 4

@@ -1,0 +1,6 @@
+Kitap(ad: "Suç ve Ceza", yazar: "Dostoyevski", yıl: 1866, fiyat: 45.5, etiketler: ["roman", "klasik"])
+Kitap(ad: "Nutuk", yazar: "Mustafa Kemal Atatürk", yıl: 1927, fiyat: 120.0, etiketler: ["tarih"])
+tekrar: Suç ve Ceza
+Kitap(ad: "Masallar", yazar: "Anonim", yıl: yok, fiyat: 30.0, etiketler: [])
+Kitap(ad: "Suç ve Ceza", yazar: "Dostoyevski", yıl: 1866, fiyat: 45.5, etiketler: ["klasik", "roman"])
+kitap: 4, tekrar: 1

@@ -1,0 +1,55 @@
+// Yapıyı veriye çevirme (öneri 022). Programa kapalıdır; `standart/json`, `standart/csv` ve `standart/veritabanı` kullanır.
+//
+// `kayda` ile `kayıttan`ın gövdesini derleyici her `T` için yeniden yazar (src/kayit.rs); aşağıdakiler yalnız imzadır.
+// `Y` ve `O` biçimi belirler (JSON, ikili, CSV). Beklenen yöntemler:
+//   Y: yazYok, yazTam, yazDoğal, yazOndalık, yazMantık, yazMetin, yazBaytlar; diziAç(n), yeniÖğe, diziKapat; nesneAç(n), yazAlan, nesneKapat;
+//      haritaAç(n), anahtarMetin, anahtarTam, anahtarDoğal, anahtarMantık, haritaKapat; yazDurum, durumAç(ad, n), durumKapat
+//   O: yokMu, okuTam(alt, üst), okuDoğal, okuOndalık, okuMantık, okuMetin, okuBaytlar; diziAç, sıradakiÖğe; nesneAç, sıradakiAlan, atla;
+//      haritaAç, sıradakiMetin, sıradakiTam(alt, üst), sıradakiDoğal, sıradakiMantık; durumAç, durumAlanı, durumKapat
+//   Y.yazTarih(m): `zaman.Tarih`, `iso()` metniyle; okurken `okuMetin`.
+//   `sıradaki…` bitince `yok` (öğede `yanlış`) verir ve kabı kapatır.
+
+kullan standart/zaman
+
+açık fonksiyon kayda<T: Kaydedilebilir, Y>(x: T, değiştir y: Y)
+    panik("iç hata: gövdesi yazılmamış kayıt")
+son
+
+açık fonksiyon kayıttan<T: Kaydedilebilir, O>(değiştir o: O) -> T fırlatır KayıtHatası
+    panik("iç hata: gövdesi yazılmamış kayıt")
+son
+
+// İçteki değer; hatasına yeri eklenir.
+fonksiyon alan<T: Kaydedilebilir, O>(değiştir o: O, adım: metin) -> T fırlatır KayıtHatası
+    döndür kayıttan<T, O>(değiştir o) yakala h => fırlat h.yolda(adım)
+son
+
+// `zaman.Tarih` alan alan değil, tek metin olarak saklanır.
+fonksiyon tarihMetni(t: zaman.Tarih) -> metin
+    // Geri okunamayacak değer yazılmaz.
+    eğer t.yıl < 0 veya t.yıl > 9999 veya değil zaman.geçerliTarihMi(t.yıl, t.ay, t.gün) veya t.saat < 0 veya t.saat > 23 veya t.dakika < 0 veya t.dakika > 59 veya t.saniye < 0 veya t.saniye > 59 ise
+        panik("geçersiz tarih kaydedilemez: {t}")
+    son
+    döndür t.iso()
+son
+
+fonksiyon metinTarihi(m: metin) -> zaman.Tarih fırlatır KayıtHatası
+    döndür zaman.tarihÇözümle(m) yakala h => fırlat KayıtHatası("", h.mesaj())
+son
+
+// Üretilen gövdelerin hataları.
+fonksiyon eksik(alan: metin) -> KayıtHatası
+    döndür KayıtHatası(alan, "bu alan verilmemiş")
+son
+
+fonksiyon yinelenen(alan: metin) -> KayıtHatası
+    döndür KayıtHatası(alan, "bu alan iki kez verilmiş")
+son
+
+fonksiyon yinelenenAnahtar(anahtar: metin) -> KayıtHatası
+    döndür KayıtHatası("[{anahtar}]", "bu anahtar iki kez verilmiş")
+son
+
+fonksiyon bilinmeyenDurum(ad: metin, adlar: metin) -> KayıtHatası
+    döndür KayıtHatası("", "'{ad}' diye bir durum yok; olabilecekler: {adlar}")
+son

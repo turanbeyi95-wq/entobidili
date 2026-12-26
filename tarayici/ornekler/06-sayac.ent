@@ -1,0 +1,13 @@
+// Kelime sayma
+değişken cümle = "bir berber bir berbere gel beraber bir berber dükkanı açalım demiş"
+değişken kaç: harita<metin, tam> = [:]
+
+her kelime cümle.böl(" ") içinde
+    kaç[kelime] = (kaç.al(kelime) ?? 0) + 1
+son
+
+her kelime, n kaç içinde
+    eğer n > 1 ise
+        yaz("'{kelime}' {n} kez geçiyor")
+    son
+son

@@ -1,0 +1,149 @@
+// standart/veritabanı: yazma, okuma, aralık, topluca kaydetme, yeniden açma, hatalar (rastgele işlemler ve kesinti: veritabani_bulanik.py)
+kullan standart/veritabanı
+kullan standart/dosya
+
+yapı Öğrenci uygula Kaydedilebilir
+    ad: metin
+    not: tam
+    veli: metin? = yok
+son
+
+sabit yol = "/dev/shm/entobi-vt-{rastgele(0, 1_000_000_000_000)}"
+sabit notlar = veritabanı.tablo<metin, tam>("notlar")
+sabit günler = veritabanı.tablo<tam, mantık>("günler")
+sabit öğrenciler = veritabanı.tablo<tam, Öğrenci>("öğrenciler")
+
+fonksiyon ilk() fırlatır Hata
+    değişken vt = dene veritabanı.aç(yol)
+    yaz(dene vt.tablolar(), dene notlar.al(vt, "Ayşe"), dene notlar.sayısı(vt))
+    //> [] yok 0
+    dene notlar.yaz(değiştir vt, "Ayşe", 90)
+    dene notlar.yaz(değiştir vt, "Ayşe", 95)
+    yaz(dene notlar.al(vt, "Ayşe"), dene notlar.sayısı(vt))
+    //> 95 1
+    değişken d = veritabanı.değişiklik()
+    her i, ad ["Çağla", "Can", "Işık", "İnci", "kar", "kâr", "Zeki", "Ömer", "Oya"] içinde
+        notlar.koy(değiştir d, ad, i)
+    son
+    notlar.sil(değiştir d, "Ayşe")
+    notlar.sil(değiştir d, "hiç yok")
+    her g [300, -1, 0, 255, -300] içinde
+        günler.koy(değiştir d, g, g < 0)
+    son
+    öğrenciler.koy(değiştir d, 7, Öğrenci("Ali", 80))
+    yaz(dene notlar.sayısı(vt))
+    //> 1
+    dene vt.kaydet(d)
+    yaz(dene vt.tablolar(), dene notlar.sayısı(vt))
+    //> ["günler", "notlar", "öğrenciler"] 9
+    // Aynı dosya ikinci kez açılmaz.
+    veritabanı.aç(yol) yakala h => yaz(h.mesaj() == "'{yol}' veritabanı şu an başka bir yerde açık")
+    //> doğru
+son
+
+fonksiyon adlar(k: dizi<veritabanı.Kayıt<metin, tam>>) -> metin
+    değişken r: dizi<metin> = []
+    her x k içinde
+        r.ekle("{x.anahtar}={x.değer}")
+    son
+    döndür r.birleştir(" ")
+son
+
+fonksiyon ikinci() fırlatır Hata
+    değişken vt = dene veritabanı.aç(yol)
+    // Türk alfabesi sırası.
+    yaz(adlar(dene notlar.aralık(vt)))
+    //> Can=1 Çağla=0 Işık=2 İnci=3 kar=4 kâr=5 Oya=8 Ömer=7 Zeki=6
+    yaz(adlar(dene notlar.aralık(vt, baş: "Çağla", bitiş: "kâr")))
+    //> Çağla=0 Işık=2 İnci=3 kar=4
+    yaz(adlar(dene notlar.aralık(vt, enÇok: 2, sonra: "kar")))
+    //> kâr=5 Oya=8
+    yaz(adlar(dene notlar.aralık(vt, enÇok: 2, tersten: doğru)))
+    //> Zeki=6 Ömer=7
+    her g dene günler.aralık(vt) içinde
+        yazBitişik("{g.anahtar} {g.değer};")
+    son
+    yaz()
+    //> -300 doğru;-1 doğru;0 yanlış;255 yanlış;300 yanlış;
+    yaz((dene öğrenciler.al(vt, 7))?.ad ?? "yok")
+    //> Ali
+    // Uzun değer ayrı sayfalara gider, silinince yeri yeniden kullanılır.
+    sabit yazılar = veritabanı.tablo<tam, metin>("yazılar")
+    sabit uzun = "çok uzun bir yazı ".tekrarla(600)
+    her i 0..20 içinde
+        dene yazılar.yaz(değiştir vt, 1, uzun)
+    son
+    yaz((dene yazılar.al(vt, 1)) == uzun, (dene dosya.bilgi(yol)).boy < 200_000)
+    //> doğru doğru
+    // Tablo başka tiple açılırsa hata; bütünü silinip yeni tiple kurulabilir.
+    sabit yanlış_ = veritabanı.tablo<metin, metin>("notlar")
+    yaz(yanlış_.al(vt, "Can") yakala h => h.mesaj())
+    //> 'notlar' tablosu metin → tam saklıyor, metin → metin değil
+    değişken d = veritabanı.değişiklik()
+    yanlış_.hepsiniSil(değiştir d)
+    yanlış_.koy(değiştir d, "Can", "pekiyi")
+    günler.hepsiniSil(değiştir d)
+    dene vt.kaydet(d)
+    yaz(dene yanlış_.al(vt, "Can"), dene yanlış_.sayısı(vt), dene vt.tablolar())
+    //> pekiyi 1 ["notlar", "öğrenciler", "yazılar"]
+son
+
+// Tipe alan eklenince eski kayıt okunur: yeni alan varsayılanını alır; varsayılansızsa hata alanı söyler.
+yapı YeniÖğrenci uygula Kaydedilebilir
+    not: ondalık
+    okul: metin = "?"
+    ad: metin
+son
+yapı BaşkaÖğrenci uygula Kaydedilebilir
+    ad: metin
+    not: metin
+son
+çeşit Renk uygula Kaydedilebilir
+    Kırmızı
+    Karışım(oranlar: harita<metin, bayt>)
+son
+
+fonksiyon üçüncü() fırlatır Hata
+    değişken vt = dene veritabanı.aç(yol)
+    yaz(dene veritabanı.tablo<tam, YeniÖğrenci>("öğrenciler").al(vt, 7))
+    //> YeniÖğrenci(not: 80.0, okul: "?", ad: "Ali")
+    sabit başka = veritabanı.tablo<tam, BaşkaÖğrenci>("öğrenciler")
+    başka.al(vt, 7) yakala h => yaz(h.mesaj())
+    //> 'öğrenciler' tablosunda 7 anahtarlı kayıt tipe uymuyor: not: metin bekleniyordu, 80 bulundu
+    // Anahtarın öteki tipleri: işaretsiz büyük sayı da sayı sırasında.
+    sabit büyükler = veritabanı.tablo<doğal64, Renk>("büyükler")
+    değişken d = veritabanı.değişiklik()
+    sabit sayılar: dizi<doğal64> = [18_446_744_073_709_551_615, 0, 9_223_372_036_854_775_808, 255, 256]
+    her b sayılar içinde
+        büyükler.koy(değiştir d, b, eğer b == 0 ise Renk.Kırmızı yoksa Renk.Karışım(["mavi": 7]) son)
+    son
+    sabit küçükler = veritabanı.tablo<tam8, dizi<tam?>>("küçükler")
+    her k [5, -128, 127, 0, -1] içinde
+        küçükler.koy(değiştir d, k.tam8(), [k, yok])
+    son
+    sabit ikili = veritabanı.tablo<mantık, ondalık>("ikili")
+    ikili.koy(değiştir d, doğru, 0.1)
+    ikili.koy(değiştir d, yanlış, -0.0)
+    dene vt.kaydet(d)
+    yaz(dene büyükler.aralık(vt, baş: 1))
+    //> [Kayıt(anahtar: 255, değer: Karışım(["mavi": 7])), Kayıt(anahtar: 256, değer: Karışım(["mavi": 7])), Kayıt(anahtar: 9223372036854775808, değer: Karışım(["mavi": 7])), Kayıt(anahtar: 18446744073709551615, değer: Karışım(["mavi": 7]))]
+    yaz(dene büyükler.al(vt, 0), dene küçükler.aralık(vt, sonra: -1), dene ikili.aralık(vt))
+    //> Kırmızı [Kayıt(anahtar: 0, değer: [0, yok]), Kayıt(anahtar: 5, değer: [5, yok]), Kayıt(anahtar: 127, değer: [127, yok])] [Kayıt(anahtar: yanlış, değer: -0.0), Kayıt(anahtar: doğru, değer: 0.1)]
+    veritabanı.tablo<doğal64, dizi<Renk>>("büyükler").al(vt, 0) yakala h => yaz(h.mesaj())
+    //> 'büyükler' tablosu doğal64 → çeşit saklıyor, doğal64 → dizi değil
+    // En uzun tablo adı 200 bayt.
+    dene veritabanı.tablo<tam, tam>("t".tekrarla(200)).yaz(değiştir vt, 1, 2)
+    yaz(dene veritabanı.tablo<tam, tam>("t".tekrarla(200)).al(vt, 1))
+    //> 2
+son
+
+dene ilk()
+dene ikinci()
+dene üçüncü()
+dene dosyaYaz(yol + "-b", "bu bir metin dosyası")
+veritabanı.aç(yol + "-b") yakala h => yaz(h.mesaj().parça(yol.uzunluk() + 1, h.mesaj().uzunluk()))
+//> -b' veritabanı bozuk: bu bir veritabanı dosyası değil
+veritabanı.aç("/yok/a.vt") yakala h => yaz(h.mesaj())
+//> '/yok/a.vt' bulunamadı
+dene dosya.sil(yol)
+dene dosya.sil(yol + "-b")

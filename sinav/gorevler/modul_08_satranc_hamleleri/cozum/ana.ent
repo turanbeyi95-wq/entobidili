@@ -1,0 +1,58 @@
+kullan "moduller/satranc"
+
+// Boş tahtada kurala uygun mu (taş alma ve engel yok).
+fonksiyon geçerliMi(h: satranc.Hamle) -> mantık
+    değişken dx = (h.nereye.sütun - h.nereden.sütun).mutlak()
+    değişken ileri = h.nereye.sıra - h.nereden.sıra
+    değişken başlangıç = 2
+    eşle h.renk
+        satranc.Renk.Siyah =>
+            ileri = -ileri
+            başlangıç = 7
+        satranc.Renk.Beyaz => başlangıç = 2
+    son
+    değişken dy = ileri.mutlak()
+    eğer dx == 0 ve dy == 0 ise
+        döndür yanlış
+    son
+    eşle h.taş
+        satranc.Taş.Şah => döndür dx <= 1 ve dy <= 1
+        satranc.Taş.Vezir => döndür dx == 0 veya dy == 0 veya dx == dy
+        satranc.Taş.Kale => döndür dx == 0 veya dy == 0
+        satranc.Taş.Fil => döndür dx == dy
+        satranc.Taş.At => döndür (dx == 1 ve dy == 2) veya (dx == 2 ve dy == 1)
+        satranc.Taş.Piyon => döndür dx == 0 ve (ileri == 1 veya (ileri == 2 ve h.nereden.sıra == başlangıç))
+    son
+son
+
+değişken sayılar: harita<metin, tam> = ["şah": 0, "vezir": 0, "kale": 0, "fil": 0, "at": 0, "piyon": 0]
+değişken anlaşılan = 0
+değişken geçerli = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken h = satranc.çözümle(satır)
+    eğer h == yok ise
+        yaz("anlaşılmadı: {satır.kırp()}")
+        devam
+    son
+    anlaşılan += 1
+    değişken sonuç = "geçersiz"
+    eğer geçerliMi(h) ise
+        sonuç = "geçerli"
+        geçerli += 1
+        sayılar[h.taş.ad()] += 1
+    son
+    yaz("{h.renk.ad()} {h.taş.ad()} {h.nereden.ad()}-{h.nereye.ad()}: {sonuç}")
+son
+yaz("geçerli: {geçerli} / {anlaşılan}")
+değişken parçalar: dizi<metin> = []
+her ad, n sayılar içinde
+    parçalar.ekle("{ad} {n}")
+son
+yaz(parçalar.birleştir(", "))

@@ -1,0 +1,9 @@
+(2 + (3 * 4)) = 14 (derinlik 3)
+(10 - (7 / 2)) = 7 (derinlik 3)
+(-7 % 3) = 2 (derinlik 2)
+(5 * (1 / 0)) = tanımsız (derinlik 3)
+42 = 42 (derinlik 1)
+hatalı ifade
+hatalı ifade
+(0 - -5) = 5 (derinlik 2)
+geçerli: 5, tanımsız: 1, hatalı: 2

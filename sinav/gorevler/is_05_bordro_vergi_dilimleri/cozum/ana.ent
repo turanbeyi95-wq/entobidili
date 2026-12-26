@@ -1,0 +1,66 @@
+// Bordro: kümülatif matrah üzerinden artan oranlı gelir vergisi.
+// Tutarlar kuruş cinsinden tam sayıdır; her kesinti ayrı ayrı kuruşa yuvarlanır (yarım yukarı).
+
+yapı Dilim
+    alt: tam // kuruş
+    taban: tam // alt sınıra kadarki vergi, kuruş
+    oran: tam
+son
+
+fonksiyon dilim(k: tam) -> Dilim
+    eşle k
+        0..=15_000_000 => döndür Dilim(0, 0, 15)
+        15_000_001..=40_000_000 => döndür Dilim(15_000_000, 2_250_000, 20)
+        40_000_001..=100_000_000 => döndür Dilim(40_000_000, 7_250_000, 27)
+        yoksa => döndür Dilim(100_000_000, 23_450_000, 35)
+    son
+son
+
+// kuruş × oran / payda, kuruşa yuvarlanmış
+fonksiyon pay(kuruş: tam, oran: tam, payda: tam) -> tam
+    döndür (kuruş * oran / payda.ondalık()).yuvarla()
+son
+
+fonksiyon vergi(kümülatif: tam) -> tam
+    değişken d = dilim(kümülatif)
+    döndür d.taban + pay(kümülatif - d.alt, d.oran, 100)
+son
+
+fonksiyon tl(kuruş: tam) -> metin
+    döndür (kuruş / 100.0).yerelBiçim(2)
+son
+
+// [brüt, SGK, işsizlik, GV, DV, net]
+fonksiyon döküm(k: dizi<tam>) -> metin
+    döndür "brüt {tl(k[0])} | SGK {tl(k[1])} | işsizlik {tl(k[2])} | GV {tl(k[3])} | DV {tl(k[4])} | net {tl(k[5])}"
+son
+
+değişken ayAdları = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+değişken toplam = [0, 0, 0, 0, 0, 0]
+değişken kümülatif = 0
+değişken ay = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken brütTL = dene satır.ondalık()
+    değişken brüt = (brütTL * 100).yuvarla()
+    değişken sgk = pay(brüt, 14, 100)
+    değişken işsizlik = pay(brüt, 1, 100)
+    değişken önceki = kümülatif
+    kümülatif += brüt - sgk - işsizlik
+    değişken gv = vergi(kümülatif) - vergi(önceki)
+    değişken dv = pay(brüt, 759, 100_000)
+    değişken kalemler = [brüt, sgk, işsizlik, gv, dv, brüt - sgk - işsizlik - gv - dv]
+    her i, x kalemler içinde
+        toplam[i] += x
+    son
+    yaz("{ayAdları[ay]}: {döküm(kalemler)} | dilim %{dilim(kümülatif).oran}")
+    ay += 1
+son
+yaz("toplam: {döküm(toplam)}")
+yaz("kümülatif matrah: {tl(kümülatif)}")

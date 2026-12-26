@@ -1,0 +1,14 @@
+// Geri çağrının öğe parametresi öğenin tipiyle birebir aynı olmalı: `[1, 2]` için ondalık alan fonksiyon
+// eskiden derlenip yanlış sonuç veriyordu, `tam?` alan çöküyordu.
+yaz([1, 2].dönüştür(fonksiyon(x: ondalık) -> ondalık
+    döndür x + 1.0
+son))
+yaz([1, 2].süz(fonksiyon(x: tam?) -> mantık
+    döndür x != yok
+son))
+yaz([1, 2].indirge(0, fonksiyon(a: ondalık, x: tam) -> tam
+    döndür x
+son))
+//! hata: 'dönüştür' yöntemine uygun fonksiyon verilmedi
+//! hata: 'süz' yöntemine uygun fonksiyon verilmedi
+//! hata: 'indirge' yöntemine uygun fonksiyon verilmedi

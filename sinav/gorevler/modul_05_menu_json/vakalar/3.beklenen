@@ -1,0 +1,14 @@
+yapı (kök, nesne): 'kök' nesne olmalı
+yapı (kök, nesne): 'kök' nesne olmalı
+yapı (lokanta, metin): 'lokanta' metin olmalı
+yapı (lokanta, metin): 'lokanta' metin olmalı
+yapı (lokanta, metin): 'lokanta' metin olmalı
+yapı (yemekler, dizi): 'yemekler' dizi olmalı
+yapı (yemekler, dizi): 'yemekler' dizi olmalı
+yapı (yemekler[0], nesne): 'yemekler[0]' nesne olmalı
+yapı (yemekler[1].ad, metin): 'yemekler[1].ad' metin olmalı
+yapı (yemekler[0].fiyat, sayı): 'yemekler[0].fiyat' sayı olmalı
+yapı (yemekler[0].fiyat, sayı): 'yemekler[0].fiyat' sayı olmalı
+yapı (yemekler[0].etiketler, dizi): 'yemekler[0].etiketler' dizi olmalı
+yapı (yemekler[1].etiketler[1], metin): 'yemekler[1].etiketler[1]' metin olmalı
+yapı (yemekler[0].ad, metin): 'yemekler[0].ad' metin olmalı

@@ -1,0 +1,76 @@
+kullan standart/json
+
+// İki basamağa yuvarlanmış ortalama (yarım sıfırdan uzağa); not yoksa null.
+fonksiyon ortalama(toplam: tam, adet: tam) -> json.Değer
+    eğer adet == 0 ise
+        döndür json.Değer.Yok
+    son
+    döndür json.Değer.Sayı((toplam * 100.0 / adet).yuvarla() / 100.0)
+son
+
+// Boşluklarla ayrılmış notlar; biri 0–100 arası tam sayı değilse yok.
+fonksiyon notlarıÇöz(m: metin) -> dizi<tam>?
+    değişken notlar: dizi<tam> = []
+    her parça m.böl(" ") içinde
+        eğer parça.boşMu() ise
+            devam
+        son
+        değişken n = parça.tam() yakala _ => döndür yok
+        eğer n < 0 veya n > 100 ise
+            döndür yok
+        son
+        notlar.ekle(n)
+    son
+    döndür notlar
+son
+
+değişken öğrenciler: dizi<json.Değer> = []
+değişken hatalı = 0
+değişken sınıfToplamı = 0
+değişken sınıfAdedi = 0
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    eğer satır.kırp().boşMu() ise
+        devam
+    son
+    değişken k = satır.bul(":")
+    eğer k == yok ise
+        hatalı += 1
+        devam
+    son
+    değişken ad = satır.parça(0, k).kırp()
+    değişken notlar = notlarıÇöz(satır.parça(k + 1, satır.uzunluk()))
+    eğer ad.boşMu() veya notlar == yok ise
+        hatalı += 1
+        devam
+    son
+    değişken toplam = notlar.toplam()
+    sınıfToplamı += toplam
+    sınıfAdedi += notlar.uzunluk()
+    değişken durum = "notsuz"
+    eğer notlar.uzunluk() > 0 ise
+        durum = "kaldı"
+        eğer toplam >= 50 * notlar.uzunluk() ise
+            durum = "geçti"
+        son
+    son
+    değişken notDizisi = notlar.dönüştür(fonksiyon(n: tam) -> json.Değer
+        döndür json.Değer.Sayı(n)
+    son)
+    öğrenciler.ekle(json.Değer.Nesne([
+        "ad": json.Değer.Metin(ad),
+        "notlar": json.Değer.Dizi(notDizisi),
+        "ortalama": ortalama(toplam, notlar.uzunluk()),
+        "durum": json.Değer.Metin(durum),
+    ]))
+son
+
+değişken karne = json.Değer.Nesne([
+    "öğrenciler": json.Değer.Dizi(öğrenciler),
+    "sınıfOrtalaması": ortalama(sınıfToplamı, sınıfAdedi),
+    "hatalıSatır": json.Değer.Sayı(hatalı),
+])
+yaz(json.güzel(karne))

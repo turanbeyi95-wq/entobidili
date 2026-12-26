@@ -1,0 +1,12 @@
+hata: bilinmeyen komut 'sil'
+hata: X bulunamadı
+hata: bilinmeyen komut 'Yeni'
+hata: bilinmeyen komut 'sil'
+hata: bilinmeyen komut 'Hazırla'
+hata: X kapalı sipariş
+hata: X kapalı sipariş
+hata: Y bulunamadı
+hata: Y Bekliyor durumunda, 'teslim' yapılamaz
+Sipariş(no: "X", durum: İptal("belirtilmedi"), değişiklik: 1)
+Sipariş(no: "Y", durum: Bekliyor, değişiklik: 0)
+açık: 1, kapalı: 1

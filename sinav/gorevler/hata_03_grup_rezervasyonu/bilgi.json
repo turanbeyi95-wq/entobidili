@@ -1,0 +1,48 @@
+{
+  "kimlik": "hata_03_grup_rezervasyonu",
+  "kategori": "hata",
+  "baslik": "Ya hep ya hiç: grup rezervasyonu",
+  "zorluk": 3,
+  "tur": "program",
+  "ozellikler": [
+    "cesit",
+    "hata_cesit",
+    "hata_firlatir",
+    "dene",
+    "yakala",
+    "sonuc_esle",
+    "esle_metin",
+    "harita",
+    "dizi",
+    "turkce_sira",
+    "panik_kardes",
+    "oku_dosya_sonu",
+    "metin_yontemleri",
+    "metin_ici_ifade",
+    "dongu_her_aralik"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_sira"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Hata bağlamı ekleme: kodun hatası 'i. koltuk: ...' önekiyle sarılır (yakala h => fırlat Koltuk(i, h)); ya hep ya hiç: önce denetle sonra uygula (ilerleyerek ayırıp geri almayan çözüm 'liste'de yakalanır). Aynı komutta tekrarlanan koltuk, 'dolu'dan önce denetlenir: yalnız salona bakan çözüm 'dolu: C1 (Çiğdem)' yazar. Koltuk sırası sayısal (A2 < A10; metin sırası yanlış), müşteri sırası Türk alfabesi (Ç, Ö, Ü, İ, Ş). Gizli vakalar: geçersiz kodlar (G5, a5, A0, A11, A, 5A, AB, Ç5, A-1, çok uzun numara), biçim/bilinmeyen komut, boş girdi, rastgele uzun senaryo. Kör inceleme (2026-11-01): vaka 2'deki 'X'/'Y' adları 'Kerem'/'Leyla' oldu (metindeki alfabede x yok, X'in sırası belirsizdi). Vaka 8: '+' işaretli koltuk numaraları; numarayı int()/tam() ile çeviren çözüm önceden bütün vakaları geçiyordu.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) Belirsizlik: metindeki alfabe listesinde (a b c ç … y z) x harfi yok, ama vaka 2'de 'X' ve 'Y' adlı müşteriler vardı. Bu yüzden X'in sırası metinden çıkarılamıyordu: metindeki alfabeyi harfi harfine kullanıp bilinmeyen harfi sona koyan makul bir Python çözümü yalnız vaka 2'de düşüyordu. Kör çözümlerim doğru çıktı verdi, çünkü q, w, x harflerini Latin yerlerine koydum. (ii) Eksik vaka: metin 'numara yalnız rakamlarla yazılmış' diyor, ama numarayı int() ya da tam() ile çevirip `A+1`'i geçerli sayan Python ve Entobi çözümleri 7 vakanın 7'sini de geçiyordu.",
+    "degisiklik": "Vaka 2'de yalnız müşteri adı değişti: X → Kerem, Y → Leyla (diğer satırlar aynı). Gizli vaka 8 eklendi: `ayır Kaan A+1`, `B+10`, `D1 D+2`, `E5`, `iptal Kaan E+5`, `liste`. Beklenen çıktılar yeniden üretildi. Metni harfi harfine uygulayan okuma artık 8 vakanın 8'ini geçiyor; int() ve tam() tabanlı yanlış çözümler 8. vakada düşüyor. bilgi.json'a not eki ve inceleme kaydı yazıldı.",
+    "son_dogrulama": "✓ hata_03_grup_rezervasyonu (8 vaka), uyarı yok",
+    "icerik_sha": "f19748167766",
+    "gorev_md_sha256": "e1b6994909b4",
+    "ozet": "Sorun: metindeki alfabede x yok ama vaka 2'de 'X' ve 'Y' adlı müşteriler vardı (X'in sırası belirsiz; metindeki alfabeyi harfi harfine kullanan çözüm düşüyordu); numarayı int()/tam() ile çeviren çözüm bütün vakaları geçiyordu. Değişiklik: vaka 2'de adlar Kerem/Leyla oldu; vaka 8 ('+' işaretli numaralar: A+1, B+10, D+2, E+5) eklendi."
+  }
+}

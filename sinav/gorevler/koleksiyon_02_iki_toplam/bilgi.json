@@ -1,0 +1,41 @@
+{
+  "kimlik": "koleksiyon_02_iki_toplam",
+  "kategori": "koleksiyon",
+  "baslik": "İki toplam",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "harita",
+    "dizi",
+    "yok_guvenligi",
+    "daraltma",
+    "fonksiyon",
+    "dur_devam",
+    "oku_dosya_sonu",
+    "metin_ici_ifade",
+    "hata_firlatir",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Harita ile tek geçişte iki toplam. Yakalanan yanlışlar: haritada değerin son konumunu tutmak (i en küçük olmaz), i önce dolaşan kaba kuvvet (j en küçük olmaz), öğeyi kendisiyle eşlemek (3+3), çift sayısını kaba kuvvetle saymak (20 000 sayıda 2·10⁸ çift: süre sınırı). Boş liste, eksi sayılar, sıfırlar, boş satırlar gizli vakalarda. Kör inceleme: sıkı yazılmış kaba kuvvet Entobi'de 5–6. vakalarda 11–13 sn sürüyordu (sınır 10 sn, pay dar); 8. vaka metnin üst sınırında (20 000 sayı, 20 hedef), kaba kuvvet ~25 sn, başvuru 0,1 sn; metindeki '1 saniye' şartı koşucunun 10 sn sınırına bağlandı.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin; kör çözümler bütün vakalarda aynı. Metindeki 'bir saniyenin altında bitmelidir' şartı sınanmıyordu: koşucu 10 sn sınırla çalışıyor ve yeni dogrula.py bunu uyarıyordu. Nottaki 'çift sayısını kaba kuvvetle saymak süre sınırında yakalanır' iddiasının payı zayıftı: sıkı yazılmış O(n²) Entobi çözümü 5. ve 6. vakalarda 11,1–12,6 sn sürdü (sınır 10 sn), 7. vakayı 3,3 sn'de geçti. Daha hızlı bir makinede ya da yük azken kaçabilirdi. Diğer makul yanlışların hepsi yakalanıyor: son konumu tutmak, önce i'yi dolaşan arama, öğeyi kendisiyle eşlemek, değer çifti saymak, boş ilk satırı atlamak.",
+    "degisiklik": "gorev.md: süre cümlesi 'Her vaka 10 saniye sınırıyla çalıştırılır; en büyük girdide (20 000 sayı, 20 hedef) de bu sürede bitmelidir.' oldu. vakalar/8.girdi eklendi: metnin üst sınırında, [-500, 500] aralığında 20 000 sayı, 20 hedef, sabit tohum. Bu vakada sıkı kaba kuvvet ~25 sn, cozum.py 0,07 sn. --uret ile 8.beklenen üretildi. bilgi.json notu güncellendi, inceleme kaydı eklendi.",
+    "son_dogrulama": "✓ koleksiyon_02_iki_toplam (8 vaka), uyarısız (süre uyarısı giderildi); --incelenmis ile de ✓",
+    "icerik_sha": "e246caaca08e",
+    "gorev_md_sha256": "5b0719847f81",
+    "ozet": "Sorun: metindeki '1 saniye' şartı sınanmıyordu (koşucu 10 sn); kaba kuvvet çift sayımı en büyük vakalarda 11–13 sn ile sınırın hemen üstündeydi. Değişiklik: süre cümlesi 10 sn sınırına bağlandı; metnin üst sınırında 8. vaka (20 000 sayı, 20 hedef; kaba kuvvet ~25 sn, başvuru 0,1 sn)."
+  }
+}

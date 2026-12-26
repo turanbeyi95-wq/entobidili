@@ -1,0 +1,5 @@
+// Rengi ve yeri hiç seçilmeyen ekran. Kartın belleği 180 kaydırmada bir başa sarar; 384 satır tam sarma anında durur.
+her i 0..384 içinde
+    yaz("{i % 7}. düz satır")
+son
+yazBitişik("bitti")

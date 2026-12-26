@@ -1,0 +1,55 @@
+kullan "moduller/harf-notu" olarak notlar
+
+// 0–100 arası tam sayı değilse yok.
+fonksiyon puanOku(m: metin) -> tam?
+    değişken p = m.tam() yakala _ => döndür yok
+    eğer p < 0 veya p > 100 ise
+        döndür yok
+    son
+    döndür p
+son
+
+değişken geçerli = 0
+değişken geçen = 0
+değişken enİyi = ""
+değişken enYüksek = -1
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken p = s.böl(" ")
+    eğer p.uzunluk() != 3 ise
+        yaz("geçersiz satır: {s}")
+        devam
+    son
+    değişken vize = puanOku(p[1])
+    değişken final = puanOku(p[2])
+    eğer vize == yok veya final == yok ise
+        yaz("geçersiz satır: {s}")
+        devam
+    son
+    değişken o = notlar.ortalama(vize, final)
+    değişken durum = "kaldı"
+    geçerli += 1
+    eğer o >= notlar.GEÇME_NOTU ise
+        durum = "geçti"
+        geçen += 1
+    son
+    eğer o > enYüksek ise
+        enİyi = p[0]
+        enYüksek = o
+    son
+    yaz("{p[0]}: {o} {notlar.harfNotu(o)} {durum}")
+son
+
+eğer geçerli == 0 ise
+    yaz("öğrenci yok")
+yoksa
+    yaz("geçen: {geçen} / {geçerli} (geçme notu {notlar.GEÇME_NOTU})")
+    yaz("en yüksek: {enİyi} ({enYüksek})")
+son

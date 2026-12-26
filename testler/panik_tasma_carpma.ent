@@ -1,0 +1,7 @@
+// R3: çarpma taşmasında mesaj ara sonucun da sığması gerektiğini ve önce bölmeyi söyler. Sonuç sığsa da
+// a * b / ebob taşar; a / ebob * b taşmaz. Python: a = 999999999999999989; a * 13 > 2**63 - 1, a // 13 * 13 + a % 13 == a.
+değişken a = 999999999999999989
+yaz(a / 13 * 13 + a % 13)
+yaz(a * 13 / 13)
+//> 999999999999999989
+//! hata: panik: tam sayı taşması (çarpma): 999999999999999989 ve 13; 'tam' 64 bittir (en çok 9223372036854775807), ara sonuç da sığmalı; önce bölün (EKOK: a / ebob * b)

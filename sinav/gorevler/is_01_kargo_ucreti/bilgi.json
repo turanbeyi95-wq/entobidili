@@ -1,0 +1,41 @@
+{
+  "kimlik": "is_01_kargo_ucreti",
+  "kategori": "is",
+  "baslik": "Kargo ücreti",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "esle_aralik",
+    "tam_bolme",
+    "ondalik",
+    "sayi_bicim",
+    "metin_yontemleri",
+    "fonksiyon",
+    "oku_dosya_sonu",
+    "dur_devam",
+    "dene"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "tam_bolme",
+    "ondalik_yazim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Desi ve ağırlık yukarı yuvarlanır (tam bölme tabana yuvarladığı için 'hacim / 3000' yanlış; '(hacim / 3000.0).tavan()' ya da '(hacim + 2999) / 3000'). Gizli vakalar: dilim sınırları (2/3, 5/6, 10/11, 20/21, 30/31), virgüllü ağırlık (5,001 → 6, 29,999 → 30), desi tam katı ve küsuratlı (30000 → 10, 31500 → 11), binlik ayıraçlı büyük tutar (58.484,90), boş girdi, boş/boşluklu satırlar. Yakalanan yanlışlar: desi/ağırlıkta taban ya da yarım yuvarlama, '<' ile dilim kayması, 30 kg üstünde ek ücretin bütün ağırlığa uygulanması, binlik ayıracı olmadan ya da 'ondalık' yazımıyla (54.9) tutar. Kör incelemede zorluk 1'den 2'ye çekildi: başvuru çözümü 35, kör çözüm 38 dolu satır (ölçek: 1 = 10–25, 2 = 25–60).",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (is kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:is",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Metin kesin, görünür örnek metinde harfi harfine var, metin çözümü ele vermiyor, rehber dışı özellik gerekmiyor. 16 makul yanlış çözüm denendi: hepsi en az bir gizli vakada yakalanıyor. Ağırlık ya da desi için taban ve yarım yuvarlama, dilim sınırında '<', 30 kg üstü ek ücretin bütün ağırlığa uygulanması, binlik ayıracı olmaması, yalnız boşluklu satırın atlanmaması bunlar arasında. Kaçan tek değişiklik 30 kg sınırında '<' yazmak; ama ücret bu sınırda iki yoldan da aynı çıktığı için çıktı değişmiyor, yani gerçek bir açık değil. Tek sorun zorluk etiketiydi: ölçek 1 = 10–25 satır diyor, başvuru Entobi çözümü 35, kör çözümüm 38 dolu satır.",
+    "degisiklik": "bilgi.json: zorluk 1'den 2'ye çekildi, gerekçesi not alanına eklendi.",
+    "son_dogrulama": "✓ is_01_kargo_ucreti (6 vaka), uyarı yok",
+    "icerik_sha": "f4f5a069f2a3"
+  }
+}

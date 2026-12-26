@@ -1,0 +1,11 @@
+ürün   | adet | tutar
+---------------------
+kalem  | 1    | 0,13
+silgi  | 3    | 0,38
+TOPLAM | 4    | 0,50
+
+ürün   :: adet
+--------------
+kalem  :: 1
+silgi  :: 3
+TOPLAM :: 4

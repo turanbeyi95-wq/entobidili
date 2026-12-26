@@ -1,0 +1,19 @@
+// `dilim<T>` alan açık işlevler: imzadaki gizli parametreler başka dosyadan çağrıda da doldurulur.
+açık fonksiyon topla(d: dilim<tam>, kat: tam = 1) -> tam
+    değişken s = 0
+    her x d içinde
+        s += x
+    son
+    döndür s * kat
+son
+
+açık fonksiyon döndür1<T>(değiştir d: dilim<T>)
+    eğer d.uzunluk() < 2 ise
+        döndür
+    son
+    değişken ilk = d[0]
+    her i 1..d.uzunluk() içinde
+        d[i - 1] = d[i]
+    son
+    d[-1] = ilk
+son

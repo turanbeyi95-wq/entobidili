@@ -1,0 +1,251 @@
+ekle armut
+ekle elma armut
+değiştir 1 kiraz
+
+sil 2
+değiştir 1 armut
+ekle ıhlamur
+ekle ıhlamur
+yaz
+ekle çilek
+sil 0
+göster 1
+ekle ıhlamur dut
+göster 2
+ekle ıhlamur
+ekle çilek
+ekle üzüm
+araya 6 çilek
+
+taşı 3 5
+ekle çilek ayva
+araya 7 üzüm
+yaz
+sil 4
+ekle çilek
+araya 9 armut
+ekle armut
+ekle kiraz
+göster 8
+sil 6
+tasi 1 2
+sil 0
+değiştir 10 şeftali
+
+ekle şeftali
+ekle ıhlamur
+araya 3 armut
+sil 10
+göster 5
+taşı 9 9
+taşı 4 12
+sil 8
+araya 9 incir
+taşı 12 13
+ekle armut
+ekle çilek
+araya 10 dut
+sil 9
+taşı 1 14
+göster 4
+araya 7 ıhlamur
+ekle şeftali
+ekle çilek
+ekle incir çilek
+ekle çilek
+taşı 15 9
+sil 3
+değiştir 16 elma
+göster 1 1
+araya 10 çilek
+sil 8
+ekle kiraz
+değiştir 4 ayva
+taşı 21 10
+sil 9
+araya 7 dut
+göster 2
+göster 8
+ekle ıhlamur
+araya 18 elma
+araya 14 kiraz
+taşı 2 8
+değiştir 5 armut
+ekle şeftali
+değiştir 22 elma
+yaz
+göster 11
+ekle armut
+araya 13 incir
+sil 8
+yaz
+taşı 2 14
+değiştir 24 dut
+yaz
+araya 26 armut
+değiştir 19 üzüm
+göster 5
+sil 9
+araya 14 incir
+göster 22
+araya 99999999999999999999 çilek
+göster 6
+ekle armut
+araya 15 ıhlamur
+ekle dut dut
+göster 5
+taşı 2 11
+araya 18 elma
+taşı 23 27
+göster 18
+değiştir 6 üzüm
+ekle üzüm
+sil 17
+taşı 6 5
+değiştir 27 kiraz
+araya 12 şeftali
+değiştir 23 ıhlamur
+değiştir 31 incir
+ekle incir
+ekle kiraz
+araya 7 şeftali
+sil 9
+taşı 99999999999999999999 11
+ekle elma
+göster 12
+ekle incir
+ekle elma
+araya 7 ıhlamur
+ekle üzüm elma
+araya 26 üzüm
+göster 7
+araya 39 şeftali
+yaz
+araya 42 kiraz
+
+sil 14
+sil 39
+sil 18
+sil 23
+değiştir 24 çilek
+ekle incir
+yaz
+tasi 1 2
+araya 13 ıhlamur
+araya 3 elma
+değiştir 38 şeftali
+araya 38 şeftali
+değiştir 36 elma
+ekle dut
+göster 1 1
+taşı 6 11
+araya 12 şeftali
+yaz
+ekle ayva
+araya 18 armut
+ekle ıhlamur
+değiştir 29 armut
+yaz
+değiştir 20 kiraz
+ekle incir
+sil 9
+ekle üzüm
+ekle çilek
+araya 17 armut
+taşı 25 4
+ekle ayva üzüm
+ekle dut armut
+ekle kiraz
+taşı 21 50
+araya 4 kiraz
+göster 35
+tasi 1 2
+ekle şeftali
+göster 42
+göster 45
+sil 39
+değiştir 10 elma
+değiştir 37 ayva
+göster 35
+araya 6 üzüm
+değiştir 19 dut
+sil 23
+ekle dut incir
+ekle kiraz
+ekle şeftali çilek
+sil 52
+ekle incir üzüm
+sil 19
+göster 24
+ekle incir ıhlamur
+sil 42
+ekle kiraz
+sil 16
+sil 56
+taşı 55 47
+değiştir 17 üzüm
+araya 38 ayva
+ekle ayva
+sil 29
+yaz
+araya 42 üzüm
+göster 26
+yaz
+taşı 45 6
+sil 14
+araya 31 ıhlamur
+sil 54
+ekle ayva
+taşı 6 25
+ekle ayva
+taşı 35 7
+değiştir 23 ıhlamur
+taşı x 12
+göster 56
+araya 54 incir
+araya 47 kiraz
+sil 13
+taşı 42 42
+göster 38
+taşı 55 44
+göster 1 1
+ekle armut
+ekle şeftali
+yaz
+ekle üzüm
+ekle kiraz
+göster 59
+değiştir +2 elma
+göster 1 1
+ekle kiraz
+ekle çilek şeftali
+göster 32
+sil 44
+ekle kiraz
+değiştir 64 çilek
+ekle üzüm
+sil 33
+değiştir 33 dut
+göster 1 1
+ekle armut
+ekle ayva
+yaz
+araya 1.5 çilek
+ekle incir
+araya 50 ıhlamur
+ekle şeftali
+taşı 46 20
+göster 38
+sil 17
+taşı 59 71
+araya 12 incir
+taşı 63 10
+yaz
+araya 39 şeftali
+ekle çilek
+tasi 1 2
+ekle ayva
+ekle ıhlamur
+yaz
+göster 1 1
+yaz

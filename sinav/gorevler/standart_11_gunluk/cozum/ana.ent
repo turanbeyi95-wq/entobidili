@@ -1,0 +1,23 @@
+kullan standart/desen
+
+değişken d = dene desen.yeni("'[' saat: (rakam 2 ':' rakam 2) ':' rakam 2 ']' ' '+ düzey: ('BİLGİ' veya 'UYARI' veya 'HATA') ' '+ kaynak: ([harf rakam '-_']+) ':' ' '* ileti: (değil [' '] herhangi*)")
+değişken sayım: harita<metin, tam> = ["BİLGİ": 0, "UYARI": 0, "HATA": 0, "bozuk": 0]
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    değişken e = d.bütünü(s)
+    eğer e == yok ise
+        sayım["bozuk"] += 1
+        devam
+    son
+    değişken düzey = e.al("düzey") ?? ""
+    sayım[düzey] += 1
+    eğer düzey == "HATA" ise
+        yaz("{e.al("saat") ?? ""} {e.al("kaynak") ?? ""} | {e.al("ileti") ?? ""}")
+    son
+son
+her k, n sayım içinde
+    yaz("{k}: {n}")
+son

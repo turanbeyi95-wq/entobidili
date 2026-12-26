@@ -1,0 +1,3 @@
+değişken b: bayt = 200
+b += 100
+//! hata: 300, 'bayt' tipine sığmıyor (0 ile 255 arası)

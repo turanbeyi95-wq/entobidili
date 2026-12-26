@@ -1,0 +1,8 @@
+1: hata: şehir: geçersiz seçim: 'izmir' (Ankara, İstanbul, İzmir, Bursa)
+2: hata: üyelik: geçersiz seçim: 'Altın' (standart, altın)
+3: Deniz, 30 yaş, İzmir, altın, 1 puan, toplam 5
+4: Deniz, 30 yaş, İzmir, standart, 0 puan, toplam 0
+5: hata: şehir: geçersiz seçim: 'Konya' (Ankara, İstanbul, İzmir, Bursa)
+6: Işıl Öğüt, 99 yaş, İstanbul, standart, 10 puan, toplam 30
+7: hata: yaş: sayı değil: '0x1f'
+geçerli: 3/7

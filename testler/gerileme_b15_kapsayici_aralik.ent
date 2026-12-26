@@ -1,0 +1,28 @@
+// b15: '..=' üst sınırı en büyük tam sayıyken sahte taşma; dizi biçiminde son öğe düşüyordu. Python ile doğrulandı.
+değişken a = 9223372036854775807
+her i a-2..=a içinde
+    yaz(i)
+son
+yaz((a-2..=a).uzunluk(), (a-1..a).uzunluk())
+değişken m = -9223372036854775807 - 1
+her i m..=m+1 içinde
+    yaz(i)
+son
+değişken s = 0
+her i 1..=10 içinde
+    s += i
+son
+her i 5..=4 içinde
+    yaz("çalışmamalı")
+son
+her i 3..=3 içinde
+    s += 100
+son
+yaz(s, 1..=4, 4..=1)
+//> 9223372036854775805
+//> 9223372036854775806
+//> 9223372036854775807
+//> 3 1
+//> -9223372036854775808
+//> -9223372036854775807
+//> 155 [1, 2, 3, 4] []

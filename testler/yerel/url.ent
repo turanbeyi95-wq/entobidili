@@ -1,0 +1,5 @@
+yaz(urlKodla("Şule Çelik & a=b/c~d_e.f-g"), urlKodla(""), urlKodla("abcXYZ019-._~"), urlKodla("\u{0}\u{1F600}%+"))
+yaz(urlÇöz("a+b%20c%zz%4"), urlÇöz("%"), urlÇöz("%C3%A7%c3%a7"), urlÇöz("%4g%G4%41"), "[" + urlÇöz("") + "]")
+// UTF-8 olmayan baytlar: her bozuk parça bir U+FFFD
+yaz(urlÇöz("%FF%E2%82=1%C3"), urlÇöz("%E2%82%28 %F0%9F%98 %ED%A0%80 %C0%AF %F4%90%80%80 ç%BF"), urlÇöz("%F0%9F%98%80"))
+yaz(urlÇöz("%E0%80%80 %E0%A0%80 %E1%80 %EF%BF%BF %ED%9F%BF %C1%BF %C2%80"), urlÇöz("%F0%8F%80%80 %F1%80%80 %F3%BF%BF%BF %F4%8F%BF%BF %F5%80 %80"))

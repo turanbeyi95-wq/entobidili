@@ -1,0 +1,129 @@
+// `dizi<T, N>`: boyu tipte yazılı dizi; `[değer; n]`: dolu dizi (öneri 009, 5.4).
+kullan "moduller/m_boy" olarak m
+
+sabit SATIR = 3
+sabit GÖZ = SATIR * 2 - (4 / 2)
+
+bitler Sayfa: doğal16
+    var: mantık
+    _: 3 bit
+    çerçeve: 12 bit
+son
+
+yapı Tablo
+    girdiler: dizi<Sayfa, GÖZ>
+    ad: metin
+son
+
+fonksiyon doldur(değiştir t: dizi<bayt, 4>, v: bayt)
+    her değiştir x t içinde
+        x = v
+    son
+    t[-1] += 1
+son
+
+fonksiyon topla(t: dizi<bayt, 4>) -> tam
+    değişken s = 0
+    her i, x t içinde
+        s += x * i
+    son
+    döndür s
+son
+
+fonksiyon ikili<T>(x: T) -> dizi<T>
+    döndür [x, x]
+son
+
+fonksiyon ilk<T: Yerleşimli>(d: dizi<T, 4>) -> T
+    döndür d[0]
+son
+
+fonksiyon ana()
+    değişken a: dizi<bayt, 4> = [1, 2, 3, 0xff]
+    değişken b = a.kopya()
+    b[0] = 9
+    b[i64(-2)] -= 1
+    yaz(a, b, a == b, a == [1, 2, 3, 255], a != b, a.uzunluk())
+    //> [1, 2, 3, 255] [9, 2, 2, 255] yanlış doğru doğru 4
+    doldur(değiştir b, 7)
+    yaz(b, topla(b), b.içerir(8), b.bul(7), "{b}", b.metin().uzunluk())
+    //> [7, 7, 7, 8] 45 doğru 0 [7, 7, 7, 8] 12
+
+    // Olağan diziye geçiş açıkça yazılır ve kopyadır.
+    değişken d = b.dizi()
+    d.ekle(1)
+    d[0] = 0
+    yaz(d, b, d.toplam())
+    //> [0, 7, 7, 8, 1] [7, 7, 7, 8] 23
+
+    // Dolu dizi: boyu yazılı ve olağan.
+    değişken s: dizi<doğal16, GÖZ> = [0xffff; GÖZ]
+    s[1] = 5
+    değişken n = i64(3)
+    yaz(s, [0; n], ["a"; 2], [[1, 2]; 2], [1.5; 0].uzunluk())
+    //> [65535, 5, 65535, 65535] [0, 0, 0] ["a", "a"] [[1, 2], [1, 2]] 0
+    değişken sayfa: dizi<bayt, 4096> = [0; 4096]
+    sayfa[4095] = 1
+    yaz(sayfa.uzunluk(), sayfa[4095], sayfa.bul(1))
+    //> 4096 1 4095
+
+    // Dizi içinde dizi: her satır ayrı kopya.
+    değişken ızgara: dizi<dizi<tam32, 2>, SATIR> = [[0; 2]; SATIR]
+    ızgara[1][0] = -5
+    ızgara[2] = [3, 4]
+    yaz(ızgara, ızgara[1].uzunluk())
+    //> [[0, 0], [-5, 0], [3, 4]] 2
+
+    // `bitler` öğesi, yapı alanı.
+    değişken t = Tablo(girdiler: [Sayfa.yeni(); GÖZ], ad: "kök")
+    t.girdiler[2].çerçeve = 0xabc
+    t.girdiler[2].var = doğru
+    değişken u = t.kopya()
+    u.girdiler[2].çerçeve += 1
+    yaz(t.girdiler[2].sayı().onaltılı(), u.girdiler[2].sayı().onaltılı(), t == u, u.girdiler[0])
+    //> abc1 abd1 yanlış Sayfa(var: yanlış, çerçeve: 0)
+
+    // Genel fonksiyon, `T?`, harita değeri, modülden gelen boy, kapanış.
+    yaz(ikili(a), ilk(a))
+    //> [[1, 2, 3, 255], [1, 2, 3, 255]] 1
+    değişken o: dizi<bayt, 2>? = yok
+    yaz(o)
+    //> yok
+    o = [1, 2]
+    yaz(o, o?.uzunluk())
+    //> [1, 2] 2
+    değişken o2: dizi<bayt>? = [3]
+    değişken o3: harita<metin, bayt>? = ["a": 1]
+    o3 = ["b": 2]
+    yaz(o2, o3)
+    //> [3] ["b": 2]
+    değişken h: harita<metin, dizi<bayt, 2>> = ["a": [1, 2]]
+    h["a"][1] = 9
+    yaz(h)
+    //> ["a": [1, 9]]
+    değişken z: dizi<bayt, m.BOY> = [1; m.BOY]
+    değişken k = m.Tampon(z)
+    k.d[3] = 0
+    yaz(k, z)
+    //> Tampon(d: [1, 1, 1, 0]) [1, 1, 1, 1]
+    sabit YEREL = 2
+    değişken f = fonksiyon(x: dizi<bayt, YEREL>) -> tam
+        döndür x[0] + x[1] + YEREL
+    son
+    yaz(f([3, 4]))
+    //> 9
+son
+
+fonksiyon i64(n: tam) -> tam
+    döndür n
+son
+
+ana()
+
+// Boyun hesabında uç değerler: 0 kaydırma, sıfırın bölümü.
+sabit BİR = 1 << 0
+sabit İKİ = 0 / 5 + 2
+değişken birÖğe: dizi<bayt, BİR> = [7]
+değişken ikiÖğe: dizi<bayt, İKİ> = [7, 8]
+yaz(birÖğe, ikiÖğe)
+//> [7] [7, 8]

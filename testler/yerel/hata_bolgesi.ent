@@ -1,0 +1,29 @@
+çeşit E uygula HataTürü
+    A
+    B
+    fonksiyon mesaj(öz) -> metin
+        döndür "e"
+    son
+son
+fonksiyon f(n: tam) -> dizi<tam> fırlatır E
+    eğer n > 0 ise
+        fırlat E.B
+    son
+    döndür [n]
+son
+fonksiyon g(n: tam) -> tam fırlatır E
+    değişken d = dene f(n)
+    döndür d.uzunluk()
+son
+fonksiyon ad(e: E) -> tam
+    eşle e
+        E.A => döndür 100
+        E.B => döndür 200
+    son
+son
+yaz(g(1) yakala h => ad(h))
+yaz(g(0) yakala h => ad(h))
+yaz((f(1) yakala h => [ad(h)]).uzunluk())
+her v f(1) yakala h => [ad(h)] içinde
+    yaz(v)
+son

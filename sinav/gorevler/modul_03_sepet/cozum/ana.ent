@@ -1,0 +1,50 @@
+kullan "moduller/sepet"
+
+fonksiyon göster(a: sepet.Sepet)
+    eğer a.boşMu() ise
+        yaz("sepet boş")
+    yoksa
+        her s a.satırlar() içinde
+            yaz(s)
+        son
+        değişken ara = a.araToplam()
+        değişken kargo = a.kargo()
+        yaz("ara toplam: {sepet.tl(ara)}")
+        eğer kargo == 0 ise
+            yaz("kargo: ücretsiz")
+        yoksa
+            yaz("kargo: {sepet.tl(kargo)}")
+        son
+        yaz("ödenecek: {sepet.tl(ara + kargo)}")
+    son
+son
+
+değişken alışveriş = sepet.yeniSepet()
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken komut = satır.kırp()
+    eğer komut.boşMu() ise
+        devam
+    son
+    değişken p = komut.böl(" ")
+    eğer p[0] == "ekle" ve p.uzunluk() == 4 ise
+        değişken adet = p[2].tam() yakala _ => 0
+        değişken fiyat = p[3].ondalık() yakala _ => -1.0
+        eğer adet > 0 ve fiyat >= 0 ise
+            alışveriş.ekle(p[1], adet, fiyat)
+            devam
+        son
+    yoksa eğer p[0] == "sil" ve p.uzunluk() == 2 ise
+        eğer değil alışveriş.sil(p[1]) ise
+            yaz("sepette yok: {p[1]}")
+        son
+        devam
+    yoksa eğer p[0] == "göster" ve p.uzunluk() == 1 ise
+        göster(alışveriş)
+        devam
+    son
+    yaz("geçersiz komut: {komut}")
+son

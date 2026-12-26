@@ -1,0 +1,14 @@
+2026-10-30: satır biçimi hatalı
+2026-10-30 3 gün: satır biçimi hatalı
+tatil: satır biçimi hatalı
+tatil 2026-02-30: böyle bir tarih yok
+tatil 30.10: tarih biçimi hatalı
+2026-10-30 -2: gün sayısı hatalı
+2026-10-30 x: gün sayısı hatalı
+2026-10-30 2.5: gün sayısı hatalı
+30.13.2026 1: böyle bir tarih yok
+2026-1x-30 1: tarih biçimi hatalı
+ekim 1: tarih biçimi hatalı
+00.10.2026 1: böyle bir tarih yok
+2026-02-30 0: böyle bir tarih yok
+31.02.2026 1 2: satır biçimi hatalı

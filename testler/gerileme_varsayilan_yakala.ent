@@ -1,0 +1,31 @@
+// Varsayılan değerde (parametre ve yapı alanı) 'yakala': ifadenin geçici yerelleri çağıranın yerellerine
+// kaydırılır. Eskiden yerel azsa üretici çöküyordu (iç hata, denetle dahil), çoksa çağıranın değişkenlerinin
+// üstüne yazılıyordu: m() 1507 yerine 4294967922 veriyordu. Beklenenler Python ile (tam() hatası → varsayılan).
+fonksiyon f(z: tam = "x".tam() yakala _ => 7) -> tam
+    döndür z
+son
+fonksiyon g(z: tam = f() + ("5".tam() yakala _ => 0)) -> tam
+    döndür z
+son
+yapı K
+    a: tam = g()
+    b: dizi<tam> = [1, 2].dönüştür(fonksiyon(x: tam) -> tam döndür x * ("2".tam() yakala _ => 0) son)
+son
+fonksiyon m() -> tam
+    değişken a = 100
+    değişken b = 200
+    değişken c = 300
+    değişken d = 400
+    değişken e = 500
+    değişken s = f()
+    döndür a + b + c + d + e + s
+son
+fonksiyon n() -> tam
+    değişken p = 10
+    değişken q = 20
+    değişken k = K()
+    değişken k2 = K(a: 1)
+    döndür p + q + k.a + k2.a + k.b[1] + g() + g(100)
+son
+yaz(f(), f(1), m(), n(), K().a)
+//> 7 1 1507 159 12

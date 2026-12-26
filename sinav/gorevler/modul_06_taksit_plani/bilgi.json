@@ -1,0 +1,51 @@
+{
+  "kimlik": "modul_06_taksit_plani",
+  "kategori": "modul",
+  "baslik": "Taksit planı (zaman kullanan kütüphane)",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/taksit.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "modul_standart",
+    "zaman",
+    "gizli_yardimci",
+    "yapi",
+    "hata_cesit",
+    "hata_firlatir",
+    "esle",
+    "tam_bolme",
+    "sayi_bicim",
+    "dongu_her_aralik"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "tam_bolme"
+  ],
+  "s1": [
+    "modul_tip_adi",
+    "nitelik_tekrari"
+  ],
+  "rehber_disi": [],
+  "not": "Öneri 002 §9: kütüphane içinde standart modül (kullan standart/zaman); açık yapı alanında ve açık fonksiyon imzasında zaman.Tarih; sürücü kalıpta taksit.TaksitHatası.Sayı(n) / .Tutar(k) (mesaj() ile) ve genel Hata üzerinde zaman.TarihHatası(t) yakalar. Gizli vakalar: vade alıştan hesaplanır (31.01 → 28.02 → 31.03; zincirleme ay ekleyen çözüm 31.03 yerine 28.03 bulur), artık yıl, hafta sonundan ay/yıl değiştiren kayma, kalan kuruş son taksitte, toplam < taksit sayısı, sınırlar 0/1/36/37, binlik ayraçlı büyük tutar.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (modul kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:modul",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "Yalnız bilgi.json'a inceleme kaydı yazıldı. Şu yanlışların hepsi vakalarla yakalanıyor: zincirleme ay ekleme, kalan kuruşu ilk taksite verme, tavana yuvarlama, hafta sonunu Cumaya çekme, Cumartesiyi +1 kaydırma, denetim sırasını ters çevirme, tek haneli kuruş.",
+    "son_dogrulama": "✓ modul_06_taksit_plani (6 vaka); --incelenmis ile de uyarısız geçiyor",
+    "icerik_sha": "ef1dfbbe97b7",
+    "gorev_md_sha256": "032b46f7d908",
+    "ozet": "Sorun bulunmadı; zincirleme ay ekleme, kalan kuruşu ilk taksite verme, tavana yuvarlama, hafta sonunu Cumaya çekme, Cumartesiyi +1 kaydırma, denetim sırasını ters çevirme ve tek haneli kuruş yanlışları vakalarla yakalanıyor."
+  }
+}

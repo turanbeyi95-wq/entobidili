@@ -1,0 +1,6 @@
+kullan standart/istek
+
+yaz("önce")
+sabit _y = istek.yap(istek.İstek("http://127.0.0.1:1/", enÇok: -1)) yakala h => panik(h.mesaj())
+//> önce
+//! hata: panik: istek.yap: süre 1 ile 86400000 arasında

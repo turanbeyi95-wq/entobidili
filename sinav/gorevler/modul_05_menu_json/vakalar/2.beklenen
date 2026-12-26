@@ -1,0 +1,10 @@
+bozuk JSON (17. harf): geçersiz JSON: JSON hatası (17. harf): '}' bekleniyordu
+bozuk JSON (2. harf): geçersiz JSON: JSON hatası (2. harf): alan adı (tırnaklı metin) bekleniyordu
+bozuk JSON (36. harf): geçersiz JSON: JSON hatası (36. harf): beklenmeyen karakter ']'
+bozuk JSON (34. harf): geçersiz JSON: JSON hatası (34. harf): değerden sonra fazladan karakter
+bozuk JSON (16. harf): geçersiz JSON: JSON hatası (16. harf): geçersiz kaçış '\q'
+bozuk JSON (52. harf): geçersiz JSON: JSON hatası (52. harf): geçersiz sayı '-' (JSON: baştaki sıfır, sondaki nokta ve '+' işareti yazılmaz)
+bozuk JSON (52. harf): geçersiz JSON: JSON hatası (52. harf): geçersiz sayı '012' (JSON: baştaki sıfır, sondaki nokta ve '+' işareti yazılmaz)
+bozuk JSON (54. harf): geçersiz JSON: JSON hatası (54. harf): alan adı (tırnaklı metin) bekleniyordu
+bozuk JSON (16. harf): geçersiz JSON: JSON hatası (16. harf): 'true' bekleniyordu
+bozuk JSON (16. harf): geçersiz JSON: JSON hatası (16. harf): metin içinde kaçışsız denetim karakteri (kod 9); \n, \t ya da \u00XX yazın

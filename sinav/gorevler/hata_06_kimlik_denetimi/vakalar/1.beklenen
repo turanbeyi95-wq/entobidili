@@ -1,0 +1,7 @@
+geçerli: 10000000146
+geçersiz (kural 5): '10000000147': 11. hane tutmuyor
+geçersiz (kural 1): '1234': 11 hane olmalı
+liste geçerli: 10000000146 19090909018
+liste reddedildi: genel hata: boş öğe: 2. sıra
+liste reddedildi: kural 4 ihlali: 10000000156
+ayıklandı: [10000000146 19090909018]

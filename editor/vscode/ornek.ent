@@ -1,0 +1,113 @@
+// Entobi sözdizimi renklendirme örneği: dilin tüm yapılarını içerir.
+/* Çok satırlı yorum
+   /* iç içe yorum */
+   hâlâ yorum: eğer son değişken
+*/
+
+sabit KDV_ORANI = 20
+değişken sonuç = 0
+değişken değişkenler: dizi<tam> = []
+değişken öğrenciSayısı: tam? = yok
+değişken sayılar = [1_000_000, 0xff, 0b1010, 3.14, 2.5e-3, 1e9, 42]
+değişken mantıklı = doğru ve değil yanlış veya sonuç == 0
+
+yaz("Merhaba {öğrenciSayısı ?? 0} kişi, {sayılar.uzunluk()} sayı")
+yaz("İç içe: {"iç {1 + 2}"} ve harita {["a": 1]["a"]}")
+yaz("Kaçışlar: \n \t \r \0 \\ \" \{ \} \u{00E7}")
+yazBitişik("çok satırlı
+metin")
+
+eğer sonuç >= 85 ise
+    yaz("pekiyi")
+yoksa eğer sonuç != 50 ise
+    yaz("geçti")
+yoksa
+    yaz("kaldı")
+son
+
+her i 0..10 içinde
+    devam
+son
+her sıra, meyve ["elma", "armut"] içinde
+    yaz("{sıra}: {meyve}")
+son
+her j 1..=10 içinde
+    dur
+son
+döngü sonuç < 5 iken
+    sonuç += 1
+    sonuç -= 0; sonuç *= 1; sonuç /= 1; sonuç %= 7
+son
+
+fonksiyon topla(a: tam, b: tam) -> tam
+    döndür a + b - 0 * 1 / 1 % 2
+son
+
+fonksiyon toplayıcı(n: tam) -> fonksiyon(tam) -> tam
+    döndür fonksiyon(x: tam) -> tam
+        döndür x + n
+    son
+son
+
+arayüz Konuşan
+    fonksiyon ses(öz) -> metin
+son
+
+yapı Kedi uygula Konuşan
+    ad: metin
+    bakiye: ondalık = 0.0
+    fonksiyon ses(öz) -> metin
+        döndür "{öz.ad}: Miyav!"
+    son
+son
+
+çeşit Şekil
+    Daire(yarıçap: ondalık)
+    Dikdörtgen(en: ondalık, boy: ondalık)
+    Nokta
+
+    fonksiyon alan(öz) -> ondalık
+        eşle öz
+            Daire(r) => döndür PI * r * r
+            Dikdörtgen(e, _) => döndür e * E
+            Nokta => döndür 0.0
+        son
+    son
+son
+
+değişken ş = Şekil.Dikdörtgen(2.0, 3.0)
+değişken liste = [3, 1, 2]
+yaz(liste.sonuncu(), liste.ilk(), ş.alan().biçimle(2))
+liste
+    .sırala()
+
+eşle sonuç
+    90..=100 => yaz("pekiyi")
+    50, 51 => yaz("sınırda")
+    yoksa => yaz("diğer")
+son
+
+eşle "başla"
+    "başla" =>
+        yaz("başlatılıyor")
+    yoksa => yaz("bilinmeyen")
+son
+
+fonksiyon böl(a: tam, b: tam) -> tam fırlatır Hata
+    eğer b == 0 ise
+        fırlat Hata("sıfıra bölünemez")
+    son
+    döndür a / b
+son
+yaz(böl(1, 0) yakala hata => -1, rastgele(1, 6), karekök(2.0))
+
+değişken stok: harita<metin, tam> = [:]
+stok["kiraz"] = 20
+doğrula(stok.al("muz") == yok, "olmamalı")
+
+bitler Bayraklar: bayt
+    tür: 4 bit
+    _: 3 bit
+    var: mantık = doğru
+son
+yaz(Bayraklar.yeni().tür)

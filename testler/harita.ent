@@ -1,0 +1,27 @@
+değişken stok = ["elma": 10, "armut": 5]
+stok["kiraz"] = 20
+stok["elma"] -= 3
+yaz(stok)
+yaz(stok.uzunluk(), stok.içerir("armut"), stok.içerir("muz"))
+her ürün, adet stok içinde
+    yaz("{ürün} → {adet}")
+son
+yaz(stok.al("muz") ?? 0, stok.al("kiraz") ?? 0)
+stok.sil("armut")
+yaz(stok.anahtarlar(), stok.değerler())
+
+değişken boşH: harita<tam, metin> = [:]
+boşH[3] = "üç"
+boşH[1] = "bir"
+yaz(boşH)
+değişken sayılar = [1: "bir"]
+yaz(sayılar[1])
+//> ["elma": 7, "armut": 5, "kiraz": 20]
+//> 3 doğru yanlış
+//> elma → 7
+//> armut → 5
+//> kiraz → 20
+//> 0 20
+//> ["elma", "kiraz"] [7, 20]
+//> [3: "üç", 1: "bir"]
+//> bir

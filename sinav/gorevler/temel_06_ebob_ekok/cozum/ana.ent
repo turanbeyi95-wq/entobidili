@@ -1,0 +1,42 @@
+// EBOB ve EKOK: Öklid algoritması; bölünebilirlik işaretten bağımsızdır.
+fonksiyon ebob(a: tam, b: tam) -> tam
+    eğer b == 0 ise
+        döndür a.mutlak()
+    son
+    döndür ebob(b, a % b)
+son
+
+fonksiyon ekok(a: tam, b: tam) -> tam
+    eğer a == 0 veya b == 0 ise
+        döndür 0
+    son
+    döndür (a / ebob(a, b) * b).mutlak()     // önce bölmek: a * b 64 biti aşabilir
+son
+
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer s.boşMu() ise
+        devam
+    son
+    değişken sayılar: dizi<tam> = []
+    her parça s.böl(" ") içinde
+        sayılar.ekle(parça.tam() yakala _ => 0)
+    son
+    değişken g = 0
+    her x sayılar içinde
+        g = ebob(g, x)
+    son
+    // Satırda 0 varsa EKOK 0'dır; önce bakılır: 0'dan önceki sayıların EKOK'u 64 biti aşabilir.
+    değişken k = 0
+    eğer değil sayılar.içerir(0) ise
+        k = 1
+        her x sayılar içinde
+            k = ekok(k, x)
+        son
+    son
+    yaz("ebob={g} ekok={k}")
+son

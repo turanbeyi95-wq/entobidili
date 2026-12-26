@@ -1,0 +1,10 @@
+K-3: kargoda, takip no ÇŞ-42
+K-1: iptal edildi: belirtilmedi
+K-2: iptal edildi: adres bulunamadı, müşteri aranacak
+K-3: 0 günde teslim edildi
+K-4: onay bekliyor
+Sipariş(no: "K-1", durum: İptal("belirtilmedi"), değişiklik: 1)
+Sipariş(no: "K-2", durum: İptal("adres bulunamadı, müşteri aranacak"), değişiklik: 2)
+Sipariş(no: "K-3", durum: Teslim(0), değişiklik: 3)
+Sipariş(no: "K-4", durum: Bekliyor, değişiklik: 0)
+açık: 1, kapalı: 3

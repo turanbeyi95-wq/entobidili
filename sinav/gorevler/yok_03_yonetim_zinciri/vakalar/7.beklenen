@@ -1,0 +1,12 @@
+zincir Ali: Ali
+üst Can: yok
+zincir Can: Can > Ali
+üst Deniz: yok
+üst Eren: Ali
+zincir Eren: Eren > Can > Ali
+müdür Deniz: Eren
+şehir Deniz: Ankara
+zincir Deniz: Deniz
+zincir Şule: Şule > Deniz
+üst Şule: yok
+zincir Veli: Veli

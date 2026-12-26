@@ -1,0 +1,6 @@
+// Sözleşme denetimi: SıralıListe dışarıdan doğrudan kurulamamalı (iç dizisi gizli).
+kullan "moduller/sirali"
+
+değişken l: sirali.SıralıListe<tam> = sirali.SıralıListe()
+l.ekle(3)
+yaz(l.hepsi())

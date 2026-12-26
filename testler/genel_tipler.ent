@@ -1,0 +1,104 @@
+// Genel fonksiyonlar: T argümanlardan çıkarılır, her tip için ayrı derlenir.
+fonksiyon enBüyüğü<T: Sıralanabilir>(d: dizi<T>) -> T
+    değişken en = d[0]
+    her x d içinde
+        eğer x > en ise
+            en = x
+        son
+    son
+    döndür en
+son
+yaz(enBüyüğü([3, 9, 2]), enBüyüğü([1.5, 0.5]), enBüyüğü(["armut", "çilek", "elma"]))
+
+fonksiyon eşleştir<A, B>(a: dizi<A>, b: dizi<B>, f: fonksiyon(A, B) -> metin) -> dizi<metin>
+    değişken sonuç: dizi<metin> = []
+    her i 0..enKüçük(a.uzunluk(), b.uzunluk()) içinde
+        sonuç.ekle(f(a[i], b[i]))
+    son
+    döndür sonuç
+son
+yaz(eşleştir([1, 2, 3], ["bir", "iki"], fonksiyon(x: tam, y: metin) -> metin
+    döndür "{x}={y}"
+son))
+
+fonksiyon ilkVeya<T>(d: dizi<T>, varsayılan: T) -> T
+    eğer d.boşMu() ise
+        döndür varsayılan
+    son
+    döndür d[0]
+son
+değişken boşSayılar: dizi<tam> = []
+yaz(ilkVeya(boşSayılar, 7), ilkVeya(["a"], "b"))
+
+// Genel yapı
+yapı Yığın<T>
+    öğeler: dizi<T> = []
+
+    fonksiyon it(değiştir öz, x: T)
+        öz.öğeler.ekle(x)
+    son
+
+    fonksiyon çek(değiştir öz) -> T?
+        eğer öz.öğeler.boşMu() ise
+            döndür yok
+        son
+        döndür öz.öğeler.çıkar()
+    son
+
+    fonksiyon boyut(öz) -> tam
+        döndür öz.öğeler.uzunluk()
+    son
+son
+
+değişken y: Yığın<tam> = Yığın()
+y.it(1)
+y.it(2)
+yaz(y.çek() ?? 0, y.boyut())
+değişken ym = Yığın(["a"])
+ym.it("b")
+yaz(ym.boyut(), ym.çek() ?? "?", ym)
+
+// Özyinelemeli genel tip
+yapı Düğüm<T>
+    değer: T
+    sonraki: Düğüm<T>?
+son
+değişken liste = Düğüm(1, Düğüm(2, Düğüm(3, yok)))
+değişken toplam = 0
+değişken d: Düğüm<tam>? = liste
+döngü d != yok iken
+    toplam += d.değer
+    d = d.sonraki
+son
+yaz(toplam)
+
+// Genel çeşit
+çeşit Cevap<T>
+    Oldu(değer: T)
+    Olmadı(mesaj: metin)
+son
+
+fonksiyon bölmeYap(a: tam, b: tam) -> Cevap<tam>
+    eğer b == 0 ise
+        döndür Olmadı("sıfıra bölme")
+    son
+    döndür Oldu(a / b)
+son
+
+her b [2, 0] içinde
+    eşle bölmeYap(10, b)
+        Oldu(v) => yaz("sonuç: {v}")
+        Olmadı(m) => yaz("hata: {m}")
+    son
+son
+değişken s: Cevap<metin> = Cevap.Oldu("ok")
+yaz(s, s == Oldu("ok"), s == Olmadı("x"))
+//> 9 1.5 elma
+//> ["1=bir", "2=iki"]
+//> 7 a
+//> 2 1
+//> 2 b Yığın(öğeler: ["a"])
+//> 6
+//> sonuç: 5
+//> hata: sıfıra bölme
+//> Oldu("ok") doğru yanlış

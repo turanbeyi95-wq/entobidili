@@ -1,0 +1,48 @@
+{
+  "kimlik": "tipler_03_sekil_alanlari",
+  "kategori": "tipler",
+  "baslik": "Şekil alanları",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "arayuz",
+    "yapi",
+    "yontem",
+    "fonksiyon_degeri",
+    "dizi",
+    "sirala_karsilastirici",
+    "suz_donustur_indirge",
+    "esle_metin",
+    "yok_guvenligi",
+    "yakala",
+    "sayi_bicim",
+    "yuvarlama",
+    "ondalik",
+    "oku_dosya_sonu",
+    "metin_yontemleri"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "yuvarlama_yarim"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "arayüz Şekil + dört yapı + dizi<Şekil>, karşılaştırıcılı kararlı sıralama. Çözüm uzunluğu tekrarlı yöntemlerden gelir (kavramca orta). Vaka 2: tam eşit alanlar (kararlılık; '>=' karşılaştırıcısı sırayı bozar), 0.125 → 0.13 ve 0.625 → 0.63 (Python biçimi 0.12/0.62 verir). Vaka 5: yuvarlanmış alanları toplayan çözüm 0.26 bulur (doğrusu 0.25). Test değerleri π ve karekök formül sırasından bağımsızdır (yuvarlama sınırına yakın değer yok). Vaka 7: yuvarlanınca eşitlenen ama kesin değeri farklı alanlar ters girdi sırasında (3.999999 / 4, 6 / 6.0002); yuvarlanmış alanla sıralayan çözüm sırayı bozar. Rehber sırala'nın kararlılığını ve karşılaştırıcının anlamını (doğruysa a önce) yazmıyor; başvuru kararlılığa dayanır, sıra numarasıyla eşitlik bozan çözüm rehber içinde kalır.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (tipler kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:tipler",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "(i) '1'den başlayan satır numarası' fiziksel satır numarası olarak da okunabiliyordu. Gizli vaka 4'teki boş satır iki okumayı ayırıyor; başvuru boş satırları saymıyor. (i) Sıralamanın yuvarlanmış alanla mı yapılacağı yazılı değildi. Yuvarlanmış alanla sıralayan çözüm hiçbir vakada yakalanmıyordu. Başvuru sırala'nın kararlı olmasına dayanıyor; rehber ne kararlılığı ne de karşılaştırıcının anlamını yazıyor. Kör çözüm eşitlikte sıra numarasına bakarak bu boşluktan kaçtı.",
+    "degisiklik": "gorev.md: 'N, boş olmayan satırların 1'den başlayan sıra numarasıdır (boş satırlar sayılmaz)' ve 'geçerli şekiller (yuvarlanmamış) alana göre' yazıldı. vakalar/7 eklendi: yuvarlanınca eşitlenen ama kesin değeri farklı alanlar ters girdi sırasında (1.999·2.001 ile kare 2; üçgen 3 4 5 ile 2·3.0001). Not ve inceleme kaydı güncellendi.",
+    "son_dogrulama": "✓ (7 vaka), uyarısız; --incelenmis ile de geçti",
+    "icerik_sha": "84c17d6390a3",
+    "gorev_md_sha256": "9e5f567e0fa4",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi (eşitlikte sıra numarasıyla karşılaştıran karşılaştırıcı)"
+  }
+}

@@ -1,0 +1,20 @@
+// `güvensiz` yazımı (öneri 009, §7.2): gerekçe düz metindir, ifadenin başındadır; arayüz yöntemi güvensiz olamaz.
+//! hata: 'güvensiz' gerekçesi boş olamaz
+//! hata: 'güvensiz' gerekçesi yazılmamış
+//! hata: 'güvensiz' gerekçesi yazılmamış
+//! hata: 'güvensiz' gerekçesi düz metin olmalı; içinde ifade yazılamaz
+//! hata: 'güvensiz' ifadenin başına yazılır
+//! hata: 'güvensiz' ifadenin başına yazılır
+//! hata: arayüz yöntemi 'güvensiz' olamaz
+//! hata: atama hedefi geçersiz
+//! hata sayısı: 8
+yaz(güvensiz "  " ham(1))
+yaz(güvensiz ham(1))
+yaz(güvensiz dene ham(1))
+yaz(güvensiz "adres {1}" ham(1))
+yaz(2 * güvensiz "gerekçe" ham(1) + 1)
+yaz(dene güvensiz "gerekçe" ham(1))
+arayüz Kapı
+    güvensiz fonksiyon oku(öz) -> tam
+son
+güvensiz "gerekçe" kapı().veri = 1

@@ -1,0 +1,4 @@
+hata: ayar dosyası hatalı
+  neden: geçersiz değer
+  neden: 2. satır: 'port' tam sayı olmalı
+ipucu: 2. satırdaki 'port' değerini düzeltin: tam sayı olmalı

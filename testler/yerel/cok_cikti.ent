@@ -1,0 +1,7 @@
+// Çıktı tamponundan (64 KB) büyük çıktı; en küçük tam sayının yazımı; çık(kod).
+her i 0..20000 içinde
+    yaz("satır", i, i * -7919)
+son
+yaz(-9223372036854775807 - 1, 9223372036854775807)
+yazBitişik("son")
+çık(7)

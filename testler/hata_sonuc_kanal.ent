@@ -1,0 +1,54 @@
+// Öneri 001, 4.10: iki kanallı çağrı (RetOk/RetErr), değer olarak hatalı fonksiyon (uyarlayıcı), dizide
+// saklanan sonuçlar, döngüde dene, derin özyinelemede hata, genel tip.
+fonksiyon oku(ad: metin) -> metin fırlatır Hata
+    eğer ad == "" ise
+        fırlat "ad boş"
+    son
+    döndür ad + "!"
+son
+değişken f = oku
+eşle f("")
+    Tamam(m) => yaz("olmaz", m)
+    Hatalı(h) => yaz("değer olarak:", h.mesaj())
+son
+değişken d = [oku("a"), oku(""), oku("b")]
+her s d içinde
+    eşle s
+        Tamam(m) => yaz("ok", m)
+        Hatalı(h) => yaz("hata", h.mesaj())
+    son
+son
+fonksiyon topla(adlar: dizi<metin>) -> tam fırlatır Hata
+    değişken n = 0
+    her a adlar içinde
+        n += dene oku(a).uzunluk() * 1000
+    son
+    döndür n
+son
+yaz(topla(["ab", "c"]) yakala _ => -1, topla(["ab", "", "c"]) yakala _ => -1)
+fonksiyon derin(n: tam) -> tam fırlatır Hata
+    eğer n == 0 ise
+        fırlat "dipte"
+    son
+    döndür dene derin(n - 1) + 1
+son
+yaz(derin(5) yakala h => -1)
+değişken r = derin(1000)
+eşle r
+    Tamam(v) => yaz(v)
+    Hatalı(h) => yaz("derin:", h.mesaj())
+son
+yaz(oku("x"))
+fonksiyon kimlik<T>(x: T) -> T
+    döndür x
+son
+yaz(kimlik(oku("")) == kimlik(oku("")))
+//> değer olarak: ad boş
+//> ok a!
+//> hata ad boş
+//> ok b!
+//> 5000 -1
+//> -1
+//> derin: dipte
+//> Tamam("x!")
+//> doğru

@@ -1,0 +1,112 @@
+yapı YerTutucu
+    ad: metin
+    süzgeç: metin
+son
+
+// '{' ile '}' arasındaki içerik geçerli bir yer tutucuysa onu, değilse yok döndürür.
+fonksiyon yerTutucuÇöz(içerik: metin) -> YerTutucu?
+    değişken ad = içerik
+    değişken süzgeç = ""
+    değişken çizgi = içerik.bul("|")
+    eğer çizgi != yok ise
+        ad = içerik.parça(0, çizgi)
+        süzgeç = içerik.parça(çizgi + 1, içerik.uzunluk())
+        eğer değil ["büyük", "küçük", "başlık"].içerir(süzgeç) ise
+            döndür yok
+        son
+    son
+    eğer ad.boşMu() veya ad.içerir(" ") veya ad.içerir("\{") ise
+        döndür yok
+    son
+    döndür YerTutucu(ad, süzgeç)
+son
+
+fonksiyon başlıkBiçimi(m: metin) -> metin
+    değişken sonuç = ""
+    değişken sözcükBaşı = doğru
+    her h m içinde
+        eğer sözcükBaşı ise
+            sonuç += h.büyükHarf()
+        yoksa
+            sonuç += h.küçükHarf()
+        son
+        sözcükBaşı = h == " "
+    son
+    döndür sonuç
+son
+
+fonksiyon süz(değer: metin, süzgeç: metin) -> metin
+    eşle süzgeç
+        "büyük" => döndür değer.büyükHarf()
+        "küçük" => döndür değer.küçükHarf()
+        "başlık" => döndür başlıkBiçimi(değer)
+        yoksa => döndür değer
+    son
+son
+
+fonksiyon doldur(satır: metin, tanımlar: harita<metin, metin>, değiştir eksikler: dizi<metin>) -> metin
+    değişken h = satır.harfler()
+    değişken sonuç = ""
+    değişken i = 0
+    döngü i < h.uzunluk() iken
+        değişken sonraki = h.al(i + 1) ?? ""
+        eğer h[i] == "\{" ve sonraki == "\{" ise
+            sonuç += "\{"
+            i += 2
+            devam
+        son
+        eğer h[i] == "\}" ve sonraki == "\}" ise
+            sonuç += "\}"
+            i += 2
+            devam
+        son
+        eğer h[i] == "\{" ise
+            değişken kalan = satır.parça(i + 1, h.uzunluk())
+            değişken kapanış = kalan.bul("\}")
+            eğer kapanış != yok ise
+                değişken içerik = kalan.parça(0, kapanış)
+                değişken yt = yerTutucuÇöz(içerik)
+                eğer yt != yok ise
+                    değişken değer = tanımlar.al(yt.ad)
+                    eğer değer != yok ise
+                        sonuç += süz(değer, yt.süzgeç)
+                    yoksa
+                        eğer değil eksikler.içerir(yt.ad) ise
+                            eksikler.ekle(yt.ad)
+                        son
+                        sonuç += "\{{içerik}\}"
+                    son
+                    i += kapanış + 2
+                    devam
+                son
+            son
+        son
+        sonuç += h[i]
+        i += 1
+    son
+    döndür sonuç
+son
+
+değişken tanımlar: harita<metin, metin> = [:]
+döngü
+    değişken satır = oku()
+    eğer satır == yok veya satır == "---" ise
+        dur
+    son
+    değişken eşittir = satır.bul("=") ?? satır.uzunluk()
+    tanımlar[satır.parça(0, eşittir)] = satır.parça(eşittir + 1, satır.uzunluk())
+son
+
+değişken eksikler: dizi<metin> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    yaz(doldur(satır, tanımlar, değiştir eksikler))
+son
+eğer eksikler.boşMu() ise
+    yaz("eksik ad yok")
+yoksa
+    yaz("eksik adlar: " + eksikler.birleştir(", "))
+son

@@ -1,0 +1,159 @@
+// Haritanın yerel derlemesi: sıra, silme, sıkıştırma, sıkışık kipten çıkış, iç içe değerler, kopya bağımsızlığı.
+yapı Kişi
+    ad: metin
+    puanlar: harita<metin, tam>
+son
+yapı Dal
+    ad: metin
+    alt: harita<metin, Dal>
+son
+çeşit Şekil
+    Daire(r: ondalık)
+    Yazı(m: metin)
+    Boş
+son
+değişken küresel: harita<metin, dizi<tam>> = [:]
+
+fonksiyon say(m: metin) -> harita<metin, tam>
+    değişken r: harita<metin, tam> = [:]
+    her s m.böl(" ") içinde
+        r[s] = (r.al(s) ?? 0) + 1
+    son
+    döndür r
+son
+fonksiyon değiştirKoy(değiştir h: harita<tam, metin>, k: tam)
+    h[k] = "k{k}"
+son
+fonksiyon küreselEkle(k: metin, x: tam)
+    eğer değil küresel.içerir(k) ise
+        küresel[k] = []
+    son
+    küresel[k].ekle(x)
+son
+
+değişken s = say("bir iki bir üç iki bir")
+yaz(s, s.uzunluk(), s.boşMu(), s.anahtarlar(), s.değerler())
+yaz(s["bir"], s.al("yok"), s.al("üç"), s.içerir("iki"), s.sil("iki"), s.sil("iki"), s)
+s["iki"] = 9
+yaz(s)
+değişken s2 = s
+s2["bir"] += 100
+s2.sil("üç")
+yaz(s, s2, s == s2)
+
+// Sıkışık kip: 0, 1, 2...; delik; sıra dışı anahtar
+değişken p: harita<tam, metin> = [:]
+her i 0..10 içinde
+    değiştirKoy(değiştir p, i)
+son
+p.sil(3)
+yaz(p.al(3), p.al(4), p.al(-1), p.al(-2), p.al(10), p.uzunluk())
+yaz(p.al(-3), p.al(-4), p.al(-5), p.sil(-2))
+p[3] = "yeni"
+p[-7] = "eksi"
+p[9223372036854775807] = "en büyük"
+yaz(p, p.anahtarlar())
+yaz(p.al(3), p.al(-7), p.al(-2), p.al(12), p.al(9223372036854775807))
+p[3] = "yine"
+yaz(p.uzunluk(), p[3])
+
+değişken atla: harita<tam, tam> = [:]
+atla[0] = 1
+atla[5] = 6
+atla[1] = 2
+yaz(atla, atla.al(-1), atla.al(2), atla.al(5), atla.içerir(-9223372036854775807))
+
+// Silinen anahtar sıkışık kipte yeniden eklenince hemen bulunur.
+değişken yine: harita<tam, tam> = [0: 1, 1: 2, 2: 3]
+yine.sil(1)
+yine[1] = 9
+yaz(yine.al(1), yine)
+
+// Sil/ekle: boşluklar sıkıştırılır, sıra korunur
+değişken q: harita<tam, tam> = [:]
+değişken ara = 0
+her i 0..5000 içinde
+    q[i * 7919] = i
+    eğer i >= 10 ise
+        q.sil((i - 10) * 7919)
+        ara += q[(i - 9) * 7919] - (i - 9) + q.uzunluk()
+    son
+son
+yaz(q, ara)
+değişken büyük: harita<metin, tam> = [:]
+her i 0..3000 içinde
+    büyük["a{i}"] = i
+son
+değişken t = 0
+her k, v büyük içinde
+    eğer v % 2 == 0 ise
+        büyük.sil(k)
+    son
+    t += v
+son
+yaz(t, büyük.uzunluk(), büyük.al("a2998"), büyük["a2999"])
+değişken ayna: harita<metin, tam> = [:]
+her k, v büyük içinde
+    ayna["a{3000 - v}"] = 3000 - v
+son
+yaz(ayna == büyük)
+
+// Kopya kendi anahtarını ve tablosunu tutar: birinde silinen ve eklenen ötekini bozmaz.
+fonksiyon adlı(n: tam) -> harita<metin, metin>
+    değişken r: harita<metin, metin> = [:]
+    her i 0..n içinde
+        r["anahtar{i}"] = "değer{i}"
+    son
+    döndür r
+son
+değişken asıl = adlı(8)
+değişken kop = asıl.kopya()
+kop.sil("anahtar1")
+kop["x{1}"] = "y{2}"
+kop["anahtar3"] = "z{3}"
+yaz(asıl.al("anahtar1"), asıl.al("anahtar4"), asıl.al("yok"))
+değişken dolgu = ["b{1}", "b{2}", "b{3}"]
+asıl["w{9}"] = "u{9}"
+yaz(asıl, kop, dolgu, asıl["anahtar1"], kop.al("w9"), asıl.al("x1"), asıl["anahtar5"], kop["anahtar5"])
+
+her i 0..4 içinde
+    değişken g = asıl.al("anahtar2")
+    yaz(g, asıl.al("anahtar2") ?? "-")
+son
+
+// Mantık anahtar, ondalık ve bileşik değer
+yaz([doğru: 1.5, yanlış: -0.0], [1: [1, 2], 2: []], ["ç\"": ["y": 3]])
+değişken kş = Kişi("Ali", ["m": 1])
+değişken kş2 = kş
+kş2.puanlar["f"] = 2
+yaz(kş, kş2)
+değişken ağaç = Dal("kök", [:])
+ağaç.alt["a"] = Dal("a", [:])
+ağaç.alt["a"].alt["b"] = Dal("b", [:])
+değişken eski = ağaç
+ağaç.alt["a"].alt["b"].ad = "değişti"
+yaz(ağaç, eski, ağaç == eski)
+değişken ş: harita<tam, Şekil> = [1: Daire(2.0), 5: Yazı("m" + "n"), 7: Boş]
+ş[1] = Yazı("yeni")
+yaz(ş, ş == [7: Boş, 5: Yazı("mn"), 1: Yazı("yeni")], ş.al(5), ş.al(6))
+küreselEkle("x", 1)
+küreselEkle("y", 2)
+küreselEkle("x", 3)
+yaz(küresel, küresel.al("x") ?? [], (küresel.al("z") ?? [0]).uzunluk())
+değişken kk: harita<metin, metin> = ["a": "b", "b": "a"]
+kk[kk[kk["a"]]] = kk["a"] + "!"
+kk.sil(kk["b"])
+yaz(kk)
+değişken nan = 0.0 / 0.0
+değişken hn = ["a": nan]
+yaz(hn == hn)
+her k, değiştir d küresel içinde
+    d.ekle(0)
+son
+her k küresel içinde
+    yaz(k, küresel[k])
+son
+küresel.temizle()
+yaz(küresel, küresel.boşMu(), küresel == [:])
+küreselEkle("sonra", 1)
+yaz(küresel)

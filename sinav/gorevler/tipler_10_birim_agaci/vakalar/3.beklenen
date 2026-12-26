@@ -1,0 +1,33 @@
+B2: 0 kişi, toplam 0
+B1: 1 kişi, toplam 39000
+B3: 0 kişi, toplam 0
+B3: 1 kişi, toplam 39000
+B1: 6 kişi, toplam 316514
+B3: 1 kişi, toplam 38220
+B3: 1 kişi, toplam 38220
+B2: 5 kişi, toplam 227998
+B4: 1 kişi, toplam 90000
+B3: 1 kişi, toplam 38220
+B7: 0 kişi, toplam 0
+B1 (4)
+  B2 (5)
+    B3 (1)
+    B5 (1)
+      B6 (0)
+      B7 (0)
+        B9 (0)
+    B8 (0)
+  B4 (1)
+B1 (4)
+  B2 (5)
+    B3 (1)
+    B5 (1)
+      B6 (1)
+      B7 (0)
+        B9 (0)
+    B8 (0)
+      B10 (0)
+  B4 (2)
+B3: 1 kişi, toplam 38220
+B5: 2 kişi, toplam 124000
+B10: 0 kişi, toplam 0

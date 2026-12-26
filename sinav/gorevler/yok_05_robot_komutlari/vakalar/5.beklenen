@@ -1,0 +1,107 @@
+satır 1: geçersiz sayı '-3'
+satır 3: geçersiz sayı '12a'
+satır 5: geçersiz yön 'sa'
+satır 7: geçersiz sayı 'x'
+satır 19: geçersiz sayı 'x'
+satır 27: geçersiz sayı '2.0'
+satır 32: geçersiz yön 'kuzey'
+satır 35: bilinmeyen komut 'konum2'
+satır 36: geçersiz sayı 'x'
+satır 37: geçersiz yön 'sa'
+satır 42: geçersiz sayı 'x'
+satır 50: geçersiz sayı '2.0'
+satır 54: bilinmeyen komut 'git'
+(-8, -89) kuzey
+satır 61: geçersiz sayı '12a'
+satır 62: geçersiz sayı 'x'
+satır 63: geçersiz yön 'SOL'
+satır 67: bilinmeyen komut 'konum2'
+(-7, -88) batı
+satır 72: geçersiz sayı '2.0'
+(-7, -88) batı
+satır 74: geçersiz sayı '2.0'
+(-7, -88) güney
+satır 78: geçersiz sayı '12a'
+satır 84: geçersiz sayı '-3'
+satır 85: geçersiz sayı '2.0'
+satır 86: geçersiz sayı '2.0'
+satır 87: bilinmeyen komut 'dur'
+satır 89: bilinmeyen komut 'git'
+(-56, -112) batı
+satır 93: geçersiz sayı '12a'
+satır 95: geçersiz sayı '12a'
+(-76, -112) batı
+satır 99: geçersiz sayı 'x'
+(-76, -112) doğu
+satır 101: geçersiz sayı '2.0'
+satır 102: geçersiz sayı '-3'
+satır 103: bilinmeyen komut 'geri'
+satır 105: geçersiz yön 'sa'
+satır 107: geçersiz sayı '12a'
+satır 108: geçersiz yön 'sa'
+(-74, -112) doğu
+(-74, -112) kuzey
+satır 112: geçersiz sayı '12a'
+satır 116: geçersiz yön 'SOL'
+satır 119: geçersiz sayı '-3'
+satır 120: geçersiz yön 'sa'
+satır 121: geçersiz yön 'kuzey'
+satır 122: bilinmeyen komut 'geri'
+satır 124: geçersiz sayı '2.0'
+satır 125: geçersiz sayı '2.0'
+(-74, -68) batı
+(-75, -68) batı
+satır 136: geçersiz sayı '12a'
+satır 137: geçersiz yön 'kuzey'
+satır 138: geçersiz sayı '2.0'
+(-76, -68) batı
+(-76, -68) batı
+satır 141: geçersiz sayı '-3'
+(-32, -57) doğu
+satır 152: geçersiz sayı 'x'
+satır 153: bilinmeyen komut 'geri'
+satır 155: geçersiz sayı 'x'
+satır 157: bilinmeyen komut 'geri'
+(-31, -57) batı
+(-31, -57) batı
+satır 170: geçersiz sayı '2.0'
+(-74, -162) güney
+(-74, -162) güney
+satır 174: geçersiz sayı '-3'
+satır 176: geçersiz sayı '-3'
+satır 178: geçersiz yön 'kuzey'
+satır 181: geçersiz sayı '2.0'
+(-104, -174) kuzey
+satır 185: geçersiz sayı '12a'
+satır 187: geçersiz sayı '-3'
+satır 188: geçersiz sayı 'x'
+(-98, -174) doğu
+satır 190: geçersiz sayı 'x'
+(-98, -175) güney
+(-98, -175) güney
+(-98, -175) güney
+satır 196: bilinmeyen komut 'konum2'
+(-98, -175) güney
+(-98, -211) güney
+satır 201: geçersiz sayı '2.0'
+satır 202: bilinmeyen komut 'dur'
+satır 212: geçersiz yön 'kuzey'
+satır 213: geçersiz sayı '2.0'
+satır 214: geçersiz yön 'SOL'
+(-97, -194) batı
+satır 219: geçersiz sayı '12a'
+satır 221: geçersiz sayı '12a'
+(-100, -193) doğu
+(-100, -197) batı
+satır 232: geçersiz sayı '2.0'
+satır 233: bilinmeyen komut 'git'
+satır 234: geçersiz yön 'kuzey'
+(-101, -198) güney
+satır 239: geçersiz sayı '12a'
+satır 241: geçersiz sayı '12a'
+satır 244: geçersiz sayı '12a'
+(-103, -198) batı
+(-104, -198) batı
+satır 248: geçersiz yön 'kuzey'
+satır 249: bilinmeyen komut 'dur'
+son: (-104, -198) kuzey, toplam yol 890

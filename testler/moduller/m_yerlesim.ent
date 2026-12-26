@@ -1,0 +1,35 @@
+// Açık ve gizli alanlı yerleşimli yapı (öneri 009, 5.5).
+açık bitler Bayrak: bayt
+    açık a: 4 bit
+    _: 4 bit
+son
+
+açık yapı Açık yerleşim 8
+    açık imza: dizi<bayt, 2> = [0x4d, 0x5a]
+    açık bayrak: Bayrak
+    _: bayt
+    açık boy: büyükUçlu doğal32 = 1 << 4
+son
+
+açık yapı Gizli yerleşim 4
+    açık a: doğal16
+    iç: doğal16 = 7
+
+    açık fonksiyon içi(öz) -> doğal16
+        döndür öz.iç
+    son
+son
+
+// Kendi alanı açık, içindeki tip gizli alanlı.
+açık yapı Sarılı yerleşim 8
+    açık g: Gizli
+    açık d: dizi<Gizli, 1>
+son
+
+açık fonksiyon gizliOku(veri: dizi<bayt>) -> Gizli?
+    döndür Gizli.baytlardan(veri)
+son
+
+açık fonksiyon sarılıKur() -> Sarılı
+    döndür Sarılı.yeni()
+son

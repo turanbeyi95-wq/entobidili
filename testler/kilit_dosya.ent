@@ -1,0 +1,26 @@
+// Dosya kilidi ve klasörün kesinleşmesi.
+kullan standart/dosya
+
+sabit yol = "/dev/shm/entobi-kilit-{rastgele(0, 1_000_000_000)}"
+fonksiyon tut() -> metin fırlatır DosyaHatası
+    sabit a = dene dosya.açYazılır(yol, yoksaOluştur: doğru)
+    sabit b = dene dosya.aç(yol)
+    sabit c = dene dosya.aç(yol)
+    sabit ilk = dene a.kilitle()
+    sabit ikinci = dene b.kilitle()
+    sabit yine = dene a.kilitle()
+    döndür "{ilk} {ikinci} {dene c.kilitle()} {yine}"
+son
+yaz(dene tut())
+fonksiyon sonra() -> mantık fırlatır DosyaHatası
+    sabit b = dene dosya.aç(yol)
+    döndür dene b.kilitle()
+son
+yaz(dene sonra())
+dene dosya.klasörüKesinleştir("/dev/shm")
+dene dosya.klasörüKesinleştir("")
+dosya.klasörüKesinleştir("/yok/yok") yakala h => yaz(h.mesaj())
+dene dosya.sil(yol)
+//> doğru yanlış yanlış doğru
+//> doğru
+//> '/yok/yok' bulunamadı

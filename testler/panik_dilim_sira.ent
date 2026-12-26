@@ -1,0 +1,11 @@
+// Argümanlar soldan sağa: ilk parçanın 'a' hesabı (k[2]) ikinci argümandan (k[3]) önce panik verir.
+fonksiyon f(d: dilim<tam>, n: tam)
+    yaz(d.uzunluk() + n)
+son
+fonksiyon ana()
+    değişken k = [[1, 2], [3]]
+    değişken v = [1, 2, 3]
+    f(v[k[2][0]..3], k[3][1])
+son
+ana()
+//! hata: panik: dizi sınırı aşıldı: indeks 2, dizinin uzunluğu 2

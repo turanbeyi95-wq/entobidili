@@ -1,0 +1,8 @@
+B kalan: 70
+B kalan: 40
+B kalan: 10
+'B' için yetersiz stok: istenen 30, mevcut 10 (en çok 10)
+B: 10
+[B, C]
+'C' için yetersiz stok: istenen 8, mevcut 7 (en çok 7)
+hata: 'D' adlı ürün yok

@@ -1,0 +1,12 @@
+fonksiyon böl(a: tam, b: tam) -> tam
+    döndür a / b
+son
+fonksiyon hesapla() -> tam
+    döndür böl(10, 0)
+son
+yaz("önce")
+yaz(hesapla())
+//> önce
+//! hata: sıfıra bölme: 10 / 0
+//! hata: çağrı yığını
+//! hata: böl

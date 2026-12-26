@@ -1,0 +1,6 @@
+a=A
+---
+{b} {c|büyük} {b} {a} {d}
+{c} {e f} {Ab} {A} {a|başlık}
+
+{g|yanlış} {h|}

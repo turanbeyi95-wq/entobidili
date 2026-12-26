@@ -1,0 +1,43 @@
+// Öneri 002 testleri için kütüphane modülü: açık ve gizli adlar.
+açık sabit ORAN = 20
+
+açık fonksiyon biçimle(x: tam) -> metin
+    döndür "a{x}"
+son
+
+fonksiyon gizliYardımcı() -> tam
+    döndür 1
+son
+
+fonksiyon varMı(n: tam) -> mantık
+    döndür n > 0
+son
+
+açık fonksiyon kdvli(tutar: ondalık, oran: tam = ORAN) -> ondalık
+    döndür tutar * (1 + oran / 100.0)
+son
+
+// Genel gövde gizli yardımcıyı kullanır: başka modülde örneklense de burada çözülür.
+açık fonksiyon ilk<T>(d: dizi<T>) -> T?
+    eğer varMı(d.uzunluk()) ise
+        döndür d[0]
+    son
+    döndür yok
+son
+
+açık yapı Fatura
+    açık no: metin
+    tutar: ondalık = 0.0
+    açık fonksiyon özet(öz) -> metin
+        döndür öz.no + ":" + öz.tutar.metin()
+    son
+son
+
+açık fonksiyon yeniFatura(no: metin, tutar: ondalık) -> Fatura
+    döndür Fatura(no: no, tutar: tutar)
+son
+
+açık çeşit Renk
+    Kırmızı
+    Mavi(ton: tam)
+son

@@ -1,0 +1,13 @@
+satır 5: geçersiz tarih '31.04.2026'
+satır 8: geçersiz adet '0'
+aylar:
+Aralık 2025: 1 satış, 149,90 TL
+Ocak 2026: 2 satış, 215,00 TL
+Şubat 2026: 2 satış, 108,00 TL
+müşteriler:
+Ayşe Kaya: 212,40 TL
+Cem Yılmaz: 170,50 TL
+Çağla Demir: 90,00 TL
+en çok satan ürün: Kalem (15 adet)
+genel toplam: 472,90 TL
+geçerli satır: 5, hatalı satır: 2

@@ -1,0 +1,448 @@
+// Entobi standart kütüphanesi: güvenli rastgele, parola saklama, veriyi kilitleme (öneri 018)
+//
+// Kullanım:
+//   kullan standart/şifre
+//   değişken kayıt = şifre.parolaKaydı("gizli")                  // saklanacak metin
+//   yaz(dene şifre.parolaDoğruMu("gizli", kayıt))
+//   değişken anahtar = şifre.yeniAnahtar()
+//   değişken kutu = şifre.kilitle(anahtar, "ileti".baytlar())
+//   değişken veri = dene şifre.aç(anahtar, kutu)
+//
+// Parola: Argon2id (RFC 9106). Kilit: XChaCha20-Poly1305 (RFC 8439, tek kullanımlık sayısı 24 bayt).
+// Gizli değere göre dallanılmaz, gizli değerle dizi gezilmez; tek istisna Argon2id'nin ikinci yarısıdır (tanımı gereği).
+kullan standart/iç/kilit
+kullan standart/özet
+
+// Parola kaydının ayarı: 19 MB, 2 tur, 1 kol (OWASP'ın en düşük önerisi). Ayar kayıtta yazar: büyütmek eski kayıtları bozmaz.
+sabit BELLEK = 19456
+sabit TUR = 2
+
+açık çeşit ŞifreHatası genişler uygula HataTürü
+    // Anahtar yanlış ya da kutu değişmiş; hangisi olduğu bilinemez.
+    Açılamadı
+    BozukKayıt(açıklama: metin)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Açılamadı => döndür "kutu açılamadı: anahtar yanlış ya da veri değişmiş"
+            BozukKayıt(a) => döndür "parola kaydı okunamadı: {a}"
+        son
+    son
+son
+
+// İşletim sisteminin rastgele baytları: anahtar, tuz, oturum kimliği. `rastgele` tahmin edilebilir, bunlar için kullanılmaz.
+açık fonksiyon rastgeleBaytlar(n: tam) -> dizi<bayt>
+    eğer n < 0 ise
+        panik("şifre.rastgeleBaytlar: sayı eksi olamaz ({n})")
+    son
+    değişken r: dizi<bayt> = []
+    döngü r.uzunluk() < n iken
+        kilit.ekle64(değiştir r, gerçekRastgele())
+    son
+    döndür eğer r.uzunluk() == n ise r yoksa r.dilim(0, n) son
+son
+
+açık fonksiyon yeniAnahtar() -> dizi<bayt>
+    döndür rastgeleBaytlar(32)
+son
+
+// ---- küçük uçtan başlayan sayılar ----
+
+// ---- BLAKE2b (RFC 7693): Argon2'nin özeti ----
+
+fonksiyon b2Çeyrek(değiştir v: dizi<doğal64, 16>, a: tam, b: tam, c: tam, d: tam, x: doğal64, y: doğal64)
+    v[a] = v[a].sarmalıTopla(v[b]).sarmalıTopla(x)
+    v[d] = (v[d] ^ v[a]).bitDöndürSağa(32)
+    v[c] = v[c].sarmalıTopla(v[d])
+    v[b] = (v[b] ^ v[c]).bitDöndürSağa(24)
+    v[a] = v[a].sarmalıTopla(v[b]).sarmalıTopla(y)
+    v[d] = (v[d] ^ v[a]).bitDöndürSağa(16)
+    v[c] = v[c].sarmalıTopla(v[d])
+    v[b] = (v[b] ^ v[c]).bitDöndürSağa(63)
+son
+
+fonksiyon blake2b(veri: dilim<bayt>, boy: tam) -> dizi<bayt>
+    sabit iv: dizi<doğal64, 8> = [
+        0x6a09_e667_f3bc_c908, 0xbb67_ae85_84ca_a73b, 0x3c6e_f372_fe94_f82b, 0xa54f_f53a_5f1d_36f1,
+        0x510e_527f_ade6_82d1, 0x9b05_688c_2b3e_6c1f, 0x1f83_d9ab_fb41_bd6b, 0x5be0_cd19_137e_2179,
+    ]
+    sabit sıra: dizi<tam, 160> = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3,
+        11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4,
+        7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8,
+        9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13,
+        2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9,
+        12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11,
+        13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10,
+        6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5,
+        10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0,
+    ]
+    değişken h = iv.kopya()
+    h[0] = h[0] ^ 0x0101_0000 ^ boy.doğal64()
+    sabit n = veri.uzunluk()
+    sabit blokSayısı = enBüyük(1, (n + 127) / 128)
+    her blok 0..blokSayısı içinde
+        değişken parça: dizi<bayt, 128> = [0; 128]
+        sabit bitiş = enKüçük(n, blok * 128 + 128)
+        her i blok * 128..bitiş içinde
+            parça[i - blok * 128] = veri[i]
+        son
+        değişken m: dizi<doğal64, 16> = [0; 16]
+        değişken v: dizi<doğal64, 16> = [0; 16]
+        her i 0..16 içinde
+            m[i] = kilit.oku64(parça, i * 8)
+            v[i] = eğer i < 8 ise h[i] yoksa iv[i - 8] son
+        son
+        v[12] = v[12] ^ bitiş.doğal64()
+        eğer blok == blokSayısı - 1 ise
+            v[14] = ~v[14]
+        son
+        her tur 0..12 içinde
+            sabit s = tur % 10 * 16
+            her i 0..4 içinde
+                b2Çeyrek(değiştir v, i, 4 + i, 8 + i, 12 + i, m[sıra[s + 2 * i]], m[sıra[s + 2 * i + 1]])
+            son
+            her i 0..4 içinde
+                b2Çeyrek(değiştir v, i, 4 + (i + 1) % 4, 8 + (i + 2) % 4, 12 + (i + 3) % 4, m[sıra[s + 8 + 2 * i]], m[sıra[s + 9 + 2 * i]])
+            son
+        son
+        her i 0..8 içinde
+            h[i] = h[i] ^ v[i] ^ v[i + 8]
+        son
+    son
+    değişken r: dizi<bayt> = []
+    her x h içinde
+        kilit.ekle64(değiştir r, x)
+    son
+    döndür r.dilim(0, boy)
+son
+
+// ---- Argon2id (RFC 9106) ----
+
+// İstenen boyda özet (RFC 9106, 3.3).
+fonksiyon uzunÖzet(veri: dilim<bayt>, boy: tam) -> dizi<bayt>
+    değişken baş: dizi<bayt> = []
+    kilit.ekle32(değiştir baş, boy)
+    her b veri içinde
+        baş.ekle(b)
+    son
+    eğer boy <= 64 ise
+        döndür blake2b(baş, boy)
+    son
+    değişken r: dizi<bayt> = []
+    değişken v = blake2b(baş, 64)
+    döngü boy - r.uzunluk() > 64 iken
+        r.ekleHepsi(v.dilim(0, 32))
+        v = blake2b(v, eğer boy - r.uzunluk() > 64 ise 64 yoksa boy - r.uzunluk() son)
+    son
+    r.ekleHepsi(v)
+    döndür r
+son
+
+// 16 sözcüğü karıştırır: `i + 0, i + 1, i + adım, i + adım + 1, i + 2 · adım, …`.
+fonksiyon karıştır(değiştir z: dizi<doğal64, 128>, i: tam, adım: tam)
+    değişken x0 = z[i]
+    değişken x1 = z[i + 1]
+    değişken x2 = z[i + adım]
+    değişken x3 = z[i + adım + 1]
+    değişken x4 = z[i + 2 * adım]
+    değişken x5 = z[i + 2 * adım + 1]
+    değişken x6 = z[i + 3 * adım]
+    değişken x7 = z[i + 3 * adım + 1]
+    değişken x8 = z[i + 4 * adım]
+    değişken x9 = z[i + 4 * adım + 1]
+    değişken x10 = z[i + 5 * adım]
+    değişken x11 = z[i + 5 * adım + 1]
+    değişken x12 = z[i + 6 * adım]
+    değişken x13 = z[i + 6 * adım + 1]
+    değişken x14 = z[i + 7 * adım]
+    değişken x15 = z[i + 7 * adım + 1]
+    x0 = x0.sarmalıTopla(x4).sarmalıTopla((x0 & 0xffff_ffff).sarmalıÇarp(x4 & 0xffff_ffff).sarmalıKaydır(1))
+    x12 = (x12 ^ x0).bitDöndürSağa(32)
+    x8 = x8.sarmalıTopla(x12).sarmalıTopla((x8 & 0xffff_ffff).sarmalıÇarp(x12 & 0xffff_ffff).sarmalıKaydır(1))
+    x4 = (x4 ^ x8).bitDöndürSağa(24)
+    x0 = x0.sarmalıTopla(x4).sarmalıTopla((x0 & 0xffff_ffff).sarmalıÇarp(x4 & 0xffff_ffff).sarmalıKaydır(1))
+    x12 = (x12 ^ x0).bitDöndürSağa(16)
+    x8 = x8.sarmalıTopla(x12).sarmalıTopla((x8 & 0xffff_ffff).sarmalıÇarp(x12 & 0xffff_ffff).sarmalıKaydır(1))
+    x4 = (x4 ^ x8).bitDöndürSağa(63)
+    x1 = x1.sarmalıTopla(x5).sarmalıTopla((x1 & 0xffff_ffff).sarmalıÇarp(x5 & 0xffff_ffff).sarmalıKaydır(1))
+    x13 = (x13 ^ x1).bitDöndürSağa(32)
+    x9 = x9.sarmalıTopla(x13).sarmalıTopla((x9 & 0xffff_ffff).sarmalıÇarp(x13 & 0xffff_ffff).sarmalıKaydır(1))
+    x5 = (x5 ^ x9).bitDöndürSağa(24)
+    x1 = x1.sarmalıTopla(x5).sarmalıTopla((x1 & 0xffff_ffff).sarmalıÇarp(x5 & 0xffff_ffff).sarmalıKaydır(1))
+    x13 = (x13 ^ x1).bitDöndürSağa(16)
+    x9 = x9.sarmalıTopla(x13).sarmalıTopla((x9 & 0xffff_ffff).sarmalıÇarp(x13 & 0xffff_ffff).sarmalıKaydır(1))
+    x5 = (x5 ^ x9).bitDöndürSağa(63)
+    x2 = x2.sarmalıTopla(x6).sarmalıTopla((x2 & 0xffff_ffff).sarmalıÇarp(x6 & 0xffff_ffff).sarmalıKaydır(1))
+    x14 = (x14 ^ x2).bitDöndürSağa(32)
+    x10 = x10.sarmalıTopla(x14).sarmalıTopla((x10 & 0xffff_ffff).sarmalıÇarp(x14 & 0xffff_ffff).sarmalıKaydır(1))
+    x6 = (x6 ^ x10).bitDöndürSağa(24)
+    x2 = x2.sarmalıTopla(x6).sarmalıTopla((x2 & 0xffff_ffff).sarmalıÇarp(x6 & 0xffff_ffff).sarmalıKaydır(1))
+    x14 = (x14 ^ x2).bitDöndürSağa(16)
+    x10 = x10.sarmalıTopla(x14).sarmalıTopla((x10 & 0xffff_ffff).sarmalıÇarp(x14 & 0xffff_ffff).sarmalıKaydır(1))
+    x6 = (x6 ^ x10).bitDöndürSağa(63)
+    x3 = x3.sarmalıTopla(x7).sarmalıTopla((x3 & 0xffff_ffff).sarmalıÇarp(x7 & 0xffff_ffff).sarmalıKaydır(1))
+    x15 = (x15 ^ x3).bitDöndürSağa(32)
+    x11 = x11.sarmalıTopla(x15).sarmalıTopla((x11 & 0xffff_ffff).sarmalıÇarp(x15 & 0xffff_ffff).sarmalıKaydır(1))
+    x7 = (x7 ^ x11).bitDöndürSağa(24)
+    x3 = x3.sarmalıTopla(x7).sarmalıTopla((x3 & 0xffff_ffff).sarmalıÇarp(x7 & 0xffff_ffff).sarmalıKaydır(1))
+    x15 = (x15 ^ x3).bitDöndürSağa(16)
+    x11 = x11.sarmalıTopla(x15).sarmalıTopla((x11 & 0xffff_ffff).sarmalıÇarp(x15 & 0xffff_ffff).sarmalıKaydır(1))
+    x7 = (x7 ^ x11).bitDöndürSağa(63)
+    x0 = x0.sarmalıTopla(x5).sarmalıTopla((x0 & 0xffff_ffff).sarmalıÇarp(x5 & 0xffff_ffff).sarmalıKaydır(1))
+    x15 = (x15 ^ x0).bitDöndürSağa(32)
+    x10 = x10.sarmalıTopla(x15).sarmalıTopla((x10 & 0xffff_ffff).sarmalıÇarp(x15 & 0xffff_ffff).sarmalıKaydır(1))
+    x5 = (x5 ^ x10).bitDöndürSağa(24)
+    x0 = x0.sarmalıTopla(x5).sarmalıTopla((x0 & 0xffff_ffff).sarmalıÇarp(x5 & 0xffff_ffff).sarmalıKaydır(1))
+    x15 = (x15 ^ x0).bitDöndürSağa(16)
+    x10 = x10.sarmalıTopla(x15).sarmalıTopla((x10 & 0xffff_ffff).sarmalıÇarp(x15 & 0xffff_ffff).sarmalıKaydır(1))
+    x5 = (x5 ^ x10).bitDöndürSağa(63)
+    x1 = x1.sarmalıTopla(x6).sarmalıTopla((x1 & 0xffff_ffff).sarmalıÇarp(x6 & 0xffff_ffff).sarmalıKaydır(1))
+    x12 = (x12 ^ x1).bitDöndürSağa(32)
+    x11 = x11.sarmalıTopla(x12).sarmalıTopla((x11 & 0xffff_ffff).sarmalıÇarp(x12 & 0xffff_ffff).sarmalıKaydır(1))
+    x6 = (x6 ^ x11).bitDöndürSağa(24)
+    x1 = x1.sarmalıTopla(x6).sarmalıTopla((x1 & 0xffff_ffff).sarmalıÇarp(x6 & 0xffff_ffff).sarmalıKaydır(1))
+    x12 = (x12 ^ x1).bitDöndürSağa(16)
+    x11 = x11.sarmalıTopla(x12).sarmalıTopla((x11 & 0xffff_ffff).sarmalıÇarp(x12 & 0xffff_ffff).sarmalıKaydır(1))
+    x6 = (x6 ^ x11).bitDöndürSağa(63)
+    x2 = x2.sarmalıTopla(x7).sarmalıTopla((x2 & 0xffff_ffff).sarmalıÇarp(x7 & 0xffff_ffff).sarmalıKaydır(1))
+    x13 = (x13 ^ x2).bitDöndürSağa(32)
+    x8 = x8.sarmalıTopla(x13).sarmalıTopla((x8 & 0xffff_ffff).sarmalıÇarp(x13 & 0xffff_ffff).sarmalıKaydır(1))
+    x7 = (x7 ^ x8).bitDöndürSağa(24)
+    x2 = x2.sarmalıTopla(x7).sarmalıTopla((x2 & 0xffff_ffff).sarmalıÇarp(x7 & 0xffff_ffff).sarmalıKaydır(1))
+    x13 = (x13 ^ x2).bitDöndürSağa(16)
+    x8 = x8.sarmalıTopla(x13).sarmalıTopla((x8 & 0xffff_ffff).sarmalıÇarp(x13 & 0xffff_ffff).sarmalıKaydır(1))
+    x7 = (x7 ^ x8).bitDöndürSağa(63)
+    x3 = x3.sarmalıTopla(x4).sarmalıTopla((x3 & 0xffff_ffff).sarmalıÇarp(x4 & 0xffff_ffff).sarmalıKaydır(1))
+    x14 = (x14 ^ x3).bitDöndürSağa(32)
+    x9 = x9.sarmalıTopla(x14).sarmalıTopla((x9 & 0xffff_ffff).sarmalıÇarp(x14 & 0xffff_ffff).sarmalıKaydır(1))
+    x4 = (x4 ^ x9).bitDöndürSağa(24)
+    x3 = x3.sarmalıTopla(x4).sarmalıTopla((x3 & 0xffff_ffff).sarmalıÇarp(x4 & 0xffff_ffff).sarmalıKaydır(1))
+    x14 = (x14 ^ x3).bitDöndürSağa(16)
+    x9 = x9.sarmalıTopla(x14).sarmalıTopla((x9 & 0xffff_ffff).sarmalıÇarp(x14 & 0xffff_ffff).sarmalıKaydır(1))
+    x4 = (x4 ^ x9).bitDöndürSağa(63)
+    z[i] = x0
+    z[i + 1] = x1
+    z[i + adım] = x2
+    z[i + adım + 1] = x3
+    z[i + 2 * adım] = x4
+    z[i + 2 * adım + 1] = x5
+    z[i + 3 * adım] = x6
+    z[i + 3 * adım + 1] = x7
+    z[i + 4 * adım] = x8
+    z[i + 4 * adım + 1] = x9
+    z[i + 5 * adım] = x10
+    z[i + 5 * adım + 1] = x11
+    z[i + 6 * adım] = x12
+    z[i + 6 * adım + 1] = x13
+    z[i + 7 * adım] = x14
+    z[i + 7 * adım + 1] = x15
+son
+
+// bellek[hedef] = G(bellek[a], bellek[b]); `üstüne`: eski içerikle XOR. Sıralar 128 sözcüklük bloktur.
+fonksiyon blokDoldur(değiştir bellek: dilim<doğal64>, a: tam, b: tam, hedef: tam, üstüne: mantık)
+    değişken r: dizi<doğal64, 128> = [0; 128]
+    her i 0..128 içinde
+        r[i] = bellek[a * 128 + i] ^ bellek[b * 128 + i]
+    son
+    değişken z = r.kopya()
+    her i 0..8 içinde
+        karıştır(değiştir z, i * 16, 2)
+    son
+    her i 0..8 içinde
+        karıştır(değiştir z, i * 2, 16)
+    son
+    her i 0..128 içinde
+        sabit eski = eğer üstüne ise bellek[hedef * 128 + i] yoksa 0 son
+        bellek[hedef * 128 + i] = z[i] ^ r[i] ^ eski
+    son
+son
+
+fonksiyon argon2id(parola: dilim<bayt>, tuz: dilim<bayt>, m: tam, turlar: tam, kollar: tam, boy: tam) -> dizi<bayt>
+    değişken ilk: dizi<bayt> = []
+    her x [kollar, boy, m, turlar, 19, 2, parola.uzunluk()] içinde
+        kilit.ekle32(değiştir ilk, x)
+    son
+    ilk.ekleHepsi(parola.dizi())
+    kilit.ekle32(değiştir ilk, tuz.uzunluk())
+    ilk.ekleHepsi(tuz.dizi())
+    kilit.ekle32(değiştir ilk, 0)
+    kilit.ekle32(değiştir ilk, 0)
+    sabit h0 = blake2b(ilk, 64)
+
+    sabit dilimBoyu = m / (4 * kollar)
+    sabit q = dilimBoyu * 4
+    sabit blokSayısı = q * kollar
+    değişken bellek: dizi<doğal64> = [0; blokSayısı * 128]
+    her kol 0..kollar içinde
+        her j 0..2 içinde
+            değişken g = h0.kopya()
+            kilit.ekle32(değiştir g, j)
+            kilit.ekle32(değiştir g, kol)
+            sabit b = uzunÖzet(g, 1024)
+            her i 0..128 içinde
+                bellek[(kol * q + j) * 128 + i] = kilit.oku64(b, i * 8)
+            son
+        son
+    son
+
+    // Bloklar: 0 sıfır, 1 girdi, 2 adresler.
+    değişken adres: dizi<doğal64, 384> = [0; 384]
+    her tur 0..turlar içinde
+        her dilim_ 0..4 içinde
+            her kol 0..kollar içinde
+                // İlk turun ilk yarısında adresler paroladan bağımsızdır.
+                sabit bağımsız = tur == 0 ve dilim_ < 2
+                eğer bağımsız ise
+                    her i, x [tur, kol, dilim_, blokSayısı, turlar, 2, 0] içinde
+                        adres[128 + i] = x.doğal64()
+                    son
+                son
+                her j 0..dilimBoyu içinde
+                    eğer bağımsız ve j % 128 == 0 ise
+                        adres[134] = adres[134] + 1
+                        blokDoldur(değiştir adres, 0, 1, 2, yanlış)
+                        blokDoldur(değiştir adres, 0, 2, 2, yanlış)
+                    son
+                    sabit sütun = dilim_ * dilimBoyu + j
+                    eğer tur == 0 ve sütun < 2 ise
+                        devam
+                    son
+                    sabit önceki = kol * q + (eğer sütun == 0 ise q - 1 yoksa sütun - 1 son)
+                    sabit söz = eğer bağımsız ise adres[256 + j % 128] yoksa bellek[önceki * 128] son
+                    sabit j1 = söz & 0xffff_ffff
+                    sabit kaynakKol = eğer tur == 0 ve dilim_ == 0 ise kol yoksa (söz >> 32).tam() % kollar son
+                    // Seçilebilecek blok sayısı ve ilki.
+                    değişken alan = eğer tur == 0 ise dilim_ * dilimBoyu yoksa q - dilimBoyu son
+                    eğer kaynakKol == kol ise
+                        alan += j - 1
+                    yoksa eğer j == 0 ise
+                        alan -= 1
+                    son
+                    sabit x = (j1.sarmalıÇarp(j1) >> 32).sarmalıÇarp(alan.doğal64()) >> 32
+                    sabit baş = eğer tur == 0 veya dilim_ == 3 ise 0 yoksa (dilim_ + 1) * dilimBoyu son
+                    sabit kaynak = kaynakKol * q + (baş + alan - 1 - x.tam()) % q
+                    blokDoldur(değiştir bellek, önceki, kaynak, kol * q + sütun, tur > 0)
+                son
+            son
+        son
+    son
+
+    değişken son_: dizi<bayt> = []
+    her i 0..128 içinde
+        değişken x: doğal64 = 0
+        her kol 0..kollar içinde
+            x = x ^ bellek[(kol * q + q - 1) * 128 + i]
+        son
+        kilit.ekle64(değiştir son_, x)
+    son
+    döndür uzunÖzet(son_, boy)
+son
+
+fonksiyon kayıtYazımı(b: dizi<bayt>) -> metin
+    döndür özet.taban64(b).değiştir("=", "")
+son
+
+fonksiyon kayıtOku(m: metin) -> dizi<bayt> fırlatır ŞifreHatası
+    eğer m.içerir("=") ise
+        fırlat ŞifreHatası.BozukKayıt("tuz ve özet dolgusuz yazılır")
+    son
+    döndür özet.taban64Oku(m + "=".tekrarla((4 - m.uzunluk() % 4) % 4)) yakala _ => fırlat ŞifreHatası.BozukKayıt("tuz ya da özet base64 değil")
+son
+
+// Veritabanına yazılacak metin: ayar, rastgele tuz ve özet bir arada. Aynı parolanın iki kaydı farklıdır.
+açık fonksiyon parolaKaydı(parola: metin) -> metin
+    sabit tuz = rastgeleBaytlar(16)
+    sabit ö = argon2id(parola.baytlar(), tuz, BELLEK, TUR, 1, 32)
+    döndür "$argon2id$v=19$m={BELLEK},t={TUR},p=1${kayıtYazımı(tuz)}${kayıtYazımı(ö)}"
+son
+
+fonksiyon ayar(m: metin, ad: metin, enAz: tam, enÇok: tam) -> tam fırlatır ŞifreHatası
+    sabit p = m.böl("=")
+    sabit n = eğer p.uzunluk() == 2 ise p[1].tam() yakala _ => -1 yoksa -1 son
+    eğer n < enAz veya n > enÇok veya "{ad}={n}" != m ise
+        fırlat ŞifreHatası.BozukKayıt("ayar '{ad}' okunamadı ya da {enAz}–{enÇok} arasında değil")
+    son
+    döndür n
+son
+
+// Başka programların Argon2id kayıtlarını da tanır. Kaydın okunamaması hatadır, yanlış parola `yanlış`tır.
+açık fonksiyon parolaDoğruMu(parola: metin, kayıt: metin) -> mantık fırlatır ŞifreHatası
+    sabit p = kayıt.böl("$")
+    eğer p.uzunluk() != 6 veya p[0] != "" veya p[1] != "argon2id" veya p[2] != "v=19" ise
+        fırlat ŞifreHatası.BozukKayıt("biçim $argon2id$v=19$m=…,t=…,p=…$tuz$özet olmalı")
+    son
+    sabit a = p[3].böl(",")
+    eğer a.uzunluk() != 3 ise
+        fırlat ŞifreHatası.BozukKayıt("ayar m=…,t=…,p=… olmalı")
+    son
+    // Üst sınırlar: kötü bir kayıt belleği ve süreyi tüketmesin.
+    sabit kollar = dene ayar(a[2], "p", 1, 16)
+    sabit m = dene ayar(a[0], "m", 8 * kollar, 262_144)
+    sabit turlar = dene ayar(a[1], "t", 1, 32)
+    sabit tuz = dene kayıtOku(p[4])
+    sabit ö = dene kayıtOku(p[5])
+    eğer tuz.uzunluk() < 8 veya tuz.uzunluk() > 64 veya ö.uzunluk() < 16 veya ö.uzunluk() > 64 ise
+        fırlat ŞifreHatası.BozukKayıt("tuz 8–64, özet 16–64 bayt olmalı")
+    son
+    döndür özet.aynıMı(ö, argon2id(parola.baytlar(), tuz, m, turlar, kollar, ö.uzunluk()))
+son
+
+// Paroladan 32 baytlık anahtar. Tuz gizli değildir ama rastgele olmalı ve kutuyla birlikte saklanmalıdır.
+açık fonksiyon paroladanAnahtar(parola: metin, tuz: dilim<bayt>) -> dizi<bayt>
+    eğer tuz.uzunluk() < 16 ise
+        panik("şifre.paroladanAnahtar: tuz en az 16 bayt olmalı; rastgeleBaytlar(16)")
+    son
+    döndür argon2id(parola.baytlar(), tuz, BELLEK, TUR, 1, 32)
+son
+
+// ---- XChaCha20-Poly1305 ----
+
+// Anahtar ve 24 baytlık tek kullanımlık sayıdan ChaCha20'nin başlangıç durumu (sayaç 0).
+fonksiyon kutuDurumu(anahtar: dilim<bayt>, tek: dilim<bayt>) -> dizi<doğal32, 16>
+    eğer anahtar.uzunluk() != 32 ise
+        panik("şifre: anahtar 32 bayt olmalı ({anahtar.uzunluk()} bayt verildi); yeniAnahtar() ya da paroladanAnahtar() kullanın")
+    son
+    sabit x = kilit.chachaBloğu(kilit.chachaDurumu(anahtar, tek[0..16]), yanlış)
+    değişken d = kilit.chachaDurumu(anahtar, anahtar[0..16])
+    her i 0..4 içinde
+        d[4 + i] = x[i]
+        d[8 + i] = x[12 + i]
+    son
+    d[12] = 0
+    d[13] = 0
+    d[14] = kilit.oku32(tek, 16)
+    d[15] = kilit.oku32(tek, 20)
+    döndür d
+son
+
+// Kutu: 24 bayt tek kullanımlık sayı (her çağrıda rastgele), şifreli veri, 16 bayt imza.
+// `ek`: gizlenmeyen ama kutuya bağlanan bilgi (kime ait, hangi sürüm); açarken aynısı verilmezse kutu açılmaz.
+açık fonksiyon kilitle(anahtar: dilim<bayt>, veri: dilim<bayt>, ek: dizi<bayt> = []) -> dizi<bayt>
+    değişken kutu = rastgeleBaytlar(24)
+    sabit d = kutuDurumu(anahtar, kutu)
+    kutu.ekleHepsi(veri.dizi())
+    sabit n = kutu.uzunluk()
+    kilit.akış(değiştir kutu[24..n], d)
+    kutu.ekleHepsi(kilit.kutuİmzası(d, ek, kutu[24..n]))
+    döndür kutu
+son
+
+fonksiyon kopyası(d: dilim<bayt>) -> dizi<bayt>
+    döndür d.dizi()
+son
+
+açık fonksiyon aç(anahtar: dilim<bayt>, kutu: dilim<bayt>, ek: dizi<bayt> = []) -> dizi<bayt> fırlatır ŞifreHatası
+    sabit n = kutu.uzunluk() - 16
+    eğer n < 24 ise
+        fırlat ŞifreHatası.Açılamadı
+    son
+    sabit d = kutuDurumu(anahtar, kutu)
+    eğer değil özet.aynıMı(kilit.kutuİmzası(d, ek, kutu[24..n]), kutu[n..n + 16]) ise
+        fırlat ŞifreHatası.Açılamadı
+    son
+    değişken veri = kopyası(kutu[24..n])
+    kilit.akış(değiştir veri, d)
+    döndür veri
+son

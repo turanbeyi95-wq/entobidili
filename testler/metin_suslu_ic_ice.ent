@@ -1,0 +1,14 @@
+// R4 (S028) sınırı: metin içi ifade bir metinle başlayabilir, yeter ki ardından ifade sürsün ya da iç metnin kendi
+// metin içi ifadesi olsun; bunlar düz süslü parantez sayılmaz. Kaçışlı süslü parantez ve tek '}' düz metindir.
+// Beklenenler Python f-metinleriyle üretildi.
+değişken x = 3
+yaz("{"abcdefgh"[x - 1]}{x}", "{"iç {1 + 2}"}", "{"ab".büyükHarf()}", "{"a" + "b"}", "{"a" == "a" ve doğru}", "{ "x".uzunluk() }")
+yaz("\{" + "{x}" + "\}", "\{\{", "a}b")
+// T4c sınırı: satırda '}' yok ama ifade sonraki satırda kapanıyor; ilk satırdaki metinler çift tırnaklı.
+değişken d = ["a": 1]
+yaz("{d["a"]}", "{x +
+    1}", "{"a" +
+    "b"}")
+//> c3 iç 3 AB ab doğru 1
+//> {3} {{ a}b
+//> 1 4 ab

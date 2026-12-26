@@ -1,0 +1,52 @@
+// Öneri 005 D4, 4.8: `çekirdek` profilinde bellek ayırabilecek örtük kopya T105'tir. Sabit boyutlu değerin
+// kopyası, açık `kopya()`, sahipli yerelin dönüşü (taşıma), okunur argüman ve ödünç serbesttir.
+yapı Girdi
+    çerçeve: tam
+    var: mantık
+son
+
+yapı Tablo
+    girdiler: dizi<Girdi> = []
+    ad: metin = ""
+son
+
+fonksiyon girdileriVer(t: Tablo) -> dizi<Girdi>
+    döndür t.girdiler
+son
+
+fonksiyon yeniTablo() -> Tablo
+    değişken t = Tablo()
+    t.girdiler.ekle(Girdi(1, doğru))
+    döndür t
+son
+
+fonksiyon say(t: Tablo) -> tam
+    döndür t.girdiler.uzunluk()
+son
+
+fonksiyon kur()
+    değişken tablo = yeniTablo()
+    değişken g = tablo.girdiler[0]
+    g.çerçeve = 9
+    değişken açık = tablo.kopya()
+    değişken d2 = tablo.girdiler.kopya()
+    yaz(say(tablo), g, açık.ad, d2.uzunluk())
+    değişken t2 = tablo
+    değişken d = tablo.girdiler
+    değişken liste: dizi<dizi<Girdi>> = []
+    liste.ekle(tablo.girdiler)
+    her x tablo.girdiler içinde
+        tablo.girdiler[0].var = x.var
+    son
+    değişken f = fonksiyon() -> tam
+        döndür d2.uzunluk()
+    son
+    yaz(t2.ad, d.uzunluk(), liste.uzunluk(), f())
+son
+kur()
+//! hata: "T105","mesaj":"'dizi<Girdi>' değeri burada örtük kopyalanıyor
+//! hata: "T105","mesaj":"'Tablo' değeri burada örtük kopyalanıyor
+//! hata: "T105","mesaj":"'dizi<Girdi>' değeri burada örtük kopyalanıyor
+//! hata: "T105","mesaj":"'dizi<Girdi>' değeri burada örtük kopyalanıyor
+//! hata: "T105","mesaj":"'dizi<Girdi>' değeri burada örtük kopyalanıyor; 'çekirdek' profilinde kopya açıkça yazılır","etiket":"döngü
+//! hata: "T105","mesaj":"'dizi<Girdi>' değeri burada örtük kopyalanıyor; 'çekirdek' profilinde kopya açıkça yazılır","etiket":"isimsiz fonksiyon

@@ -1,0 +1,49 @@
+{
+  "kimlik": "koleksiyon_06_aralik_birlestirme",
+  "kategori": "koleksiyon",
+  "baslik": "Etiketli aralıkları birleştirme",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "yapi",
+    "dizi",
+    "sirala_karsilastirici",
+    "fonksiyon_degeri",
+    "turkce_sira",
+    "fonksiyon",
+    "hata_firlatir",
+    "dene",
+    "oku_dosya_sonu",
+    "metin_ici_ifade"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "turkce_sira",
+    "baslangic_tipsiz_dizi"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Üç anahtarlı karşılaştırıcı (baş, bitiş, etiket Türk sırası) + birleştirme taraması. Yakalanan yanlışlar: bitişi enBüyük yerine son aralığın bitişiyle güncellemek (kapsanan aralık), bitişikleri birleştirmek (s <= bitiş + 1), a > b satırını çevirmemek, yalnız başlangıca göre sıralamak (etiket sırası girdi sırasında kalır), uzunluğu bitiş - baş almak, Python'da kod noktası sırası (ç > d). Boş girdi, 10¹² sınırı ve 10 000 aralık gizli vakalarda.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (koleksiyon kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:koleksiyon",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "",
+    "degisiklik": "",
+    "son_dogrulama": "✓ koleksiyon_06_aralik_birlestirme (7 vaka), uyarısız; --incelenmis ile de ✓",
+    "icerik_sha": "deb0a7dfdf70",
+    "gorev_md_sha256": "f32014c5c574",
+    "ozet": "Sorun bulunmadı; nottaki yanlışlar ve bitişi yok sayan sıralama gizli vakalarla yakalanıyor."
+  },
+  "cozum_gocu": {
+    "tarih": "2026-12-22",
+    "neden": "öneri 005: değer anlamı varsayılan; yalnız cozum/ değişti, görev metni ve vakalar aynı",
+    "inceleme_anindaki_sha": "af674506ed20"
+  }
+}

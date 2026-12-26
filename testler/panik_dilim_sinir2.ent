@@ -1,0 +1,11 @@
+// panik_dilim_sinir.ent gibi; parçalardan önce dilim olmayan bir argüman da var.
+fonksiyon f(n: tam, d: dilim<tam>, e: dilim<tam>)
+    yaz(n + d.uzunluk() + e.uzunluk())
+son
+fonksiyon ana()
+    değişken k = [1, 2]
+    değişken v = [1, 2, 3]
+    f(1, v[5..9], v[k[7]..3])
+son
+ana()
+//! hata: panik: dizi sınırı aşıldı: indeks 7, dizinin uzunluğu 2

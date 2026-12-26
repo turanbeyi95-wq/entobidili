@@ -1,0 +1,6 @@
+fonksiyon n(a: tam, b: tam) -> tam
+    değişken d: dizi<tam> = a..=b
+    döndür d.uzunluk()
+son
+yaz(n(5, 4), n(-1, 1))
+yaz(n(-9223372036854775807, 9223372036854775807))

@@ -1,0 +1,10 @@
+Köşe: 1 yemek, 0 etiket, en ucuz İçli köfte 100.00, vegan 0
+  {"lokanta":"Köşe","yemekler":[{"ad":"İçli köfte","fiyat":100,"etiketler":[]}]}
+Fırın: 2 yemek, 2 etiket, en ucuz Simit 0.13, vegan 1 (Simit)
+  {"lokanta":"Fırın","yemekler":[{"ad":"Simit","fiyat":0.125,"etiketler":["vegan","vegan"]},{"ad":"Poğaça","fiyat":0.125,"etiketler":[]}]}
+Ali"nin yeri: 3 yemek, 2 etiket, en ucuz çay 7.00, vegan 0
+  {"lokanta":"Ali\"nin yeri","yemekler":[{"ad":"Tost\\Ayran","fiyat":12.345,"etiketler":["Vegan","vejetaryen"]},{"ad":"çay","fiyat":7,"etiketler":[]},{"ad":"Çay","fiyat":7,"etiketler":[]}]}
+Çarşı: 2 yemek, 0 etiket, en ucuz Lahmacun 100.00, vegan 0
+  {"lokanta":"Çarşı","yemekler":[{"ad":"Pide","fiyat":150,"etiketler":[]},{"ad":"Lahmacun","fiyat":99.995,"etiketler":[]}]}
+Boşluklu: 1 yemek, 1 etiket, en ucuz Su 5.00, vegan 1 (Su)
+  {"lokanta":"Boşluklu","yemekler":[{"ad":"Su","fiyat":5,"etiketler":["vegan"]}]}

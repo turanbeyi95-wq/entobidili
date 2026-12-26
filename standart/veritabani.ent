@@ -1,0 +1,1059 @@
+// Entobi standart kütüphanesi: veritabanı (tek dosyada kalıcı tablolar; öneri 021)
+//
+// Kullanım:
+//   kullan standart/veritabanı
+//   sabit notlar = veritabanı.tablo<metin, tam>("notlar")  // anahtar ve değer tipi; değer `Kaydedilebilir` olan her tip
+//   değişken vt = dene veritabanı.aç("okul.vt")            // yoksa oluşturur
+//   dene notlar.yaz(değiştir vt, "Ayşe", 90)               // dönünce diskte
+//   yaz(dene notlar.al(vt, "Ayşe"))                         // tam?
+//   değişken d = veritabanı.değişiklik()                    // birden çok değişiklik
+//   notlar.koy(değiştir d, "Ali", 75)
+//   notlar.sil(değiştir d, "Ayşe")
+//   dene vt.kaydet(d)                                       // hepsi birden ya da hiçbiri
+//
+// Dosya 4096 baytlık sayfalardır. Yerinde değişiklik yapılmaz: değişen sayfa boş bir sayfaya yazılır, onu gösterenler de; en sonda
+// iki başlıktan eskisi yeni kökü gösterir. Kesinti nerede olursa olsun son `kaydet`in öncesi ya da sonrası sağlam durur.
+// Her gösterge, gösterdiği sayfanın denetim toplamını taşır: bozulan bayt yanlış yanıt değil hata verir.
+kullan standart/dosya
+kullan standart/özet
+kullan standart/şifre
+kullan standart/iç/ikili
+
+açık çeşit VeritabanıHatası genişler uygula HataTürü
+    Dosya(hata: DosyaHatası)
+    Bozuk(yol: metin, açıklama: metin)
+    // Dosyayı başka bir program (ya da bu programda başka bir değişken) açık tutuyor.
+    Kullanımda(yol: metin)
+    // Son kaydetme diske geçerken hata verdi; geçip geçmediği ancak yeniden açınca belli olur.
+    Belirsiz(yol: metin)
+    // Tablo dosyada başka anahtar ya da değer tipiyle duruyor.
+    BaşkaTip(tablo: metin, dosyadaki: metin, istenen: metin)
+    // Kayıt bugünkü tipe uymuyor: örneğin tipe sonradan varsayılansız bir alan eklenmiş.
+    Uymuyor(tablo: metin, anahtar: metin, hata: KayıtHatası)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Dosya(h) => döndür h.mesaj()
+            Bozuk(y, a) => döndür "'{y}' veritabanı bozuk: {a}"
+            Kullanımda(y) => döndür "'{y}' veritabanı şu an başka bir yerde açık"
+            Belirsiz(y) => döndür "'{y}' veritabanına son kayıt yarım kaldı; yeniden açın"
+            BaşkaTip(t, d, i) => döndür "'{t}' tablosu {d} saklıyor, {i} değil"
+            Uymuyor(t, a, h) => döndür "'{t}' tablosunda {a} anahtarlı kayıt tipe uymuyor: {h.mesaj()}"
+        son
+    son
+son
+
+// ==================================================================== tablo
+
+açık yapı Kayıt<A, D>
+    açık anahtar: A
+    açık değer: D
+son
+
+açık yapı Tablo<A: Anahtar ve Kaydedilebilir, D: Kaydedilebilir>
+    tanım: Tanım
+
+    // Kayıt yoksa `yok`.
+    açık fonksiyon al(öz, vt: Veritabanı, anahtar: A) -> D? fırlatır VeritabanıHatası
+        sabit t = dene vt.tablosu(öz.tanım)
+        eğer t == yok ise
+            döndür yok
+        son
+        sabit b = dene vt.bul(t.kök, öz.arananı(anahtar))
+        eğer b == yok ise
+            döndür yok
+        son
+        döndür dene öz.değeri(vt, anahtar, b)
+    son
+
+    // Anahtar sırasıyla kayıtlar. `baş` dahil, `bitiş` hariç; `sonra`: bu anahtardan sonrakiler (listeyi parça parça okumak için).
+    // `tersten`: sondan başa.
+    açık fonksiyon aralık(öz, vt: Veritabanı, baş: A? = yok, bitiş: A? = yok, sonra: A? = yok, enÇok: tam = 1_000_000_000, tersten: mantık = yanlış) -> dizi<Kayıt<A, D>> fırlatır VeritabanıHatası
+        değişken r: dizi<Kayıt<A, D>> = []
+        sabit t = dene vt.tablosu(öz.tanım)
+        eğer t == yok veya enÇok <= 0 ise
+            döndür r
+        son
+        değişken s = Sınır(yok, yok, yok, tersten)
+        eğer baş != yok ise
+            s.baş = öz.arananı(baş)
+        son
+        eğer bitiş != yok ise
+            s.bitiş = öz.arananı(bitiş)
+        son
+        eğer sonra != yok ise
+            s.sonra = öz.arananı(sonra)
+        son
+        değişken bulunan: dizi<Öğe> = []
+        dene vt.topla(t.kök, s, enÇok, 0, değiştir bulunan)
+        her x bulunan içinde
+            sabit a = ikili.anahtarOku<A>(x.anahtar) yakala h => fırlat vt.bozuk("'{öz.tanım.ad}' tablosu: {h.mesaj()}")
+            r.ekle(Kayıt(a, dene öz.değeri(vt, a, x.gövde)))
+        son
+        döndür r
+    son
+
+    açık fonksiyon sayısı(öz, vt: Veritabanı) -> tam fırlatır VeritabanıHatası
+        sabit t = dene vt.tablosu(öz.tanım)
+        döndür eğer t == yok ise 0 yoksa t.sayı son
+    son
+
+    // Kaydı değişikliğe ekler; dosyaya `vt.kaydet(d)` yazar. Aynı anahtarın eski kaydı yenilenir.
+    açık fonksiyon koy(öz, değiştir d: Değişiklik, anahtar: A, değer: D)
+        sabit b = ikili.yaz(değer)
+        eğer b.uzunluk() > EN_UZUN_DEĞER ise
+            panik("veritabanı: değer en çok {EN_UZUN_DEĞER} bayt olabilir, {b.uzunluk()} bayt verildi")
+        son
+        d.işEkle(öz.tanım, İş(öz.arananı(anahtar), doğru, b))
+    son
+
+    açık fonksiyon sil(öz, değiştir d: Değişiklik, anahtar: A)
+        d.işEkle(öz.tanım, İş(öz.arananı(anahtar), yanlış, []))
+    son
+
+    // Tabloyu bütün kayıtlarıyla kaldırır; ardından eklenenler yeni tabloya girer.
+    açık fonksiyon hepsiniSil(öz, değiştir d: Değişiklik)
+        d.temizle(öz.tanım)
+    son
+
+    // Tek kayıt: dönünce diskte.
+    açık fonksiyon yaz(öz, değiştir vt: Veritabanı, anahtar: A, değer: D) fırlatır VeritabanıHatası
+        değişken d = Değişiklik()
+        öz.koy(değiştir d, anahtar, değer)
+        dene vt.kaydet(d)
+    son
+
+    fonksiyon arananı(öz, anahtar: A) -> Aranan
+        sabit k = ikili.anahtar(anahtar)
+        eğer k.ham.uzunluk() > EN_UZUN_ANAHTAR ise
+            panik("veritabanı: anahtar en çok {EN_UZUN_ANAHTAR} bayt olabilir, {k.ham.uzunluk()} bayt verildi")
+        son
+        döndür Aranan(k.ham, k.yazı, öz.tanım.sıra)
+    son
+
+    fonksiyon değeri(öz, vt: Veritabanı, anahtar: A, gövde: dizi<bayt>) -> D fırlatır VeritabanıHatası
+        döndür ikili.oku<D>(dene vt.uzunuOku(gövde)) yakala h => fırlat VeritabanıHatası.Uymuyor(öz.tanım.ad, "{anahtar}", h)
+    son
+son
+
+// Tablo bir tanımdır, dosyaya dokunmaz: `veritabanı.tablo<metin, Öğrenci>("öğrenciler")`.
+açık fonksiyon tablo<A: Anahtar ve Kaydedilebilir, D: Kaydedilebilir>(ad: metin) -> Tablo<A, D>
+    eğer ad.boşMu() veya ad.baytlar().uzunluk() > 200 ise
+        panik("veritabanı.tablo: tablo adı 1 ile 200 bayt arasında olmalı")
+    son
+    sabit a = ikili.tipAdı<A>()
+    döndür Tablo(Tanım(ad, eğer a == "metin" ise 2 yoksa 1 son, "{a} → {ikili.tipAdı<D>()}"))
+son
+
+// `sıra`: 1 bayt sırası, 2 Türkçe metin sırası.
+yapı Tanım
+    ad: metin
+    sıra: tam
+    tipi: metin
+son
+
+// ==================================================================== değişiklik
+
+// Anahtarın dosyadaki baytları; Türkçe sırada karşılaştırmak için metni de.
+yapı Aranan
+    ham: dizi<bayt>
+    yazı: metin
+    sıra: tam
+son
+
+yapı İş
+    a: Aranan
+    koy: mantık
+    değer: dizi<bayt>
+son
+
+yapı Bölüm
+    tanım: Tanım
+    temiz: mantık
+    işler: dizi<İş>
+son
+
+// Birlikte uygulanacak değişiklikler: olağan bir değer. `kaydet` çağrılana dek veritabanına dokunmaz.
+açık yapı Değişiklik
+    bölümler: dizi<Bölüm> = []
+    yerleri: harita<metin, tam> = [:]
+
+    fonksiyon yeri(değiştir öz, t: Tanım) -> tam
+        sabit i = öz.yerleri.al(t.ad)
+        eğer i != yok ise
+            eğer öz.bölümler[i].tanım != t ise
+                panik("veritabanı: '{t.ad}' tablosu aynı değişiklikte hem {öz.bölümler[i].tanım.tipi} hem {t.tipi}")
+            son
+            döndür i
+        son
+        öz.yerleri[t.ad] = öz.bölümler.uzunluk()
+        öz.bölümler.ekle(Bölüm(t, yanlış, []))
+        döndür öz.bölümler.uzunluk() - 1
+    son
+
+    fonksiyon işEkle(değiştir öz, t: Tanım, i: İş)
+        sabit y = öz.yeri(t)
+        öz.bölümler[y].işler.ekle(i)
+    son
+
+    fonksiyon temizle(değiştir öz, t: Tanım)
+        sabit y = öz.yeri(t)
+        öz.bölümler[y].temiz = doğru
+        öz.bölümler[y].işler = []
+    son
+son
+
+açık fonksiyon değişiklik() -> Değişiklik
+    döndür Değişiklik()
+son
+
+// ==================================================================== sayfa
+
+sabit SAYFA = 4096
+sabit BAŞLIK_BOYU = 64
+// Sayfanın kendi başlığından sonraki yeri.
+sabit SIĞAN = 4088
+sabit EN_UZUN_ANAHTAR = 1000
+sabit EN_UZUN_DEĞER = 1_000_000_000
+// Öğenin sayfada tuttuğu yer en çok bu kadardır: her sayfaya en az dört öğe sığar. Uzun değer ayrı sayfalara gider.
+sabit EN_BÜYÜK_ÖĞE = 1020
+sabit UZUN_PARÇA = 4084
+sabit LİSTE_BOYU = 1021
+sabit EN_DERİN = 40
+sabit EN_ÇOK_SAYFA = 4_294_967_000
+
+sabit YAPRAK = 1
+sabit DAL = 2
+sabit UZUN = 3
+sabit BOŞ_LİSTE = 4
+
+// Başka bir sayfa: numarası ve denetim toplamı. Numara 0: yok.
+yapı Yer
+    no: tam
+    toplam: tam
+son
+
+// Yaprakta gövde: 0 ve değer ya da 1, boy (4 bayt), ilk uzun sayfa. Dalda gövde: alt sayfanın yeri; anahtar, altındakilerin en küçüğü.
+yapı Öğe
+    anahtar: dizi<bayt>
+    gövde: dizi<bayt>
+son
+
+// Bellekteki sayfa.
+yapı Düğüm
+    tür: tam
+    öğeler: dizi<Öğe>
+    // Art arda eklemenin son sayfası: az dolu olması olağandır, sıradaki eklemeler dolduracak.
+    sonda: mantık = yanlış
+son
+
+// Dalın bir altı: ya yazılmış sayfa ya da henüz bellekte.
+yapı Alt
+    anahtar: dizi<bayt>
+    yer: Yer
+    düğüm: dizi<Düğüm> = []
+son
+
+yapı Sınır
+    baş: Aranan?
+    bitiş: Aranan?
+    sonra: Aranan?
+    tersten: mantık
+son
+
+yapı TabloKaydı
+    kök: Yer
+    sayı: tam
+    tipi: metin
+son
+
+fonksiyon yaz_(değiştir s: dizi<bayt>, i: tam, boy: tam, x: tam)
+    her j 0..boy içinde
+        s[i + j] = ((x >> (8 * j)) & 255).bayt()
+    son
+son
+
+fonksiyon oku_(s: dilim<bayt>, i: tam, boy: tam) -> tam
+    değişken x = 0
+    her j 0..boy içinde
+        x = x | (s[i + j].tam() << (8 * j))
+    son
+    döndür x
+son
+
+fonksiyon kopyası(s: dilim<bayt>) -> dizi<bayt>
+    döndür s.dizi()
+son
+
+fonksiyon yerYaz(y: Yer) -> dizi<bayt>
+    değişken r: dizi<bayt> = [0; 8]
+    yaz_(değiştir r, 0, 4, y.no)
+    yaz_(değiştir r, 4, 4, y.toplam)
+    döndür r
+son
+
+fonksiyon yerOku(s: dilim<bayt>, i: tam) -> Yer
+    döndür Yer(oku_(s, i, 4), oku_(s, i + 4, 4))
+son
+
+fonksiyon öğeBoyu(x: Öğe) -> tam
+    döndür 6 + x.anahtar.uzunluk() + x.gövde.uzunluk()
+son
+
+fonksiyon boyu(d: Düğüm) -> tam
+    değişken n = 0
+    her x d.öğeler içinde
+        n += öğeBoyu(x)
+    son
+    döndür n
+son
+
+fonksiyon sayfaYap(d: Düğüm) -> dizi<bayt>
+    değişken s: dizi<bayt> = [0; 4096]
+    s[0] = d.tür.bayt()
+    sabit n = d.öğeler.uzunluk()
+    yaz_(değiştir s, 2, 2, n)
+    değişken i = 8 + 2 * n
+    her k, x d.öğeler içinde
+        yaz_(değiştir s, 8 + 2 * k, 2, i)
+        yaz_(değiştir s, i, 2, x.anahtar.uzunluk())
+        yaz_(değiştir s, i + 2, 2, x.gövde.uzunluk())
+        i += 4
+        her b x.anahtar içinde
+            s[i] = b
+            i += 1
+        son
+        her b x.gövde içinde
+            s[i] = b
+            i += 1
+        son
+    son
+    döndür s
+son
+
+// Sığmıyorsa birden çok sayfaya böler. `sonda`: hepsi sona eklenmişse sayfalar tam doldurulur (sırayla ekleyen program yer israf etmez),
+// değilse eşit bölünür.
+fonksiyon böl_(tür: tam, öğeler: dizi<Öğe>, sonda: mantık) -> dizi<Düğüm>
+    değişken toplam = 0
+    her x öğeler içinde
+        toplam += öğeBoyu(x)
+    son
+    değişken r: dizi<Düğüm> = []
+    eğer toplam <= SIĞAN ise
+        eğer toplam > 0 ise
+            r.ekle(Düğüm(tür, öğeler))
+        son
+        döndür r
+    son
+    sabit hedef = eğer sonda ise SIĞAN yoksa toplam / ((toplam + SIĞAN - 1) / SIĞAN) son
+    değişken p: dizi<Öğe> = []
+    değişken n = 0
+    her x öğeler içinde
+        sabit b = öğeBoyu(x)
+        eğer n + b > SIĞAN veya n >= hedef ise
+            r.ekle(Düğüm(tür, p))
+            p = []
+            n = 0
+        son
+        p.ekle(x)
+        n += b
+    son
+    r.ekle(Düğüm(tür, p, sonda))
+    döndür r
+son
+
+// Eksi: a önce, artı: b önce. Sayfadaki anahtar ile aranan.
+fonksiyon karşılaştır(s: dilim<bayt>, b: Aranan) -> tam
+    eğer b.sıra == 2 ise
+        sabit a = s.dizi().metneÇevir() yakala _ => ""
+        eğer a < b.yazı ise
+            döndür -1
+        yoksa eğer b.yazı < a ise
+            döndür 1
+        son
+    son
+    // Aynı sıraya düşen ayrı yazımlar ("kar", "kâr") baytlarıyla ayrılır.
+    sabit n = enKüçük(s.uzunluk(), b.ham.uzunluk())
+    her i 0..n içinde
+        eğer s[i] != b.ham[i] ise
+            döndür s[i].tam() - b.ham[i].tam()
+        son
+    son
+    döndür s.uzunluk() - b.ham.uzunluk()
+son
+
+// ==================================================================== veritabanı
+
+// Bir `kaydet`in defteri: bitene dek veritabanının kendisi değişmez.
+yapı Yazım
+    sayfalar: tam
+    liste: Yer
+    // Kullanılabilecek sayfalar; bu işlemde boşalanlar (son sağlam hâl onları gösteriyor: ancak sonraki işlemde kullanılır).
+    boş: dizi<tam> = []
+    boşalan: dizi<tam> = []
+    // Kayıt sayısındaki değişme.
+    fark: tam = 0
+son
+
+açık kopyasız yapı Veritabanı
+    d: dosya.Dosya
+    yol: metin
+    işlem: tam
+    sayfalar: tam
+    katalog: Yer
+    liste: Yer
+    // Başlık yazılırken hata oldu: disk hangi hâlde bilinmez, yeni kayıt onun sayfalarını bozabilir.
+    belirsiz: mantık = yanlış
+
+    // Hepsi birden ya da hiçbiri; dönünce diskte.
+    açık fonksiyon kaydet(değiştir öz, d: Değişiklik) fırlatır VeritabanıHatası
+        eğer öz.belirsiz ise
+            fırlat VeritabanıHatası.Belirsiz(öz.yol)
+        son
+        değişken y = Yazım(öz.sayfalar, öz.liste)
+        değişken katalogİşi: dizi<İş> = []
+        her b d.bölümler içinde
+            sabit eski = dene öz.tablosu(eğer b.temiz ise Tanım(b.tanım.ad, 0, "") yoksa b.tanım son)
+            değişken t = TabloKaydı(Yer(0, 0), 0, b.tanım.tipi)
+            eğer eski != yok ise
+                eğer b.temiz ise
+                    dene öz.ağacıBoşalt(eski.kök, değiştir y, 0)
+                yoksa
+                    t = eski.kopya()
+                son
+            son
+            sabit ad = Aranan(b.tanım.ad.baytlar(), b.tanım.ad, 2)
+            eğer b.işler.boşMu() ise
+                eğer b.temiz ve eski != yok ise
+                    katalogİşi.ekle(İş(ad, yanlış, []))
+                son
+                devam
+            son
+            y.fark = 0
+            t.kök = dene öz.ağaçta(t.kök, sırala_(b.işler), değiştir y)
+            t.sayı += y.fark
+            değişken k: dizi<bayt> = [0; 17]
+            k[0] = b.tanım.sıra.bayt()
+            yaz_(değiştir k, 1, 4, t.kök.no)
+            yaz_(değiştir k, 5, 4, t.kök.toplam)
+            yaz_(değiştir k, 9, 8, t.sayı)
+            katalogİşi.ekle(İş(ad, doğru, k + t.tipi.baytlar()))
+        son
+        eğer katalogİşi.boşMu() ise
+            döndür
+        son
+        sabit katalog = dene öz.ağaçta(öz.katalog, sırala_(katalogİşi), değiştir y)
+        dene öz.listeYaz(değiştir y)
+        dene öz.kesinleştir()
+        // Yeni sayfalar diskte. Eski başlığın yerine yenisi: ancak o da diske geçince yeni hâl geçerlidir.
+        sabit yeni = başlıkYap(öz.işlem + 1, y.sayfalar, katalog, y.liste)
+        öz.belirsiz = doğru
+        öz.d.yaz((öz.işlem + 1) % 2 * SAYFA, yeni) yakala h => fırlat VeritabanıHatası.Dosya(h)
+        dene öz.kesinleştir()
+        öz.belirsiz = yanlış
+        öz.işlem += 1
+        öz.sayfalar = y.sayfalar
+        öz.katalog = katalog
+        öz.liste = y.liste
+    son
+
+    // Tabloların adları, alfabetik.
+    açık fonksiyon tablolar(öz) -> dizi<metin> fırlatır VeritabanıHatası
+        değişken r: dizi<metin> = []
+        değişken bulunan: dizi<Öğe> = []
+        dene öz.topla(öz.katalog, Sınır(yok, yok, yok, yanlış), 1_000_000_000, 0, değiştir bulunan)
+        her x bulunan içinde
+            r.ekle(x.anahtar.metneÇevir() yakala _ => "?")
+        son
+        döndür r
+    son
+
+    fonksiyon bozuk(öz, açıklama: metin) -> VeritabanıHatası
+        döndür VeritabanıHatası.Bozuk(öz.yol, açıklama)
+    son
+
+    fonksiyon kesinleştir(öz) fırlatır VeritabanıHatası
+        öz.d.kesinleştir() yakala h => fırlat VeritabanıHatası.Dosya(h)
+    son
+
+    // Tipi tutmayan tablo hatadır; `tipi` boşsa bakılmaz.
+    fonksiyon tablosu(öz, t: Tanım) -> TabloKaydı? fırlatır VeritabanıHatası
+        sabit g = dene öz.bul(öz.katalog, Aranan(t.ad.baytlar(), t.ad, 2))
+        eğer g == yok ise
+            döndür yok
+        son
+        sabit v = dene öz.uzunuOku(g)
+        eğer v.uzunluk() < 17 ise
+            fırlat öz.bozuk("tablo kaydı")
+        son
+        sabit tipi = v.dilim(17, v.uzunluk()).metneÇevir() yakala _ => ""
+        eğer t.tipi != "" ve (tipi != t.tipi veya v[0].tam() != t.sıra) ise
+            fırlat VeritabanıHatası.BaşkaTip(t.ad, tipi, t.tipi)
+        son
+        sabit sayı = oku_(v, 9, 7)
+        döndür TabloKaydı(yerOku(v, 1), sayı, tipi)
+    son
+
+    // ---- okuma
+
+    fonksiyon sayfa(öz, y: Yer, tür1: tam, tür2: tam) -> dizi<bayt> fırlatır VeritabanıHatası
+        eğer y.no < 2 veya y.no >= 4_294_967_296 ise
+            fırlat öz.bozuk("{y.no}. sayfa olamaz")
+        son
+        değişken s: dizi<bayt> = [0; 4096]
+        sabit n = öz.d.oku(y.no * SAYFA, değiştir s) yakala h => fırlat VeritabanıHatası.Dosya(h)
+        eğer n < SAYFA ise
+            fırlat öz.bozuk("{y.no}. sayfa eksik; dosya kısalmış")
+        son
+        eğer özet.crc32(s).tam() != y.toplam ise
+            fırlat öz.bozuk("{y.no}. sayfanın denetim toplamı tutmuyor")
+        son
+        eğer s[0].tam() != tür1 ve s[0].tam() != tür2 ise
+            fırlat öz.bozuk("{y.no}. sayfanın türü yanlış")
+        son
+        döndür s
+    son
+
+    // Sayfadaki öğe sayısı.
+    fonksiyon adet(öz, s: dilim<bayt>) -> tam fırlatır VeritabanıHatası
+        sabit n = oku_(s, 2, 2)
+        eğer n < 1 veya n > SIĞAN / 6 ise
+            fırlat öz.bozuk("sayfadaki öğe sayısı")
+        son
+        döndür n
+    son
+
+    // k. öğenin başı; anahtarı ve gövdesi sayfanın içindedir.
+    fonksiyon öğeBaşı(öz, s: dilim<bayt>, k: tam) -> tam fırlatır VeritabanıHatası
+        sabit i = oku_(s, 8 + 2 * k, 2)
+        eğer i < 10 veya i + 4 > SAYFA ise
+            fırlat öz.bozuk("sayfadaki öğenin yeri")
+        son
+        eğer i + 4 + oku_(s, i, 2) + oku_(s, i + 2, 2) > SAYFA veya oku_(s, i, 2) > EN_UZUN_ANAHTAR ise
+            fırlat öz.bozuk("sayfadaki öğenin boyu")
+        son
+        döndür i
+    son
+
+    fonksiyon öğe(öz, s: dilim<bayt>, k: tam) -> Öğe fırlatır VeritabanıHatası
+        sabit i = dene öz.öğeBaşı(s, k)
+        sabit j = i + 4 + oku_(s, i, 2)
+        döndür Öğe(kopyası(s[i + 4..j]), kopyası(s[j..j + oku_(s, i + 2, 2)]))
+    son
+
+    // Anahtarı `a`dan küçük (`eşitDe`: ya da eşit) öğelerin sayısı.
+    fonksiyon öncekiler(öz, s: dilim<bayt>, a: Aranan, eşitDe: mantık) -> tam fırlatır VeritabanıHatası
+        değişken alt = 0
+        değişken üst = dene öz.adet(s)
+        döngü alt < üst iken
+            sabit k = (alt + üst) / 2
+            sabit i = dene öz.öğeBaşı(s, k)
+            sabit c = karşılaştır(s[i + 4..i + 4 + oku_(s, i, 2)], a)
+            eğer c < 0 veya eşitDe ve c == 0 ise
+                alt = k + 1
+            yoksa
+                üst = k
+            son
+        son
+        döndür alt
+    son
+
+    fonksiyon altYeri(öz, s: dilim<bayt>, k: tam) -> Yer fırlatır VeritabanıHatası
+        sabit g = (dene öz.öğe(s, k)).gövde
+        eğer g.uzunluk() != 8 ise
+            fırlat öz.bozuk("dal öğesi")
+        son
+        döndür yerOku(g, 0)
+    son
+
+    // Yapraktaki gövde.
+    fonksiyon bul(öz, kök: Yer, a: Aranan) -> dizi<bayt>? fırlatır VeritabanıHatası
+        değişken y = kök
+        eğer y.no == 0 ise
+            döndür yok
+        son
+        her _d 0..EN_DERİN içinde
+            sabit s = dene öz.sayfa(y, YAPRAK, DAL)
+            eğer s[0].tam() == DAL ise
+                // İlk altın anahtarına bakılmaz: ondan küçükler de oradadır.
+                y = dene öz.altYeri(s, enBüyük(0, (dene öz.öncekiler(s, a, doğru)) - 1))
+                devam
+            son
+            sabit k = dene öz.öncekiler(s, a, yanlış)
+            eğer k == dene öz.adet(s) ise
+                döndür yok
+            son
+            sabit x = dene öz.öğe(s, k)
+            döndür eğer x.anahtar == a.ham ise x.gövde yoksa yok son
+        son
+        fırlat öz.bozuk("ağaç çok derin")
+    son
+
+    fonksiyon topla(öz, y: Yer, sınır: Sınır, enÇok: tam, derin: tam, değiştir r: dizi<Öğe>) fırlatır VeritabanıHatası
+        eğer y.no == 0 ise
+            döndür
+        son
+        eğer derin >= EN_DERİN ise
+            fırlat öz.bozuk("ağaç çok derin")
+        son
+        sabit s = dene öz.sayfa(y, YAPRAK, DAL)
+        sabit dal = s[0].tam() == DAL
+        // Aralığa girebilecek öğeler: [i, j).
+        değişken i = 0
+        değişken j = dene öz.adet(s)
+        sabit baş = sınır.baş
+        eğer baş != yok ise
+            i = dene öz.öncekiler(s, baş, dal)
+        son
+        sabit sonra = sınır.sonra
+        eğer sonra != yok ise
+            i = enBüyük(i, dene öz.öncekiler(s, sonra, doğru))
+        son
+        sabit bitiş = sınır.bitiş
+        eğer bitiş != yok ise
+            j = dene öz.öncekiler(s, bitiş, yanlış)
+        son
+        eğer dal ise
+            // Sınırdan küçük anahtarlı son alt da aralıktan kayıt taşıyabilir; ilk alt kendi anahtarından küçüğünü de.
+            i = enBüyük(0, i - 1)
+            j = enBüyük(1, j)
+        son
+        her n 0..enBüyük(0, j - i) içinde
+            eğer r.uzunluk() >= enÇok ise
+                döndür
+            son
+            sabit k = eğer sınır.tersten ise j - 1 - n yoksa i + n son
+            eğer dal ise
+                dene öz.topla(dene öz.altYeri(s, k), sınır, enÇok, derin + 1, değiştir r)
+            yoksa
+                r.ekle(dene öz.öğe(s, k))
+            son
+        son
+    son
+
+    // Yapraktaki gövdeden değerin kendisi.
+    fonksiyon uzunuOku(öz, g: dizi<bayt>) -> dizi<bayt> fırlatır VeritabanıHatası
+        eğer g.boşMu() ise
+            fırlat öz.bozuk("boş gövde")
+        son
+        eğer g[0] == 0 ise
+            döndür g.dilim(1, g.uzunluk())
+        son
+        eğer g[0] != 1 veya g.uzunluk() != 13 ise
+            fırlat öz.bozuk("uzun değerin yeri")
+        son
+        değişken kalan = oku_(g, 1, 4)
+        değişken y = yerOku(g, 5)
+        değişken r: dizi<bayt> = []
+        döngü kalan > 0 iken
+            sabit s = dene öz.sayfa(y, UZUN, UZUN)
+            sabit n = enKüçük(kalan, UZUN_PARÇA)
+            r.ekleHepsi(s.dilim(12, 12 + n))
+            kalan -= n
+            y = yerOku(s, 4)
+        son
+        döndür r
+    son
+
+    // ---- yazma
+
+    // Yazılabilecek sayfa numarası.
+    fonksiyon yeniNo(öz, değiştir y: Yazım) -> tam fırlatır VeritabanıHatası
+        eğer y.boş.boşMu() ve y.liste.no != 0 ise
+            sabit s = dene öz.sayfa(y.liste, BOŞ_LİSTE, BOŞ_LİSTE)
+            sabit n = oku_(s, 2, 2)
+            eğer n > LİSTE_BOYU ise
+                fırlat öz.bozuk("boş sayfa listesi")
+            son
+            y.boşalan.ekle(y.liste.no)
+            y.liste = yerOku(s, 4)
+            her k 0..n içinde
+                sabit no = oku_(s, 12 + 4 * k, 4)
+                eğer no < 2 veya no >= y.sayfalar ise
+                    fırlat öz.bozuk("boş sayfa listesi")
+                son
+                y.boş.ekle(no)
+            son
+        son
+        eğer y.boş.boşMu() ise
+            eğer y.sayfalar >= EN_ÇOK_SAYFA ise
+                fırlat öz.bozuk("dosya 16 TB sınırında")
+            son
+            y.sayfalar += 1
+            döndür y.sayfalar - 1
+        son
+        sabit no = y.boş[-1]
+        y.boş.çıkar()
+        döndür no
+    son
+
+    fonksiyon sayfaYaz(öz, s: dizi<bayt>, değiştir y: Yazım) -> Yer fırlatır VeritabanıHatası
+        döndür dene öz.şurayaYaz(dene öz.yeniNo(değiştir y), s)
+    son
+
+    fonksiyon şurayaYaz(öz, no: tam, s: dizi<bayt>) -> Yer fırlatır VeritabanıHatası
+        öz.d.yaz(no * SAYFA, s) yakala h => fırlat VeritabanıHatası.Dosya(h)
+        döndür Yer(no, özet.crc32(s).tam())
+    son
+
+    // Yapraktaki gövde; sığmayan değer sondan başa sayfalara yazılır, her sayfa sonrakini gösterir.
+    fonksiyon gövdeYap(öz, anahtarBoyu: tam, v: dizi<bayt>, değiştir y: Yazım) -> dizi<bayt> fırlatır VeritabanıHatası
+        eğer 6 + anahtarBoyu + 1 + v.uzunluk() <= EN_BÜYÜK_ÖĞE ise
+            sabit baş: dizi<bayt> = [0]
+            döndür baş + v
+        son
+        değişken yer = Yer(0, 0)
+        değişken kalan = v.uzunluk()
+        döngü kalan > 0 iken
+            sabit n = eğer kalan % UZUN_PARÇA == 0 ise UZUN_PARÇA yoksa kalan % UZUN_PARÇA son
+            değişken s: dizi<bayt> = [0; 4096]
+            s[0] = UZUN.bayt()
+            yaz_(değiştir s, 4, 4, yer.no)
+            yaz_(değiştir s, 8, 4, yer.toplam)
+            her i 0..n içinde
+                s[12 + i] = v[kalan - n + i]
+            son
+            yer = dene öz.sayfaYaz(s, değiştir y)
+            kalan -= n
+        son
+        değişken r: dizi<bayt> = [1, 0, 0, 0, 0]
+        yaz_(değiştir r, 1, 4, v.uzunluk())
+        döndür r + yerYaz(yer)
+    son
+
+    // Silinen ya da yenilenen değerin uzun sayfaları boşalır.
+    fonksiyon gövdeyiBoşalt(öz, g: dizi<bayt>, değiştir y: Yazım) fırlatır VeritabanıHatası
+        eğer g.uzunluk() != 13 veya g[0] != 1 ise
+            döndür
+        son
+        değişken kalan = oku_(g, 1, 4)
+        değişken yer = yerOku(g, 5)
+        döngü kalan > 0 iken
+            sabit s = dene öz.sayfa(yer, UZUN, UZUN)
+            y.boşalan.ekle(yer.no)
+            yer = yerOku(s, 4)
+            kalan -= UZUN_PARÇA
+        son
+    son
+
+    fonksiyon ağacıBoşalt(öz, yer: Yer, değiştir y: Yazım, derin: tam) fırlatır VeritabanıHatası
+        eğer yer.no == 0 ise
+            döndür
+        son
+        eğer derin >= EN_DERİN ise
+            fırlat öz.bozuk("ağaç çok derin")
+        son
+        sabit s = dene öz.sayfa(yer, YAPRAK, DAL)
+        y.boşalan.ekle(yer.no)
+        her k 0..dene öz.adet(s) içinde
+            eğer s[0].tam() == DAL ise
+                dene öz.ağacıBoşalt(dene öz.altYeri(s, k), değiştir y, derin + 1)
+            yoksa
+                dene öz.gövdeyiBoşalt((dene öz.öğe(s, k)).gövde, değiştir y)
+            son
+        son
+    son
+
+    // Sayfayı belleğe alır; dosyadaki yeri boşalır, çünkü yenisi yazılacak.
+    fonksiyon alınan(öz, yer: Yer, değiştir y: Yazım) -> Düğüm fırlatır VeritabanıHatası
+        sabit s = dene öz.sayfa(yer, YAPRAK, DAL)
+        değişken d = Düğüm(s[0].tam(), [])
+        her k 0..dene öz.adet(s) içinde
+            d.öğeler.ekle(dene öz.öğe(s, k))
+        son
+        y.boşalan.ekle(yer.no)
+        döndür d
+    son
+
+    fonksiyon düğümYaz(öz, d: Düğüm, değiştir y: Yazım) -> Öğe fırlatır VeritabanıHatası
+        döndür Öğe(d.öğeler[0].anahtar, yerYaz(dene öz.sayfaYaz(sayfaYap(d), değiştir y)))
+    son
+
+    // Sıralı işleri ağaca uygular, yeni kökü verir.
+    fonksiyon ağaçta(öz, kök: Yer, işler: dizi<İş>, değiştir y: Yazım) -> Yer fırlatır VeritabanıHatası
+        değişken d: dizi<Düğüm> = []
+        eğer kök.no == 0 ise
+            d = dene öz.yaprakta(Düğüm(YAPRAK, []), işler, değiştir y)
+        yoksa
+            d = dene öz.altında(kök, işler, değiştir y, 0)
+        son
+        döngü d.uzunluk() > 1 iken
+            değişken ü: dizi<Öğe> = []
+            her x d içinde
+                ü.ekle(dene öz.düğümYaz(x, değiştir y))
+            son
+            d = böl_(DAL, ü, d[-1].sonda)
+        son
+        eğer d.boşMu() ise
+            döndür Yer(0, 0)
+        son
+        // Tek altı kalan dal gereksizdir.
+        değişken tek = d[0]
+        döngü tek.tür == DAL ve tek.öğeler.uzunluk() == 1 iken
+            sabit yer = yerOku(tek.öğeler[0].gövde, 0)
+            sabit s = dene öz.sayfa(yer, YAPRAK, DAL)
+            eğer s[0].tam() == YAPRAK veya (dene öz.adet(s)) > 1 ise
+                döndür yer
+            son
+            tek = dene öz.alınan(yer, değiştir y)
+        son
+        döndür dene öz.sayfaYaz(sayfaYap(tek), değiştir y)
+    son
+
+    fonksiyon altında(öz, yer: Yer, işler: dizi<İş>, değiştir y: Yazım, derin: tam) -> dizi<Düğüm> fırlatır VeritabanıHatası
+        eğer derin >= EN_DERİN ise
+            fırlat öz.bozuk("ağaç çok derin")
+        son
+        sabit d = dene öz.alınan(yer, değiştir y)
+        döndür eğer d.tür == YAPRAK ise dene öz.yaprakta(d, işler, değiştir y) yoksa dene öz.dalda(d, işler, değiştir y, derin) son
+    son
+
+    fonksiyon yaprakta(öz, d: Düğüm, işler: dizi<İş>, değiştir y: Yazım) -> dizi<Düğüm> fırlatır VeritabanıHatası
+        değişken r: dizi<Öğe> = []
+        değişken k = 0
+        sabit n = d.öğeler.uzunluk()
+        sabit sonda = n == 0 veya karşılaştır(d.öğeler[-1].anahtar, işler[0].a) < 0
+        her iş işler içinde
+            değişken c = 1
+            döngü k < n iken
+                c = karşılaştır(d.öğeler[k].anahtar, iş.a)
+                eğer c >= 0 ise
+                    dur
+                son
+                r.ekle(d.öğeler[k])
+                k += 1
+            son
+            eğer k < n ve c == 0 ise
+                dene öz.gövdeyiBoşalt(d.öğeler[k].gövde, değiştir y)
+                y.fark -= 1
+                k += 1
+            son
+            eğer iş.koy ise
+                r.ekle(Öğe(iş.a.ham, dene öz.gövdeYap(iş.a.ham.uzunluk(), iş.değer, değiştir y)))
+                y.fark += 1
+            son
+        son
+        döngü k < n iken
+            r.ekle(d.öğeler[k])
+            k += 1
+        son
+        döndür böl_(YAPRAK, r, sonda)
+    son
+
+    fonksiyon dalda(öz, d: Düğüm, işler: dizi<İş>, değiştir y: Yazım, derin: tam) -> dizi<Düğüm> fırlatır VeritabanıHatası
+        değişken altlar: dizi<Alt> = []
+        değişken i = 0
+        değişken sonda = yanlış
+        sabit n = d.öğeler.uzunluk()
+        her k, x d.öğeler içinde
+            eğer x.gövde.uzunluk() != 8 ise
+                fırlat öz.bozuk("dal öğesi")
+            son
+            // Bu alta düşen işler: sonraki altın anahtarından küçük olanlar.
+            değişken p: dizi<İş> = []
+            döngü i < işler.uzunluk() iken
+                eğer k + 1 < n ise
+                    eğer karşılaştır(d.öğeler[k + 1].anahtar, işler[i].a) <= 0 ise
+                        dur
+                    son
+                son
+                p.ekle(işler[i])
+                i += 1
+            son
+            eğer p.boşMu() ise
+                altlar.ekle(Alt(x.anahtar, yerOku(x.gövde, 0)))
+                devam
+            son
+            sabit ilk = altlar.uzunluk()
+            her yeni dene öz.altında(yerOku(x.gövde, 0), p, değiştir y, derin + 1) içinde
+                altlar.ekle(Alt(yeni.öğeler[0].anahtar, Yer(0, 0), [yeni]))
+            son
+            sonda = k == n - 1 ve p.uzunluk() == işler.uzunluk() ve altlar.uzunluk() > ilk ve altlar[-1].düğüm[0].sonda
+        son
+        // Boşalan sayfa komşusuyla birleşir.
+        i = 0
+        döngü i < altlar.uzunluk() ve altlar.uzunluk() > 1 iken
+            eğer altlar[i].düğüm.boşMu() ise
+                i += 1
+                devam
+            son
+            eğer altlar[i].düğüm[0].sonda veya boyu(altlar[i].düğüm[0]) >= SIĞAN / 4 ise
+                i += 1
+                devam
+            son
+            sabit sol = enKüçük(i, altlar.uzunluk() - 2)
+            değişken ikisi: dizi<Öğe> = []
+            değişken tür = YAPRAK
+            her j sol..=sol + 1 içinde
+                sabit parça_ = eğer altlar[j].düğüm.boşMu() ise dene öz.alınan(altlar[j].yer, değiştir y) yoksa altlar[j].düğüm[0] son
+                tür = parça_.tür
+                ikisi.ekleHepsi(parça_.öğeler)
+            son
+            değişken yeni: dizi<Alt> = altlar.dilim(0, sol)
+            her x böl_(tür, ikisi, yanlış) içinde
+                yeni.ekle(Alt(x.öğeler[0].anahtar, Yer(0, 0), [x]))
+            son
+            yeni.ekleHepsi(altlar.dilim(sol + 2, altlar.uzunluk()))
+            altlar = yeni
+            i = sol
+        son
+        değişken r: dizi<Öğe> = []
+        her a altlar içinde
+            r.ekle(eğer a.düğüm.boşMu() ise Öğe(a.anahtar, yerYaz(a.yer)) yoksa dene öz.düğümYaz(a.düğüm[0], değiştir y) son)
+        son
+        döndür böl_(DAL, r, sonda)
+    son
+
+    // Kullanılabilecek ve boşalan sayfaları listenin başına yazar. Liste sayfaları da değişmez: baştaki yeni sayfalar eskisini gösterir.
+    fonksiyon listeYaz(öz, değiştir y: Yazım) fırlatır VeritabanıHatası
+        döngü değil (y.boş.boşMu() ve y.boşalan.boşMu()) iken
+            // Yazılacak yer bu işlemde boşalanlardan seçilemez.
+            değişken no = y.sayfalar
+            eğer y.boş.boşMu() ise
+                y.sayfalar += 1
+            yoksa
+                no = y.boş[-1]
+                y.boş.çıkar()
+            son
+            değişken s: dizi<bayt> = [0; 4096]
+            s[0] = BOŞ_LİSTE.bayt()
+            yaz_(değiştir s, 4, 4, y.liste.no)
+            yaz_(değiştir s, 8, 4, y.liste.toplam)
+            değişken n = 0
+            döngü n < LİSTE_BOYU ve değil (y.boş.boşMu() ve y.boşalan.boşMu()) iken
+                değişken x = 0
+                eğer y.boşalan.boşMu() ise
+                    x = y.boş[-1]
+                    y.boş.çıkar()
+                yoksa
+                    x = y.boşalan[-1]
+                    y.boşalan.çıkar()
+                son
+                yaz_(değiştir s, 12 + 4 * n, 4, x)
+                n += 1
+            son
+            yaz_(değiştir s, 2, 2, n)
+            y.liste = dene öz.şurayaYaz(no, s)
+        son
+    son
+son
+
+// Anahtar sırasına koyar; aynı anahtarın son işi kalır.
+fonksiyon sırala_(işler: dizi<İş>) -> dizi<İş>
+    değişken sıralı = doğru
+    her i 1..işler.uzunluk() içinde
+        eğer karşılaştır(işler[i - 1].a.ham, işler[i].a) >= 0 ise
+            sıralı = yanlış
+            dur
+        son
+    son
+    eğer sıralı ise
+        döndür işler
+    son
+    değişken sıra: dizi<tam> = []
+    her i 0..işler.uzunluk() içinde
+        sıra.ekle(i)
+    son
+    sıra.sırala(fonksiyon(a: tam, b: tam) -> mantık
+        sabit c = karşılaştır(işler[a].a.ham, işler[b].a)
+        döndür c < 0 veya c == 0 ve a < b
+    son)
+    değişken r: dizi<İş> = []
+    her i, x sıra içinde
+        eğer i + 1 < sıra.uzunluk() ise
+            eğer işler[sıra[i + 1]].a.ham == işler[x].a.ham ise
+                devam
+            son
+        son
+        r.ekle(işler[x])
+    son
+    döndür r
+son
+
+// ==================================================================== başlık ve açma
+
+sabit İMZA = "Entobi vt 1\n"
+
+fonksiyon başlıkYap(işlem: tam, sayfalar: tam, katalog: Yer, liste: Yer) -> dizi<bayt>
+    değişken s: dizi<bayt> = [0; 64]
+    her i, b İMZA.baytlar() içinde
+        s[i] = b
+    son
+    yaz_(değiştir s, 16, 8, işlem)
+    yaz_(değiştir s, 24, 8, sayfalar)
+    yaz_(değiştir s, 32, 4, katalog.no)
+    yaz_(değiştir s, 36, 4, katalog.toplam)
+    yaz_(değiştir s, 40, 4, liste.no)
+    yaz_(değiştir s, 44, 4, liste.toplam)
+    yaz_(değiştir s, 60, 4, özet.crc32(s[0..60]).tam())
+    döndür s
+son
+
+// Sağlam başlığın işlem numarası; değilse -1.
+fonksiyon başlıkNo(s: dilim<bayt>, kaçıncı: tam) -> tam
+    eğer kopyası(s[0..12]) != İMZA.baytlar() veya oku_(s, 60, 4) != özet.crc32(s[0..60]).tam() ise
+        döndür -1
+    son
+    // Son bayt: sayı eksi olamaz.
+    eğer s[23] != 0 veya s[31] != 0 veya oku_(s, 16, 7) % 2 != kaçıncı veya oku_(s, 24, 7) < 2 veya oku_(s, 24, 7) > EN_ÇOK_SAYFA ise
+        döndür -1
+    son
+    döndür oku_(s, 16, 7)
+son
+
+// Veritabanı dosyası; yoksa boş olarak kurulur. Kapsamdan çıkınca kapanır.
+açık fonksiyon aç(yol: metin) -> Veritabanı fırlatır VeritabanıHatası
+    eğer değil dosyaVarMı(yol) ise
+        kur(yol) yakala h => fırlat VeritabanıHatası.Dosya(h)
+    son
+    sabit d = dosya.açYazılır(yol) yakala h => fırlat VeritabanıHatası.Dosya(h)
+    eğer değil (d.kilitle() yakala h => fırlat VeritabanıHatası.Dosya(h)) ise
+        fırlat VeritabanıHatası.Kullanımda(yol)
+    son
+    değişken s: dizi<bayt> = [0; 8192]
+    sabit n = d.oku(0, değiştir s) yakala h => fırlat VeritabanıHatası.Dosya(h)
+    eğer n < 2 * SAYFA ise
+        fırlat VeritabanıHatası.Bozuk(yol, "bu bir veritabanı dosyası değil")
+    son
+    sabit a = başlıkNo(s[0..64], 0)
+    sabit b = başlıkNo(s[4096..4160], 1)
+    eğer a < 0 ve b < 0 ise
+        fırlat VeritabanıHatası.Bozuk(yol, "bu bir veritabanı dosyası değil")
+    son
+    sabit i = eğer a > b ise 0 yoksa SAYFA son
+    // Önceki program bu başlığı yazıp kesinleştiremeden durmuş olabilir. Şimdi kesinleşmezse elektrik kesintisi burada görülen veriyi
+    // geri alır; o başlığın boşalttığı sayfalara yazılmışsa eski hâl de bozulur. Yeniden yazılır: kesinleştirmesi hata vermiş baytları
+    // işletim sistemi diske geçmiş sayabilir.
+    d.yaz(i, s.dilim(i, i + BAŞLIK_BOYU)) yakala h => fırlat VeritabanıHatası.Dosya(h)
+    d.kesinleştir() yakala h => fırlat VeritabanıHatası.Dosya(h)
+    döndür Veritabanı(taşı d, yol, enBüyük(a, b), oku_(s, i + 24, 7), yerOku(s, i + 32), yerOku(s, i + 40))
+son
+
+// Başka program da aynı anda kuruyor olabilir: dosya hazır olunca yerine konur, var olanın üstüne yazılmaz.
+fonksiyon kur(yol: metin) fırlatır DosyaHatası
+    sabit geçici = yol + ".kuruluyor-" + özet.onaltılı(şifre.rastgeleBaytlar(8))
+    boşYaz(geçici) yakala h => fırlat vazgeç(geçici, h, yol)
+    dosya.taşı(geçici, yol) yakala h
+        ZatenVar(_) => dene dosya.sil(geçici)
+        yoksa => fırlat vazgeç(geçici, h, yol)
+    son
+    dene dosya.klasörüKesinleştir(dosya.üst(yol))
+son
+
+// Geçici dosyayı kaldırır; ileti kullananın verdiği yolu söyler.
+fonksiyon vazgeç(geçici: metin, h: DosyaHatası, yol: metin) -> DosyaHatası
+    dosya.sil(geçici) yakala _ => yok
+    döndür eşle h
+        Bulunamadı(_) => DosyaHatası.Bulunamadı(yol)
+        İzinYok(_) => DosyaHatası.İzinYok(yol)
+        Diğer(_, a) => DosyaHatası.Diğer(yol, a)
+        yoksa => h
+    son
+son
+
+fonksiyon boşYaz(yol: metin) fırlatır DosyaHatası
+    sabit d = dene dosya.açYazılır(yol, yoksaOluştur: doğru)
+    sabit boş: dizi<bayt> = [0; 4032]
+    dene d.yaz(0, başlıkYap(0, 2, Yer(0, 0), Yer(0, 0)) + boş + başlıkYap(1, 2, Yer(0, 0), Yer(0, 0)) + boş)
+    dene d.kesinleştir()
+son

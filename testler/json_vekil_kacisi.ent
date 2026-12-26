@@ -1,0 +1,31 @@
+// LLM sınavı bulgusu A4 (belgeler/arastirma/llm-sinavi-gorev-bulgulari.md): UTF-16 vekil kaçışı.
+// Geçerli çift tek harfe birleşir. Eşi olmayan vekil ya da bozuk çift, panik ya da yanlış harf yerine
+// json.ÇözümlemeHatası verir: `yakala` tutar, web sunucusu tek istekle durmaz.
+// Beklenenler Python json ile üretildi (sonucu UTF-8'e kodlanamayan girdi hatadır).
+kullan standart/json
+
+her m ["\"\\ud83d\\ude00\"", "\"\\uD83D\\uDE00\"", "\"\\ud800\\udc00\"", "\"\\udbff\\udfff\"", "\"x\\u00e7y\""] içinde
+    değişken j = dene json.çözümle(m)
+    değişken s = j.metinDeğeri() ?? "?"
+    değişken kodlar = ""
+    her c s içinde
+        kodlar += " {c.harfKodu()}"
+    son
+    yaz(s + kodlar)
+son
+her m ["\"\\udc00\"", "\"\\udfff\"", "\"\\ud83d\"", "\"\\ud83dx\"", "\"\\ud83d\\u0041\"", "\"\\ud83d\\ud83d\"", "\"\\udbff\\uffff\"", "[\"ab\", \"\\ud800\\n\"]"] içinde
+    json.çözümle(m) yakala h => yaz(h.mesaj())
+son
+//> 😀 128512
+//> 😀 128512
+//> 𐀀 65536
+//> 􏿿 1114111
+//> xçy 120 231 121
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\udc00' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\udfff' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\ud83d' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\ud83d' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\ud83d\u0041' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\ud83d\ud83d' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (2. harf): eşi olmayan UTF-16 vekili '\udbff\uffff' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)
+//> JSON hatası (9. harf): eşi olmayan UTF-16 vekili '\ud800' (geçerli çift: \ud800-\udbff ardından \udc00-\udfff)

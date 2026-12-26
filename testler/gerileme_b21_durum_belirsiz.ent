@@ -1,0 +1,9 @@
+// b21: bağlam yoksa belirsizlik hatası
+çeşit A
+    X
+son
+çeşit B
+    X
+son
+yaz(X)
+//! hata: T078

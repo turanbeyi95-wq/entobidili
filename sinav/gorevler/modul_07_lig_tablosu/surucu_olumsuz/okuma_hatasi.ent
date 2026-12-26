@@ -1,0 +1,7 @@
+// Sözleşme denetimi: okuma modülü OkumaHatası tipini dışa açmalı.
+// Tip varsa onu tam sayı olarak döndürmek tip hatası (T002) verir; tip yoksa ya da gizliyse başka tanı çıkar.
+kullan "moduller/okuma"
+
+fonksiyon dönüştür(h: okuma.OkumaHatası) -> tam
+    döndür h
+son

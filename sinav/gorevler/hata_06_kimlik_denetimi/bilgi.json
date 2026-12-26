@@ -1,0 +1,49 @@
+{
+  "kimlik": "hata_06_kimlik_denetimi",
+  "kategori": "hata",
+  "baslik": "T.C. kimlik numarası denetimi",
+  "zorluk": 2,
+  "tur": "kutuphane",
+  "dosyalar": [
+    "moduller/kimlik.ent"
+  ],
+  "ozellikler": [
+    "modul",
+    "acik",
+    "yapi",
+    "hata_yapi",
+    "hata_firlatir",
+    "genel_hata",
+    "dene",
+    "yakala",
+    "metin_yontemleri",
+    "dizi",
+    "esle"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": false,
+  "tuzak": [
+    "metin_uzunluk"
+  ],
+  "s1": [
+    "modul_tip_adi"
+  ],
+  "rehber_disi": [],
+  "not": "Yapı hata tipi (açık alanlı) + fırlatır KimlikHatası; listeDenetle 'fırlatır Hata' içinde fırlat \"metin\" ve dene denetle(..) — tipli hata genel Hata'ya kendiliğinden ve tip kimliği korunarak çevrilir; sürücü tip kalıbıyla (kimlik.KimlikHatası(k)) ayırır. Elle çevirme (yakala h => fırlat h.mesaj()) tipi siler: 'kural N ihlali' yerine 'genel hata' yazılır. ayıkla: yakala _ => devam. Kural 4'te fark eksi olabilir (Entobi % bölenin işaretini alır: -29 % 10 = 1; mutlak değer alan çözüm yanlış). Uzunluk harf sayısıdır (1000000014ş 11 harf → kural 2). Gizli vakalar: her kuralın ihlali, Arapça rakam, boşluklu numara, boş liste/öğe, tekrar ile geçersiz öğenin sırası, ';' ayraçlı liste, bilinmeyen komut.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (hata kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:hata",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Sorun bulunmadı. Şu yanlış çözümler vakalarla yakalanıyor: hatayı elle çevirip tipini silen çözüm (görünür vaka), 4. kuralda mutlak değer alan çözüm (eksi farkı ölçtüm; 19090909098 numarası bunu yakalıyor), bayt uzunluğu sayan çözüm (1000000014ş), isdigit() kullanan çözüm (Arapça rakam). Sürücü gorev.md ile aynı.",
+    "degisiklik": "Görevde değişiklik yok; yalnız bilgi.json'a inceleme kaydı yazıldı. 25.12.2026: dil değişikliği (öneri 013, bul -> tam?) çözüme ya da verilen ana programa işlendi; görev, vakalar ve beklenenler aynı.",
+    "son_dogrulama": "✓ hata_06_kimlik_denetimi (5 vaka), uyarı yok",
+    "icerik_sha": "64d1e67cd9bd",
+    "gorev_md_sha256": "97011e5633b5",
+    "ozet": "Sorun bulunmadı; elle çevirmeyle tipi silen, mutlak değer alan (19090909098) ve bayt uzunluğu sayan çözümler vakalarla yakalanıyor."
+  }
+}

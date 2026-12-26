@@ -1,0 +1,60 @@
+yapı Aralık
+    etiket: metin
+    baş: tam
+    bitiş: tam
+son
+
+yapı Grup
+    baş: tam
+    bitiş: tam
+    etiketler: dizi<metin> = []
+son
+
+// a, b'den önce mi: başlangıç, sonra bitiş, sonra etiket (metin karşılaştırması Türk alfabesiyle).
+fonksiyon önceMi(a: Aralık, b: Aralık) -> mantık
+    eğer a.baş != b.baş ise
+        döndür a.baş < b.baş
+    son
+    eğer a.bitiş != b.bitiş ise
+        döndür a.bitiş < b.bitiş
+    son
+    döndür a.etiket < b.etiket
+son
+
+fonksiyon aralığıOku(s: metin) -> Aralık fırlatır SayıHatası
+    değişken p = s.böl(" ")
+    değişken a = dene p[1].tam()
+    değişken b = dene p[2].tam()
+    döndür Aralık(p[0], enKüçük(a, b), enBüyük(a, b))
+son
+
+değişken aralıklar: dizi<Aralık> = []
+döngü
+    değişken satır = oku()
+    eğer satır == yok ise
+        dur
+    son
+    değişken s = satır.kırp()
+    eğer değil s.boşMu() ise
+        aralıklar.ekle(dene aralığıOku(s))
+    son
+son
+aralıklar.sırala(önceMi)
+
+değişken gruplar: dizi<Grup> = []
+her a aralıklar içinde
+    eğer gruplar.boşMu() veya a.baş > gruplar.sonuncu().bitiş ise
+        gruplar.ekle(Grup(a.baş, a.bitiş))
+    son
+    değiştir g = gruplar[gruplar.uzunluk() - 1]
+    g.bitiş = enBüyük(g.bitiş, a.bitiş)
+    g.etiketler.ekle(a.etiket)
+son
+
+değişken nokta = 0
+her g gruplar içinde
+    değişken uzunluk = g.bitiş - g.baş + 1
+    nokta += uzunluk
+    yaz("[{g.baş}, {g.bitiş}] uzunluk {uzunluk}: {g.etiketler.birleştir(", ")}")
+son
+yaz("toplam: {gruplar.uzunluk()} grup, {nokta} nokta")

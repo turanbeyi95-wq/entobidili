@@ -1,0 +1,8 @@
+// Diziler ve Türkçe sıralama
+değişken şehirler = ["Zonguldak", "Çanakkale", "Iğdır", "İzmir", "Ankara", "Şırnak", "Sivas"]
+
+// Türk alfabesine göre: Ç, C'den sonra; I, İ'den önce
+şehirler.sırala()
+her sıra, şehir şehirler içinde
+    yaz("{sıra + 1}. {şehir}")
+son

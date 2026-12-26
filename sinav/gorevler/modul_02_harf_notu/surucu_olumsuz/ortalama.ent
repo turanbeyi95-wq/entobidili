@@ -1,0 +1,6 @@
+// Sözleşme denetimi: harf-notu modülü ortalama(vize: tam, final: tam) -> tam fonksiyonunu dışa açmalı.
+// Fonksiyon bu imzayla varsa sonucunu metne atamak tip hatası (T002) verir.
+kullan "moduller/harf-notu" olarak notlar
+
+değişken x: metin = notlar.ortalama(vize: 70, final: 85)
+yaz(x)

@@ -1,0 +1,68 @@
+kullan standart/json
+
+// Dizideki metin öğeleri ", " ile; dizi değilse ya da metin yoksa "-".
+fonksiyon dilListesi(j: json.Değer) -> metin
+    değişken d: dizi<metin> = []
+    her ö j.diziDeğeri() ?? [] içinde
+        değişken m = ö.metinDeğeri()
+        eğer m != yok ise
+            d.ekle(m)
+        son
+    son
+    eğer d.boşMu() ise
+        döndür "-"
+    son
+    döndür d.birleştir(", ")
+son
+
+fonksiyon rapor(girdi: metin) -> dizi<metin>
+    değişken kök = json.çözümle(girdi) yakala _ => döndür ["geçersiz JSON"]
+    değişken üyeler = kök.diziDeğeri()
+    eğer üyeler == yok ise
+        döndür ["dizi bekleniyordu"]
+    son
+    değişken satırlar: dizi<metin> = []
+    değişken durumlar = ["aktif": 0, "pasif": 0, "bilinmiyor": 0]
+    değişken yaşToplamı = 0
+    değişken yaşAdedi = 0
+    her i, ü üyeler içinde
+        eğer ü.nesneDeğeri() == yok ise
+            satırlar.ekle("#{i + 1} nesne değil")
+            devam
+        son
+        değişken yaş = ü.al("yaş").tamDeğeri()
+        eğer yaş != yok ise
+            yaşToplamı += yaş
+            yaşAdedi += 1
+        son
+        değişken durum = "bilinmiyor"
+        değişken aktif = ü.al("aktif").mantıkDeğeri()
+        eğer aktif == doğru ise
+            durum = "aktif"
+        yoksa eğer aktif == yanlış ise
+            durum = "pasif"
+        son
+        durumlar[durum] += 1
+        değişken ad = ü.al("ad").metinDeğeri() ?? "?"
+        satırlar.ekle("#{i + 1} {ad} | yaş: {yaş?.metin() ?? "?"} | diller: {dilListesi(ü.al("diller"))} | {durum}")
+    son
+    değişken ortalama = "-"
+    eğer yaşAdedi > 0 ise
+        ortalama = (yaşToplamı.ondalık() / yaşAdedi).biçimle(1)
+    son
+    değişken toplam = durumlar["aktif"] + durumlar["pasif"] + durumlar["bilinmiyor"]
+    satırlar.ekle("üye: {toplam}")
+    satırlar.ekle("aktif: {durumlar["aktif"]}, pasif: {durumlar["pasif"]}, bilinmiyor: {durumlar["bilinmiyor"]}")
+    satırlar.ekle("ortalama yaş: {ortalama}")
+    döndür satırlar
+son
+
+değişken girdi: dizi<metin> = []
+döngü
+    değişken s = oku()
+    eğer s == yok ise
+        dur
+    son
+    girdi.ekle(s)
+son
+yaz(rapor(girdi.birleştir("\n")).birleştir("\n"))

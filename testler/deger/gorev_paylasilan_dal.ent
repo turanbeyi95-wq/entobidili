@@ -1,0 +1,36 @@
+// Öneri 007: paylaşılan dal görev sınırında bir kez kopyalanır (yoksa 2^50 kopya).
+çeşit A
+    Yaprak(m: metin)
+    Dal(sol: A, sağ: A)
+son
+fonksiyon kur(n: tam) -> A
+    değişken a: A = Yaprak("y{n}")
+    her i 0..n içinde
+        a = Dal(a, a)
+    son
+    döndür a
+son
+sabit ORTAK = kur(50)
+fonksiyon in(a: A) -> metin
+    değişken x = a
+    döngü doğru iken
+        eşle x
+            Yaprak(m) => döndür m
+            Dal(s, g) => x = g
+        son
+    son
+    döndür ""
+son
+fonksiyon sar(a: A) -> A
+    döndür Dal(ORTAK, a)
+son
+değişken a = kur(49)
+değişken g = başlat sar(a)
+değişken r = g.sonuç()
+yaz(in(r), in(a))
+eşle r
+    Yaprak(m) => yaz(m)
+    Dal(s, d) => yaz(in(s), in(d))
+son
+//> y49 y49
+//> y50 y49

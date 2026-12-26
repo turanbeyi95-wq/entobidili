@@ -1,0 +1,5 @@
+değişken a: tam? = 5
+yaz(5 == a)
+yaz(a == 5)
+//> doğru
+//> doğru

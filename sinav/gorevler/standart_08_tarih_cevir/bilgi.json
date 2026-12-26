@@ -1,0 +1,34 @@
+{
+  "kimlik": "standart_08_tarih_cevir",
+  "kategori": "standart",
+  "baslik": "Tarihleri ISO yazımına çevirmek",
+  "zorluk": 1,
+  "tur": "program",
+  "ozellikler": [
+    "modul_standart",
+    "desen",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "desen_sinir"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Sınır: komşu harf Türkçe olabilir (ğ). 1.2.2026.3.2027: ilk tarih alınır, kalan .3.2027 tarih değildir.",
+  "inceleme": {
+    "inceleyen": "Claude Sonnet kör inceleme ajanı",
+    "kaynak": "desen görevleri, tek ajan",
+    "tarih": "2026-12-25",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yakalanmayan yanlış çözümler ve metinde eksik cümleler bildirildi.",
+    "degisiklik": "Vaka 6 (satır başı boşluğu, noktadan sonra tarih, sağda alt çizgi).",
+    "son_dogrulama": "Kör Python ve Entobi çözümleri değişiklikten sonraki bütün vakalarda yeniden koşuldu: doğru.",
+    "icerik_sha": "b3a547c627a0"
+  }
+}

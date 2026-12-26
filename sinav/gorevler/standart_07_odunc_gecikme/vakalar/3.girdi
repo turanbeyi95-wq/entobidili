@@ -1,0 +1,11 @@
+{
+  "bugün": "1.11.2026",
+  "günlükCeza": 12.75,
+  "ödünçler": [
+    {"üye": "Kerem", "kitap": "Yaban", "alış": "2024-02-20", "süre": 10, "iade": "2024-03-05"},
+    {"üye": "Leyla", "kitap": "Sinekli Bakkal", "alış": "01.01.2023", "süre": 30, "iade": null},
+    {"üye": "Mete", "kitap": "Huzur", "alış": "2026-10-01", "süre": 1e1, "iade": "2026-10-11"},
+    {"üye": "Nalan", "kitap": "Aylak Adam", "alış": "2026-10-01", "süre": 10.0, "iade": "12.10.2026"},
+    {"üye": "Orhan", "kitap": "Kar", "alış": "2025-12-25", "süre": 14}
+  ]
+}

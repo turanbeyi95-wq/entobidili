@@ -1,0 +1,40 @@
+{
+  "kimlik": "temel_07_pascal_ucgeni",
+  "kategori": "temel",
+  "baslik": "Pascal üçgeni",
+  "zorluk": 2,
+  "tur": "program",
+  "ozellikler": [
+    "dongu_her_aralik",
+    "iki_boyutlu_dizi",
+    "dizi",
+    "fonksiyon",
+    "metin_yontemleri",
+    "dur_devam",
+    "oku_dosya_sonu"
+  ],
+  "gorunur": [
+    "1"
+  ],
+  "python": true,
+  "tuzak": [
+    "baslangic_tipsiz_dizi",
+    "dizi_sinir_panik"
+  ],
+  "s1": [],
+  "rehber_disi": [],
+  "not": "Başvuru: sabit EN_BÜYÜK_N, iç içe 'her n 1..=66' ve 'her k 1..n' (iki aralık türü birlikte), iki boyutlu dizi. 64 bit taşma tuzağı (sözlükte etiketi yok): Python alışkanlığıyla faktöriyel (21! taşar) ya da çarpımlı formül c * (n - i) / (i + 1) büyük n'de (≥ 62) ara çarpımda taşar → panik; görünür vaka 66 33 bunu gösterir, gizli vakalar 64 32, 62 31, satır 66 ve 63 ile yakalar. Ondalıkla hesap kesinliği yitirir. k > n ya da k < 0 dizinlemesi panik verir (0 1, 5 -1). Boş iç içe dizi tipsiz yazılamaz.",
+  "inceleme": {
+    "inceleyen": "Claude Opus 5.5 kör inceleme ajanı (temel kategorisi)",
+    "kaynak": "iş akışı wf_1017b52b-efd, incele:temel",
+    "tarih": "2026-11-01",
+    "kor_python": "dogru",
+    "kor_entobi": "dogru",
+    "kor_entobi_deneme": 1,
+    "sorunlar": "Yok. Çarpımlı formül (düz ve simetrik k) görünür vakada (66 33) bile taşma paniği veriyor; gizli vakalar da (64 32, 62 31, 66. ve 63. satırlar) yakalıyor. Ondalıkla hesap (gamma), k'yi denetlemeden math.comb ('5 -1' hatası) ve n'den önce k'yi denetlemek ('-1 0', '67 0') de yakalanıyor.",
+    "degisiklik": "",
+    "son_dogrulama": "✓ temel_07_pascal_ucgeni (6 vaka), --incelenmis ile uyarısız",
+    "icerik_sha": "f72a01a1422d",
+    "tanilar": "kör Entobi çözümü ilk denemede tanısız derlendi"
+  }
+}

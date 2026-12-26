@@ -1,0 +1,6 @@
+fonksiyon oku(h: harita<metin, tam>, k: metin) -> tam
+    döndür h[k]
+son
+değişken h = ["elma": 3]
+yaz(oku(h, "elma"))
+yaz(oku(h, "armut"))
