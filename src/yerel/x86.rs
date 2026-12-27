@@ -3,7 +3,9 @@
 use crate::tip::Num;
 
 use super::ara::Bit;
-use super::elf::{CODE_OFF, Layout};
+use super::elf::CODE_OFF;
+use super::kod::{Code, Label, has_code};
+use super::yazmac::Reg;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
@@ -45,6 +47,18 @@ impl R {
     /// Ondalık (xmm) yazmacı mı?
     pub fn is_x(self) -> bool {
         self as u8 >= 16
+    }
+}
+
+impl From<Reg> for R {
+    fn from(r: Reg) -> R {
+        use R::*;
+        // 15 çağrı derinliğidir, değer taşımaz.
+        const ALL: [R; 32] = [
+            Ax, Cx, Dx, Bx, Sp, Bp, Si, Di, R8, R9, R10, R11, R12, R13, R14, Ax, X0, X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12,
+            X13, X14, X15,
+        ];
+        ALL[r.0 as usize]
     }
 }
 
@@ -146,41 +160,19 @@ impl Alu {
     }
 }
 
-pub type Label = usize;
-
 #[derive(Default)]
 pub struct Asm {
-    pub buf: Vec<u8>,
-    labels: Vec<Option<usize>>,
+    pub code: Code,
     fixups: Vec<(usize, Label)>,
     /// Görevli program: durum `fs` tabanına görelidir; değer, tabanı tutan sözcüğün uzaklığı (`gorev.rs`).
     pub tls: Option<u32>,
-    pub at: Layout,
     /// Mutlak adres (32 bit) isteyen yerler.
     abs: Vec<(usize, Label)>,
 }
 
+has_code!(Asm);
+
 impl Asm {
-    pub fn label(&mut self) -> Label {
-        self.labels.push(None);
-        self.labels.len() - 1
-    }
-
-    pub fn bind(&mut self, l: Label) {
-        debug_assert!(self.labels[l].is_none());
-        self.labels[l] = Some(self.buf.len());
-    }
-
-    pub fn here(&mut self) -> Label {
-        let l = self.label();
-        self.bind(l);
-        l
-    }
-
-    pub fn addr(&self, l: Label) -> usize {
-        self.labels[l].expect("iç hata: yeri belirsiz etiket")
-    }
-
     pub fn finish(&mut self) {
         for (at, l) in std::mem::take(&mut self.fixups) {
             let rel = i32::try_from(self.addr(l) as i64 - (at as i64 + 4)).expect("iç hata: 2 GB'den uzak atlama");
@@ -190,10 +182,6 @@ impl Asm {
             let to = (self.at.base + CODE_OFF) as u32 + self.addr(l) as u32;
             self.buf[at..at + 4].copy_from_slice(&to.to_le_bytes());
         }
-    }
-
-    pub fn b(&mut self, bytes: &[u8]) {
-        self.buf.extend_from_slice(bytes);
     }
 
     fn i32(&mut self, v: i32) {
@@ -356,12 +344,6 @@ impl Asm {
     pub fn cmpsd(&mut self, r: R, o: O, mode: u8) {
         self.rm_x(Some(0xf2), false, &[0x0f, 0xc2], r as u8, o);
         self.b(&[mode]);
-    }
-
-    /// `roundsd r, o, kip` (SSE4.1); kesinlik bayrağı kalkmaz.
-    pub fn roundsd(&mut self, r: R, o: O, mode: u8) {
-        self.rm_x(Some(0x66), false, &[0x0f, 0x3a, 0x0b], r as u8, o);
-        self.b(&[mode | 8]);
     }
 
     /// `cvtsi2sd xmm, r/m64`
@@ -651,7 +633,6 @@ mod testler {
         t(&[0xf2, 0x0f, 0x51, 0xdb], &|a| a.sse(Sse::Sqrt, R::X3, O::R(R::X3))); // sqrtsd xmm3, xmm3
         t(&[0x66, 0x45, 0x0f, 0x2e, 0xc8], &|a| a.ucomisd(R::X9, O::R(R::X8))); // ucomisd xmm9, xmm8
         t(&[0xf2, 0x41, 0x0f, 0xc2, 0xc1, 0x04], &|a| a.cmpsd(R::X0, O::R(R::X9), 4)); // cmpneqsd xmm0, xmm9
-        t(&[0x66, 0x41, 0x0f, 0x3a, 0x0b, 0xd1, 0x09], &|a| a.roundsd(R::X2, O::R(R::X9), 1)); // roundsd xmm2, xmm9, 9
         t(&[0xf2, 0x4d, 0x0f, 0x2a, 0xcc], &|a| a.cvtsi2sd(R::X9, O::R(R::R12))); // cvtsi2sd xmm9, r12
         t(&[0xf2, 0x4d, 0x0f, 0x2c, 0xcc], &|a| a.cvttsd2si(R::R9, O::R(R::X12))); // cvttsd2si r9, xmm12
         t(&[0x44, 0x0f, 0x57, 0xc9], &|a| a.xorps(R::X9, R::X1)); // xorps xmm9, xmm1

@@ -1,0 +1,6 @@
+// Dilin içindeki tipler 'kullan' istemez; ileti bunu söyler.
+kullan standart/küme
+yaz(küme([1]))
+//! hata sayısı: 1
+//! hata: 'küme' dilin içindedir, 'kullan' istemez
+//! hata: bu satırı silin

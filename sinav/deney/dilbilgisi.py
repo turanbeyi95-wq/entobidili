@@ -155,6 +155,12 @@ def sozcukle(s):
                 raise Ret("sayı")
             out.append(("ONDALIK" if v is None else "TAM" if v <= 2**63 - (t[:2].lower() in ("0x", "0b")) else "BÜYÜKTAM", m[0], i, j))
             i = j
+        elif c == "'":
+            m = re.compile(r"""'(?:\\(?:[ntr0\\"'{}]|u\{([0-9a-fA-F]+)\})|[^'\\\n])'""").match(s, i)
+            if not m or m[1] and (int(m[1], 16) > 0x10FFFF or 0xD800 <= int(m[1], 16) < 0xE000):
+                raise Ret("tek tırnak")
+            out.append(("HARF", m[0], i, m.end()))
+            i = m.end()
         elif c == '"':
             i = metin(i + 1, i, True)
         elif c == "}" and ic and ic[-1] == 0:
@@ -260,6 +266,7 @@ ADLAR = "a b c x y n toplam ad f g V Kutu açık değiştir taşı güvensiz yer
 SIMGE = {
     "TAM": ["0", "1", "7", "0xff", "1_000"],
     "BÜYÜKTAM": ["18446744073709551615"],
+    "HARF": ["'a'", "'\\''", "'\\u{e7}'"],
     "ONDALIK": ["0.5", "1e3"],
     "METİN": ['"s"', '"iki\\nsatır"'],
     "METİNBAŞI": ['"a{'],

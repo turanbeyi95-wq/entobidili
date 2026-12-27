@@ -6,8 +6,9 @@
 use super::ara::{Lower, Op, V};
 use super::deger::{BUSY, SEED};
 use super::elf::{CODE_OFF, Layout};
+use super::kod::Label;
 use super::uret::{BUF, FAILED, Gen, HEAP, POS, TTY};
-use super::x86::{Alu, Asm, Cc, Label, O, R};
+use super::x86::{Alu, Asm, Cc, O, R};
 use crate::hata::{Diagnostic, Span};
 use crate::kutuphane::imzalar::{self, Native};
 use crate::tip::{E, Num};
@@ -94,7 +95,7 @@ impl Lower<'_> {
 
 /// Kod boyu bilinince yerleşim: veri kodun hemen ardındaki sayfada başlar.
 pub fn layout(code: usize) -> Layout {
-    Layout { base: BASE, bss: (BASE + CODE_OFF + code as u64).next_multiple_of(4096), entry: HEADER as u64 }
+    Layout { base: BASE, bss: (BASE + CODE_OFF + code as u64).next_multiple_of(4096), entry: HEADER as u64, arm: false, far: false }
 }
 
 /// Verinin toplam boyu: program verisi, sayfa tabloları, yığın.
@@ -234,7 +235,7 @@ impl Gen<'_> {
         a.b(&[0xea]); // jmp 8:long
         a.abs(long);
         a.b(&[8, 0]);
-        a.b(&vec![0; a.buf.len().next_multiple_of(8) - a.buf.len()]);
+        a.pad(8, 0);
         a.bind(gdt);
         for d in [0u64, 0x00af_9a00_0000_ffff, 0x00cf_9200_0000_ffff] {
             a.b(&d.to_le_bytes());
@@ -291,7 +292,7 @@ impl Gen<'_> {
             self.a.abs(self.strs[k as usize]);
         }
         // Tablo: sınır ve adres, sonra girdiler (kod bölütü 8, kesme kapısı).
-        self.a.b(&vec![0; self.a.buf.len().next_multiple_of(8) - self.a.buf.len()]);
+        self.a.pad(8, 0);
         self.a.bind(idt);
         self.a.b(&(16 * FAULTS.len() as u16 - 1).to_le_bytes());
         let table = self.a.label();

@@ -4,7 +4,11 @@ d.push(3)
 yaz(d.filter(1))
 yaz(d.any(1), d.hepsi(1))
 yaz("a,b".split(","), "abc".push("d"))
-//! hata sayısı: 6
+d.sonSil()
+yaz(d.herhangiMi(1), "a".başlar("a"))
+//! hata sayısı: 9
+//! hata: Entobi'de bunun karşılığı: .çıkar(...)
+//! hata: Entobi'de bunun karşılığı: .ileBaşlar(...)
 //! hata: Entobi'de bunun karşılığı: .ekle(...)
 //! hata: Entobi'de bunun karşılığı: .süz(...)
 //! hata: Entobi'de bunun karşılığı: .varMı(...)

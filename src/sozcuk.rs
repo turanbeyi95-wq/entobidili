@@ -102,6 +102,8 @@ pub fn keyword(s: &str) -> Option<Kw> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tok {
     Int(i64),
+    /// `'a'`: harfin kodu (öneri 042).
+    Char(char),
     /// `tam`a sığmayan yazılı sayı.
     Big(u64),
     Float(f64),
@@ -168,6 +170,7 @@ impl Tok {
         match self {
             Tok::Int(n) => format!("sayı '{n}'"),
             Tok::Big(n) => format!("sayı '{n}'"),
+            Tok::Char(c) => format!("harf '{}'", c.escape_debug()),
             Tok::Float(f) => format!("sayı '{f}'"),
             Tok::Str(_) | Tok::StrBegin(_) | Tok::StrMid(_) | Tok::StrEnd(_) => "metin".into(),
             Tok::Ident(s) => format!("'{s}'"),
@@ -692,6 +695,49 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// `'a'`, `'\n'`: harfin kodu (öneri 042). Aynı satırda kapanan başka her şey çift tırnaklı metin sayılır.
+    fn char_code(&mut self, start: usize) {
+        let line = self.src[start + 1..].split('\n').next().unwrap_or("");
+        let mut cs = line.chars();
+        let one = match cs.next() {
+            Some('\\') => match cs.next() {
+                Some('n') => Some('\n'),
+                Some('t') => Some('\t'),
+                Some('r') => Some('\r'),
+                Some('0') => Some('\0'),
+                Some(c @ ('\\' | '\'' | '"' | '{' | '}')) => Some(c),
+                Some('u') if cs.as_str().starts_with('{') => {
+                    let hex = cs.as_str()[1..].split('}').next().unwrap_or("");
+                    let c = hex.bytes().all(|b| b.is_ascii_hexdigit()).then(|| u32::from_str_radix(hex, 16).ok().and_then(char::from_u32));
+                    cs = cs.as_str().get(hex.len() + 2..).unwrap_or("").chars();
+                    c.flatten()
+                }
+                _ => None,
+            },
+            Some('\'') | None => None,
+            c => c,
+        };
+        if let (Some(c), Some('\'')) = (one, cs.next()) {
+            self.pos = start + 1 + line.len() - cs.as_str().len();
+            return self.push(Tok::Char(c), start);
+        }
+        let Some(n) = line.find('\'') else {
+            self.pos += 1;
+            let d = Diagnostic::error("S001", "beklenmeyen karakter '\''", Span::new(start, self.pos));
+            return self.err(d.suggest("metinler çift tırnakla yazılır: \"merhaba\""));
+        };
+        self.pos = start + n + 2;
+        let (body, sp) = (&line[..n], Span::new(start, self.pos));
+        let mut d = Diagnostic::error("S001", "tek tırnağın içinde tek harf durur", sp);
+        d = if body.contains(['"', '{', '\\']) {
+            d.suggest("metinler çift tırnakla yazılır: \"merhaba\"")
+        } else {
+            d.suggest(format!("metinler çift tırnakla yazılır: \"{body}\"")).fix(sp, format!("\"{body}\""))
+        };
+        self.err(d);
+        self.push(Tok::Str(body.to_string()), start);
+    }
+
     /// Metin gövdesini okur. `first` doğruysa açılış tırnağından, değilse
     /// metin içi ifadenin kapanan `}`inden sonra başlar.
     fn string(&mut self, start: usize, first: bool) {
@@ -968,13 +1014,13 @@ impl<'a> Lexer<'a> {
             (b'&', _) => (Tok::Amp, 1),
             (b'^', _) => (Tok::Caret, 1),
             (b'~', _) => (Tok::Tilde, 1),
+            (b'\'', _) => return self.char_code(start),
             _ => {
                 self.pos += 1;
                 let mut d = Diagnostic::error("S001", format!("beklenmeyen karakter '{}'", b0 as char), Span::new(start, self.pos));
                 d = match b0 {
                     b'!' => d.suggest("değilleme için 'değil' kullanın: değil hazır"),
                     b'#' => d.suggest("yorum satırı için '//' kullanın"),
-                    b'\'' => d.suggest("metinler çift tırnakla yazılır: \"merhaba\""),
                     _ => d,
                 };
                 self.err(d);
@@ -1095,7 +1141,7 @@ fn expression_tail(toks: &[Token], outer: u32, accept: impl Fn(&[String], u32) -
         } else if operand {
             match t {
                 Tok::Minus | Tok::Kw(Kw::Degil) => {}
-                Tok::Int(_) | Tok::Float(_) => operand = false,
+                Tok::Int(_) | Tok::Float(_) | Tok::Char(_) => operand = false,
                 // Metin ilk işlenen olamaz (`ad // "Ayşe"` açıklamadır), sonrakiler olabilir: `2) + s + " " * k`.
                 Tok::Str(_) if i > 0 => operand = false,
                 Tok::Ident(n) => {

@@ -15,7 +15,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-IKILI = os.path.join(KOK, "target/release/entobi")
+IKILI = os.environ.get("ENTOBI") or os.path.join(KOK, "target/release/entobi")
 
 BAS = """yapı S
     x: tam

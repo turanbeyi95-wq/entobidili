@@ -529,7 +529,13 @@ impl Lower<'_> {
                 self.add_lit(cur, "]");
             }
             Ty::Func(_) => self.show_func(cur, l),
-            Ty::Map(..) => self.show_map(t, cur, l, depth),
+            Ty::Map(..) => self.show_map(t, cur, l, depth, true),
+            Ty::Struct(st) if self.c.structs[*st as usize].is_set() => {
+                let t = self.c.structs[*st as usize].fields[0].1.clone();
+                self.add_lit(cur, "küme(");
+                self.show_map(&t, cur, l, depth, false);
+                self.add_lit(cur, ")");
+            }
             Ty::Struct(st) => {
                 let info = &self.c.structs[*st as usize];
                 let (name, fields) = (info.name.clone(), info.fields.clone());

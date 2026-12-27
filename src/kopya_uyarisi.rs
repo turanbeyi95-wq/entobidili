@@ -585,9 +585,15 @@ impl Scan<'_> {
             EK::Call(fid, args) => {
                 // Değiştirilen parametreye giden argüman değişir (asıl tasarımda `değiştir`); saklanan ya da
                 // döndürülen parametreye giden argüman kaçar; yalnız okunan parametre ikisini de yapmaz.
+                // Aynı çağrı başka bir argümanı değiştiriyorsa okunan değer oraya yazılıyor olabilir
+                // (`tablo.koy(değiştir vt, k, ü)`): kopya kaçmış sayılır.
+                let written: Vec<bool> = (0..args.len()).map(|i| self.param_mutated(*fid, i)).collect();
                 for (i, a) in args.iter().enumerate() {
                     self.expr(a);
-                    if self.param_mutated(*fid, i) {
+                    if !written[i] && written.iter().any(|w| *w) {
+                        self.escape(a);
+                    }
+                    if written[i] {
                         self.mutate(a);
                     } else {
                         self.whole(a);

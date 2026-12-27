@@ -5,7 +5,7 @@
 //! Fonksiyon gövdeleri en sonda denetlendiği için bir fonksiyon, dosyada
 //! kendisinden sonra tanımlanan küresel değişkenleri ve fonksiyonları kullanabilir.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 use crate::agac::*;
@@ -120,7 +120,7 @@ impl Generic {
 /// Sabit ifadesi tek bir skaler hazır değer mi (kütüphane sabiti, öneri 002 4.5)?
 fn is_scalar_literal(e: &Expr) -> bool {
     match &e.kind {
-        ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Str(_) | ExprKind::Bool(_) => true,
+        ExprKind::Int(_) | ExprKind::Char(_) | ExprKind::Float(_) | ExprKind::Str(_) | ExprKind::Bool(_) => true,
         ExprKind::Unary(UnOp::Neg, x) => matches!(x.kind, ExprKind::Int(_) | ExprKind::Float(_)),
         ExprKind::Paren(x) => is_scalar_literal(x),
         _ => false,
@@ -416,6 +416,10 @@ pub struct Checker {
     pub warnings: Vec<Diagnostic>,
     /// Kopyasız değer tutan yerel adların yeri (öneri 031): okunmasa da bloğun sonunda kapanır.
     pub owner_lets: HashSet<u32>,
+    /// Denetlenen dosyanın en dış düzeydeki kopyasız değişkenleri: fonksiyondan görünmezler, iletisi bunu söyler.
+    pub(crate) outer_uniques: HashSet<String>,
+    /// Sayı beklendiği henüz görülmemiş `'a'`lar: (kaynak, konum) → harf (harf_sayisi.rs).
+    pub(crate) chars: BTreeMap<(u32, u32, u32), char>,
     pub structs: Vec<StructInfo>,
     pub enums: Vec<EnumInfo>,
     pub ifaces: Vec<IfaceInfo>,
@@ -572,6 +576,8 @@ impl Checker {
             called: Span::default(),
             warnings: Vec::new(),
             owner_lets: HashSet::new(),
+            outer_uniques: HashSet::new(),
+            chars: BTreeMap::new(),
             structs: Vec::new(),
             enums: Vec::new(),
             ifaces: Vec::new(),
@@ -1050,6 +1056,7 @@ impl Checker {
         self.note_program(prog, source, mid);
         let (sig_start, struct_start) = (self.sigs.len(), self.structs.len());
         self.fn_names.clear();
+        self.outer_uniques.clear();
         for s in prog {
             names_in_fns(s, false, &mut self.fn_names);
         }
@@ -1418,6 +1425,7 @@ impl Checker {
             }
         }
         self.check_unread_results(self.errors.len() == nerr0);
+        self.chars_left();
         // Birimin kendi kaynağına bağlanmış tanılar (`bind_source`) yeniden bağsız: sürücü onları birimle çizer.
         for d in self.errors.iter_mut().skip(nerr0).chain(self.warnings.iter_mut().skip(nwarn0)) {
             if d.source == Some(source) {
@@ -1928,10 +1936,10 @@ impl Checker {
 
     /// Argümanlardan tip çıkarımı. Dar sayı varsa yazılı sayılar sona kalır, sığdıkları tipi değiştirmez: `f(a, 5)` → `bayt`.
     fn infer_args(&self, tps: &[Name], items: &[(&TypeExpr, &E)], b: &mut [Option<Ty>]) {
-        for (p, e) in items.iter().filter(|(_, e)| self.untyped_int(e).is_none()) {
+        for (p, e) in items.iter().filter(|(_, e)| self.untyped_int(e).is_none() && !self.only_char(e)) {
             self.infer_bind(tps, p, self.declared_ty(e), b);
         }
-        for (p, e) in items {
+        for (p, e) in items.iter().filter(|(_, e)| !self.only_char(e)) {
             let Some(n) = self.untyped_int(e) else { continue };
             let at = if let TypeExpr::Named(x) = p { tps.iter().position(|t| t.text == x.text) } else { None };
             let fits = |t: &Ty| matches!(t, Ty::Num(_)) && int_range(t).is_some_and(|(lo, hi)| lo <= n && n <= hi);
@@ -2015,6 +2023,12 @@ impl Checker {
                 }
             }
         }
+    }
+
+    /// Dönüş tipi `ret`, beklenen `x`: `dizi<T>` döndüren çağrı `dizi<tam>?` beklenen yere de konur.
+    fn infer_expected(&self, tps: &[Name], ret: &TypeExpr, x: &Ty, b: &mut [Option<Ty>]) {
+        let inner = if let (TypeExpr::Generic(..), Ty::Optional(t)) = (ret, x) { t } else { x };
+        self.infer_bind(tps, ret, inner, b);
     }
 
     /// Argümanları parametre sırasına yerleştirir (adlandırılmış argümanlar ada göre).
@@ -2172,7 +2186,7 @@ impl Checker {
         let items: Vec<_> = d.params.iter().zip(es).filter_map(|(p, e)| Some((&p.ty, &e.as_ref()?.0))).collect();
         self.infer_args(&d.type_params, &items, &mut b);
         if let (Some(r), Some(x)) = (&d.ret, expect) {
-            self.infer_bind(&d.type_params, r, x, &mut b);
+            self.infer_expected(&d.type_params, r, x, &mut b);
         }
         // Argümanlardan birinde zaten hata varsa tip çıkarılamaması onun sonucudur: ikinci hata verme. Hata yoksa bilinmeyen
         // tip boş `[]` ya da `[:]` demektir (`f(kimlik([:]))`): söylenir, yoksa argüman sessizce `yok` olurdu.
@@ -2259,6 +2273,24 @@ impl Checker {
         }
     }
 
+    /// `x: Küme<bayt> = küme([1, 2])`: dizi yalnız yazılı sayılarsa öğe tipini beklenen dar tip belirler (öneri 043).
+    /// Boş: tipler argümanlardan çıkarılır.
+    fn narrow_targs(&self, d: &FnDecl, args: &[Arg], expect: Option<&Ty>) -> Vec<Ty> {
+        fn literal(e: &Expr) -> bool {
+            match &e.kind {
+                ExprKind::Int(_) | ExprKind::Char(_) => true,
+                ExprKind::Unary(_, x) => literal(x),
+                _ => false,
+            }
+        }
+        let digits = |a: &Arg| matches!(&a.value.kind, ExprKind::Array(xs) if !xs.is_empty() && xs.iter().all(literal));
+        let (Some(r), Some(x), true) = (&d.ret, expect, args.iter().any(digits)) else { return Vec::new() };
+        let mut b = vec![None; d.type_params.len()];
+        self.infer_expected(&d.type_params, r, x, &mut b);
+        let ts: Option<Vec<Ty>> = b.into_iter().collect();
+        ts.filter(|ts| ts.iter().any(|t| matches!(t, Ty::Num(_)))).unwrap_or_default()
+    }
+
     /// `given`: çağrıda yazılmış tipler (`f<tam>(…)`); boşsa argümanlardan ve beklenen tipten çıkarılır.
     fn generic_call(&mut self, g: u32, given: Vec<Ty>, args: &[Arg], sp: Span, expect: Option<&Ty>) -> E {
         let GKind::Fn(d) = self.generics[g as usize].kind.clone() else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
@@ -2270,6 +2302,7 @@ impl Checker {
         let is_part = |t: &TypeExpr| matches!(t, TypeExpr::Generic(n, xs, _) if n.text == "dilim" && xs.len() == 1);
         let mut cuts: Vec<Option<(Ty, crate::dilim::Part)>> = d.params.iter().map(|p| is_part(&p.ty).then_some((Ty::Nil, None))).collect();
         // Tipler belliyse argümanlar da beklenen tipleriyle denetlenir (`f<tam>([])`).
+        let given = if given.is_empty() { self.narrow_targs(&d, args, expect) } else { given };
         let known = !given.is_empty();
         let mut found = None;
         if known {
@@ -3128,13 +3161,16 @@ impl Checker {
         let want = expect.filter(|t| !contains_unknown(t) && items.iter().any(|x| fits(x, t)));
         let ty = want.cloned().unwrap_or_else(|| self.join_declared(&items));
         let first = items[0].span;
+        let loose = want.is_none() && items.iter().all(|x| self.only_char(x));
         for (slot, x) in slots.into_iter().zip(items) {
             let at = x.span;
             let number = |t: &Ty| match t {
                 Ty::Optional(u) => u.is_integer() || u.is_numeric(),
                 t => t.is_integer() || t.is_numeric(),
             };
-            *slot = if want.is_some() {
+            *slot = if loose {
+                x
+            } else if want.is_some() {
                 self.coerce(x, &ty, at)
             } else if x.ty.is_unknown() || number(&x.ty) && number(&ty) || self.assignable(&x.ty, &ty) {
                 self.coerce_unify(x, &ty, at)
@@ -3608,6 +3644,7 @@ impl Checker {
             E { kind: EK::Unwrap(x), .. } if matches!(to, Ty::Optional(_)) && x.ty == *to => return *x,
             e => e,
         };
+        let e = self.char_placed(e, to);
         if e.ty == *to || to.is_unknown() || e.ty.is_unknown() || e.ty == Ty::Never {
             return e;
         }
@@ -3664,6 +3701,9 @@ impl Checker {
                     d.note("değer 'yok' olabilir")
                         .suggest("varsayılan vermek için '?? değer' kullanın ya da önce 'eğer x != yok ise' ile kontrol edin"),
                 ),
+                (Ty::Struct(HATA_STRUCT), t) if self.is_error_type(t) => d
+                    .note("yakalanan genel 'Hata' kolda da genel kalır; türün değeri kolda adlandırılır")
+                    .suggest(format!("f(...) yakala, altına: {want}(c) => ... c ..., sonra yoksa => ..., sonuna 'son'")),
                 (Ty::Struct(s), Ty::Iface(i)) => {
                     let (sn, iname) = (self.structs[*s as usize].name.clone(), self.ifaces[*i as usize].name.clone());
                     d.suggest(format!("yapı tanımına ekleyin: yapı {sn} uygula {iname}"))
@@ -4351,6 +4391,14 @@ impl Checker {
         let hint = self.qualified_hint(name);
         if let Some(q) = hint {
             self.err(d.note("başka modülün adları modül adıyla yazılır (öneri 002)").suggest(q.clone()).fix(span, q));
+            return;
+        }
+        if self.outer_uniques.contains(name) && self.ctx.first().is_some_and(|c| !c.is_main) {
+            d = d
+                .label("en dış düzeydeki kopyasız değer buradan görünmez")
+                .note("kopyasız değerin tek sahibi vardır; fonksiyon onu yalnız parametre olarak alabilir")
+                .suggest(format!("parametre ekleyin: fonksiyon f({name}: Tip), değiştirecekse 'değiştir {name}: Tip'"));
+            self.err(d);
             return;
         }
         let called = self.called == span;
@@ -5291,6 +5339,14 @@ impl Checker {
         match &o.ty {
             Ty::Struct(sid) | Ty::Bits(sid, _) => {
                 let st = &self.structs[*sid as usize];
+                if st.is_set() && self.cur() != PRELUDE && !self.synth {
+                    let mut d = Diagnostic::error("T030", format!("'{}' tipinin '{}' alanı yok", st.name, fname.text), fname.span);
+                    if st.methods.iter().any(|(n, _)| *n == fname.text) {
+                        d = d.suggest(format!("'{0}' bir yöntemdir; çağırmak için {0}() yazın", fname.text));
+                    }
+                    self.err(d);
+                    return None;
+                }
                 if let Some(i) = st.fields.iter().position(|(n, _)| *n == fname.text) {
                     let public = st.field_public.get(i).copied().unwrap_or(true);
                     let (owner, sname) = (st.module, st.name.clone());
@@ -5526,6 +5582,16 @@ impl Checker {
         if is_slice(&it.ty) {
             return self.for_slice(index, var, it, body, out);
         }
+        // Küme: öğeleri iç haritanın anahtarlarıdır; sıra isteniyorsa dizileri alınır.
+        let it = match &it.ty {
+            Ty::Struct(s) if self.structs[*s as usize].is_set() => {
+                let (sp, map) = (it.span, self.structs[*s as usize].fields[0].1.clone());
+                let items = Ty::array(if let Ty::Map(k, _) = &map { (**k).clone() } else { Ty::Unknown });
+                let keys = Self::mk(EK::Field(Box::new(it), 0), map, sp);
+                if index.is_none() { keys } else { Self::mk(EK::Native(Native::HaritaAnahtarlar as u16, vec![keys]), items, sp) }
+            }
+            _ => it,
+        };
         self.push_scope();
         let s = match it.ty.clone() {
             Ty::Array(t, _) => {
@@ -6141,6 +6207,7 @@ impl Checker {
         match p {
             Pattern::Lit(e) => {
                 let ex = self.expr(e, Some(sty));
+                let ex = self.char_placed(ex, sty);
                 let ex = if matches!((&ex.kind, sty), (EK::Int(_), Ty::Num(_))) { self.coerce(ex, sty, e.span) } else { ex };
                 if ex.ty == Ty::Unknown {
                     return None;
@@ -6173,6 +6240,7 @@ impl Checker {
             Pattern::Range(lo, hi, incl) => {
                 let l = self.expr(lo, Some(&Ty::Int));
                 let h = self.expr(hi, Some(&Ty::Int));
+                let (l, h) = (self.char_placed(l, sty), self.char_placed(h, sty));
                 match (&l.kind, &h.kind, sty) {
                     (EK::Int(a), EK::Int(b), t) if t.is_integer() => Some(IrPat::Range(*a, if *incl { *b } else { b - 1 })),
                     (.., Ty::Unknown) => None,
@@ -6265,6 +6333,8 @@ impl Checker {
                     } else if let Some(c) = closest(&name.text, en.variants.iter().map(|v| v.name.as_str())) {
                         // Başka modülün durumu nitelikli önerilir; yalın yazım A007 olurdu.
                         d = d.suggest(format!("'{pre}{c}' mi demek istediniz?"));
+                    } else if qual.is_none() && bindings.is_empty() && name.text.starts_with(char::is_lowercase) {
+                        d = d.suggest("kalan durumlar için: yoksa => …");
                     }
                     self.err(d);
                     // Adlar yine tanımlanır (tip bilinmiyor): kol gövdesinde "tanımlı değil" zinciri olmasın.
@@ -6427,6 +6497,7 @@ impl Checker {
                 Some(Ty::Float) if exact_float(*n) => Self::mk(EK::Float(*n as f64), Ty::Float, sp),
                 _ => Self::mk(EK::Int(*n), Ty::Int, sp),
             },
+            ExprKind::Char(c) => self.char_code(*c, sp),
             ExprKind::Big(n) => {
                 let of = |t: &Ty| *t == Ty::Num(Num::U64);
                 if !expect.is_some_and(|t| of(t) || matches!(t, Ty::Optional(t) if of(t))) {
@@ -6504,6 +6575,10 @@ impl Checker {
                     Some(t) => t,
                     None => self.join_declared(&es),
                 };
+                // `['a', 'b']`: sayı beklendiğini söyleyen öğe yok (öneri 042).
+                if inferred && es.iter().all(|x| self.only_char(x)) {
+                    return Self::mk(EK::Array(es), Ty::array(elem), sp);
+                }
                 es = es
                     .into_iter()
                     .zip(items)
@@ -6527,6 +6602,7 @@ impl Checker {
                     vs.push(self.expr(v, wv.as_ref()));
                 }
                 let inferred = wv.is_none();
+                let loose = (wk.is_none() && ks.iter().all(|x| self.only_char(x)), inferred && vs.iter().all(|x| self.only_char(x)));
                 let kt = wk.unwrap_or_else(|| ks[0].ty.clone());
                 let vt = wv.unwrap_or_else(|| self.join_declared(&vs));
                 self.need(&kt, Need::Key, "harita anahtarı", pairs[0].0.span);
@@ -6550,8 +6626,14 @@ impl Checker {
                 }
                 let mut out = Vec::new();
                 for ((k, v), (ka, va)) in ks.into_iter().zip(vs).zip(pairs) {
-                    let k = self.coerce(k, &kt, ka.span);
-                    let v = if inferred { self.coerce_unify(v, &vt, va.span) } else { self.coerce(v, &vt, va.span) };
+                    let k = if loose.0 { k } else { self.coerce(k, &kt, ka.span) };
+                    let v = if loose.1 {
+                        v
+                    } else if inferred {
+                        self.coerce_unify(v, &vt, va.span)
+                    } else {
+                        self.coerce(v, &vt, va.span)
+                    };
                     out.push((k, v));
                 }
                 Self::mk(EK::Map(out), Ty::map(kt, vt), sp)
@@ -7454,6 +7536,7 @@ impl Checker {
     /// İkili işlemin tipini belirler ve tipe özel işlemi seçer. Tam sayı işlemi ham döner (`settle`).
     pub(crate) fn binary_typed(&mut self, op: BinOp, l: E, r: E, sp: Span) -> E {
         use IrBin::*;
+        let (l, r) = self.char_operands(l, r);
         let ints = l.ty.is_integer() && r.ty.is_integer();
         let bits = matches!(op, BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor | BinOp::Shl | BinOp::Shr);
         if ints && bits {
@@ -7783,6 +7866,8 @@ impl Checker {
                 d = d.suggest("soruyu ondan önce yazın: yazBitişik(\"Adınız: \")");
             } else if crate::supheli::comma_decimal(args) {
                 d = d.suggest("ondalık sayı virgülle değil noktayla yazılır (3.14)");
+            } else if fname == "yuvarla" && given == 1 {
+                d = d.suggest("göstermek için x.biçimle(2) (metin verir); sayı olarak (x * 100).yuvarla() / 100.0");
             }
             self.err(d);
         }
@@ -8086,6 +8171,14 @@ impl Checker {
 
     fn construct(&mut self, sid: StructId, args: &[Arg], sp: Span) -> E {
         let st = self.structs[sid as usize].clone();
+        if st.is_set() && self.cur() != PRELUDE && !self.synth {
+            let ts = st.name.trim_start_matches("Küme");
+            self.err(
+                Diagnostic::error("A006", format!("'{}' böyle kurulmaz", st.name), sp)
+                    .suggest(format!("boş küme: küme{ts}() — öğeleriyle: küme([a, b])")),
+            );
+            return self.unknown_call(args, sp);
+        }
         // Gizli alanı olan yapı başka modülde kurucuyla oluşturulamaz (öneri 002, 4.4).
         let hidden = st.fields.iter().zip(st.field_public.iter().chain(std::iter::repeat(&true))).any(|(f, p)| field_named(&f.0) && !p);
         if hidden && self.member_hidden(st.module, false) {

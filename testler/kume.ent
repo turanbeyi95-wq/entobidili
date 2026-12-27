@@ -1,0 +1,49 @@
+// Küme (öneri 043).
+değişken g = küme<metin>()
+yaz(g, g.boşMu(), g.ekle("a"), g.ekle("a"), g.ekle("b"), g.uzunluk())
+değişken a = küme([3, 1, 2, 3])
+sabit b = küme([2, 3, 4])
+yaz(a, a.birleşim(b), a.kesişim(b), a.fark(b), b.fark(a))
+yaz(a == küme([1, 2, 3]), a == b, a.kesişim(b).altKümeMi(b), a.altKümeMi(b), küme<tam>().altKümeMi(a))
+değişken c = a
+yaz(c.sil(1), c.sil(1), c, a, c.içerir(1), a.içerir(1))
+değişken t = 0
+her x a içinde
+    t += x
+son
+her i, x a içinde
+    yaz(i, x)
+son
+yaz(t, a.öğeler(), "{b}")
+yapı Kayıt
+    ad: metin
+    etiketler: Küme<metin> = küme()
+    n: Küme<bayt>? = yok
+son
+değişken k = Kayıt("x")
+k.etiketler.ekleHepsi(["\"ö\"", "ş\n"])
+k.n = küme([1, 2])
+yaz(k, [küme([doğru])], ["a": küme<tam>()], Kayıt("y") == Kayıt("y"))
+fonksiyon tekrarsız<T: Anahtar>(d: dizi<T>) -> dizi<T>
+    döndür küme(d).öğeler()
+son
+yaz(tekrarsız(["b", "a", "b"]), tekrarsız([1, 1]))
+a.temizle()
+yaz(a, a.boşMu(), k.etiketler.kopya().uzunluk())
+fonksiyon değiş(değiştir k: Küme<tam>)
+    k.ekle(9)
+son
+değiş(değiştir a)
+yaz(a)
+//> küme([]) doğru doğru yanlış doğru 2
+//> küme([3, 1, 2]) küme([3, 1, 2, 4]) küme([3, 2]) küme([1]) küme([4])
+//> doğru yanlış doğru yanlış doğru
+//> doğru yanlış küme([3, 2]) küme([3, 1, 2]) yanlış doğru
+//> 0 3
+//> 1 1
+//> 2 2
+//> 6 [3, 1, 2] küme([2, 3, 4])
+//> Kayıt(ad: "x", etiketler: küme(["\"ö\"", "ş\n"]), n: küme([1, 2])) [küme([doğru])] ["a": küme([])] doğru
+//> ["b", "a"] [1]
+//> küme([]) doğru 2
+//> küme([9])

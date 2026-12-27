@@ -100,7 +100,6 @@ class Izle:
     def kos(self):
         assert self.bekle() == signal.SIGTRAP
         pt(SETOPTIONS, self.pid, None, 1)  # sistem çağrısı durakları ayırt edilir
-        self.mem = os.open(f"/proc/{self.pid}/mem", os.O_RDONLY)
         giris = True
         while True:  # dosyanın eşlendiği mmap'e kadar
             pt(SYSCALL, self.pid)
@@ -110,9 +109,11 @@ class Izle:
             if s != signal.SIGTRAP | 0x80:
                 continue
             r = self.regs()
-            if not giris and r.orig_rax == 9 and r.r8 < 1000 and r.rax < M64 - 4096:
+            if not giris and r.orig_rax == 9 and r.r8 < 1000 and r.rax < M64 - 4096 and os.readlink(f"/proc/{self.pid}/fd/{r.r8}").endswith("/veri.bin"):
                 break
             giris = not giris
+        # Öykünücüyle koşulurken (arm64_sarmal.c) süreç buraya gelene dek iki kez başka programa dönüşür.
+        self.mem = os.open(f"/proc/{self.pid}/mem", os.O_RDONLY)
         self.taban, self.cagri = r.rax & ~4095, r.rip - 2
         self.koru(0)
         sinyal = 0
@@ -461,7 +462,10 @@ class Uret:
                '    değişken k = güvensiz "eşlendi, başka kullanan yok" aygıt<Kart>(a)',
                f'    değişken öteki = güvensiz "eşlendi" aygıt<Kart>(a + {self.kok[2]})', "    değişken kap = Kap(k, 1)", "    değişken ks = [k, kap.k]",
                "    değişken x: doğal64 = 5", "    değişken v: dizi<doğal64> = [1, 2, 3]", "    değişken i = 1"]
-        son = ["    yaz(x, v, i, kap.n, ks.uzunluk())", "son", "dene ana()"]
+        # Üç programdan birinde yazmaçlar dolu: aygıtın adresi de değerler de çerçeveden okunur.
+        dolu = 26 if self.r.random() < 0.33 else 0
+        bas += [f"    değişken dolu{j} = v.uzunluk() * {j}" for j in range(dolu)]
+        son = [f"    yaz(x, v, i, kap.n, ks.uzunluk(){''.join(f', dolu{j}' for j in range(dolu))})", "son", "dene ana()"]
         self.src = "\n".join(self.tanim + self.fonk + bas + ["    " + s for ss, _ in ds for s in ss] + son) + "\n"
         self.iz = []
         o = {"x": 5, "v": [1, 2, 3], "i": 1, "k": 0, "cikti": []}
@@ -469,7 +473,7 @@ class Uret:
         try:
             for _, f in ds:
                 f(o)
-            o["cikti"].append(f"{o['x']} {o['v']} 1 1 2")
+            o["cikti"].append(" ".join(map(str, [o["x"], o["v"], 1, 1, 2, *(3 * j for j in range(dolu))])))
         except Panik:
             self.kod = 101
         except Dur:

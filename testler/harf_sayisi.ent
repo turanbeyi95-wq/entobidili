@@ -1,0 +1,80 @@
+// `'a'`: harfin kodu (öneri 042). Konduğu yerin tipini alır.
+sabit SATIR: bayt = '\n'
+sabit HARF: tam = 'z' - 'a' + 1
+yapı Simge
+    tür: bayt = '?'
+    n: tam? = 'x'
+son
+fonksiyon rakamMı(c: bayt) -> mantık
+    döndür c >= '0' ve c <= '9'
+son
+fonksiyon sayı(b: dizi<bayt>) -> tam
+    değişken t = 0
+    her c b içinde
+        eğer rakamMı(c) ise
+            t = t * 10 + (c - '0')
+        son
+    son
+    döndür t
+son
+fonksiyon tür(c: tam) -> metin
+    döndür eşle c
+        'a'..='z', 'ç', 'ğ', 'ı', 'ö', 'ş', 'ü' => "küçük"
+        '0'..'9' => "0-8"
+        '9' => "dokuz"
+        '\n', '\t', ' ' => "boşluk"
+        '\'' => "tek tırnak"
+        '"' => "tırnak"
+        '{' => "ayraç"
+        '\u{1F600}' => "yüz"
+        yoksa => "başka"
+    son
+son
+yaz(SATIR, HARF, sayı("a1b20\n3".baytlar()))
+//> 10 26 1203
+yaz(Simge(), Simge('=', 'ç'))
+her m ["k", "ğ", "8", "9", "\t", "'", "\"", "\{", "😀", "K"] içinde
+    yaz(tür(m.harfKodu()))
+son
+değişken b: dizi<bayt> = ['E', 'n', 't']
+b.ekle('o')
+b[0] = 'e'
+yaz(dene b.metneÇevir())
+yaz(b.bul('t'), b.içerir('n'), 'a' == b[0], 0x20 | b[0] == 'e')
+değişken h: harita<tam, metin> = ['a': "ilk"]
+yaz(h['a'], "{harfKodundan('ş')} // ' {b[1] == 'n'}")
+değişken k: doğal32 = 'A'
+k += '\u{20}'
+yaz(k)
+değişken d: dizi<tam> = ['a', 'b']
+yaz(d.toplam() - 'a', [k, 'a'], enBüyük(k, 'b'))
+fonksiyon ilk<T>(a: T, b: T) -> T
+    döndür b
+son
+yaz(ilk(b[0], '!'), ilk(3, 'a'))
+değişken seç: bayt = eğer b[0] == 'e' ise '+' yoksa '-' son
+yaz(seç)
+fonksiyon sıra(c: tam) -> tam
+    ister 'a' <= c ve c <= 'z'
+    döndür c - 'a'
+son
+yaz(sıra('d'))
+//> Simge(tür: 63, n: 120) Simge(tür: 61, n: 231)
+//> küçük
+//> küçük
+//> 0-8
+//> dokuz
+//> boşluk
+//> tek tırnak
+//> tırnak
+//> ayraç
+//> yüz
+//> başka
+//> ento
+//> 2 doğru yanlış doğru
+//> ilk ş // ' doğru
+//> 97
+//> 98 [97, 97] 98
+//> 33 97
+//> 43
+//> 3

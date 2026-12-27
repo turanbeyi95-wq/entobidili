@@ -10,6 +10,7 @@ geçmezse durur. "YAŞADI": ya test eksik ya da değişiklik davranışı deği�
 """
 
 import os
+import resource
 import queue
 import random
 import re
@@ -29,6 +30,13 @@ KUMELER = {
         [("src/yerel/cekirdek.rs", None), ("standart/ekran.ent", None)],
         ["cekirdek*.ent"],
         ["cekirdek_sina.py --ekran {n}", "cekirdek_sina.py testler/cekirdek", "cekirdek_sina.py testler/m"],
+    ),
+    # arm64 çıktısı (öneri 041): öykünücüde. Bozuk program diske dokunmasın diye ölçüm bütünüyle kapalı kutuda koşulur (bwrap).
+    "arm64": (
+        [("src/yerel/arm_uret.rs", None)],
+        [],
+        ["arm64_sina.py testler/yerel/", "arm64 yerel_bulanik.py 150 {n}", "arm64 sayi_bulanik.py 300 {n} --yerel", "arm64 karma_bulanik.py 3000 {n}",
+         "arm64 gorev_bulanik.py 40 {n} --yerel", "arm64 aygit_bulanik.py 30 {n}", "arm64 dongu_bulanik.py 40 {n}", "arm64 matematik_bulanik.py 1000 {n} --yerel"],
     ),
     "bicim": ([("src/bicimleyici.rs", None)], [], ["birim bicimleyici", "bicim_bulanik.py 400 {n}"]),
     # Yalnız okunan yerelin kaynağından okunması.
@@ -255,7 +263,7 @@ KUMELER = {
 DEGISIM = [
     (r" < ", " <= "), (r" <= ", " < "), (r" > ", " >= "), (r" >= ", " > "), (r" == ", " != "), (r" != ", " == "),
     (r" && ", " || "), (r" \|\| ", " && "), (r" \+ ", " - "), (r" - ", " + "), (r"(?<=[(\s])!(?=[a-z(])", ""),
-    (r"Cc::E\b", "Cc::Ne"), (r"Cc::A\b", "Cc::Ae"), (r"\b63\b", "64"), (r"\b64\b", "63"), (r"\b1\b", "2"), (r"\b0\b", "1"),
+    (r"Cc::E\b", "Cc::Ne"), (r"Cc::A\b", "Cc::Ae"), (r"Cc::Ne\b", "Cc::E"), (r"Cc::Lt\b", "Cc::Le"), (r"Cc::Ge\b", "Cc::Gt"), (r"\b63\b", "64"), (r"\b64\b", "63"), (r"\b1\b", "2"), (r"\b0\b", "1"),
     (r"\btrue\b", "false"), (r"\bfalse\b", "true"), (r"IrBin::Shr\b", "IrBin::Shl"), (r"IrBin::ShlW\b", "IrBin::Shl"),
     (r"IrBin::BitOr\b", "IrBin::BitXor"), (r"Bit::Shr\b", "Bit::Shl"), (r"\.any\(", ".all("), (r"\.all\(", ".any("),
     (r"Ty::Int\b", "Ty::Bool"), (r"is_none\(\)", "is_some()"), (r"is_some\(\)", "is_none()"),
@@ -284,10 +292,15 @@ def adaylar(bolgeler):
                         yield dosya, i, s, s[: m.start()] + m.expand(yeni) + s[m.end() :]
 
 
+def sinirla():
+    """Bozuk program belleği doldurup bilgisayarı sıkıştırmasın."""
+    resource.setrlimit(resource.RLIMIT_AS, (2 << 30, 2 << 30))
+
+
 def kos(komut, d, sure, **env):
     # Kendi öbeğinde koşar: bozuk program sonsuz döngüye girince yalnız onu başlatan betik değil, kendisi de durdurulur.
     with subprocess.Popen(
-        komut, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env={**os.environ, **env}, start_new_session=True
+        komut, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env={**os.environ, **env}, start_new_session=True, preexec_fn=None if "cargo" in komut else sinirla
     ) as p:
         try:
             cikti, hata = p.communicate(timeout=sure)
@@ -371,7 +384,12 @@ def sina(d, testler, bulanik, n):
             if kos(komut, d, 400, CARGO_INCREMENTAL="1", CARGO_TARGET_DIR=str(d / "target"), **env)[0]:
                 return b
             continue
-        c, o, er = kos(["python3", *f"sinav/deney/{b.format(n=n)}".split()], d, 120, ENTOBI=e)
+        ikili = e
+        if b.startswith("arm64 "):
+            b, ikili = b[6:], str(d / "target/entobi-arm64")
+            if kos(["sh", "sinav/deney/arm64_sarmal.sh", e, ikili], d, 60)[0]:
+                return "sarmal"
+        c, o, er = kos(["python3", *f"sinav/deney/{b.format(n=n)}".split()], d, 120, ENTOBI=ikili)
         if c:
             return b.split()[0] + (f": {(o + er)[-600:]}" if n == 0 else "")
     return None
@@ -406,6 +424,10 @@ def isci(k, is_, bulanik, desenler, sonuc):
         v = "derlenmedi" if derle(d)[0] else sina(d, testler, bulanik, n) or "YAŞADI"
         (d / dosya).write_text(asil)
         sonuc.append((v, dosya, i + 1, eski.strip(), yeni.strip()))
+        # Ölçüm yarıda kalırsa eldekiler yitmesin.
+        print(f"{n}: {v.splitlines()[0][:80]}", file=sys.stderr, flush=True)
+        if v == "YAŞADI":
+            print("  ", *sonuc[-1], sep=" | ", file=sys.stderr, flush=True)
 
 
 def main():

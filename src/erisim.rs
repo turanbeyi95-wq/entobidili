@@ -368,6 +368,20 @@ pub fn got_from(e: &E) -> Option<(&E, &E)> {
     }
 }
 
+/// Öğelerinin hepsi yazılı sayı ya da mantık olan dizinin öğeleri (64 bit yazılışıyla). Yalnız okunuyorsa her seferinde kurulmaz:
+/// sabit olarak programın içinde durur. Yalnız adlı yerele uygulanır: adsız diziyi yöntem yerinde değiştirebilir (`[3, 1].sil(0)`).
+pub fn table_items(e: &E) -> Option<Vec<i64>> {
+    let (EK::Array(xs), Ty::Array(t, _)) = (&e.kind, &e.ty) else { return None };
+    let word = |x: &E| match x.kind {
+        _ if x.ty != **t => None,
+        EK::Int(v) => Some(v),
+        EK::Float(v) => Some(v.to_bits() as i64),
+        EK::Bool(v) => Some(v as i64),
+        _ => None,
+    };
+    if xs.is_empty() { None } else { xs.iter().map(word).collect() }
+}
+
 /// Bir fonksiyonda kopyası çıkarılmadan kaynağından okunabilecek yereller: `sabit y = tablo[k]`, `sabit h = yapı.alan`.
 ///
 /// Kural: `y` yalnız kurulduğu blokta ve yalnız okunur; `y`nin son geçtiği deyime kadar (o deyim dahil) kaynağın yolu ile örtüşen
@@ -393,6 +407,15 @@ impl Lends {
 
     pub fn count(&self) -> usize {
         self.from.len()
+    }
+
+    /// Programın içindeki sabit tabloyu gösteren yerel: yazılmıyorsa kaynağı kendisidir, değişmez.
+    pub fn lend_table(&mut self, id: LocalId) -> bool {
+        let ok = self.reads.contains_key(&id);
+        if ok {
+            self.from.insert(id, (Root::Local(id), Vec::new()));
+        }
+        ok
     }
 
     pub fn is_lent(&self, id: LocalId) -> bool {

@@ -1,0 +1,36 @@
+// U014: kopya, başka bir argümanı değiştiren çağrıya veriliyorsa oraya yazılıyor olabilir: uyarı yok.
+// Yalnız okuyan çağrı kopyayı hiçbir yere götürmez: uyarı var.
+yapı Ürün
+    ad: metin
+    stok: tam
+son
+yapı Tablo
+    ad: metin
+    fonksiyon koy(öz, değiştir satırlar: dizi<metin>, ü: Ürün)
+        satırlar.ekle("{öz.ad}/{ü.ad}/{ü.stok}")
+    son
+son
+fonksiyon sar(t: Tablo, değiştir satırlar: dizi<metin>, ü: Ürün)
+    t.koy(değiştir satırlar, ü)
+son
+fonksiyon bak(ü: Ürün) -> tam
+    döndür ü.stok
+son
+değişken h = ["a": Ürün("kalem", 3)]
+değişken s: dizi<metin> = []
+
+değişken x = h["a"]
+x.stok = 0
+Tablo("t").koy(değiştir s, x)
+değişken y = h["a"]
+y.stok = 1
+sar(Tablo("u"), değiştir s, y)
+değişken z = h["a"]
+//! uyarı: "satir":28
+z.stok = 2
+yaz(bak(z))
+yaz(s)
+yaz(h["a"].stok)
+//> 2
+//> ["t/kalem/0", "u/kalem/1"]
+//> 3

@@ -372,7 +372,7 @@ kararları donar: hata modeli (öneri 001, uygulandı), modüller (öneri 002, u
 prototipinde), değer tipi `yapı`
 (yerleşim, ABI), eşzamanlılık deneyi. Ardından bu kararları sınayan küçük bir x86-64/ELF dikey prototipi, sonra A.
 Gerekçe: bugünkü geçici anlamı yerel koda taşımak, sonra iki kez değiştirmek demektir (Codex ve Nemotron, 1. tur).
-**Yerel derleme (`src/yerel/`; dikey örnek 22.12.2026, herkese açık komut 24.12.2026):** `entobi derle program.ent [-o çıktı]` libc'siz, küçük tek dosya üretir (x86-64 Linux; `roundsd` için SSE4.1, 2008 sonrası her işlemci). `entobi program.ent` sanal makinede kalır: geliştirme döngüsü, kabuk ve `sına` onu kullanır, iki yol birbirinin doğruluk ölçütüdür. Çıktı adı seçimi ve koruma `surucu.rs` `build_file`: program (ELF) olmayan dosyanın üzerine yazılmaz (`go build` gibi), geçici dosyadan taşınır (çalışan program yeniden derlenebilir). Kapsam: `tam`, `ondalık`, `mantık`,
+**Yerel derleme (`src/yerel/`; dikey örnek 22.12.2026, herkese açık komut 24.12.2026):** `entobi derle program.ent [-o çıktı]` libc'siz, küçük tek dosya üretir (x86-64 Linux; yalnız SSE2, yani her x86-64 işlemci; `--hedef arm64` ile ARMv8.0 ve sonrası, `oneriler/041-arm64.md`). `entobi program.ent` sanal makinede kalır: geliştirme döngüsü, kabuk ve `sına` onu kullanır, iki yol birbirinin doğruluk ölçütüdür. Çıktı adı seçimi ve koruma `surucu.rs` `build_file`: program (ELF) olmayan dosyanın üzerine yazılmaz (`go build` gibi), geçici dosyadan taşınır (çalışan program yeniden derlenebilir). Kapsam: `tam`, `ondalık`, `mantık`,
 `metin`, `T?`, `çeşit` ve `eşle`, `yapı`, `dizi`, `değiştir`, fonksiyon ve yöntem, arayüz değeri, iki kanallı hata, `Hata` ve hata izi, `yaz`, `oku`, dosyalar ve `argümanlar`, saat ve rastgele sayı, web sunucusu, panik ve çağrı yığını. Bilinen Y001 reddi yok (24.12, aşağıda **Kapsam**); denetim yerinde durur, bilinmeyen bir yapı yanlış kod yerine Y001 verir.
 Kanıtladığı kararlar:
 - **Hata kanalı** ayrı yazmaçta (rdx), nesnesiz. Yığın taşması işlemci hatasına düşmeden sayaçla yakalanır. Sembol adı `dosya.fonksiyon`, UTF-8.
@@ -387,6 +387,10 @@ Kanıtladığı kararlar:
   son okunduğu deyime kadar (o deyim dahil) kaynağın yolu ile örtüşen yazma, `değiştir` ve küresel kaynakta ona yazabilen ya da bilinmeyen çağrı yoktur. Ödünçten ödünç alınınca yol
   asıl köke açılır. Koşul tutmazsa eskisi gibi kopyalanır; sonuç hiçbir programda değişmez (`okuma_bulanik.py`). Dayandığı varsayım: küresele çağrı görünmeden yazan kod yoktur (görev
   değişebilen küresele dokunamaz). Kesme işleyicisi (öneri 016'nın devamı) gelince bu ve `erisim.rs`in öteki kuralları yeniden bakılır.
+- **Sabit tablo (27.12.2026, `erisim::table_items`):** bütün öğeleri yazılı sayı ya da mantık olan ve yazılmayan adlı yerel (`sabit t = [1, 2, …]`) kurulmaz: öğeler programın
+  içindedir (`Op::Items`), yerel sığası 0 olan görünümdür, bırakılmaz. Sanal makinede yüklemede bir kez kurulan, paylaşılmış işaretli dizidir (`Chunk::tables`). Boyu bilindiği için
+  üst sınırı kanıtlanan sıra (`most`: maske, kaydırma, dar tip, toplam) denetlenmez. Adsız diziye uygulanmaz: `[3, 1].sil(0)` onu yerinde değiştirir (ilk yazımda
+  `tip_bulanik.py` bunu çöküş olarak buldu). 256 öğeli tabloyla küçük girdide sanal makinede 9 kat, 2048 öğelide yerelde 30 KB daha küçük program.
 
 - **Yazmaç ataması (A2, `yazmac.rs`):** canlılık çözümlemesi + doğrusal tarama (yer kalmayınca ağırlık / ömür oranı en küçük olan belleğe gider); adresi alınmayan yapı alanları da yazmaca girer.
   Yanlış atama programın sessizce yanlış sonuç vermesidir; bu yüzden sınamalarda her atamayı bağımsız bir denetçi (`atama_denetimi.rs`) doğrular: önceki ve sonraki kodu yan yana yürütür, her değerin durduğu yeri
@@ -424,7 +428,7 @@ Kanıtladığı kararlar:
   kesilir. Kutu paylaşılır, yazma önce tekilleştirir. `eşle` ve `?.` kaynağı değişmiyorsa kopyalamaz. Uzun bağlı listede bırakma ve eşitlik yığını
   derinleştirmez. Bilinen sınır: kendine son alan dışından bağlanan ya da birkaç tip üzerinden dönen çok derin yapıda (on binlerce kat) eşitlik, gösterim
   ve bırakma özyinelemelidir; sanal makinede eşitliğin böyle bir sınırı yoktur. Ölçüm: ağaç 0,31 → 0,06 sn, 20 milyon `T?`/çeşit işlemi 0,57 → 0,06 sn.
-- **Ondalık (`ondalik.rs`):** SSE2 + `roundsd` (SSE4.1, 2008 sonrası bütün x86-64'ler); ayrı yazmaç sınıfı (xmm), 6'sını çağrılan korur. Kalan x87 `fprem` ile
+- **Ondalık (`ondalik.rs`):** yalnız SSE2; aşağı ve yukarı yuvarlama kesip geri çevirir, yanlış yanda kaldıysa bir düzeltir (`roundsd` SSE4.1 isterdi, üstelik yavaştı: `olcum/kiyas.py` 2 kat); ayrı yazmaç sınıfı (xmm), 6'sını çağrılan korur. Kalan x87 `fprem` ile
   kesindir. Yazım Schubfach (en kısa doğru gösterim), 10 KB çizelge yalnız ondalık yazan programa girer; 100 bin zor sayıda Python `repr` ile aynı.
 - **Sayı biçimleri (`bicim.rs`):** `biçimle` ve `yerelBiçim` kesin tam sayı aritmetiğiyle yazar (iki sözcük, çok büyük değerde 10^9 tabanlı parçalar);
   yarım sıfırdan uzağa. Rastgele değerlerde Python `decimal` ile aynı.

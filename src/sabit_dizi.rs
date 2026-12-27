@@ -102,6 +102,7 @@ impl Checker {
         let at = |e: &Expr| self.const_ast(m, e, depth + 1);
         match &e.kind {
             ExprKind::Int(n) => Some(*n),
+            ExprKind::Char(c) => Some(*c as i64),
             ExprKind::Paren(x) => at(x),
             ExprKind::Unary(UnOp::Neg, x) => at(x)?.checked_neg(),
             ExprKind::Ident(n) => self.const_named(m, n, depth + 1),

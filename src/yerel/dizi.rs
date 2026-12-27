@@ -594,13 +594,19 @@ impl Lower<'_> {
         self.put(Op::Ret(p, V::K(0)));
     }
 
-    /// Ondalığın bitleri ile sırası aynı olan tam sayı arasında çevirir (kendi tersidir; −0 < 0, SayıDeğil uçlarda).
-    fn float_keys(&mut self, p: V, n: V) {
+    /// Ondalığın bitleri ile sırası aynı olan tam sayı arasında çevirir (`back`: geri); −0 < 0, `SayıDeğil` en sonda. `SayıDeğil`in işareti
+    /// işlemciye göre değişir (0/0: x86'da eksi, arm64'te artı); sıraya karışmasın diye silinir.
+    fn float_keys(&mut self, p: V, n: V, back: bool) {
         self.each_word(p, n, |g, at| {
-            let (x, ok) = (g.load(Loc::Mem(at, 0)), g.label());
+            let (x, y, nan, ok) = (g.load(Loc::Mem(at, 0)), g.tmp(), g.label(), g.label());
             g.put(Op::Br(Cc::Ge, x, V::K(0), ok));
-            let y = g.calc(Bin::Sub, V::K(i64::MAX), x);
-            g.store(Loc::Mem(at, 0), y);
+            if !back {
+                g.put(Op::Mov(y, V::K(i64::MAX)));
+                g.put(Op::Br(Cc::Gt, x, V::K(f64::NEG_INFINITY.to_bits() as i64), nan));
+            }
+            g.put(Op::Wrap(Bin::Sub, y, V::K(i64::MAX), x));
+            g.put(Op::Label(nan));
+            g.store(Loc::Mem(at, 0), V::R(y));
             g.put(Op::Label(ok));
         });
     }
@@ -632,9 +638,9 @@ impl Lower<'_> {
         self.put(Op::Ret(V::K(0), V::K(0)));
         self.put(Op::Label(many));
         if float {
-            self.float_keys(p, n);
+            self.float_keys(p, n, false);
             self.rt(Rt::Sort(false), vec![p, n]);
-            self.float_keys(p, n);
+            self.float_keys(p, n, true);
             return;
         }
         self.put(Op::Br(Cc::Le, n, V::K(SHORT), small));

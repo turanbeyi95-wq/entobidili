@@ -56,7 +56,8 @@ başka dilin sözcüğü de (`if`, `let`, `return`, `x++`) karşılığını sö
 | `while True:` / `while k < 5:` | `döngü … son` / `döngü k < 5 iken … son` (`iken` şart) |
 | `for x in d:` / `for i, x in enumerate(d):` | `her x d içinde` / `her i, x d içinde` |
 | `for k, v in h.items():` | `her k, v h içinde` |
-| `'a'`, `True`, `None` | `"a"` (tek tırnak yok), `doğru` / `yanlış`, `yok` |
+| `'a'`, `True`, `None` | `"a"` (tek tırnak metin değildir, aşağıda), `doğru` / `yanlış`, `yok` |
+| `ord("a")`, `b == 97` | `'a'`: harfin sayısı (§2, Sayılar) |
 | `f"{x}"`, `"{"`, `'{"ad": 1}'` | `"{x}"` (her metin), `"\{"`, `"\{\"ad\": 1\}"`: düz süslü parantez hep `\{` `\}` |
 | `not x`, `a and b`, `a or b` (`!`, `&&`, `\|\|` yok) | `değil x`, `a ve b`, `a veya b` |
 | `x if c else y` (`c ? x : y` yok) | `eğer c ise x yoksa y son`: `yoksa` ve `son` şart (§3) |
@@ -103,6 +104,7 @@ yaş += 1
 | `dilim<T>` | dizinin kopyalanmadan verilen parçası; yalnız parametrede (§6) | `fonksiyon topla(d: dilim<tam>)` |
 | `aygıt<T>` | donanım kayıtları; her erişim tam bir okuma ya da yazmadır (§6) | `fonksiyon kur(k: aygıt<SeriKapı>)` |
 | `harita<A, D>` | anahtar → değer (ekleme sırasını korur) | `["elma": 3]` |
+| `Küme<T>` | her öğesi bir kez bulunan topluluk (§14) | `küme(["a", "b"])` |
 | `T?` | T ya da `yok` | `değişken x: tam? = yok` |
 | `fonksiyon(T1, T2) -> D` | fonksiyon değeri | |
 | yapı, çeşit, arayüz adları | kullanıcı tipleri | `Nokta`, `Şekil` |
@@ -111,6 +113,9 @@ Yerel değişken hiç okunmuyorsa derleyici uyarır (U017); bilerek okunmayan ad
 Aynı görünen iki ad olamaz: addaki Kiril `а` gibi harfler ve kaynaktaki görünmez yön karakterleri hatadır.
 
 ### Sayılar
+- `'a'` harfin sayısıdır (Unicode kodu, 97) ve yazılı sayı gibi konduğu yerin tipini alır: `c >= '0' ve c <= '9'`, `sayı * 10 + (c - '0')`, `değişken b: bayt = '\n'`,
+  kalıpta `'a'..='z' =>`. Kaçışlar metindekiler ve `\'`. Sayı beklenmeyen yerde hatadır (T137): `değişken ad = 'A'` değil `"A"` yazılır; sayı isteyen tipini yazar
+  (`değişken k: tam = 'A'`). `bayt` ile yalnız ASCII harf yazılır (`ç` UTF-8'de iki bayttır).
 - `tam` ile `ondalık` karışınca sonuç ondalıktır: `2 + 0.5` → `2.5`. Ondalıktan tama dönüşüm hiçbir zaman
   kendiliğinden olmaz: `x.tam()`, `x.yuvarla()`, `x.taban()`, `x.tavan()`.
 - Tam sayı bölmesi tabana yuvarlar (Python'daki `a // b`): `7 / 2` → `3`, `-7 / 2` → `-4`; kalan bölenin işaretini alır:
@@ -1210,7 +1215,7 @@ Hepsi her tam sayı tipinde vardır (genişlik alıcının tipidir); yalnız `mu
 | `ekle(x)`, `araya(i, x)`, `ekleHepsi(d)` | sona ekler; araya koyar (eksi `i` sondan sayar); bir dizinin öğelerini sona ekler |
 | `çıkar() -> T`, `sil(i) -> T`, `temizle()` | son öğeyi, `i`. öğeyi alıp siler; hepsini siler |
 | `içerir(x) -> mantık`, `bul(x) -> tam?` | arama |
-| `sırala()`, `sırala((a, b) => a > b)` | yerinde sıralar (tam, ondalık, metin); ikincisi verilen ölçütle |
+| `sırala()`, `sırala((a, b) => a > b)` | yerinde sıralar (tam, ondalık, metin; `SayıDeğil` en sonda); ikincisi verilen ölçütle |
 | `ters()` | yerinde ters çevirir |
 | `birleştir(ayraç) -> metin` | öğeleri araya `ayraç` koyarak metin yapar |
 | `dönüştür(f)`, `süz(f)` | her öğeye `f` uygulanmış dizi; `f`nin doğru dediği öğeler |
@@ -1231,6 +1236,30 @@ Hepsi her tam sayı tipinde vardır (genişlik alıcının tipidir); yalnız `mu
 | `sil(a) -> mantık`, `temizle()` | anahtarı siler, var mıydı döner; hepsini siler |
 | `anahtarlar()`, `değerler()` | dizi olarak, eklenme sırasıyla |
 | `kopya()` | hepsinin kopyası |
+
+### `Küme<T>`
+Her öğesi bir kez bulunan topluluk (öneri 043). `küme([1, 2, 2])` öğeleriyle, `küme<metin>()` boş kurar. Harita gibi değerdir ve ekleme sırasını korur;
+`==` sıraya bakmaz. Öğe tipi harita anahtarı olabilen tiptir (`Anahtar`).
+```entobi
+değişken görülen = küme<metin>()
+her ad ["Ali", "Ece", "Ali"] içinde
+    eğer değil görülen.ekle(ad) ise              // yeni girdiyse doğru, zaten varsa yanlış
+        yaz("yinelenen: {ad}")                   // yinelenen: Ali
+    son
+son
+yaz(görülen, görülen.içerir("Ece"))              // küme(["Ali", "Ece"]) doğru
+yaz(küme([1, 2, 3]).fark(küme([2])))             // küme([1, 3])
+```
+| Yöntem | Açıklama |
+|---|---|
+| `ekle(x) -> mantık`, `ekleHepsi(d)` | ekler, yeni mi girdi döner; dizinin öğelerini ekler |
+| `sil(x) -> mantık`, `temizle()` | siler, var mıydı döner; hepsini siler |
+| `içerir(x) -> mantık`, `uzunluk()`, `boşMu()` | içinde mi; öğe sayısı; boş mu |
+| `birleşim(b)`, `kesişim(b)`, `fark(b)` | ikisinden birinde, ikisinde de, yalnız bunda olanlar (yeni küme) |
+| `altKümeMi(b) -> mantık` | her öğesi `b`de de var mı |
+| `öğeler() -> dizi<T>`, `kopya()` | dizi olarak, ekleme sırasıyla; kopyası |
+
+`her x k içinde` ve `her sıra, x k içinde` ile gezilir. `Kaydedilebilir` değildir: kaydedilen tipte `dizi<T>` tutulur (`k.öğeler()`).
 
 ---
 
@@ -1564,6 +1593,7 @@ son
 - `t.koy(değiştir d, anahtar, değer)` ekler ya da yeniler, `t.sil(değiştir d, anahtar)` siler (yoksa sorun değildir), `t.hepsiniSil(değiştir d)` tabloyu kaldırır. `d` içindekiler `kaydet`ten önce okunmaz; `kaydet` çağrılmazsa hiçbir şey olmaz.
 - Çok kayıt tek `kaydet`te yazılır: her `kaydet` diskin yazmasını bekler (birkaç milisaniye), içindeki kayıt sayısı neredeyse fark etmez.
 - `Veritabanı` `kopyasız`dır (§8), kapsamdan çıkınca kapanır. Açıkken dosya kilitlidir: ikinci açan `Kullanımda` hatası alır.
+  En dış düzeyde açılan `vt` fonksiyonların içinden görünmez: parametreyle verilir (`değiştir vt: veritabanı.Veritabanı`). Web işleyicisi parametre alamadığından her istekte kendisi açar (`dene veritabanı.aç(yol)`).
 - `fırlatır veritabanı.VeritabanıHatası`: `Dosya(hata)`, `Bozuk(yol, açıklama)`, `Kullanımda(yol)`, `Belirsiz(yol)`, `BaşkaTip(tablo, dosyadaki, istenen)`, `Uymuyor(tablo, anahtar, hata)`. Dosyada bozulan bayt yanlış yanıt değil `Bozuk` verir.
   `Belirsiz`: önceki `kaydet` yazarken disk hata verdi; yeniden açınca kayıt ya bütünüyle vardır ya yoktur.
 - Anahtar en çok 1000 bayt, değer 1 GB (aşan paniktir). Silinenin yeri yeniden kullanılır, dosya kısalmaz. Dosya şifreli değildir.
@@ -1768,7 +1798,8 @@ yaz(böl(10, 3))      // [4, 3, 3]
 |---|---|
 | `entobi dosya.ent [argümanlar]` | çalıştırır |
 | `entobi çalıştır dosya.ent` | çalıştırır |
-| `entobi derle dosya.ent [-o çıktı]` | tek başına çalışan program üretir (x86-64 Linux; Entobi ya da kütüphane gerektirmez). `-o` yoksa adı, kaynağın `.ent`siz adıdır |
+| `entobi derle dosya.ent [-o çıktı]` | tek başına çalışan program üretir (Linux; Entobi ya da kütüphane gerektirmez). `-o` yoksa adı, kaynağın `.ent`siz adıdır |
+| `entobi derle --hedef arm64 dosya.ent [-o çıktı]` | başka işlemci için üretir: `x86-64` ya da `arm64` (Raspberry Pi, telefon; 64 bit Linux). Yazılmazsa bu bilgisayarınki. `--çekirdek` ile kullanılmaz |
 | `entobi derle --çekirdek dosya.ent [-o çıktı]` | altında işletim sistemi olmadan, bilgisayarı kendisi açan program üretir (aşağıda) |
 | `entobi denetle dosya.ent` | yalnız hataları denetler |
 | `entobi denetle --güvensiz dosya.ent` | `güvensiz` gerekçelerini yerleriyle listeler |

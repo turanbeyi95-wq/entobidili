@@ -1,0 +1,9 @@
+// Hedefi de işleneni de aynı değişken olan toplama taşınca iletide eski değer yazılır.
+fonksiyon katla(b: tam) -> tam
+    değişken n = b
+    döngü n > 0 iken
+        n = n + n
+    son
+    döndür n
+son
+yaz(katla(3))

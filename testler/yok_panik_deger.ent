@@ -1,0 +1,32 @@
+// `a ?? panik(…)`: sağ yanın tipi yoktur, sonuç soldan gelir. Yerel derlemede yanlış değer ya da çökme veriyordu.
+yapı Kişi
+    ad: metin
+    yaş: tam = 7
+son
+
+fonksiyon bul(n: tam) -> Kişi?
+    döndür eğer n < 0 ise yok yoksa Kişi("T{n}") son
+son
+
+fonksiyon döndüren(n: tam) -> Kişi
+    döndür bul(n) ?? panik("yok")
+son
+
+fonksiyon yerelde(n: tam)
+    sabit k = bul(n) ?? panik("yok")
+    yaz("ad: {k.ad}", k)
+son
+
+yerelde(3)                                              //> ad: T3 Kişi(ad: "T3", yaş: 7)
+yaz(döndüren(4))                                        //> Kişi(ad: "T4", yaş: 7)
+yaz((bul(5) ?? panik("yok")).ad)                        //> T5
+yaz([bul(6) ?? panik("yok")])                           //> [Kişi(ad: "T6", yaş: 7)]
+yaz([1, 2].al(1) ?? panik("yok"), [1.5].al(0) ?? panik("yok"), ["a"].al(0) ?? panik("yok"))     //> 2 1.5 a
+yaz([[1, 2]].al(0) ?? panik("yok"))                     //> [1, 2]
+yaz([12.50<TL>].al(0) ?? panik("yok"))                  //> 12.50 TL
+değişken g = Kişi("g")
+g = bul(8) ?? panik("yok")
+g.ad = ["z"].al(0) ?? panik("yok")
+yaz(g)                                                  //> Kişi(ad: "z", yaş: 7)
+yerelde(-1)
+//! hata: panik: yok

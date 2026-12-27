@@ -5,6 +5,7 @@
 
 use super::ara::{Bin, Bit, Lower, Op, Piece, V};
 use super::deger::{INPUT, Loc, Rt};
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::kutuphane::uygulama::OKU_UTF8;
 use crate::tip::E;
@@ -86,7 +87,7 @@ impl Lower<'_> {
         let (to, free) = (self.calc(Bin::Add, b, n), self.calc(Bin::Sub, size, n));
         let free = self.calc(Bin::Sub, free, V::K(8));
         self.put(Op::Flush); // yalnız beklenecekse
-        self.put(Op::Syscall(got, 0, vec![V::K(0), to, free])); // read
+        self.put(Op::Syscall(got, Sys::Read, vec![V::K(0), to, free]));
         self.put(Op::Br(Cc::Le, V::R(got), V::K(0), last));
         let n = self.calc(Bin::Add, n, V::R(got));
         self.store(end, n);

@@ -1,0 +1,8 @@
+// Tek satırlık 'yoksa eğer' zinciri tek 'son' ile kapanır; fazlası, boşta kalan 'son'un satırında değil kendi yerinde gösterilir.
+fonksiyon f(a: mantık, b: mantık) -> tam
+    sabit x = eğer a ise 1 yoksa eğer b ise 2 yoksa 3 son son
+    döndür x
+son
+//! hata sayısı: 1
+//! hata: 'eğer' bir önceki 'son' ile kapandı; bu, dıştaki bloğu kapatıyor
+//! hata: ikinci 'son'u silin

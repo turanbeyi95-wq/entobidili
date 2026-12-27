@@ -528,7 +528,7 @@ impl Checker {
             Ty::Struct(id) | Ty::Bits(id, _) => {
                 let s = &self.structs[*id as usize];
                 user(&s.methods);
-                for (i, (n, ft)) in s.fields.iter().enumerate() {
+                for (i, (n, ft)) in s.fields.iter().enumerate().filter(|_| !s.is_set()) {
                     if !self.member_hidden(s.module, s.field_public.get(i).copied().unwrap_or(true)) {
                         out.push(Candidate { label: n.clone(), kind: Kind::Field, detail: self.tn(ft), chained: false, to: place(n) });
                     }

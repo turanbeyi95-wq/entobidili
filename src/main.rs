@@ -4,6 +4,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use entobi::surucu::{self, RunError, Session};
+use entobi::yerel::Target;
 use entobi::{SURUM, cozumleyici, sozcuk};
 
 const YARDIM: &str = "\
@@ -12,7 +13,8 @@ Entobi — Türkçe programlama dili
 Kullanım:
   entobi <dosya.ent> [argümanlar]      programı çalıştırır
   entobi çalıştır <dosya.ent> [...]    programı çalıştırır
-  entobi derle <dosya.ent> [-o çıktı]  tek başına çalışan program üretir (x86-64 Linux)
+  entobi derle <dosya.ent> [-o çıktı]  tek başına çalışan program üretir (Linux)
+                                       (--hedef arm64 | x86-64: işlemcisi; yoksa bu bilgisayarınki)
   entobi derle --çekirdek <dosya.ent>  işletim sistemi olmadan açılan program üretir
   entobi denetle <dosya.ent>           yalnız hataları denetler, çalıştırmaz
                                        (--güvensiz: ham bellek gerekçelerini yerleriyle listeler)
@@ -88,8 +90,8 @@ fn real_main() -> i32 {
             None => usage("dosyayı yazın: entobi düzelt program.ent"),
         },
         Some("biçimle" | "bicimle") if args.get(1).map(|s| s.as_str()) == Some("--stdin") => format_stdin(),
-        Some("biçimle" | "bicimle") => match args.get(1) {
-            Some(f) => format_file(Path::new(f), &args[2..], color),
+        Some("biçimle" | "bicimle") => match args[1..].iter().find(|a| !a.starts_with("--")) {
+            Some(f) => format_file(Path::new(f), &args[1..], color),
             None => usage("dosyayı yazın: entobi biçimle program.ent"),
         },
         Some("sürüm" | "surum" | "--sürüm" | "--version" | "-v") => {
@@ -106,9 +108,9 @@ fn real_main() -> i32 {
     code
 }
 
-/// `entobi derle [--çekirdek] dosya.ent [-o çıktı]`; `-o` dosyadan önce de yazılabilir.
+/// `entobi derle [--çekirdek] [--hedef işlemci] dosya.ent [-o çıktı]`; `-o` dosyadan önce de yazılabilir.
 fn build_cmd(rest: &[String], color: bool) -> i32 {
-    let (mut file, mut out, mut kernel) = (None, None, false);
+    let (mut file, mut out, mut kernel, mut target) = (None, None, false, None);
     let mut it = rest.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -118,6 +120,13 @@ fn build_cmd(rest: &[String], color: bool) -> i32 {
                 _ => return usage("'-o' ardından çıktı adını yazın: entobi derle program.ent -o çıktı"),
             },
             "--çekirdek" => kernel = true,
+            "--hedef" if target.is_some() => return usage("'--hedef' iki kez yazıldı"),
+            "--hedef" => match it.next().map(String::as_str) {
+                Some("x86-64") => target = Some(Target::X86),
+                Some("arm64") => target = Some(Target::Arm),
+                Some(x) => return usage(&format!("bilinmeyen hedef '{x}'; hedefler: x86-64, arm64")),
+                None => return usage("'--hedef' ardından işlemciyi yazın: x86-64 ya da arm64"),
+            },
             x if x.starts_with('-') => return usage(&format!("bilinmeyen bayrak '{x}'")),
             _ if file.is_some() => {
                 return usage(&format!("fazladan argüman '{a}': tek dosya derlenir, programın argümanları çalıştırırken verilir"));
@@ -125,8 +134,13 @@ fn build_cmd(rest: &[String], color: bool) -> i32 {
             _ => file = Some(Path::new(a)),
         }
     }
+    if kernel && target == Some(Target::Arm) {
+        return usage("'--çekirdek' yalnız x86-64 içindir");
+    }
+    let host = if cfg!(target_arch = "aarch64") && !kernel { Target::Arm } else { Target::X86 };
+    let target = target.unwrap_or(host);
     match file {
-        Some(f) => surucu::build_file(f, out, kernel, color),
+        Some(f) => surucu::build_file(f, out, kernel, target, color),
         None => usage("derlenecek dosyayı yazın: entobi derle program.ent"),
     }
 }

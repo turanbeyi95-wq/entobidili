@@ -359,12 +359,18 @@ impl Vm {
         for i in self.prog.loaded..self.prog.chunks.len() {
             let chunk = &self.prog.chunks[i];
             validate(chunk, |f| self.prog.chunks.get(f as usize).is_some_and(|c| c.two_channel));
-            if chunk.str_consts.is_empty() {
+            if chunk.str_consts.is_empty() && chunk.tables.is_empty() {
                 continue;
             }
             let mut c = (**chunk).clone_shallow();
             for (k, s) in &c.str_consts {
                 let h = self.heap.new_str(s.to_string());
+                self.pinned.push(h);
+                c.consts[*k as usize] = h;
+            }
+            for (k, t) in &c.tables {
+                let h = self.heap.alloc(Obj::Array(t.to_vec()));
+                self.heap.share(h);
                 self.pinned.push(h);
                 c.consts[*k as usize] = h;
             }
@@ -821,6 +827,18 @@ impl Vm {
             RtTy::Struct(_) | RtTy::Iface(_) | RtTy::Enum(_) => match self.heap.get(v) {
                 Obj::Struct { ty: sid, fields } => {
                     let st = &self.prog.structs[*sid as usize];
+                    if st.set {
+                        let RtTy::Map(kt, _) = self.prog.types[st.fields[0].1 as usize] else { return };
+                        out.push_str("küme([");
+                        for (i, (k, _)) in self.heap.map(fields[0]).entries.iter().flatten().enumerate() {
+                            if i > 0 {
+                                out.push_str(", ");
+                            }
+                            self.fmt_rec(*k, kt, out, true, depth + 1, path);
+                        }
+                        out.push_str("])");
+                        return;
+                    }
                     out.push_str(&st.name);
                     out.push('(');
                     let mut first = true;
@@ -1878,6 +1896,7 @@ impl Chunk {
             capture_regs: self.capture_regs.clone(),
             source: self.source,
             str_consts: self.str_consts.clone(),
+            tables: self.tables.clone(),
             two_channel: self.two_channel,
         }
     }

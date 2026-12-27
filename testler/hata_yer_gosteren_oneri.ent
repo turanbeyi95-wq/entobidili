@@ -1,0 +1,11 @@
+// Entobi bilen birinin de düştüğü yazımlar: ileti doğru biçimi söyler.
+fonksiyon f(h: harita<metin, tam>) -> tam
+    sabit a = h.al("k") ?? (döndür -1)
+    döndür a
+son
+yaz((1 == 2) == değil doğru)
+yaz(dur)
+//! hata sayısı: 3
+//! hata: ayraçsız yazın: ... ?? döndür
+//! hata: eşit olmamak için: a != b
+//! hata: değer yoksa çıkmak için: sabit y = x ?? dur

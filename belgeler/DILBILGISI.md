@@ -30,6 +30,7 @@ Her zaman en uzun simge okunur (`<<=` tek simgedir). Ayrıcası: `>>` ve `>>=` s
 
 - `AD`: harf ya da `_` ile başlar; harf, rakam ve `_` ile sürer; ayrılmış sözcük değildir.
 - `TAM`: `42`, `1_000`, `0xff`, `0b101`. `BÜYÜKTAM`: `tam` tipine sığmayıp `doğal64` tipine sığan sayı.
+- `HARF`: `'a'`: tek tırnak arasında, satır sonu ve `'` dışında tek harf ya da tek kaçış (metindekiler ve `\'`). Değeri harfin kodudur (sayı).
 - `ONDALIK`: `3.14`, `1e-9`. Noktanın iki yanında da rakam olur. Sayının hemen ardından harf gelemez.
 - `METİN`: `"…"`; satır sonu içerebilir. Kaçışlar: `\n \t \r \0 \\ \" \{ \}` ve `\u{1F600}`.
 - `METİNBAŞI`, `METİNORTASI`, `METİNSONU`: içinde ifade olan metnin parçaları: `"a = {a}, b = {b}."` → `"a = {`, `}, b = {`, `}."`.
@@ -70,7 +71,7 @@ döngü        = "döngü" ( &boş blok | ifade "iken" blok ) "son"
 gezinme      = "her" ( AD "," [ 'değiştir' &AD ] AD | [ 'değiştir' &AD ] AD ) ifade "içinde" blok "son"
 dönüş        = "döndür" ( &( boş | "son" | "yoksa" ) | ifade )
 sözleşme     = ( 'ister' | 'sağlar' ) &sözBaşı ifade
-sözBaşı      = AD | TAM | ONDALIK | METİN | "değil" | "doğru" | "yanlış" | "öz" | "eğer" | ARALIK "("
+sözBaşı      = AD | TAM | HARF | ONDALIK | METİN | "değil" | "doğru" | "yanlış" | "öz" | "eğer" | ARALIK "("
 içeAlma      = "kullan" ( METİN | AD { "/" AD } ) [ 'olarak' AD ]
 eskiDene     = "dene" &SATIR blok "yakala" [ AD ] blok "son"
 işlem        = !( "eğer" | "eşle" ) ( hedef atama ifade | ifade )
@@ -181,7 +182,7 @@ tipDeğerleri = "<" tip ">" &"(" | &( tipGibi "(" ) "<" tip { "," tip } ">"
 tipGibi      = "<" { tipGibi | 'ondalık' birim | AD &"." | TİPADI | TAM | "." | "?" | "->" | "," | "(" | ")" | "fonksiyon" | "yok" | "fırlatır" } ">"
 
 birincil     = ( 'bellek' | 'aygıt' ) "<" tip ">" "(" değerler
-             | TAM | BÜYÜKTAM | ONDALIK | metin | "doğru" | "yanlış" | "yok" | "öz"
+             | TAM | BÜYÜKTAM | HARF | ONDALIK | metin | "doğru" | "yanlış" | "yok" | "öz"
              | !( 'başlat' AD ) AD [ tipDeğerleri ]
              | "(" S ifade S ")"
              | "[" S ( ":" S "]" | "]" | harita | doldurma | dizi )

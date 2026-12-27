@@ -9,6 +9,7 @@
 
 use super::ara::{Bin, Lower, Op, Piece, V};
 use super::deger::{Loc, Rt, TRACES};
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::hata::Span;
 use crate::tip::*;
@@ -331,7 +332,7 @@ impl Lower<'_> {
         self.put(Op::Wrap(Bin::Add, p, s, V::K(8)));
         self.put(Op::Label(top));
         let got = self.tmp();
-        self.put(Op::Syscall(got, 1, vec![V::K(2), V::R(p), V::R(n)]));
+        self.put(Op::Syscall(got, Sys::Write, vec![V::K(2), V::R(p), V::R(n)]));
         self.put(Op::Br(Cc::Le, V::R(got), V::K(0), end));
         self.step(p, V::R(got));
         self.put(Op::Wrap(Bin::Sub, n, V::R(n), V::R(got)));

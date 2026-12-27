@@ -17,6 +17,7 @@
 
 use super::ara::{Bin, Bit, Lower, Op, Piece, V};
 use super::deger::*;
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::kutuphane::imzalar::Native;
 use crate::tip::*;
@@ -31,7 +32,6 @@ const SMALL: i64 = 4096;
 const ROW: i64 = 32;
 /// Sonra bırakılacak: [tutamaç][bırakma yordamı].
 const LATER: i64 = 16;
-const FUTEX: i64 = 202;
 
 /// Bu fonksiyonda başlatılmış görevin sonucunun tipi ve adı (`Lower::tasks`).
 #[derive(Clone)]
@@ -203,10 +203,11 @@ impl Lower<'_> {
     fn join(&mut self, t: V) {
         let (top, end, d) = (self.label(), self.label(), self.tmp());
         self.put(Op::Label(top));
-        let tid = self.load(Loc::Mem(t, 0).at(TID));
+        let (at, tid) = (self.addr(Loc::Mem(t, 0).at(TID)), self.tmp());
+        self.put(Op::LoadAcquire(tid, at));
+        let tid = V::R(tid);
         self.put(Op::Br(Cc::E, tid, V::K(0), end));
-        let at = self.addr(Loc::Mem(t, 0).at(TID));
-        self.put(Op::Syscall(d, FUTEX, vec![at, V::K(0), tid, V::K(0)]));
+        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(0), tid, V::K(0)]));
         self.put(Op::Jmp(top));
         self.put(Op::Label(end));
     }
@@ -346,14 +347,14 @@ impl Lower<'_> {
         self.put(Op::Label(wait));
         self.put(Op::Xchg(d, at, V::K(2)));
         self.put(Op::Br(Cc::E, V::R(d), V::K(0), mine));
-        self.put(Op::Syscall(d, FUTEX, vec![at, V::K(0), V::K(2), V::K(0)]));
+        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(0), V::K(2), V::K(0)]));
         self.put(Op::Jmp(wait));
         self.put(Op::Label(mine));
         let (v, bad) = self.rt2(Rt::ReadLine, vec![]);
         let free = self.label();
         self.put(Op::Xchg(d, at, V::K(0)));
         self.put(Op::Br(Cc::Ne, V::R(d), V::K(2), free));
-        self.put(Op::Syscall(d, FUTEX, vec![at, V::K(1), V::K(1), V::K(0)]));
+        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(1), V::K(1), V::K(0)]));
         self.put(Op::Label(free));
         self.put(Op::Ret(v, bad));
     }

@@ -696,6 +696,14 @@ impl Lower<'_> {
                 }
                 let l = self.read_operand(o, &[i]);
                 let v = self.expr(i);
+                // Sabit tablonun boyu bellidir: sığdığı kanıtlı sıra denetlenmez (`t[(c ^ b) & 0xff]`, 256 öğe).
+                if let EK::Local(id) = o.kind
+                    && self.table_len.get(&id).is_some_and(|n| most(i).is_some_and(|m| m < *n))
+                {
+                    let (base, t) = (self.load(l), self.tmp());
+                    self.at_index(t, base, v, self.size(&e.ty));
+                    return self.cell(&e.ty, V::R(t), 0);
+                }
                 let line = self.line(e.span);
                 self.elem(l, v, &e.ty, line)
             }
@@ -956,6 +964,14 @@ impl Lower<'_> {
 
     /// `sabit y = tablo[k]`: yalnız okunan yerel, kaynağı değişmiyorsa kopyalanmaz; adı kaynağın yeridir (`erisim::Lends`).
     pub fn lend(&mut self, id: LocalId, e: &E, rest: &[S]) -> bool {
+        if let Some(t) = self.table_bytes(e)
+            && self.lends.lend_table(id)
+        {
+            self.table_len.insert(id, t.1 as i64);
+            let l = self.table(&e.ty, t);
+            self.places.insert(id, l);
+            return true;
+        }
         // Küçük, belleği olmayan değer kopyayla yazmaçta kalır; o daha hızlıdır.
         if self.scalar(&e.ty) && e.ty != Ty::Str || self.handles(&e.ty).is_empty() && self.words(&e.ty) <= 8 {
             return false;
@@ -984,6 +1000,27 @@ impl Lower<'_> {
             }
         };
         true
+    }
+
+    /// Sabit tablonun bellekteki baytları ve öğe sayısı.
+    fn table_bytes(&self, e: &E) -> Option<(Vec<u8>, usize)> {
+        let xs = crate::erisim::table_items(e)?;
+        let n = self.size(&Self::item_of(&e.ty)) as usize;
+        Some((xs.iter().flat_map(|v| v.to_le_bytes().into_iter().take(n)).collect(), xs.len()))
+    }
+
+    /// Sabit tablonun yeri: bırakılmayan bölgede adres, uzunluk, sığa 0.
+    fn table(&mut self, t: &Ty, (bytes, n): (Vec<u8>, usize)) -> Loc {
+        let k = self.tables.iter().position(|x| *x == bytes).unwrap_or_else(|| {
+            self.tables.push(bytes);
+            self.tables.len() - 1
+        });
+        let (l, p) = (self.bare_region(t), self.tmp());
+        self.put(Op::Items(p, k as u32));
+        self.store(l, V::R(p));
+        self.store(l.at(1), V::K(n as i64));
+        self.store(l.at(2), V::K(0));
+        l
     }
 
     /// Okununca geçici bölgeye değil kaynağın kendisine varan yer mi? Kopyasız değerin parçası, o kapanınca gideceği için sayılmaz.
@@ -2006,6 +2043,33 @@ impl Lower<'_> {
         });
         self.put(Op::Ret(V::K(1), V::K(0)));
         self.put(Op::Label(no));
+    }
+}
+
+/// Tam sayı ifadesi hiçbir zaman eksi değilse alabileceği en büyük değere bir üst sınır.
+fn most(e: &E) -> Option<i64> {
+    let by_type = match &e.ty {
+        Ty::Num(n) if !n.signed() && n.bits() < 64 => Some((1 << n.bits()) - 1),
+        _ => None,
+    };
+    let own = match &e.kind {
+        EK::Int(v) if *v >= 0 => Some(*v),
+        // Eksi olmayan maske işareti de siler.
+        EK::Bin(IrBin::BitAnd, a, b) => match (most(a), most(b)) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        },
+        EK::Bin(IrBin::Shr | IrBin::ShrU, a, k) => match k.kind {
+            EK::Int(k @ 0..64) => most(a).map(|m| m >> k),
+            _ => None,
+        },
+        EK::Bin(IrBin::AddInt, a, b) => most(a).zip(most(b)).and_then(|(a, b)| a.checked_add(b)),
+        EK::Fit(x) => most(x),
+        _ => None,
+    };
+    match (own, by_type) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
     }
 }
 

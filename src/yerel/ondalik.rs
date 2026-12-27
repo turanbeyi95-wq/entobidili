@@ -165,26 +165,23 @@ impl Lower<'_> {
             }
             OndTam | OndYuvarla | OndTaban | OndTavan => {
                 let x = self.expr(&args[0]);
-                let (y, d) = (self.tmp_of(&Ty::Float), self.tmp());
-                // roundsd kipi: 1 aşağı, 2 yukarı, 3 sıfıra doğru.
-                let (from, mode) = match n {
-                    OndTaban => (x, 1),
-                    OndTavan => (x, 2),
-                    OndTam => (x, 3),
+                let d = self.tmp();
+                let from = match n {
+                    OndTaban | OndTavan | OndTam => x,
                     // Yarım sıfırdan uzağa: 0,5'ten küçük en büyük sayı eklenip kesilir (0,49999999999999994 → 0 kalır).
                     _ => {
                         let (s, h) = (self.bit(Bit::And, x, SIGN), self.tmp_of(&Ty::Float));
                         let half = self.bit(Bit::Or, s, num(0.499_999_999_999_999_94));
                         self.put(Op::FBin(FBin::Add, h, x, half));
-                        (V::R(h), 3)
+                        V::R(h)
                     }
                 };
-                self.put(Op::FRound(mode, y, from));
-                self.put(Op::F2I(d, V::R(y)));
+                // Sıfıra doğru keser.
+                self.put(Op::F2I(d, from));
                 // İşlemci sığmayan değerde en küçük tamı verir: yalnız o zaman nedenine bakılır.
                 let (ok, big) = (self.label(), self.label());
                 self.put(Op::Br(Cc::Ne, V::R(d), SIGN, ok));
-                self.put(Op::FBr(FCc::Eq, V::R(y), num(i64::MIN as f64), true, ok));
+                self.put(Op::FBr(FCc::Eq, from, num(i64::MIN as f64), true, ok));
                 let a = self.tmp_of(&Ty::Float);
                 self.put(Op::FAbs(a, x));
                 self.put(Op::FBr(FCc::Lt, V::R(a), num(f64::INFINITY), true, big));
@@ -196,7 +193,16 @@ impl Lower<'_> {
                 let text = vec![self.float_piece(x), self.lit(tip)];
                 self.put(Op::Panic(text, line));
                 self.put(Op::Label(ok));
-                V::R(d)
+                // Kesilen değer yanlış yanda kaldıysa bir düzeltilir. 2^52'den sonra kesir yoktur, küçüğünde geri çevirme kesindir.
+                // (`roundsd` SSE4.1 ister; bu yol her x86-64'te çalışır.)
+                if matches!(n, OndTam | OndYuvarla) {
+                    return Some(V::R(d));
+                }
+                let (back, off, r) = (self.int_to_float(V::R(d)), self.tmp(), self.tmp());
+                let (lo, hi, op) = if n == OndTaban { (x, back, Bin::Sub) } else { (back, x, Bin::Add) };
+                self.put(Op::FSet(FCc::Lt, off, lo, hi));
+                self.put(Op::Wrap(op, r, V::R(d), V::R(off)));
+                V::R(r)
             }
             _ => return None,
         })

@@ -6,13 +6,12 @@
 //! Okunan yerde o değer yoksa atama yanlıştır.
 
 use super::ara::{Func, Op, V};
-use super::x86::R;
-use super::yazmac::{Alloc, F_VOLATILE, VOLATILE, blocks, clobbers, index, is_saved, visit, visit_mut};
+use super::yazmac::{Alloc, Reg, RegSet, blocks, clobbers, index, visit, visit_mut};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Place {
-    Reg(R),
+    Reg(Reg),
     Slot(u32),
     /// Parametrenin çağıranın çerçevesindeki yeri.
     Home(u32),
@@ -25,6 +24,7 @@ struct Check<'a> {
     old: &'a Func,
     new: &'a Func,
     al: &'a Alloc,
+    set: &'a RegSet,
     /// Önceki kodda silinen komutlar.
     dead: &'a [bool],
     /// Önceki komutun sonraki koddaki sırası.
@@ -97,11 +97,11 @@ impl Check<'_> {
             }
             Ok(())
         };
-        // Bu komutlar işlenenlerini sırayla rdi'ye ve rsi'ye yükler: sonraki işlenen öncekinin yükleneceği yazmaçta duramaz.
+        // Bu komutlar işlenenlerini sırayla `args`a yükler: sonraki işlenen öncekinin yükleneceği yazmaçta duramaz.
         if matches!(now, Op::MoveMem(..) | Op::MoveBytes(..) | Op::Munmap(..) | Op::Mremap(..)) {
             for (k, (v, _)) in nr.iter().enumerate() {
                 if let V::R(r) = v
-                    && [R::Di, R::Si].iter().take(k).any(|x| self.place(*r) == Place::Reg(*x))
+                    && self.set.args.iter().take(k).any(|x| self.place(*r) == Place::Reg(*x))
                 {
                     return Err(format!("{k}. işlenen yüklenmeden eziliyor"));
                 }
@@ -109,7 +109,7 @@ impl Check<'_> {
         }
         read(s, false)?;
         if clobbers(op) {
-            Self::lose(s, |p| matches!(p, Place::Reg(r) if VOLATILE.contains(r) || F_VOLATILE.contains(r)));
+            Self::lose(s, |p| matches!(p, Place::Reg(r) if self.set.volatile.contains(r) || self.set.f_volatile.contains(r)));
         }
         read(s, true)?;
         for (k, (a, b)) in ow.iter().zip(&nw).enumerate() {
@@ -147,7 +147,7 @@ impl Check<'_> {
             }
         }
         for r in al.reg.iter().flatten() {
-            if is_saved(*r) && !new.is_main && !al.saved.contains(r) {
+            if self.set.is_saved(*r) && !new.is_main && !al.saved.contains(r) {
                 return Err(format!("{r:?} korunmuyor"));
             }
         }
@@ -245,7 +245,7 @@ impl Check<'_> {
 }
 
 /// `old`: atamadan önceki kod; `dead`: ondan silinen komutlar.
-pub fn check(old: &Func, new: &Func, al: &Alloc, dead: &[bool]) {
+pub fn check(old: &Func, new: &Func, al: &Alloc, dead: &[bool], set: &RegSet) {
     let mut n = 0;
     let at = dead.iter().map(|d| if *d { n } else { (n, n += 1).0 }).collect();
     let mut pinned = vec![false; (old.regs + old.fixed) as usize];
@@ -258,7 +258,7 @@ pub fn check(old: &Func, new: &Func, al: &Alloc, dead: &[bool]) {
             }
         }
     }
-    if let Err(e) = (Check { old, new, al, dead, at, pinned }).run() {
+    if let Err(e) = (Check { old, new, al, set, dead, at, pinned }).run() {
         panic!("iç hata: yazmaç ataması yanlış ('{}'): {e}", old.name);
     }
 }
@@ -351,7 +351,8 @@ mod sinama {
         for _ in 0..6000 {
             let mut f = random(&mut r);
             let n = f.code.len();
-            let a = super::super::yazmac::checked(&mut f);
+            super::super::yazmac::checked(&mut f.clone(), &super::super::yazmac::ARM);
+            let a = super::super::yazmac::checked(&mut f, &super::super::yazmac::X86);
             spilled += (a.slots > f.fixed) as usize;
             dropped += n - f.code.len();
         }

@@ -342,6 +342,8 @@ class U:
             lambda: f"kimlik({i(t, d - 1)})",
             lambda: f"seç({i('mantık', d - 1)}, {i(t, d - 1)}, {i(t, d - 1)})",
             lambda: f"({i(('?', t), d - 1)} ?? {i(t, d - 1)})" if t[0] != "?" else i(t, d - 1),
+            # Sağ yanın tipi yoktur: sonucunki soldan okunur (`panik` hiç çalışmaz, dizi doludur).
+            lambda: f"([{i(t, d - 1)}].al(0) ?? panik(\"boş\"))" if t[0] != "?" else i(t, d - 1),
             lambda: f"(at({r.randint(0, 4)}, {i(t, d - 1)}) yakala _ => {i(t, d - 1)})",
             lambda: f"(genelAt({r.randint(0, 6)}, {i(t, d - 1)}) yakala _ => {i(t, d - 1)})",
             lambda: f"{s.dolu(t, d)}[{r.choice(['0', '-1'])}]",

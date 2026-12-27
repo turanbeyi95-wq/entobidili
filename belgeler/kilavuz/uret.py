@@ -145,7 +145,7 @@ DENEME = {"ENTOBI_YEREL_DENETIM"}
 def cli_komutlari() -> tuple[list[list[str]], list[str]]:
     """main.rs → komut kümeleri (ilk ad asıl, diğerleri takma ad) ve bayraklar."""
     t = (KOK / "src/main.rs").read_text(encoding="utf-8")
-    govde = t[t.index("fn real_main") : t.index("fn usage")]
+    govde = t[t.index("fn real_main") : t.index("fn build_cmd")]
     kumeler: list[list[str]] = []
     for m in re.finditer(r'Some\(((?:"[^"]+"\s*\|?\s*)+)\)', govde):
         adlar = re.findall(r'"([^"]+)"', m.group(1))
@@ -239,6 +239,10 @@ def entobi_simgeleri(kod: str, anahtar: set[str]):
                     j += 1
             yield ("yorum", kod[i:j])
             i = j
+            continue
+        if m := re.compile(r"'(?:\\(?:[ntr0\\\"'{}]|u\{[0-9a-fA-F]+\})|[^'\\\n])'").match(kod, i):
+            yield ("sayı", m[0])
+            i = m.end()
             continue
         if c == '"':
             j = i + 1
@@ -768,7 +772,7 @@ def kapsam_denetle(kaynak: str, dugumler: list[Dugum], cal: Calistirici, anahtar
     bulunan, toplam = 0, 0
     giris_adlari = modul_adlari(KOK / "standart/giris.ent", hepsi_acik=True) + ["Hata", "neden", "iz"]
     for modul, adlar in [("giriş", giris_adlari)] + [
-        (p.stem, modul_adlari(p)) for p in sorted((KOK / "standart").glob("*.ent")) if p.stem not in ("giris", "sayi", "uclar", "para")
+        (p.stem, modul_adlari(p, hepsi_acik=p.stem == "kume")) for p in sorted((KOK / "standart").glob("*.ent")) if p.stem not in ("giris", "sayi", "uclar", "para")
     ]:
         kod = bolge_kodu(f"modül-{modul}")
         for a in adlar:

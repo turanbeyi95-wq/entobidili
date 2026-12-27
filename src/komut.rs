@@ -670,6 +670,8 @@ pub struct Chunk {
     pub source: u32,
     /// Yükleme anında yığına yerleştirilecek metin sabitleri: (sabit sırası, metin).
     pub str_consts: Vec<(u16, std::sync::Arc<str>)>,
+    /// Yükleme anında yığına yerleştirilecek sabit tablolar: paylaşılmış işaretli dizi, yazan kopyasını alır.
+    pub tables: Vec<(u16, std::sync::Arc<[u64]>)>,
     /// İki kanallı döner mi (RetOk/RetErr)? Çağıranın Call'ından sonra Jmp olmalı (vm::validate denetler).
     pub two_channel: bool,
 }

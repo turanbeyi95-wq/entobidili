@@ -9,24 +9,13 @@
 
 use super::ara::{Bin, Bit, Lower, Op, V};
 use super::deger::{Dest, Loc, NET, Rt};
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::kutuphane::ag::*;
 use crate::kutuphane::imzalar::Native;
 use crate::tip::*;
 
 // Linux x86-64 sistem çağrıları.
-const CLOSE: i64 = 3;
-const POLL: i64 = 7;
-const SOCKET: i64 = 41;
-const SENDTO: i64 = 44;
-const RECVFROM: i64 = 45;
-const SHUTDOWN: i64 = 48;
-const BIND: i64 = 49;
-const LISTEN: i64 = 50;
-const GETSOCKNAME: i64 = 51;
-const SETSOCKOPT: i64 = 54;
-const CLOCK_GETTIME: i64 = 228;
-const ACCEPT4: i64 = 288;
 const EAGAIN: i64 = 11;
 const EACCES: i64 = 13;
 const EPERM: i64 = 1;
@@ -161,13 +150,13 @@ impl Lower<'_> {
     }
 
     fn option(&mut self, fd: V, name: i64, at: V, size: i64) {
-        self.sys(SETSOCKOPT, vec![fd, V::K(1), V::K(name), at, V::K(size)]);
+        self.sys(Sys::Setsockopt, vec![fd, V::K(1), V::K(name), at, V::K(size)]);
     }
 
     /// (sunucu, hata kodu)
     pub fn net_listen_body(&mut self, port: V) {
         let (code, fail, close) = (self.tmp(), self.label(), self.label());
-        let fd = self.sys_ok(SOCKET, vec![V::K(2), V::K(1 | CLOEXEC | NONBLOCK), V::K(0)], code, fail);
+        let fd = self.sys_ok(Sys::Socket, vec![V::K(2), V::K(1 | CLOEXEC | NONBLOCK), V::K(0)], code, fail);
         let l = self.scratch(3);
         let at = self.addr(l);
         // SO_REUSEADDR: yeniden başlatılan sunucu, kapanmakta olan eski bağlantılar yüzünden "port kullanımda" demesin.
@@ -178,11 +167,11 @@ impl Lower<'_> {
         let name = self.calc(Bin::Add, p, V::K(i64::from_le_bytes([2, 0, 0, 0, 127, 0, 0, 1])));
         self.store(l, name);
         self.store(l.at(1), V::K(0));
-        self.sys_ok(BIND, vec![fd, at, V::K(16)], code, close);
-        self.sys_ok(LISTEN, vec![fd, V::K(4096)], code, close);
+        self.sys_ok(Sys::Bind, vec![fd, at, V::K(16)], code, close);
+        self.sys_ok(Sys::Listen, vec![fd, V::K(4096)], code, close);
         self.store(l.at(2), V::K(16));
         let size = self.addr(l.at(2));
-        self.sys_ok(GETSOCKNAME, vec![fd, at, size], code, close);
+        self.sys_ok(Sys::Getsockname, vec![fd, at, size], code, close);
         let w = self.load(l);
         let w = self.bit(Bit::Shr, w, V::K(16));
         let w = self.bit(Bit::And, w, V::K(0xffff));
@@ -198,7 +187,7 @@ impl Lower<'_> {
         self.store(all, s);
         self.put(Op::Ret(s, V::K(0)));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Label(fail));
         self.put(Op::Ret(V::K(0), V::R(code)));
     }
@@ -214,10 +203,25 @@ impl Lower<'_> {
     pub fn now(&mut self) -> V {
         let t = self.scratch(2);
         let at = self.addr(t);
-        self.sys(CLOCK_GETTIME, vec![V::K(1), at]);
+        self.sys(Sys::ClockGettime, vec![V::K(1), at]);
         let (s, n) = (self.load(t), self.load(t.at(1)));
         let (s, n) = (self.calc(Bin::Mul, s, V::K(1000)), self.calc(Bin::Div, n, V::K(1_000_000)));
         self.calc(Bin::Add, s, n)
+    }
+
+    /// Olay bekler: en çok `ms` milisaniye, eksiyse süresiz.
+    pub fn poll(&mut self, list: V, n: V, ms: V) -> V {
+        let (t, at, go) = (self.scratch(2), self.tmp(), self.label());
+        self.put(Op::Mov(at, V::K(0)));
+        self.put(Op::Br(Cc::Lt, ms, V::K(0), go));
+        let (s, rest) = (self.calc(Bin::Div, ms, V::K(1000)), self.calc(Bin::Mod, ms, V::K(1000)));
+        self.store(t, s);
+        let ns = self.calc(Bin::Mul, rest, V::K(1_000_000));
+        self.store(t.at(1), ns);
+        let p = self.addr(t);
+        self.put(Op::Mov(at, p));
+        self.put(Op::Label(go));
+        self.sys(Sys::Ppoll, vec![list, n, V::R(at), V::K(0), V::K(0)])
     }
 
     fn conn(&mut self, s: V, i: V) -> V {
@@ -234,7 +238,7 @@ impl Lower<'_> {
 
     pub fn net_close_body(&mut self, c: V) {
         let fd = self.load(Loc::Mem(c, C_FD));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.free_buf(c);
         self.store(Loc::Mem(c, C_STATE), V::K(EMPTY));
     }
@@ -252,7 +256,7 @@ impl Lower<'_> {
     /// Bağlantıdan okur; veri geldiyse bayt sayısı. Şimdilik veri yoksa `later`e, bağlantı bittiyse `gone`a.
     fn receive(&mut self, c: V, to: V, room: V, later: u32, gone: u32) -> V {
         let fd = self.load(Loc::Mem(c, C_FD));
-        let n = self.sys(RECVFROM, vec![fd, to, room, V::K(DONTWAIT), V::K(0), V::K(0)]);
+        let n = self.sys(Sys::Recvfrom, vec![fd, to, room, V::K(DONTWAIT), V::K(0), V::K(0)]);
         self.put(Op::Br(Cc::E, n, V::K(-EAGAIN), later));
         self.put(Op::Br(Cc::Le, n, V::K(0), gone));
         n
@@ -262,7 +266,7 @@ impl Lower<'_> {
     pub fn net_accept_body(&mut self, s: V, now: V) {
         let (none, i, top, look, take, old) = (self.label(), self.tmp(), self.label(), self.label(), self.label(), self.tmp());
         let l = self.load(Loc::Mem(s, FD));
-        let fd = self.sys(ACCEPT4, vec![l, V::K(0), V::K(0), V::K(CLOEXEC)]);
+        let fd = self.sys(Sys::Accept4, vec![l, V::K(0), V::K(0), V::K(CLOEXEC)]);
         self.put(Op::Br(Cc::Lt, fd, V::K(0), none));
         // SO_SNDTIMEO: okumayan istemci yazmayı en çok bu kadar bekletir.
         let t = self.scratch(2);
@@ -414,7 +418,7 @@ impl Lower<'_> {
         self.put(Op::Jmp(built));
 
         self.put(Op::Label(sleep));
-        self.sys(POLL, vec![polls, V::K(SLOTS + 1), V::R(wait)]);
+        self.poll(polls, V::K(SLOTS + 1), V::R(wait));
         let now = self.now();
         let r = self.load(Loc::Mem(polls, 0));
         let r = self.bit(Bit::Shr, r, V::K(48));
@@ -568,7 +572,7 @@ impl Lower<'_> {
         self.put(Op::Label(top));
         self.put(Op::Br(Cc::E, V::R(p), end, done));
         let left = self.calc(Bin::Sub, end, V::R(p));
-        let n = self.sys(SENDTO, vec![fd, V::R(p), left, flags, V::K(0), V::K(0)]);
+        let n = self.sys(Sys::Sendto, vec![fd, V::R(p), left, flags, V::K(0), V::K(0)]);
         self.put(Op::Br(Cc::Le, n, V::K(0), done));
         self.step(p, n);
         self.put(Op::Jmp(top));
@@ -585,7 +589,7 @@ impl Lower<'_> {
         self.put(Op::Label(send));
         self.rt(Rt::NetSend, vec![fd, head, V::R(flags)]);
         self.rt(Rt::NetSend, vec![fd, body, V::K(NOSIGNAL)]);
-        self.sys(SHUTDOWN, vec![fd, V::K(1)]);
+        self.sys(Sys::Shutdown, vec![fd, V::K(1)]);
     }
 
     pub fn net_reply_body(&mut self, s: V, i: V, head: V, body: V) {
@@ -628,7 +632,7 @@ impl Lower<'_> {
         self.put(Op::Jmp(close));
         self.put(Op::Label(done));
         let (fd, link) = (self.load(Loc::Mem(s, FD)), self.load(Loc::Mem(s, LINK)));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.store(all, link);
         self.put(Op::Munmap(s, V::K(SIZE)));
         self.put(Op::Jmp(top));

@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-IKILI = os.path.join(KOK, "target/release/entobi")
+IKILI = os.environ.get("ENTOBI") or os.path.join(KOK, "target/release/entobi")
 
 PROGRAM = r'''
 kullan standart/web
@@ -250,6 +250,31 @@ def senaryolar(s):
     return out
 
 
+# Yön ve satır işaretleri: günlüğü okuyanı yanıltır.
+GIZLI = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]")
+SATIR = re.compile(r"\S+ .* → \d{3} \(\d+ ms\)|  hata: .*")
+
+
+def gunluk_denetle(ss, r):
+    """Günlükte istek başına tek satır: yolda satır sonu, uçbirim komutu, yön işareti olsa da."""
+    kotu = 0
+    for s in ss:
+        once = len(s.gunluk); n = 200
+        for _ in range(n):
+            parca = [r.choice(["%0A", "%0D", "%1B[31m", "%C2%9B", "%E2%80%AE", "%E2%80%A8", "%5Cx0a", "%00", "%7F", "GET%20/x%20→%20200%20(0%20ms)", "ş", "a", "%F0%9F%98%80"]) for _ in range(r.randint(1, 5))]
+            s.gonder([f"GET /{''.join(parca)} HTTP/1.1\r\nHost: localhost\r\n\r\n".encode()])
+        time.sleep(0.3)
+        yeni = [x.rstrip("\n") for x in s.gunluk[once:]]
+        bozuk = [x for x in (y.rstrip("\n") for y in s.gunluk) if GIZLI.search(x) or not SATIR.fullmatch(x)]
+        istek = sum(not x.startswith("  ") for x in yeni)
+        if bozuk or not 0 < istek <= n:
+            kotu += 1
+            print("GÜNLÜK", s.ad, f"{n} istek, {istek} satır; bozuk {len(bozuk)}:", bozuk[:3])
+        else:
+            print(f"günlük ({s.ad}): {len(s.gunluk)} satır, {n} istekten {istek} satır, bozuk 0")
+    return kotu
+
+
 def main():
     adet, tohum = int(sys.argv[1]), int(sys.argv[2])
     karsi = sys.argv[sys.argv.index("--karsi") + 1] if "--karsi" in sys.argv else None
@@ -290,6 +315,7 @@ def main():
                             for s, x in zip(ss, y):
                                 print("  ", s.ad, x[:400])
             print(f"{adet} istek, fark {fark}; durumlar:", " ".join(f"{(k or b'-').decode('latin-1')}:{v}" for k, v in sorted(durum.items())))
+            fark += gunluk_denetle(ss, r)
             with ThreadPoolExecutor(len(ss)) as h:
                 sen = list(h.map(senaryolar, ss))
             for k, y in enumerate(zip(*sen)):

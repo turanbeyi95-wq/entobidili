@@ -65,7 +65,8 @@ cargo build --release
 
 ```sh
 entobi program.ent                  # çalıştır
-entobi derle program.ent            # tek başına çalışan program üret (x86-64 Linux)
+entobi derle program.ent            # tek başına çalışan program üret (Linux)
+entobi derle --hedef arm64 program.ent  # aynısı, Raspberry Pi ve telefon işlemcisi için
 entobi derle --çekirdek ornekler/cekirdek/merhaba.ent -o cekirdek  # işletim sistemi olmadan açılan program (QEMU)
 entobi denetle program.ent          # yalnız hata denetimi
 entobi sına testlerim/              # 'sına…' fonksiyonlarını test olarak çalıştır

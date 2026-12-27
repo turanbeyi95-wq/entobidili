@@ -7,6 +7,8 @@ mod acik_dosya;
 mod ag;
 mod ara;
 mod arayuz;
+mod arm64;
+mod arm_uret;
 mod atama_denetimi;
 mod aygit;
 mod bicim;
@@ -23,12 +25,14 @@ mod girdi;
 mod gorev;
 mod harita;
 mod klasor;
+mod kod;
 mod matematik;
 mod metin;
 mod odunc;
 mod ondalik;
 mod saat;
 mod sayi;
+mod sistem;
 mod soket;
 mod tekrar;
 mod uret;
@@ -40,6 +44,7 @@ mod yontem;
 use crate::denetci::Checker;
 use crate::hata::{Diagnostic, Source};
 use crate::tip::FuncId;
+pub use sistem::Target;
 use std::sync::Arc;
 
 /// Bellek denetim kipi (`ENTOBI_YEREL_DENETIM=1`, yalnız sınama): bırakılan bellek zehirlenir, sonda canlı parça kalırsa çıkış kodu 99.
@@ -61,7 +66,8 @@ pub fn compile(
     sources: &[Arc<Source>],
     mains: &[FuncId],
     console: Option<Console>,
+    target: Target,
 ) -> Result<Vec<u8>, Vec<(u32, Diagnostic)>> {
-    let mut prog = ara::lower(c, sources, mains, console)?;
-    Ok(uret::emit(&mut prog))
+    let mut prog = ara::lower(c, sources, mains, console, target)?;
+    Ok(uret::emit(&mut prog, target))
 }

@@ -56,6 +56,7 @@ impl Checker {
 fn literal(e: &Expr) -> Option<i64> {
     match &e.kind {
         ExprKind::Int(n) => Some(*n),
+        ExprKind::Char(c) => Some(*c as i64),
         ExprKind::Paren(x) => literal(x),
         ExprKind::Unary(UnOp::Neg, x) => literal(x).map(|n| -n),
         _ => None,

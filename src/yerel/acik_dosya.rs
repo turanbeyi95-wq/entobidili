@@ -3,15 +3,10 @@
 
 use super::ara::{Bin, Bit, Lower, Op, V};
 use super::deger::{Loc, Rt};
-use super::dosya::{BAD_PATH, CLOSE, FSTAT, FSYNC, OPEN, STAT_WORDS};
+use super::dosya::BAD_PATH;
+use super::sistem::{HERE, STAT_WORDS, Sys};
 use super::x86::Cc;
 
-const PREAD: i64 = 17;
-const PWRITE: i64 = 18;
-const TRUNCATE: i64 = 77;
-const FCHMOD: i64 = 91;
-const DUP3: i64 = 292;
-const FLOCK: i64 = 73;
 /// Tek sahipli, beklemeden.
 const LOCK_NOW: i64 = 2 | 4;
 const WOULD_BLOCK: i64 = 11;
@@ -41,18 +36,18 @@ impl Lower<'_> {
         self.put(Op::Mov(flags, V::K(CLOEXEC | 2 | 0x40 | 0x80)));
         self.put(Op::Mov(perm, V::K(0o600)));
         self.put(Op::Label(go));
-        let fd = self.sys_ok(OPEN, vec![p, V::R(flags), V::R(perm)], code, none);
+        let fd = self.open_ok(p, V::R(flags), V::R(perm), code, none);
         // Klasör okumak için açılabilir; dosya değildir.
         let st = self.scratch(STAT_WORDS);
         let st = self.addr(st);
         let close = self.label();
-        self.sys_ok(FSTAT, vec![fd, st], code, close);
+        self.sys_ok(Sys::Fstat, vec![fd, st], code, close);
         let kind = self.mode_kind(st);
         self.put(Op::Br(Cc::Ne, kind, V::K(DIR), plain));
         self.put(Op::Br(Cc::E, mode, V::K(4), plain));
         self.put(Op::Mov(code, V::K(IS_A_DIRECTORY)));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Jmp(none));
         self.put(Op::Label(plain));
         self.put(Op::Ret(fd, V::K(0)));
@@ -69,7 +64,7 @@ impl Lower<'_> {
         self.put(Op::Label(top));
         // Boş parçada da çağrılır: artık güvenilmeyen dosya (9) hatasını onda da verir.
         let (p, left, off) = (self.calc(Bin::Add, buf, V::R(n)), self.calc(Bin::Sub, len, V::R(n)), self.calc(Bin::Add, at, V::R(n)));
-        let r = self.sys(if write { PWRITE } else { PREAD }, vec![fd, p, left, off]);
+        let r = self.sys(if write { Sys::Pwrite } else { Sys::Pread }, vec![fd, p, left, off]);
         self.put(Op::Br(Cc::Gt, r, V::K(0), more));
         self.put(Op::Br(Cc::E, r, V::K(-INTERRUPTED), top));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
@@ -99,7 +94,7 @@ impl Lower<'_> {
         let st = self.addr(st);
         let modes = self.label();
         self.put(Op::Br(Cc::E, what, V::K(3), modes));
-        self.sys_ok(FSTAT, vec![fd, st], code, fail);
+        self.sys_ok(Sys::Fstat, vec![fd, st], code, fail);
         // Klasör açılamaz: numarada klasör varsa onu aşağıdaki `broken` koymuştur.
         let (kind, whole) = (self.mode_kind(st), self.label());
         self.put(Op::Br(Cc::Ne, kind, V::K(DIR), whole));
@@ -109,14 +104,14 @@ impl Lower<'_> {
         let len = self.load(Loc::Mem(st, 48));
         self.put(Op::Ret(len, V::K(0)));
         self.put(Op::Label(modes));
-        self.sys_ok(FSTAT, vec![x, st], code, fail);
-        let mode = self.load(Loc::Mem(st, 24));
+        self.sys_ok(Sys::Fstat, vec![x, st], code, fail);
+        let mode = self.load(Loc::Mem(st, self.target.stat_mode()));
         // Sahibinin yetkisiyle çalıştırma gibi özel bitler kopyaya geçmez.
         let mode = self.bit(Bit::And, mode, V::K(0o777));
-        self.sys_ok(FCHMOD, vec![fd, mode], code, fail);
+        self.sys_ok(Sys::Fchmod, vec![fd, mode], code, fail);
         self.put(Op::Ret(V::K(0), V::K(0)));
         self.put(Op::Label(lock));
-        let (r, held) = (self.sys(FLOCK, vec![fd, V::K(LOCK_NOW)]), self.label());
+        let (r, held) = (self.sys(Sys::Flock, vec![fd, V::K(LOCK_NOW)]), self.label());
         self.put(Op::Br(Cc::E, r, V::K(-INTERRUPTED), lock));
         self.put(Op::Br(Cc::E, r, V::K(-WOULD_BLOCK), held));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
@@ -124,7 +119,7 @@ impl Lower<'_> {
         self.put(Op::Ret(V::K(1), V::K(0)));
         self.put(Op::Label(held));
         self.put(Op::Ret(V::K(0), V::K(0)));
-        for (l, n, args, bad) in [(resize, TRUNCATE, vec![fd, x], fail), (sync, FSYNC, vec![fd], broken)] {
+        for (l, n, args, bad) in [(resize, Sys::Ftruncate, vec![fd, x], fail), (sync, Sys::Fsync, vec![fd], broken)] {
             self.put(Op::Label(l));
             let again = self.label();
             self.put(Op::Label(again));
@@ -142,11 +137,11 @@ impl Lower<'_> {
         self.put(Op::Str(s, root));
         let p = self.calc(Bin::Add, V::R(s), V::K(8));
         let (skip, r) = (self.label(), self.tmp());
-        let o = self.sys(OPEN, vec![p, V::K(PATH_ONLY), V::K(0)]);
+        let o = self.sys(Sys::Openat, vec![V::K(HERE), p, V::K(PATH_ONLY), V::K(0)]);
         self.put(Op::Mov(r, o));
         self.put(Op::Br(Cc::Lt, V::R(r), V::K(0), skip));
-        self.sys(DUP3, vec![V::R(r), fd, V::K(CLOEXEC)]);
-        self.sys(CLOSE, vec![V::R(r)]);
+        self.sys(Sys::Dup3, vec![V::R(r), fd, V::K(CLOEXEC)]);
+        self.sys(Sys::Close, vec![V::R(r)]);
         self.put(Op::Label(skip));
         self.put(Op::Label(fail));
         self.put(Op::Ret(V::K(0), V::R(code)));

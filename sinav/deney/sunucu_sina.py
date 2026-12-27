@@ -129,6 +129,9 @@ def adlar(m):
             if i < 0:
                 break
             continue
+        if c == "'":  # harfin sayısı (öneri 042)
+            i = m.find("'", i + (3 if m[i + 1] == "\\" else 2)) + 1
+            continue
         if c == '"':
             yigin.append('"')
         elif c == "{" and yigin:

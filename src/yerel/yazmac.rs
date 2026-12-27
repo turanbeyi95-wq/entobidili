@@ -12,27 +12,66 @@ use super::deger::FIX;
 use super::x86::R;
 use std::collections::HashMap;
 
-pub(super) const VOLATILE: [R; 4] = [R::Si, R::Di, R::R8, R::R11];
-const SAVED: [R; 6] = [R::Bx, R::R12, R::R13, R::R14, R::R9, R::R10];
-/// Ondalık yazmaçlar (xmm0 ve xmm1 geçici).
-pub(super) const F_VOLATILE: [R; 8] = [R::X2, R::X3, R::X4, R::X5, R::X6, R::X7, R::X14, R::X15];
-const F_SAVED: [R; 6] = [R::X8, R::X9, R::X10, R::X11, R::X12, R::X13];
+/// İşlemci yazmacı: kodlayıcının numarasıyla.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Reg(pub u8);
 
-pub(super) fn is_saved(r: R) -> bool {
-    SAVED.contains(&r) || F_SAVED.contains(&r)
+/// Hedefin değer taşıyabilen yazmaçları.
+pub struct RegSet {
+    /// Çağıranın koruduğu.
+    pub volatile: &'static [Reg],
+    /// Çağrılanın koruduğu.
+    pub saved: &'static [Reg],
+    pub f_volatile: &'static [Reg],
+    pub f_saved: &'static [Reg],
+    /// Bellek komutlarının ilk işlenenlerinin sırayla yüklendiği yazmaçlardan değer taşıyabilenler.
+    pub args: &'static [Reg],
+}
+
+macro_rules! regs {
+    ($($r:ident)*) => { &[$(Reg(R::$r as u8)),*] };
+}
+
+pub static X86: RegSet = RegSet {
+    volatile: regs!(Si Di R8 R11),
+    saved: regs!(Bx R12 R13 R14 R9 R10),
+    // xmm0 ve xmm1 geçici.
+    f_volatile: regs!(X2 X3 X4 X5 X6 X7 X14 X15),
+    f_saved: regs!(X8 X9 X10 X11 X12 X13),
+    args: regs!(Di Si),
+};
+
+macro_rules! nums {
+    ($($n:literal)*) => { &[$(Reg($n)),*] };
+}
+
+/// x0–x5, x8, x16, x17 ve d0, d1 geçici; x18 sistemindir; x27 programın verisi, x28 çağrı payı (`arm_uret.rs`). 32 + n: dn.
+/// Ondalıkların korunanı dış ABI'dekiyle aynıdır.
+pub static ARM: RegSet = RegSet {
+    volatile: nums!(9 10 11 12 13 14 15 6 7),
+    saved: nums!(19 20 21 22 23 24 25 26),
+    f_volatile: nums!(34 35 36 37 38 39 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63),
+    f_saved: nums!(40 41 42 43 44 45 46 47),
+    args: &[],
+};
+
+impl RegSet {
+    pub fn is_saved(&self, r: Reg) -> bool {
+        self.saved.contains(&r) || self.f_saved.contains(&r)
+    }
 }
 
 #[derive(Clone, Default)]
 pub struct Alloc {
     /// Sıra: önce tek sözcüklüler (`regs`), sonra sabit bölgelerin sözcükleri.
-    pub reg: Vec<Option<R>>,
+    pub reg: Vec<Option<Reg>>,
     /// Kullanılan, çağrılanın koruyacağı yazmaçlar.
-    pub saved: Vec<R>,
+    pub saved: Vec<Reg>,
     /// Çerçeve yuvası (yazmaçta olmayanlar); parametrelerin yeri çağıranın çerçevesidir.
     pub slot: Vec<u32>,
     pub slots: u32,
     /// Girişte yazmaca yüklenecek parametreler.
-    pub load: Vec<(u32, R)>,
+    pub load: Vec<(u32, Reg)>,
 }
 
 pub fn index(f: &Func, r: u32) -> usize {
@@ -48,6 +87,7 @@ macro_rules! visitor {
                 | Op::Neg(d, v, _)
                 | Op::Not(d, v)
                 | Op::Load(d, v, _)
+                | Op::LoadAcquire(d, v)
                 | Op::LoadB(d, v, _)
                 | Op::LoadN(d, v, ..)
                 | Op::DevLoad(d, v, _)
@@ -57,7 +97,6 @@ macro_rules! visitor {
                 | Op::FNeg(d, v)
                 | Op::FAbs(d, v)
                 | Op::FSqrt(d, v)
-                | Op::FRound(_, d, v)
                 | Op::I2F(d, v)
                 | Op::F2I(d, v) => {
                     read(v, false);
@@ -79,6 +118,7 @@ macro_rules! visitor {
                     write(d);
                 }
                 Op::Str(d, _)
+                | Op::Items(d, _)
                 | Op::Desc(d, _)
                 | Op::GetGlobal(d, ..)
                 | Op::Param(d, _)
@@ -268,20 +308,20 @@ impl Span {
     }
 }
 
-pub fn alloc(f: &mut Func) -> Alloc {
-    if cfg!(debug_assertions) || super::check_mode() { checked(f) } else { assign(f).0 }
+pub fn alloc(f: &mut Func, set: &RegSet) -> Alloc {
+    if cfg!(debug_assertions) || super::check_mode() { checked(f, set) } else { assign(f, set).0 }
 }
 
 /// Sonucu `atama_denetimi` ile doğrulanan atama.
-pub(super) fn checked(f: &mut Func) -> Alloc {
+pub(super) fn checked(f: &mut Func, set: &RegSet) -> Alloc {
     let old = f.clone();
-    let (out, dead) = assign(f);
-    super::atama_denetimi::check(&old, f, &out, &dead);
+    let (out, dead) = assign(f, set);
+    super::atama_denetimi::check(&old, f, &out, &dead, set);
     out
 }
 
 /// Atama ve silinen komutlar.
-fn assign(f: &mut Func) -> (Alloc, Vec<bool>) {
+fn assign(f: &mut Func, set: &RegSet) -> (Alloc, Vec<bool>) {
     let n = (f.regs + f.fixed) as usize;
     // Adresi alınan yuva bellekte kalır; bölgenin bir sözcüğünün adresi alındıysa bütün bölge.
     let mut fixed = vec![false; n];
@@ -305,7 +345,7 @@ fn assign(f: &mut Func) -> (Alloc, Vec<bool>) {
     let mut out = Alloc { reg: vec![None; n], slot: vec![u32::MAX; n], ..Default::default() };
     let spans = spans(f, &blocks, &fixed, old);
     let ranges: Vec<(usize, usize, usize)> = spans.iter().map(|x| (x.v, x.from, x.to)).collect();
-    scan(f, spans, &mut out);
+    scan(f, spans, &mut out, set);
     // Kalanlar yuvaya. Bölge sözcükleri artan sırada ardışık kalır.
     for v in f.params as usize..n {
         if fixed[v] {
@@ -601,7 +641,7 @@ fn spans(f: &Func, blocks: &Blocks, fixed: &[bool], old: usize) -> Vec<Span> {
     s
 }
 
-fn scan(f: &Func, spans: Vec<Span>, out: &mut Alloc) {
+fn scan(f: &Func, spans: Vec<Span>, out: &mut Alloc, set: &RegSet) {
     // `Mov` ile bağlı değerler aynı yazmaca konabilirse komut düşer.
     let mut hint = vec![usize::MAX; out.reg.len()];
     for op in &f.code {
@@ -615,7 +655,7 @@ fn scan(f: &Func, spans: Vec<Span>, out: &mut Alloc) {
     }
     let mut float = vec![false; out.reg.len()];
     f.floats.iter().for_each(|r| float[index(f, *r)] = true);
-    let mut active: Vec<(Span, R)> = Vec::new();
+    let mut active: Vec<(Span, Reg)> = Vec::new();
     for x in spans {
         active.retain(|(a, _)| a.to >= x.from);
         // Parametrenin yazmaca alınması bir yükleme, korunan yazmacın ilk kullanımı bir saklama + geri yükleme ister.
@@ -623,10 +663,10 @@ fn scan(f: &Func, spans: Vec<Span>, out: &mut Alloc) {
         if x.weight <= entry {
             continue;
         }
-        let (volatile, saved): (&[R], &[R]) = if float[x.v] { (&F_VOLATILE, &F_SAVED) } else { (&VOLATILE, &SAVED) };
-        let pool: Vec<R> = if x.crosses { saved.to_vec() } else { volatile.iter().chain(saved).copied().collect() };
-        let free = |r: &R| active.iter().all(|(_, a)| a != r);
-        let worth = |r: &R| f.is_main || !is_saved(*r) || out.saved.contains(r) || x.weight > 2 + entry;
+        let (volatile, saved): (&[Reg], &[Reg]) = if float[x.v] { (set.f_volatile, set.f_saved) } else { (set.volatile, set.saved) };
+        let pool: Vec<Reg> = if x.crosses { saved.to_vec() } else { volatile.iter().chain(saved).copied().collect() };
+        let free = |r: &Reg| active.iter().all(|(_, a)| a != r);
+        let worth = |r: &Reg| f.is_main || !set.is_saved(*r) || out.saved.contains(r) || x.weight > 2 + entry;
         let want = out.reg.get(hint[x.v]).copied().flatten();
         let pick = want.filter(|r| pool.contains(r) && free(r) && worth(r)).or_else(|| pool.iter().copied().find(|r| free(r) && worth(r)));
         let r = match pick {
@@ -644,7 +684,7 @@ fn scan(f: &Func, spans: Vec<Span>, out: &mut Alloc) {
                 r
             }
         };
-        if is_saved(r) && !out.saved.contains(&r) {
+        if set.is_saved(r) && !out.saved.contains(&r) {
             out.saved.push(r);
         }
         out.reg[x.v] = Some(r);

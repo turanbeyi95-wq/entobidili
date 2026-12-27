@@ -5,6 +5,7 @@
 
 use super::ara::{Bin, Bit, Lower, Op, Piece, V};
 use super::deger::{ARGS, Dest, Loc, Rt};
+use super::sistem::{HERE, STAT_WORDS, Sys};
 use super::x86::Cc;
 use crate::hata::io_hata;
 use crate::kutuphane::imzalar::Native;
@@ -21,27 +22,11 @@ const TOO_SHORT: i64 = 1002;
 const MAX_ERRNO: i32 = 133;
 pub const ROOM: i64 = 1 << 16;
 
-// Linux x86-64 sistem çağrıları.
-const READ: i64 = 0;
-const WRITE: i64 = 1;
-pub const OPEN: i64 = 2;
-pub const CLOSE: i64 = 3;
-pub const STAT: i64 = 4;
-pub const FSTAT: i64 = 5;
-const MMAP: i64 = 9;
-/// Ana akışta süreç numarasının aynısı; aynı dosyaya aynı anda yazan görevlerin geçici dosyaları ayrıdır.
-const GETTID: i64 = 186;
-pub const FSYNC: i64 = 74;
-const RENAME: i64 = 82;
-pub const UNLINK: i64 = 87;
-const CHMOD: i64 = 90;
 /// Açma kipleri; hepsinde O_CLOEXEC.
 const FOR_READ: i64 = 0x80000;
 const FOR_UPDATE: i64 = 0x80000 | 0x2;
 const FOR_WRITE: i64 = 0x80000 | 0x1 | 0x40 | 0x200;
 const FOR_APPEND: i64 = 0x80000 | 0x1 | 0x40 | 0x400;
-/// `struct stat` sözcükleri; erişim kipi 24., boy 48. bayttadır.
-pub const STAT_WORDS: u32 = 18;
 
 impl Lower<'_> {
     /// Hata verebilen dosya yerleşiği: sonuç `d`ye, `DosyaHatası` hata bölgesine ve `bad`e.
@@ -179,14 +164,19 @@ impl Lower<'_> {
         self.calc(Bin::Add, s, V::K(8))
     }
 
-    pub fn sys(&mut self, n: i64, args: Vec<V>) -> V {
+    pub fn sys(&mut self, n: Sys, args: Vec<V>) -> V {
         let d = self.tmp();
         self.put(Op::Syscall(d, n, args));
         V::R(d)
     }
 
+    /// Dosyayı açar; başarısızsa hata kodu `code`a ve `bad`e.
+    pub fn open_ok(&mut self, path: V, flags: V, perm: V, code: u32, bad: u32) -> V {
+        self.sys_ok(Sys::Openat, vec![V::K(HERE), path, flags, perm], code, bad)
+    }
+
     /// Sistem çağrısı; başarısızsa hata kodu `code`a ve `bad`e.
-    pub fn sys_ok(&mut self, n: i64, args: Vec<V>, code: u32, bad: u32) -> V {
+    pub fn sys_ok(&mut self, n: Sys, args: Vec<V>, code: u32, bad: u32) -> V {
         let (r, ok) = (self.sys(n, args), self.label());
         self.put(Op::Br(Cc::Ge, r, V::K(0), ok));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
@@ -229,7 +219,7 @@ impl Lower<'_> {
     pub fn read_file_body(&mut self, raw: bool, s: V) {
         let (code, none, bad_path) = (self.tmp(), self.label(), self.label());
         let p = self.path(s, bad_path);
-        let fd = self.sys_ok(OPEN, vec![p, V::K(FOR_READ), V::K(0)], code, none);
+        let fd = self.open_ok(p, V::K(FOR_READ), V::K(0), code, none);
         // Son sekiz bayt doldurulmaz: sözcük sözcük okuma tamponun dışına çıkmaz.
         let (buf, cap, n) = (self.tmp(), self.tmp(), self.tmp());
         self.put(Op::Mmap(buf, V::K(ROOM)));
@@ -245,7 +235,7 @@ impl Lower<'_> {
         self.put(Op::Label(room));
         let (to, free) = (self.calc(Bin::Add, V::R(buf), V::R(n)), self.calc(Bin::Sub, V::R(cap), V::R(n)));
         let free = self.calc(Bin::Sub, free, V::K(8));
-        let got = self.sys_ok(READ, vec![fd, to, free], code, close);
+        let got = self.sys_ok(Sys::Read, vec![fd, to, free], code, close);
         self.put(Op::Br(Cc::E, got, V::K(0), done));
         self.step(n, got);
         self.put(Op::Jmp(top));
@@ -266,11 +256,11 @@ impl Lower<'_> {
             self.put(Op::Br(Cc::E, ok, V::K(0), close));
             self.rt(Rt::Sub, vec![V::R(buf), V::R(n)])
         };
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Munmap(V::R(buf), V::R(cap)));
         self.put(Op::Ret(t, if raw { V::R(n) } else { V::K(0) }));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Munmap(V::R(buf), V::R(cap)));
         self.put(Op::Jmp(none));
         self.put(Op::Label(bad_path));
@@ -283,12 +273,12 @@ impl Lower<'_> {
     pub fn map_file_body(&mut self, s: V, at: V, len: V) {
         let (code, none, bad_path, close, fits) = (self.tmp(), self.label(), self.label(), self.label(), self.label());
         let p = self.path(s, bad_path);
-        let fd = self.sys_ok(OPEN, vec![p, V::K(FOR_UPDATE), V::K(0)], code, none);
+        let fd = self.open_ok(p, V::K(FOR_UPDATE), V::K(0), code, none);
         let st = self.scratch(STAT_WORDS);
         let st = self.addr(st);
-        self.sys_ok(FSTAT, vec![fd, st], code, close);
+        self.sys_ok(Sys::Fstat, vec![fd, st], code, close);
         // Boy yalnız olağan dosyada anlamlıdır; aygıt dosyasında aralığı sürücü denetler.
-        let mode = self.load(Loc::Mem(st, 24));
+        let mode = self.load(Loc::Mem(st, self.target.stat_mode()));
         let kind = self.bit(Bit::And, mode, V::K(0o170000));
         self.put(Op::Br(Cc::Ne, kind, V::K(0o100000), fits));
         let size = self.load(Loc::Mem(st, 48));
@@ -300,12 +290,12 @@ impl Lower<'_> {
         let rest = self.bit(Bit::And, at, V::K(4095));
         let (from, whole) = (self.calc(Bin::Sub, at, rest), self.calc(Bin::Add, len, rest));
         let (rw, shared) = (V::K(3), V::K(1));
-        let m = self.sys_ok(MMAP, vec![V::K(0), whole, rw, shared, fd, from], code, close);
-        self.sys(CLOSE, vec![fd]);
+        let m = self.sys_ok(Sys::Mmap, vec![V::K(0), whole, rw, shared, fd, from], code, close);
+        self.sys(Sys::Close, vec![fd]);
         let m = self.calc(Bin::Add, m, rest);
         self.put(Op::Ret(m, V::K(0)));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Jmp(none));
         self.put(Op::Label(bad_path));
         self.put(Op::Mov(code, V::K(BAD_PATH)));
@@ -319,7 +309,7 @@ impl Lower<'_> {
         self.put(Op::Label(top));
         self.put(Op::Br(Cc::E, V::R(p), end, done));
         let left = self.calc(Bin::Sub, end, V::R(p));
-        let got = self.sys_ok(WRITE, vec![fd, V::R(p), left], code, bad);
+        let got = self.sys_ok(Sys::Write, vec![fd, V::R(p), left], code, bad);
         self.step(p, got);
         self.put(Op::Jmp(top));
         self.put(Op::Label(done));
@@ -340,11 +330,11 @@ impl Lower<'_> {
         let (code, end, close, bad_path) = (self.tmp(), self.label(), self.label(), self.label());
         let p = self.path(s, bad_path);
         let flags = if append { FOR_APPEND } else { FOR_WRITE };
-        let fd = self.sys_ok(OPEN, vec![p, V::K(flags), V::K(0o666)], code, end);
+        let fd = self.open_ok(p, V::K(flags), V::K(0o666), code, end);
         self.put(Op::Mov(code, V::K(0)));
         self.write_all(fd, from, to, code, close);
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Jmp(end));
         self.put(Op::Label(bad_path));
         self.put(Op::Mov(code, V::K(BAD_PATH)));
@@ -394,29 +384,30 @@ impl Lower<'_> {
 
         let before = self.calc(Bin::Sub, V::R(name), first);
         let (dir, base) = (self.rt(Rt::Sub, vec![first, before]), self.rt(Rt::Sub, vec![V::R(name), n]));
-        let (dot, ext, pid) = (self.str("."), self.str(".gecici"), self.sys(GETTID, vec![]));
+        // Ana akışta süreç numarasının aynısı; aynı dosyaya aynı anda yazan görevlerin geçici dosyaları ayrıdır.
+        let (dot, ext, pid) = (self.str("."), self.str(".gecici"), self.sys(Sys::Gettid, vec![]));
         let tmp =
             self.append(V::K(0), &[Piece::Str(dir), Piece::Lit(dot), Piece::Str(base), Piece::Lit(dot), Piece::Int(pid), Piece::Lit(ext)]);
         let at = self.calc(Bin::Add, tmp, V::K(8));
         let (undo, close, clean, plain) = (self.label(), self.label(), self.label(), self.label());
-        let fd = self.sys_ok(OPEN, vec![at, V::K(FOR_WRITE), V::K(0o666)], code, undo);
+        let fd = self.open_ok(at, V::K(FOR_WRITE), V::K(0o666), code, undo);
         self.put(Op::Mov(code, V::K(0)));
         let (from, to) = self.span(data);
         self.write_all(fd, from, to, code, close);
-        self.sys_ok(FSYNC, vec![fd], code, close);
+        self.sys_ok(Sys::Fsync, vec![fd], code, close);
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Br(Cc::Ne, V::R(code), V::K(0), undo));
         // Eski dosyanın erişim izinleri korunur.
         let st = self.scratch(STAT_WORDS);
         let st_at = self.addr(st);
-        let r = self.sys(STAT, vec![first, st_at]);
+        let r = self.sys(Sys::Fstatat, vec![V::K(HERE), first, st_at, V::K(0)]);
         self.put(Op::Br(Cc::Ne, r, V::K(0), plain));
-        let mode = self.load(Loc::Mem(st_at, 24));
+        let mode = self.load(Loc::Mem(st_at, self.target.stat_mode()));
         let mode = self.bit(Bit::And, mode, V::K(0o7777));
-        self.sys_ok(CHMOD, vec![at, mode], code, undo);
+        self.sys_ok(Sys::Fchmodat, vec![V::K(HERE), at, mode], code, undo);
         self.put(Op::Label(plain));
-        self.sys_ok(RENAME, vec![at, first], code, undo);
+        self.sys_ok(Sys::Renameat2, vec![V::K(HERE), at, V::K(HERE), first, V::K(0)], code, undo);
         // Yeniden adlandırmanın kendisi de kalıcı olsun (klasör girdisi).
         let (d, here) = (self.tmp(), self.label());
         self.put(Op::Mov(d, dir));
@@ -424,13 +415,13 @@ impl Lower<'_> {
         self.put(Op::Str(d, dot));
         self.put(Op::Label(here));
         let d = self.calc(Bin::Add, V::R(d), V::K(8));
-        let fd = self.sys(OPEN, vec![d, V::K(FOR_READ), V::K(0)]);
+        let fd = self.sys(Sys::Openat, vec![V::K(HERE), d, V::K(FOR_READ), V::K(0)]);
         self.put(Op::Br(Cc::Lt, fd, V::K(0), clean));
-        self.sys(FSYNC, vec![fd]);
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Fsync, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Jmp(clean));
         self.put(Op::Label(undo));
-        self.sys(UNLINK, vec![at]);
+        self.sys(Sys::Unlinkat, vec![V::K(HERE), at, V::K(0)]);
         self.put(Op::Label(clean));
         for t in [dir, base, tmp] {
             self.rt(Rt::DropText, vec![t]);
@@ -445,7 +436,7 @@ impl Lower<'_> {
         let p = self.path(s, no);
         let st = self.scratch(STAT_WORDS);
         let st = self.addr(st);
-        let r = self.sys(STAT, vec![p, st]);
+        let r = self.sys(Sys::Fstatat, vec![V::K(HERE), p, st, V::K(0)]);
         self.put(Op::Br(Cc::Ne, r, V::K(0), no));
         self.put(Op::Ret(V::K(1), V::K(0)));
         self.put(Op::Label(no));

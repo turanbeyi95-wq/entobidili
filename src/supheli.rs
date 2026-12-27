@@ -341,6 +341,7 @@ impl<'a> Look<'a> {
                 self.pop();
             }
             ExprKind::Int(_)
+            | ExprKind::Char(_)
             | ExprKind::Big(_)
             | ExprKind::Float(_)
             | ExprKind::Str(_)
@@ -402,6 +403,7 @@ pub fn comma_decimal(args: &[Arg]) -> bool {
 fn int(e: &Expr) -> Option<i128> {
     match &bare(e).kind {
         ExprKind::Int(n) => Some(*n as i128),
+        ExprKind::Char(c) => Some(*c as i128),
         ExprKind::Big(n) => Some(*n as i128),
         ExprKind::Unary(UnOp::Neg, x) => int(x).map(|n| -n),
         _ => None,

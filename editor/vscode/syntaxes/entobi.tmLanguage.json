@@ -140,6 +140,10 @@
     "sayilar": {
       "patterns": [
         {
+          "name": "constant.numeric.character.entobi",
+          "match": "'(?:\\\\(?:[ntr0\\\\\"'{}]|u\\{[0-9a-fA-F]+\\})|[^'\\\\])'"
+        },
+        {
           "match": "(?<![\\p{L}\\p{N}_.])([0-9]+)\\s+(bit)(?![\\p{L}\\p{N}_])",
           "captures": {
             "1": {

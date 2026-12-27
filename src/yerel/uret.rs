@@ -4,102 +4,107 @@
 //! rdx (0/1). Çağrılan rbx, r9, r10, r12–r14 ve xmm8–xmm13'ü korur; xmm0 ve xmm1 geçicidir, r15 çağrı derinliğidir. Kırmızı bölge kullanılmaz, rbp zinciri hep kurulur.
 
 use super::ara::{Bin, Bit, FBin, FCc, Func, Op, Piece, Prog, V};
+use super::arm_uret;
 use super::cekirdek;
 use super::deger::{ARGS, FIX, HEAP_WORDS, IN_TASK, LIVE, SEED, SELF, START, TEXT, TID};
 use super::dongu;
 use super::elf::{self, CODE_OFF, Layout, Sym};
+use super::kod::{Code, Label};
 use super::ondalik;
-use super::x86::{Alu, Asm, Cc, Label, O, R, Sse};
+use super::sistem::Target;
+use super::x86::{Alu, Asm, Cc, O, R, Sse};
 use super::yazmac::{self, Alloc};
 use super::yerine::{self, SITE};
 use super::yontem;
 use crate::matematik::Table;
+use std::ops::DerefMut;
 
 /// Sanal makineyle aynı çağrı derinliği sınırı.
-const MAX_FRAMES: i32 = 200_000;
+pub const MAX_FRAMES: i32 = 200_000;
 /// Yardımcıların ek payı: sınırda çağrılan yardımcı (yer ayırma gibi) kendi iletisini vermesin, bir sonraki çağrı versin.
 const HELPER_FRAMES: i32 = 1000;
-const TOO_DEEP: &str = "yığın taşması: çok derin özyineleme (sonlanmayan bir özyineleme olabilir)";
-const BUF_SIZE: i32 = 1 << 16;
+pub const TOO_DEEP: &str = "yığın taşması: çok derin özyineleme (sonlanmayan bir özyineleme olabilir)";
+pub const BUF_SIZE: i32 = 1 << 16;
 // Sıfır dolu verinin düzeni.
 pub const BUF: u32 = 0;
 pub const POS: u32 = BUF_SIZE as u32;
 /// Çıktı terminalse 1: her yazımda boşaltılır.
 pub const TTY: u32 = POS + 8;
-const DIGITS_END: u32 = TTY + 8 + 32;
+pub const DIGITS_END: u32 = TTY + 8 + 32;
 /// Panik iletisi yazılırken 1: dolan tampon hata çıktısına boşalır.
 pub const FAILED: u32 = DIGITS_END;
 pub const HEAP: u32 = FAILED + 8;
 /// Her küresel: "değer aldı" işareti (8), sonra değerin sözcükleri.
 const GLOBALS: u32 = HEAP + 8 * HEAP_WORDS;
 /// mmap: PRIVATE | ANONYMOUS | NORESERVE; görev yığınında ayrıca STACK (büyük sayfa kullanılmaz: dokunulan ilk sayfa 2 MB sıfırlatmasın).
-const MAP: u32 = 0x4022;
-const MAP_STACK: u32 = 0x2_0000;
+pub const MAP: u32 = 0x4022;
+pub const MAP_STACK: u32 = 0x2_0000;
 /// clone: VM | FS | FILES | SIGHAND | THREAD | SYSVSEM | SETTLS | PARENT_SETTID | CHILD_CLEARTID.
-const THREAD: i64 = 0x3d_0f00;
+pub const THREAD: i64 = 0x3d_0f00;
 
 pub struct Rt {
     pub write: Label,
     pub int: Label,
     pub flush: Label,
-    exit: Label,
+    pub exit: Label,
     /// Panik sonu: çağrı yığınını yazar, 101 ile çıkar.
     pub trace: Label,
-    die: Label,
+    pub die: Label,
     /// Yeri belli olmayan ölümcül durumlar: bellek yetmedi, çok derin iç içe değer.
-    nomem: Label,
-    deep: Label,
+    pub nomem: Label,
+    pub deep: Label,
     /// Dönüş adresi → yığın satırı tablosu.
-    table: Label,
-    fmod: Label,
-    powers: Label,
+    pub table: Label,
+    pub fmod: Label,
+    pub powers: Label,
     /// Matematik çizelgeleri, `Table::ALL` sırasıyla.
-    tables: Vec<Label>,
-    chars: Label,
+    pub tables: Vec<Label>,
+    pub chars: Label,
     /// Görevde panik sonu ve kısa yığın satırları (`table` ile aynı sırada).
-    trace_task: Label,
-    short: Label,
+    pub trace_task: Label,
+    pub short: Label,
 }
 
 /// Fonksiyon sonuna konan soğuk panik kodu.
-struct Cold {
-    at: Label,
-    text: Vec<Piece>,
-    line: u32,
-    /// Yerinde yapılmış toplamanın geri alınması: iletide işlenenin eski değeri yazılır.
-    undo: Option<(R, i32)>,
+pub struct Cold {
+    pub at: Label,
+    pub text: Vec<Piece>,
+    pub line: u32,
+    /// Yerinde yapılmış işlemin geri alınması (`d = a ± b`): iletide işlenenin eski değeri yazılır.
+    pub undo: Option<(Bin, u32, V, V)>,
 }
 
-pub struct Gen<'a> {
+pub struct Gen<'a, A = Asm> {
     pub p: &'a Prog,
-    pub a: Asm,
+    pub a: A,
     pub rt: Rt,
     pub funcs: Vec<Label>,
     pub strs: Vec<Label>,
+    pub tables: Vec<Label>,
     /// Sabit fonksiyon blokları.
-    descs: Vec<Label>,
+    pub descs: Vec<Label>,
     /// Sabit metinler: program + üretilen iletiler.
-    texts: Vec<String>,
+    pub texts: Vec<String>,
     /// (dönüş adresi etiketi, yığın satırı metni, görevdeki kısa satır).
-    calls: Vec<(Label, u32, Option<u32>)>,
-    cold: Vec<Cold>,
+    pub calls: Vec<(Label, u32, Option<u32>)>,
+    pub cold: Vec<Cold>,
     /// Sabit ondalıklar (bitleriyle).
-    nums: Vec<(u64, Label)>,
-    al: Alloc,
-    params: u32,
-    regs: u32,
-    frame: i32,
+    pub nums: Vec<(u64, Label)>,
+    pub al: Alloc,
+    pub params: u32,
+    pub regs: u32,
+    pub frame: i32,
     /// Küresellerin işaret konumu.
-    globals: Vec<u32>,
+    pub globals: Vec<u32>,
     /// Yığına ayrılan ve sıfır dolu verinin tuttuğu bayt.
     pub stack: i64,
-    bss: i64,
+    pub bss: i64,
     /// Çağrı derinliği sınırı ve yardımcıların ek payı.
-    max_frames: i32,
-    helper_frames: i32,
+    pub max_frames: i32,
+    pub helper_frames: i32,
 }
 
-pub fn emit(p: &mut Prog) -> Vec<u8> {
+pub fn emit(p: &mut Prog, target: Target) -> Vec<u8> {
     let (inlined, mut folded) = (yerine::expand(p), 0);
     let mut fast = [0; 3];
     for f in &mut p.funcs {
@@ -114,23 +119,29 @@ pub fn emit(p: &mut Prog) -> Vec<u8> {
         eprintln!("hızlı döngü: {} (kalan {})", fast[0], fast[1]);
         eprintln!("silinen yineleme: {}", fast[2]);
     }
-    let allocs: Vec<Alloc> = p.funcs.iter_mut().map(yazmac::alloc).collect();
+    let allocs: Vec<Alloc> = p.funcs.iter_mut().map(|f| yazmac::alloc(f, target.regs())).collect();
     let p = &*p;
+    if target == Target::Arm {
+        return arm_uret::emit(p, &allocs);
+    }
+    let at = |to: Layout, code: usize| emit_at::<Asm>(p, &allocs, to, code).expect("iç hata: x86-64 atlaması yetişmedi");
     if p.console.is_none() {
-        return emit_at(p, &allocs, Layout::default(), 0).0;
+        return at(Layout::default(), 0).0;
     }
     // Çekirdekte veri kodun ardındadır: kodun boyu ilk geçişte öğrenilir (adresler boyu değiştirmez).
-    let (_, code) = emit_at(p, &allocs, cekirdek::layout(0), 0);
-    let (out, again) = emit_at(p, &allocs, cekirdek::layout(code), code);
+    let (_, code) = at(cekirdek::layout(0), 0);
+    let (out, again) = at(cekirdek::layout(code), code);
     assert_eq!(code, again, "iç hata: çekirdeğin kod boyu değişti");
     out
 }
 
 /// Dosyanın baytları ve kodun boyu.
-fn emit_at(p: &Prog, allocs: &[Alloc], at: Layout, code: usize) -> (Vec<u8>, usize) {
-    let mut a = Asm::default();
+pub fn emit_at<'a, A: DerefMut<Target = Code> + Default>(p: &'a Prog, allocs: &[Alloc], at: Layout, code: usize) -> Option<(Vec<u8>, usize)>
+where
+    Gen<'a, A>: Machine,
+{
+    let mut a = A::default();
     a.at = at;
-    a.tls = p.tasks.map(|_| HEAP + 8 * SELF);
     let rt = Rt {
         write: a.label(),
         int: a.label(),
@@ -150,12 +161,14 @@ fn emit_at(p: &Prog, allocs: &[Alloc], at: Layout, code: usize) -> (Vec<u8>, usi
     };
     let funcs = p.funcs.iter().map(|_| a.label()).collect();
     let descs = p.descs.iter().map(|_| a.label()).collect();
+    let tables = p.tables.iter().map(|_| a.label()).collect();
     let mut g = Gen {
         p,
         a,
         rt,
         funcs,
         strs: vec![],
+        tables,
         descs,
         texts: vec![],
         calls: vec![],
@@ -190,14 +203,11 @@ fn emit_at(p: &Prog, allocs: &[Alloc], at: Layout, code: usize) -> (Vec<u8>, usi
         let frames = ((g.stack - (1 << 16)) / biggest) as i32;
         g.helper_frames = (frames / 8).min(HELPER_FRAMES);
         g.max_frames = (frames - g.helper_frames - 1).min(MAX_FRAMES);
-        g.kernel_start(bss, code);
-    } else {
-        g.start(g.stack);
     }
-    g.runtime();
+    g.begin(bss, code);
     syms.push(Sym { name: "_başla".into(), at: 0, size: g.a.buf.len() });
     for (i, f) in p.funcs.iter().enumerate() {
-        g.a.buf.resize(g.a.buf.len().next_multiple_of(16), 0xcc);
+        g.a.pad(16, Gen::<A>::FILL);
         let at = g.a.buf.len();
         g.al = allocs[i].clone();
         g.func(f, g.funcs[i]);
@@ -206,9 +216,45 @@ fn emit_at(p: &Prog, allocs: &[Alloc], at: Layout, code: usize) -> (Vec<u8>, usi
         syms.push(Sym { name, at, size: g.a.buf.len() - at });
     }
     g.data();
-    g.a.finish();
+    if !g.finish() {
+        return None;
+    }
     let size = if p.console.is_some() { cekirdek::data_size(bss, g.stack) } else { bss as u64 };
-    (elf::write(&g.a.buf, size, &syms, at), g.a.buf.len())
+    Some((elf::write(&g.a.buf, size, &syms, at), g.a.buf.len()))
+}
+
+/// İşlemciye özgü üretici.
+pub trait Machine {
+    /// Fonksiyonlar arasındaki dolgu; koşulursa kesme olur.
+    const FILL: u8;
+    /// Başlangıç kodu ve çalışma anı yordamları.
+    fn begin(&mut self, bss: u32, code: usize);
+    fn func(&mut self, f: &Func, entry: Label);
+    /// Etiketlerin yerleri yazılır. Yanlış: kısa atlama yetmedi, yerleşim `far` ile yinelenmeli.
+    fn finish(&mut self) -> bool;
+}
+
+impl Machine for Gen<'_> {
+    const FILL: u8 = 0xcc;
+
+    fn begin(&mut self, bss: u32, code: usize) {
+        self.a.tls = self.p.tasks.map(|_| HEAP + 8 * SELF);
+        if self.p.console.is_some() {
+            self.kernel_start(bss, code);
+        } else {
+            self.start(self.stack);
+        }
+        self.runtime();
+    }
+
+    fn func(&mut self, f: &Func, entry: Label) {
+        self.func(f, entry);
+    }
+
+    fn finish(&mut self) -> bool {
+        self.a.finish();
+        true
+    }
 }
 
 fn max_args(f: &Func) -> usize {
@@ -219,12 +265,13 @@ fn max_args(f: &Func) -> usize {
         .unwrap_or(0)
 }
 
-fn frame_size(f: &Func, a: &Alloc) -> i32 {
+pub fn frame_size(f: &Func, a: &Alloc) -> i32 {
     let n = a.slots as usize + a.saved.len() + max_args(f);
     (n.next_multiple_of(2) * 8) as i32
 }
 
-impl Gen<'_> {
+/// İşlemciden bağımsız parçalar.
+impl<A: DerefMut<Target = Code>> Gen<'_, A> {
     pub fn text(&mut self, s: String) -> u32 {
         if let Some(i) = self.texts.iter().position(|t| *t == s) {
             return i as u32;
@@ -238,6 +285,128 @@ impl Gen<'_> {
         Piece::Lit(self.text(s.into()))
     }
 
+    /// Sabit metinler (boy + baytlar) ve dönüş adresi tablosu.
+    pub fn data(&mut self) {
+        for (s, l) in self.texts.iter().zip(&self.strs) {
+            self.a.pad(8, 0);
+            // Tutan sayısı 0: sabit metin hiç bırakılmaz; harf sayısı hazırdır (`metin.rs`).
+            self.a.b(&(s.chars().count() as u64 + 1).to_le_bytes());
+            self.a.bind(*l);
+            self.a.b(&(s.len() as u64).to_le_bytes());
+            self.a.b(s.as_bytes());
+            self.a.b(&[0; 8]);
+        }
+        self.a.pad(8, 0);
+        for (t, l) in self.p.tables.iter().zip(&self.tables) {
+            self.a.pad(8, 0);
+            self.a.bind(*l);
+            self.a.b(t);
+        }
+        self.a.pad(8, 0);
+        let abs = |a: &Code, l: Label| ((a.at.base + CODE_OFF + a.addr(l) as u64) as u32).to_le_bytes();
+        for (d, l) in self.p.descs.iter().zip(&self.descs) {
+            // Blok `[sayaç 0][kod][tanım]`, hemen ardından tanım `[bırakma yordamı][ad]` (`fonksiyon.rs`).
+            self.a.bind(*l);
+            let at = self.a.at.base + CODE_OFF + self.a.buf.len() as u64;
+            let abs = |l: Label| self.a.at.base + CODE_OFF + self.a.addr(l) as u64;
+            let drop = d.drop.map_or(0, |f| abs(self.funcs[f]));
+            let words = [0, abs(self.funcs[d.func]), at + 24, drop, abs(self.strs[d.name as usize])];
+            words.iter().for_each(|w| self.a.b(&w.to_le_bytes()));
+        }
+        let calls = std::mem::take(&mut self.calls);
+        self.a.bind(self.rt.table);
+        for (ret, text, _) in &calls {
+            let (r, t) = (abs(&self.a, *ret), abs(&self.a, self.strs[*text as usize]));
+            self.a.b(&r);
+            self.a.b(&t);
+        }
+        self.a.b(&[0; 8]);
+        self.a.bind(self.rt.short);
+        if self.p.tasks.is_some() {
+            for (.., short) in &calls {
+                let t = short.map_or(0, |k| self.a.at.base + CODE_OFF + self.a.addr(self.strs[k as usize]) as u64);
+                self.a.b(&t.to_le_bytes());
+            }
+        }
+        for (v, l) in std::mem::take(&mut self.nums) {
+            self.a.bind(l);
+            self.a.b(&v.to_le_bytes());
+        }
+        let uses = |g: &Self, is: fn(&Op) -> bool| g.p.funcs.iter().any(|f| f.code.iter().any(is));
+        self.a.bind(self.rt.powers);
+        if uses(self, |o| matches!(o, Op::Powers(_))) {
+            ondalik::powers().into_iter().for_each(|w| self.a.b(&w.to_le_bytes()));
+        }
+        for t in Table::ALL {
+            self.a.bind(self.rt.tables[t as usize]);
+            if self.p.funcs.iter().any(|f| f.code.iter().any(|o| matches!(o, Op::Table(_, u) if *u == t))) {
+                t.words().iter().for_each(|w| self.a.b(&w.to_le_bytes()));
+            }
+        }
+        let table = if uses(self, |o| matches!(o, Op::Chars(_))) { yontem::chars() } else { vec![0] };
+        // Tutamaç sayacın ardını gösterir.
+        self.a.b(&table[0].to_le_bytes());
+        self.a.bind(self.rt.chars);
+        table[1..].iter().for_each(|w| self.a.b(&w.to_le_bytes()));
+    }
+
+    pub fn index(&self, r: u32) -> usize {
+        if r >= FIX { (self.regs + r - FIX) as usize } else { r as usize }
+    }
+
+    pub fn stack_entry(&mut self, ret: Label, f: &Func, line: u32) {
+        let k = self.text(self.stack_line(f, line));
+        let short = (self.p.tasks.is_some() && f.name != "<görev>").then(|| self.text(self.short_line(f, line)));
+        self.calls.push((ret, k, short));
+    }
+
+    /// Çağrı yığınının satırları: yerine açılmışsa önce açılan fonksiyonunki, sonra onu çağıranlarınki.
+    pub fn stack_line(&self, f: &Func, line: u32) -> String {
+        let row = |name: &str, source: u32, line: u32| format!("  {name}  ({}:{line})\n", self.p.sources[source as usize].name);
+        if line & SITE != 0 {
+            let s = &f.sites[(line & !SITE) as usize];
+            return row(&s.name, s.source, s.line) + &self.stack_line(f, s.outer);
+        }
+        row(if f.is_main { "ana program" } else { &f.name }, f.source, line)
+    }
+
+    /// Aynısı, görevin tek satırlık izinde.
+    pub fn short_line(&self, f: &Func, line: u32) -> String {
+        if line & SITE != 0 {
+            let s = &f.sites[(line & !SITE) as usize];
+            return format!(" ← {}, satır {}{}", s.name, s.line, self.short_line(f, s.outer));
+        }
+        format!(" ← {}, satır {line}", f.name)
+    }
+
+    /// Panik iletisinin kaynak satırını ve çağrı yığınının başını gösteren sonu.
+    pub fn panic_tail(&self, c: &Cold, f: &Func) -> String {
+        let inner = (c.line & SITE != 0).then(|| &f.sites[(c.line & !SITE) as usize]);
+        let (source, line) = inner.map_or((f.source, c.line), |s| (s.source, s.line));
+        let src = &self.p.sources[source as usize];
+        let pad = " ".repeat(line.to_string().len());
+        let mut tail = format!("\n{pad}--> {}:{line}\n{pad} |\n{line} | {}\n{pad} |\n", src.name, src.line_text(line as usize));
+        if !f.is_main || inner.is_some() {
+            tail += "çağrı yığını (en son çağrı en üstte):\n";
+            tail += &self.stack_line(f, c.line);
+        }
+        tail
+    }
+
+    /// Çarpma taşmasında öneri de yazılır.
+    pub fn overflow_text(&mut self, what: &str, a: V, b: V) -> Vec<Piece> {
+        let tip = if what == "çarpma" { "; önce bölün (EKOK: a / ebob * b)" } else { "" };
+        vec![
+            self.lit(format!("tam sayı taşması ({what}): ")),
+            Piece::Int(a),
+            self.lit(" ve "),
+            Piece::Int(b),
+            self.lit(format!("; 'tam' 64 bittir (en çok 9223372036854775807), ara sonuç da sığmalı{tip}")),
+        ]
+    }
+}
+
+impl Gen<'_> {
     // ---- başlangıç ve çıktı ----
 
     fn syscall(&mut self, n: i64) {
@@ -553,76 +722,13 @@ impl Gen<'_> {
         self.a.cmp_bss_0(HEAP + 8 * IN_TASK);
     }
 
-    /// Sabit metinler (boy + baytlar) ve dönüş adresi tablosu.
-    fn data(&mut self) {
-        for (s, l) in self.texts.iter().zip(&self.strs) {
-            self.a.buf.resize(self.a.buf.len().next_multiple_of(8), 0);
-            // Tutan sayısı 0: sabit metin hiç bırakılmaz; harf sayısı hazırdır (`metin.rs`).
-            self.a.b(&(s.chars().count() as u64 + 1).to_le_bytes());
-            self.a.bind(*l);
-            self.a.b(&(s.len() as u64).to_le_bytes());
-            self.a.b(s.as_bytes());
-            self.a.b(&[0; 8]);
-        }
-        self.a.buf.resize(self.a.buf.len().next_multiple_of(8), 0);
-        let abs = |a: &Asm, l: Label| ((a.at.base + CODE_OFF + a.addr(l) as u64) as u32).to_le_bytes();
-        for (d, l) in self.p.descs.iter().zip(&self.descs) {
-            // Blok `[sayaç 0][kod][tanım]`, hemen ardından tanım `[bırakma yordamı][ad]` (`fonksiyon.rs`).
-            self.a.bind(*l);
-            let at = self.a.at.base + CODE_OFF + self.a.buf.len() as u64;
-            let abs = |l: Label| self.a.at.base + CODE_OFF + self.a.addr(l) as u64;
-            let drop = d.drop.map_or(0, |f| abs(self.funcs[f]));
-            let words = [0, abs(self.funcs[d.func]), at + 24, drop, abs(self.strs[d.name as usize])];
-            words.iter().for_each(|w| self.a.b(&w.to_le_bytes()));
-        }
-        let calls = std::mem::take(&mut self.calls);
-        self.a.bind(self.rt.table);
-        for (ret, text, _) in &calls {
-            let (r, t) = (abs(&self.a, *ret), abs(&self.a, self.strs[*text as usize]));
-            self.a.b(&r);
-            self.a.b(&t);
-        }
-        self.a.b(&[0; 8]);
-        self.a.bind(self.rt.short);
-        if self.p.tasks.is_some() {
-            for (.., short) in &calls {
-                let t = short.map_or(0, |k| self.a.at.base + CODE_OFF + self.a.addr(self.strs[k as usize]) as u64);
-                self.a.b(&t.to_le_bytes());
-            }
-        }
-        for (v, l) in std::mem::take(&mut self.nums) {
-            self.a.bind(l);
-            self.a.b(&v.to_le_bytes());
-        }
-        let uses = |g: &Self, is: fn(&Op) -> bool| g.p.funcs.iter().any(|f| f.code.iter().any(is));
-        self.a.bind(self.rt.powers);
-        if uses(self, |o| matches!(o, Op::Powers(_))) {
-            ondalik::powers().into_iter().for_each(|w| self.a.b(&w.to_le_bytes()));
-        }
-        for t in Table::ALL {
-            self.a.bind(self.rt.tables[t as usize]);
-            if self.p.funcs.iter().any(|f| f.code.iter().any(|o| matches!(o, Op::Table(_, u) if *u == t))) {
-                t.words().iter().for_each(|w| self.a.b(&w.to_le_bytes()));
-            }
-        }
-        let table = if uses(self, |o| matches!(o, Op::Chars(_))) { yontem::chars() } else { vec![0] };
-        // Tutamaç sayacın ardını gösterir.
-        self.a.b(&table[0].to_le_bytes());
-        self.a.bind(self.rt.chars);
-        table[1..].iter().for_each(|w| self.a.b(&w.to_le_bytes()));
-    }
-
     // ---- fonksiyonlar ----
-
-    fn index(&self, r: u32) -> usize {
-        if r >= FIX { (self.regs + r - FIX) as usize } else { r as usize }
-    }
 
     /// Sanal yazmacın yeri. Çerçeve: korunan yazmaçlar rbp'nin hemen altında, sonra yuvalar (artan sıra artan adres).
     fn place(&self, r: u32) -> O {
         let v = self.index(r);
         match self.al.reg[v] {
-            Some(r) => O::R(r),
+            Some(r) => O::R(r.into()),
             None if r < self.params => O::M(R::Bp, 16 + 8 * r as i32),
             None => O::M(R::Bp, 8 * (self.al.slot[v] as i32 - self.al.slots as i32 - self.al.saved.len() as i32)),
         }
@@ -834,14 +940,7 @@ impl Gen<'_> {
     }
 
     fn overflow(&mut self, what: &str, a: V, b: V, line: u32) {
-        let tip = if what == "çarpma" { "; önce bölün (EKOK: a / ebob * b)" } else { "" };
-        let text = vec![
-            self.lit(format!("tam sayı taşması ({what}): ")),
-            Piece::Int(a),
-            self.lit(" ve "),
-            Piece::Int(b),
-            self.lit(format!("; 'tam' 64 bittir (en çok 9223372036854775807), ara sonuç da sığmalı{tip}")),
-        ];
+        let text = self.overflow_text(what, a, b);
         self.fail(Some(Cc::O), text, line);
     }
 
@@ -855,10 +954,10 @@ impl Gen<'_> {
             self.a.alu_i(Alu::Sub, O::R(R::Sp), self.frame);
         }
         for (i, r) in self.al.saved.clone().into_iter().enumerate() {
-            self.a.store(R::Bp, -8 * (i as i32 + 1), r);
+            self.a.store(R::Bp, -8 * (i as i32 + 1), r.into());
         }
         for (p, r) in self.al.load.clone() {
-            self.a.load(r, R::Bp, 16 + 8 * p as i32);
+            self.a.load(r.into(), R::Bp, 16 + 8 * p as i32);
         }
         for (i, op) in f.code.iter().enumerate() {
             match (op, f.code.get(i + 1)) {
@@ -952,6 +1051,11 @@ impl Gen<'_> {
                 self.a.lea(r, self.strs[*k as usize]);
                 self.set(*d, r);
             }
+            Op::Items(d, k) => {
+                let r = self.dst(*d, R::Ax);
+                self.a.lea(r, self.tables[*k as usize]);
+                self.set(*d, r);
+            }
             Op::Desc(d, k) => {
                 let r = self.dst(*d, R::Ax);
                 self.a.lea(r, self.descs[*k as usize]);
@@ -965,7 +1069,7 @@ impl Gen<'_> {
                 let (op, what, back) = if *b == Bin::Add { (Alu::Add, "toplama", k) } else { (Alu::Sub, "çıkarma", -k) };
                 self.a.alu_i(op, O::R(r), k);
                 self.overflow(what, V::R(*x), V::K(k as i64), *line);
-                self.cold.last_mut().unwrap().undo = Some((r, back));
+                self.cold.last_mut().unwrap().undo = Some((Bin::Sub, *d, V::R(*x), V::K(back as i64)));
             }
             Op::Bin(b @ (Bin::Div | Bin::Mod), d, x, y, line) => self.div(*b == Bin::Div, *d, *x, *y, *line),
             Op::Bin(b, d, x, y, line) => {
@@ -1086,7 +1190,7 @@ impl Gen<'_> {
                 self.get(R::Ax, *v);
                 self.get(R::Dx, *ch);
                 for (i, r) in self.al.saved.clone().into_iter().enumerate() {
-                    self.a.load(r, R::Bp, -8 * (i as i32 + 1));
+                    self.a.load(r.into(), R::Bp, -8 * (i as i32 + 1));
                 }
                 self.a.b(&[0xc9]); // leave
                 self.a.ret();
@@ -1136,6 +1240,12 @@ impl Gen<'_> {
             Op::Load(d, b, o) => {
                 let (b, r) = (self.reg(R::Cx, *b), self.dst_any(*d, R::Ax));
                 self.a.load(r, b, *o);
+                self.set(*d, r);
+            }
+            // Bu işlemcide olağan okuma yeter (güçlü bellek sırası).
+            Op::LoadAcquire(d, a) => {
+                let (a, r) = (self.reg(R::Cx, *a), self.dst_any(*d, R::Ax));
+                self.a.load(r, a, 0);
                 self.set(*d, r);
             }
             Op::Store(b, o, v) => {
@@ -1243,7 +1353,7 @@ impl Gen<'_> {
                 for i in (0..args.len()).rev() {
                     self.a.pop([R::Di, R::Si, R::Dx, R::R10, R::R8, R::R9][i]);
                 }
-                self.syscall(*n);
+                self.syscall(n.x86());
                 keep.iter().rev().flatten().for_each(|r| self.a.pop(*r));
                 self.set(*d, R::Ax);
             }
@@ -1351,11 +1461,6 @@ impl Gen<'_> {
             Op::FSqrt(d, x) => {
                 let (o, r) = (self.fplace(R::X0, *x), self.fdst(*d, R::X0));
                 self.a.sse(Sse::Sqrt, r, o);
-                self.set(*d, r);
-            }
-            Op::FRound(mode, d, x) => {
-                let (o, r) = (self.fplace(R::X0, *x), self.fdst(*d, R::X0));
-                self.a.roundsd(r, o, *mode);
                 self.set(*d, r);
             }
             Op::I2F(d, x) => {
@@ -1625,44 +1730,12 @@ impl Gen<'_> {
         }
     }
 
-    fn stack_entry(&mut self, ret: Label, f: &Func, line: u32) {
-        let k = self.text(self.stack_line(f, line));
-        let short = (self.p.tasks.is_some() && f.name != "<görev>").then(|| self.text(self.short_line(f, line)));
-        self.calls.push((ret, k, short));
-    }
-
-    /// Çağrı yığınının satırları: yerine açılmışsa önce açılan fonksiyonunki, sonra onu çağıranlarınki.
-    fn stack_line(&self, f: &Func, line: u32) -> String {
-        let row = |name: &str, source: u32, line: u32| format!("  {name}  ({}:{line})\n", self.p.sources[source as usize].name);
-        if line & SITE != 0 {
-            let s = &f.sites[(line & !SITE) as usize];
-            return row(&s.name, s.source, s.line) + &self.stack_line(f, s.outer);
-        }
-        row(if f.is_main { "ana program" } else { &f.name }, f.source, line)
-    }
-
-    /// Aynısı, görevin tek satırlık izinde.
-    fn short_line(&self, f: &Func, line: u32) -> String {
-        if line & SITE != 0 {
-            let s = &f.sites[(line & !SITE) as usize];
-            return format!(" ← {}, satır {}{}", s.name, s.line, self.short_line(f, s.outer));
-        }
-        format!(" ← {}, satır {line}", f.name)
-    }
-
     /// Sanal makineninkiyle aynı ileti: başlık, kaynak satırı, çağrı yığını.
     fn panic(&mut self, c: &Cold, f: &Func) {
-        let inner = (c.line & SITE != 0).then(|| &f.sites[(c.line & !SITE) as usize]);
-        let (source, line) = inner.map_or((f.source, c.line), |s| (s.source, s.line));
-        let src = &self.p.sources[source as usize];
-        let pad = " ".repeat(line.to_string().len());
-        let mut tail = format!("\n{pad}--> {}:{line}\n{pad} |\n{line} | {}\n{pad} |\n", src.name, src.line_text(line as usize));
-        if !f.is_main || inner.is_some() {
-            tail += "çağrı yığını (en son çağrı en üstte):\n";
-            tail += &self.stack_line(f, c.line);
-        }
-        if let Some((r, k)) = c.undo {
-            self.a.alu_i(Alu::Sub, O::R(r), k);
+        let tail = self.panic_tail(c, f);
+        if let Some((_, d, _, V::K(k))) = c.undo {
+            let o = self.place(d);
+            self.a.alu_i(Alu::Sub, o, k as i32);
         }
         // Yazmaçtaki değerler yığına: çıktı kodu yazmaçları bozar.
         let (mut at, mut depth) = (vec![None], self.frame);

@@ -1,5 +1,32 @@
 # Sürümler
 
+## 0.4.1
+
+**İki önemli düzeltme: derlenen programda yanlış değer ve web sunucusunun günlüğü.** İkisinden birini kullanıyorsanız yükseltin. Ayrıca telefon ve Raspberry Pi işlemcisi için derleme, küme ve daha hızlı tablolar geldi.
+
+Yerel derleme:
+
+- **Raspberry Pi ve telefon işlemcisi:** `entobi derle --hedef arm64 program.ent`, 64 bit ARM işlemcili Linux için program üretir. Kendi bilgisayarınızda derlenir, başka araç gerekmez. Android telefonun komut satırında denendi; telefon uygulaması üretmez.
+- **Sabit tablolar:** fonksiyonun içindeki `sabit t = [1, 2, …]` (sayı ya da mantık) artık her çağrıda yeniden kurulmaz, programın içinde bir kez durur; `t[x & 0xff]` gibi sığdığı kanıtlı sıralarda sınır denetimi kalkar. `entobi dosya.ent` ile çalıştırırken de geçerlidir.
+- **Her 64 bit bilgisayar:** ondalık yuvarlayan (`taban`, `tavan`, `tam`, `yuvarla`) derlenmiş program, SSE4.1 komutları olmayan eski işlemcilerde (ilk Core 2 Duo'lar gibi) iletisiz kapanıyordu; artık x86-64 olan her işlemcide çalışır. `taban` ve `tavan` yeni işlemcilerde de 2 kat hızlı.
+- **Veritabanı ve sıkıştırma:** denetim toplamı (`özet.crc32`) 2,4 kat hızlı.
+
+Dil:
+
+- **Harfin sayısı `'a'`:** bayt ve harf kodu okuyan programda `c >= 48` yerine `c >= '0'` yazılır. Konduğu yerin sayı tipini alır. Metin değildir: sayı beklenmeyen yerde (`yaz('a')`) hata verir ve `"a"` önerir.
+- **Küme:** `küme([1, 2, 3])`, `Küme<metin>`. Her öğe bir kez bulunur; `ekle` öğenin yeni olup olmadığını söyler. `birleşim`, `kesişim`, `fark`, `altKümeMi`. Ekleme sırasını korur.
+- `sabit a: dizi<bayt> = çevir([1, 2])`: genel fonksiyona yazılı sayılarla verilen dizi, beklenen dar sayı tipini alır.
+
+Düzeltilenler:
+
+- **Yerel derlemede yanlış değer:** `sabit k = bul(n) ?? panik("yok")` gibi, `??` işlecinin sağında `panik(…)` olan ifade `entobi derle` ile üretilen programda yanlış değer veriyor ya da programı çökertiyordu (metin, dizi, yapı ve ondalık değerlerde). `entobi dosya.ent` ile çalıştırmak etkilenmiyordu. 0.4.0 ve öncesinde derlediğiniz programda bu kalıp varsa yeniden derleyin.
+- **Web sunucusunun günlüğü (güvenlik):** adresteki satır sonu ve uçbirim komutları ekrana olduğu gibi yazılıyordu; istek gönderen, günlüğe sahte satır ekleyebiliyordu. Artık `\x0a` gibi görünür yazılır, her istek tek satırdır.
+- `ondalık` dizide `sırala()`: `SayıDeğil` (örneğin `0.0 / 0.0`) artık hep en sondadır; eskiden nasıl üretildiğine göre başa da düşebiliyordu.
+- "Bu değişken bir kopyadır" uyarısı (U014), kopya onu başka yere yazan bir fonksiyona verildiğinde (`tablo.koy(değiştir vt, k, ürün)`) artık çıkmaz.
+- `entobi sına`: çok alanlı yapılarda "hepsi boş" gibi girdiler de denenir; bazı bozuk sözler eskiden "1000 girdide denendi" diye geçiyordu.
+- `entobi biçimle --denetle dosya.ent`: seçenek dosya adından önce de yazılabilir.
+- Yol gösteren iletiler: en dış düzeydeki kopyasız değeri fonksiyonda kullanmak, `yakala` kollarında `yoksa h =>` ve `h =>`, `x.yuvarla(1)`, `harf(…)`, `chr(…)`, `ord(…)`, `set`. Ayrıca `kullan standart/küme`, `?? (döndür)`, `a == değil b`, tek satırlık `yoksa eğer` zincirinde fazladan `son`, `yakala` kolunda hatanın türünü adlandırmak ve yakıştırılan Türkçe yöntem adları (`sonSil`, `herhangiMi`, `filtrele`, `ayır`…).
+
 ## 0.4.0
 
 **Para, ölçü birimleri, matematik ve sözleşme dile girdi; düzenleyici artık adları tamamlıyor.** Bazı yanlışlar eskiden sessizce geçerdi, artık hata verir: "Artık hata olanlar" bölümüne bakın.

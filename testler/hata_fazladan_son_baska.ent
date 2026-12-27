@@ -1,0 +1,9 @@
+// Doğru yazılmış 'son son' (iç içe değerli 'eğer', aynı satırda kapanan blok) alakasız bir fazladan 'son' için suçlanmaz.
+fonksiyon f(a: mantık, b: mantık) -> tam
+    sabit y = eğer a ise 0 yoksa 5 + eğer a ise 1 yoksa eğer b ise 2 yoksa 3 son son
+    eğer y > 9 ise yaz(eğer a ise 1 yoksa eğer b ise 2 yoksa 3 son) son
+    döndür y
+son
+son
+//! hata sayısı: 1
+//! hata: bu 'son' hiçbir bloğu kapatmıyor

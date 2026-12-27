@@ -3,24 +3,12 @@
 
 use super::ara::{Bin, Bit, Lower, Op, V};
 use super::deger::{Loc, Rt};
-use super::dosya::{BAD_PATH, CLOSE, OPEN, ROOM, STAT, STAT_WORDS, UNLINK};
+use super::dosya::{BAD_PATH, ROOM};
+use super::sistem::{HERE, STAT_WORDS, Sys};
 use super::x86::Cc;
 
-const LSTAT: i64 = 6;
-const MKDIR: i64 = 83;
-const RMDIR: i64 = 84;
-const GETDENTS: i64 = 217;
-const OPENAT: i64 = 257;
-const FSTATAT: i64 = 262;
-const UNLINKAT: i64 = 263;
-const RENAMEAT2: i64 = 316;
-/// Yolun çalışılan klasörden başladığını söyler.
-const HERE: i64 = -100;
-/// O_CLOEXEC | O_DIRECTORY; `REAL`: ve O_NOFOLLOW (bağlantı açılmaz).
-const FOR_LIST: i64 = 0x80000 | 0x10000;
-const REAL: i64 = FOR_LIST | 0x20000;
-/// O_CLOEXEC | O_DIRECTORY | O_PATH: okuma izni istemeden tutar.
-const FOR_PATH: i64 = FOR_LIST | 0x200000;
+/// O_CLOEXEC | O_PATH: okuma izni istemeden tutar.
+const FOR_PATH: i64 = 0x80000 | 0x200000;
 const NO_FOLLOW: i64 = 0x100;
 const REMOVE_DIR: i64 = 0x200;
 const NO_REPLACE: i64 = 1;
@@ -42,12 +30,17 @@ impl Lower<'_> {
     }
 
     /// Sistem çağrısının sonucunu hata koduna çevirip döner.
-    fn give_sys(&mut self, n: i64, args: Vec<V>) {
+    fn give_sys(&mut self, n: Sys, args: Vec<V>) {
         let (code, end) = (self.tmp(), self.label());
         self.sys_ok(n, args, code, end);
         self.put(Op::Mov(code, V::K(0)));
         self.put(Op::Label(end));
         self.give(V::R(code));
+    }
+
+    /// O_CLOEXEC | O_DIRECTORY
+    fn for_list(&self) -> i64 {
+        0x80000 | self.target.directory()
     }
 
     fn give_bad_path(&mut self, l: u32) {
@@ -58,7 +51,7 @@ impl Lower<'_> {
     pub fn make_dir_body(&mut self, s: V) {
         let bad = self.label();
         let p = self.path(s, bad);
-        self.give_sys(MKDIR, vec![p, V::K(0o777)]);
+        self.give_sys(Sys::Mkdirat, vec![V::K(HERE), p, V::K(0o777)]);
         self.give_bad_path(bad);
     }
 
@@ -66,9 +59,9 @@ impl Lower<'_> {
         let (bad, file) = (self.label(), self.label());
         let p = self.path(s, bad);
         self.put(Op::Br(Cc::E, dir, V::K(0), file));
-        self.give_sys(RMDIR, vec![p]);
+        self.give_sys(Sys::Unlinkat, vec![V::K(HERE), p, V::K(REMOVE_DIR)]);
         self.put(Op::Label(file));
-        self.give_sys(UNLINK, vec![p]);
+        self.give_sys(Sys::Unlinkat, vec![V::K(HERE), p, V::K(0)]);
         self.give_bad_path(bad);
     }
 
@@ -77,7 +70,7 @@ impl Lower<'_> {
         let (a, b) = (self.path(old, bad), self.path(new, bad));
         // `replace` 0 ya da 1: denetim, üzerine yazılmayacaksa istenir.
         let flags = self.bit(Bit::Xor, replace, V::K(NO_REPLACE));
-        self.give_sys(RENAMEAT2, vec![V::K(HERE), a, V::K(HERE), b, flags]);
+        self.give_sys(Sys::Renameat2, vec![V::K(HERE), a, V::K(HERE), b, flags]);
         self.give_bad_path(bad);
     }
 
@@ -88,10 +81,10 @@ impl Lower<'_> {
         let st = self.scratch(STAT_WORDS);
         let st = self.addr(st);
         self.put(Op::Br(Cc::E, follow, V::K(0), link));
-        self.sys_ok(STAT, vec![p, st], code, none);
+        self.sys_ok(Sys::Fstatat, vec![V::K(HERE), p, st, V::K(0)], code, none);
         self.put(Op::Jmp(got));
         self.put(Op::Label(link));
-        self.sys_ok(LSTAT, vec![p, st], code, none);
+        self.sys_ok(Sys::Fstatat, vec![V::K(HERE), p, st, V::K(NO_FOLLOW)], code, none);
         self.put(Op::Label(got));
         let q = self.rt(Rt::Alloc, vec![V::K(32)]);
         let kind = self.mode_kind(st);
@@ -109,7 +102,7 @@ impl Lower<'_> {
 
     /// `struct stat`taki türün klasör kaydındaki numarası.
     pub fn mode_kind(&mut self, st: V) -> V {
-        let mode = self.load(Loc::Mem(st, 24));
+        let mode = self.load(Loc::Mem(st, self.target.stat_mode()));
         let k = self.bit(Bit::Shr, mode, V::K(12));
         let k = self.bit(Bit::And, k, V::K(15));
         // Aygıt, boru ve yuva: tek numara (makinedeki gibi).
@@ -136,7 +129,7 @@ impl Lower<'_> {
         let (more, top, next, done) = (self.label(), self.label(), self.label(), self.label());
         self.put(Op::Label(more));
         before(self);
-        let got = self.sys_ok(GETDENTS, vec![fd, buf, V::K(ROOM)], code, bad);
+        let got = self.sys_ok(Sys::Getdents, vec![fd, buf, V::K(ROOM)], code, bad);
         self.put(Op::Br(Cc::E, got, V::K(0), done));
         let (p, end) = (self.tmp(), self.calc(Bin::Add, buf, got));
         self.put(Op::Mov(p, buf));
@@ -170,7 +163,7 @@ impl Lower<'_> {
     pub fn read_dir_body(&mut self, s: V) {
         let (code, none, bad, close) = (self.tmp(), self.label(), self.label(), self.label());
         let p = self.path(s, bad);
-        let fd = self.sys_ok(OPEN, vec![p, V::K(FOR_LIST), V::K(0)], code, none);
+        let fd = self.open_ok(p, V::K(self.for_list()), V::K(0), code, none);
         let (buf, out, cap, n) = (self.tmp(), self.tmp(), self.tmp(), self.tmp());
         self.put(Op::Mmap(buf, V::K(ROOM)));
         self.put(Op::Mmap(out, V::K(ROOM)));
@@ -199,7 +192,7 @@ impl Lower<'_> {
             g.put(Op::Mov(k, V::K(1)));
             g.put(Op::Jmp(known));
             g.put(Op::Label(ask));
-            let (r, there) = (g.sys(FSTATAT, vec![fd, name, st, V::K(NO_FOLLOW)]), g.label());
+            let (r, there) = (g.sys(Sys::Fstatat, vec![fd, name, st, V::K(NO_FOLLOW)]), g.label());
             g.put(Op::Br(Cc::E, r, V::K(0), there));
             // Arada silinmiş girdi artık yoktur; başka hata sessizce atlanmaz.
             g.put(Op::Br(Cc::E, r, V::K(-NOT_FOUND), next));
@@ -222,7 +215,7 @@ impl Lower<'_> {
             let used = g.calc(Bin::Sub, V::R(q), V::R(out));
             g.put(Op::Wrap(Bin::Add, n, used, V::K(1)));
         });
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         let (r, empty) = (self.tmp(), self.label());
         self.put(Op::Mov(r, V::K(0)));
         self.put(Op::Br(Cc::E, V::R(n), V::K(0), empty));
@@ -234,7 +227,7 @@ impl Lower<'_> {
         self.put(Op::Munmap(V::R(out), V::R(cap)));
         self.put(Op::Ret(V::R(r), V::R(n)));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Munmap(V::R(buf), V::K(ROOM)));
         self.put(Op::Munmap(V::R(out), V::R(cap)));
         self.put(Op::Jmp(none));
@@ -252,13 +245,13 @@ impl Lower<'_> {
         self.put(Op::Mov(fd, V::K(HERE)));
         let len = self.load(Loc::Mem(dir, 0));
         self.put(Op::Br(Cc::E, len, V::K(0), some));
-        let got = self.sys_ok(OPEN, vec![d, V::K(FOR_PATH), V::K(0)], code, none);
+        let got = self.open_ok(d, V::K(self.target.directory() | FOR_PATH), V::K(0), code, none);
         self.put(Op::Mov(fd, got));
         self.put(Op::Label(some));
         let r = self.rt(Rt::RemoveAt, vec![V::R(fd), p, V::K(1)]);
         self.put(Op::Mov(code, r));
         self.put(Op::Br(Cc::E, len, V::K(0), none));
-        self.sys(CLOSE, vec![V::R(fd)]);
+        self.sys(Sys::Close, vec![V::R(fd)]);
         self.put(Op::Label(none));
         self.give(V::R(code));
         self.give_bad_path(bad);
@@ -268,7 +261,7 @@ impl Lower<'_> {
     /// biri klasörü bağlantıyla değiştirirse yalnız bağlantı silinir (CVE-2022-21658). `top`: yolun kendisi klasör değilse hatadır.
     pub fn remove_at_body(&mut self, parent: V, name: V, top: V) {
         let (code, opened, gone, plain, close, fail) = (self.tmp(), self.label(), self.label(), self.label(), self.label(), self.label());
-        let fd = self.sys(OPENAT, vec![parent, name, V::K(REAL), V::K(0)]);
+        let fd = self.sys(Sys::Openat, vec![parent, name, V::K(self.for_list() | self.target.no_follow()), V::K(0)]);
         self.put(Op::Br(Cc::Ge, fd, V::K(0), opened));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), fd));
         self.put(Op::Br(Cc::Ne, top, V::K(0), fail));
@@ -276,7 +269,7 @@ impl Lower<'_> {
         self.put(Op::Br(Cc::E, V::R(code), V::K(NOT_A_DIRECTORY), plain));
         self.put(Op::Br(Cc::Ne, V::R(code), V::K(LINK_LOOP), fail));
         self.put(Op::Label(plain));
-        self.sys_ok(UNLINKAT, vec![parent, name, V::K(0)], code, fail);
+        self.sys_ok(Sys::Unlinkat, vec![parent, name, V::K(0)], code, fail);
         self.put(Op::Label(gone));
         self.give(V::K(0));
 
@@ -294,7 +287,7 @@ impl Lower<'_> {
                 let inner = g.label();
                 g.put(Op::Br(Cc::E, kind, V::K(DIR), inner));
                 // Tür bilinmiyorsa da önce dosya gibi silinir; klasörse sistem söyler.
-                let r = g.sys(UNLINKAT, vec![fd, name, V::K(0)]);
+                let r = g.sys(Sys::Unlinkat, vec![fd, name, V::K(0)]);
                 g.put(Op::Br(Cc::E, r, V::K(0), next));
                 g.put(Op::Br(Cc::E, r, V::K(-NOT_FOUND), next));
                 g.put(Op::Br(Cc::E, r, V::K(-IS_A_DIRECTORY), inner));
@@ -308,10 +301,10 @@ impl Lower<'_> {
         );
         self.put(Op::Mov(code, V::K(0)));
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Munmap(V::R(buf), V::K(ROOM)));
         self.put(Op::Br(Cc::Ne, V::R(code), V::K(0), fail));
-        self.give_sys(UNLINKAT, vec![parent, name, V::K(REMOVE_DIR)]);
+        self.give_sys(Sys::Unlinkat, vec![parent, name, V::K(REMOVE_DIR)]);
         self.put(Op::Label(fail));
         self.give(V::R(code));
     }

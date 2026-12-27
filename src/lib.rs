@@ -21,6 +21,7 @@ pub mod dilim;
 pub mod erisim;
 pub mod gorev_denetimi;
 pub mod guvensiz;
+pub mod harf_sayisi;
 pub mod hata;
 mod kayit;
 pub mod kisit;

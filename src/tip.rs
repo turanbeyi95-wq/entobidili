@@ -528,6 +528,13 @@ pub struct StructInfo {
     pub layout: Option<LayoutInfo>,
 }
 
+impl StructInfo {
+    /// Giriş modülündeki `Küme<T>` (öneri 043).
+    pub fn is_set(&self) -> bool {
+        self.module == crate::denetci::PRELUDE && self.name.starts_with("Küme<")
+    }
+}
+
 /// `yerleşim` yazılmış yapı (öneri 009, 5.2).
 #[derive(Debug, Clone)]
 pub struct LayoutInfo {

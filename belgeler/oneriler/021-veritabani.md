@@ -76,7 +76,7 @@ sayfa 2…     dal | yaprak | uzun değer | boş sayfa listesi
 - Sınama, tasarımın iki eksiğini buldu: açılışta başlık kesinleştirilmiyordu (görülen veri elektrik kesilince kayboluyordu) ve başlık yazarken gelen hatadan sonra kaydetmek sürüyordu.
 - Güvenliği taşıyan sekiz kuralın her biri tek tek kaldırıldı (veri kesinleşmeden başlık, başlığın ya da klasörün kesinleşmemesi, boşalan sayfanın hemen kullanılması, açılışta yeniden yazmama…): sekizi de yakalanıyor.
 - `bilincli_hata.py`: 60 hatanın 49'u yakalandı. Kaçanların 9'u davranışı değiştirmiyor; ikisi gerçek boşluk (sayfa sonuna düşen öğe yeri, alan adı boyunun sınırı); adım 2'de sınamaya eklendi, alan adı kalktı.
-- Hız (yerel, 100 bin kayıt, aynı bilgisayarda SQLite `synchronous=full` ile): hepsini tek `kaydet`te yazmak 0,33 sn (SQLite 0,33); tek kayıtlık `kaydet` 2,1 ms (1,6); tek kaydı okumak 0,12 ms (0,01). Okumanın bedeli her sayfanın denetim toplamıdır.
+- Hız (yerel, 100 bin kayıt, aynı bilgisayarda SQLite `synchronous=full` ile): hepsini tek `kaydet`te yazmak 0,33 sn (SQLite 0,33); tek kayıtlık `kaydet` 2,1 ms (1,6); tek kaydı okumak 0,12 ms (0,01). Okumanın bedeli her sayfanın denetim toplamıdır (27.12.2026: `crc32` sekiz baytı bir adımda işler, 2,4 kat hızlı). Çok kaydı tek tek `al` ile aramak yerine bir kez `aralık` okumak 20 bin kayıtlı gerçek işte 3 kat hızlıydı.
 
 ## Dışarıda bırakılanlar
 

@@ -1,0 +1,33 @@
+// İletisi yanlış yere götüren yazımlar (gerçek bir program yazılırken takılınanlar).
+çeşit Dert uygula HataTürü
+    Az(kalan: tam)
+    Yok
+
+    fonksiyon mesaj(öz) -> metin
+        döndür "dert"
+    son
+son
+kopyasız yapı Kapı
+    no: tam
+son
+fonksiyon al_(n: tam) -> tam fırlatır Dert
+    fırlat Az(n)
+son
+değişken kapı = Kapı(1)
+fonksiyon bak()
+    yaz(kapı.no)
+son
+değişken a = al_(1) yakala
+    Az(k) => k
+    d => 3
+son
+yaz((2.55).yuvarla(1))
+yaz(harf(231))
+yaz(set())
+bak()
+//! hata: en dış düzeydeki kopyasız değer buradan görünmez
+//! hata: öneri: parametre ekleyin: fonksiyon f(kapı: Tip)
+//! hata: öneri: kalan durumlar için: yoksa => …
+//! hata: öneri: göstermek için x.biçimle(2) (metin verir)
+//! hata: öneri: Entobi'de bunun karşılığı: harfKodundan(kod)
+//! hata: öneri: Entobi'de bunun karşılığı: küme<T>() ya da küme([...])

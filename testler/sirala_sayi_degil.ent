@@ -1,0 +1,21 @@
+// `SayıDeğil` sıralamada en sonda: işareti işlemciye göre değişir, sıraya karışmaz.
+sabit sıfır = 0.0
+sabit n1 = sıfır / sıfır
+sabit n2 = -n1
+sabit sonsuz = 1.0 / sıfır
+değişken a = [1.0, n1, -1.0, n2, -sonsuz, sonsuz, 0.0, -0.0]
+a.sırala()
+yaz(a)
+// Uzun dizi (başka yöntem): her üç öğeden biri `SayıDeğil`.
+değişken b: dizi<ondalık> = []
+her i 0..300 içinde
+    b.ekle(eğer i % 3 == 0 ise (eğer i % 2 == 0 ise n1 yoksa n2 son) yoksa (i * 7919 % 601 - 300).ondalık() / 4.0 son)
+son
+b.sırala()
+değişken sıralı = doğru
+her i 1..200 içinde
+    eğer değil (b[i - 1] <= b[i]) ise sıralı = yanlış son
+son
+yaz(b[0], b[199], sıralı, b.dilim(200, 300).hepsiMi((x) => x != x))
+//> [-sonsuz, -1.0, -0.0, 0.0, 1.0, sonsuz, SayıDeğil, SayıDeğil]
+//> -70.5 75.0 doğru doğru

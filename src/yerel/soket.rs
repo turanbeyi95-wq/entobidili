@@ -3,20 +3,11 @@
 
 use super::ara::{Bin, Bit, Lower, Op, V};
 use super::deger::{Loc, Rt};
-use super::dosya::CLOSE;
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::kutuphane::imzalar::Native;
 use crate::tip::{E, Num};
 
-const POLL: i64 = 7;
-const SOCKET: i64 = 41;
-const CONNECT: i64 = 42;
-const SENDTO: i64 = 44;
-const RECVFROM: i64 = 45;
-const SHUTDOWN: i64 = 48;
-const SETSOCKOPT: i64 = 54;
-const GETSOCKOPT: i64 = 55;
-const FCNTL: i64 = 72;
 const CLOEXEC: i64 = 0x80000;
 const NONBLOCK: i64 = 0x800;
 const NOSIGNAL: i64 = 0x4000;
@@ -102,11 +93,11 @@ impl Lower<'_> {
 
         let kind = self.bit(Bit::Shr, kind, V::K(16));
         let kind = self.calc(Bin::Add, kind, V::K(1 | CLOEXEC | NONBLOCK));
-        let fd = self.sys_ok(SOCKET, vec![V::R(family), kind, V::K(0)], code, fail);
+        let fd = self.sys_ok(Sys::Socket, vec![V::R(family), kind, V::K(0)], code, fail);
         let start = self.now();
         let end = self.calc(Bin::Add, start, ms);
         let at = self.addr(name);
-        let r = self.sys(CONNECT, vec![fd, at, V::R(size)]);
+        let r = self.sys(Sys::Connect, vec![fd, at, V::R(size)]);
         self.put(Op::Br(Cc::E, r, V::K(0), ready));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
         self.put(Op::Br(Cc::Ne, r, V::K(-IN_PROGRESS), close));
@@ -121,7 +112,7 @@ impl Lower<'_> {
         let w = self.calc(Bin::Add, fd, V::K(4 << 32));
         self.store(set, w);
         let p = self.addr(set);
-        let r = self.sys(POLL, vec![p, V::K(1), left]);
+        let r = self.poll(p, V::K(1), left);
         self.put(Op::Br(Cc::Gt, r, V::K(0), woke));
         self.put(Op::Br(Cc::E, r, V::K(0), wait));
         self.put(Op::Br(Cc::E, r, V::K(-INTERRUPTED), wait));
@@ -132,19 +123,19 @@ impl Lower<'_> {
         self.store(got, V::K(0));
         self.store(got.at(1), V::K(4));
         let (p, n) = (self.addr(got), self.addr(got.at(1)));
-        self.sys_ok(GETSOCKOPT, vec![fd, V::K(SOL_SOCKET), V::K(SO_ERROR), p, n], code, close);
+        self.sys_ok(Sys::Getsockopt, vec![fd, V::K(SOL_SOCKET), V::K(SO_ERROR), p, n], code, close);
         let e = self.load(got);
         self.put(Op::Mov(code, e));
         self.put(Op::Br(Cc::Ne, e, V::K(0), close));
         self.put(Op::Label(ready));
         // F_SETFL 0: bundan sonra okuma ve yazma bekler (süresi soketin kendisinde).
-        self.sys_ok(FCNTL, vec![fd, V::K(4), V::K(0)], code, close);
+        self.sys_ok(Sys::Fcntl, vec![fd, V::K(4), V::K(0)], code, close);
         let r = self.rt(Rt::SockAct, vec![fd, V::K(0), ms]);
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
         self.put(Op::Br(Cc::Ne, r, V::K(0), close));
         self.single(fd);
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.put(Op::Label(fail));
         let r = self.calc(Bin::Sub, V::K(0), V::R(code));
         self.single(r);
@@ -154,7 +145,7 @@ impl Lower<'_> {
     pub fn sock_move_body(&mut self, write: bool, buf: V, len: V, fd: V) {
         let top = self.label();
         self.put(Op::Label(top));
-        let (call, flags) = if write { (SENDTO, NOSIGNAL) } else { (RECVFROM, 0) };
+        let (call, flags) = if write { (Sys::Sendto, NOSIGNAL) } else { (Sys::Recvfrom, 0) };
         let r = self.sys(call, vec![fd, buf, len, V::K(flags), V::K(0), V::K(0)]);
         self.put(Op::Br(Cc::E, r, V::K(-INTERRUPTED), top));
         self.single(r);
@@ -172,17 +163,17 @@ impl Lower<'_> {
         self.store(t.at(1), us);
         let p = self.addr(t);
         for name in [SO_RCVTIMEO, SO_SNDTIMEO] {
-            self.sys_ok(SETSOCKOPT, vec![fd, V::K(SOL_SOCKET), V::K(name), p, V::K(16)], code, fail);
+            self.sys_ok(Sys::Setsockopt, vec![fd, V::K(SOL_SOCKET), V::K(name), p, V::K(16)], code, fail);
         }
         self.single(V::K(0));
         self.put(Op::Label(fail));
         let r = self.calc(Bin::Sub, V::K(0), V::R(code));
         self.single(r);
         self.put(Op::Label(end));
-        let r = self.sys(SHUTDOWN, vec![fd, V::K(1)]);
+        let r = self.sys(Sys::Shutdown, vec![fd, V::K(1)]);
         self.single(r);
         self.put(Op::Label(close));
-        self.sys(CLOSE, vec![fd]);
+        self.sys(Sys::Close, vec![fd]);
         self.single(V::K(0));
     }
 }

@@ -128,6 +128,8 @@ pub struct Arg {
 #[derive(Clone, Debug)]
 pub enum ExprKind {
     Int(i64),
+    /// `'a'`: harfin kodu; sayı beklenen yerde (öneri 042).
+    Char(char),
     /// `tam`a sığmayan yazılı sayı (yalnız `doğal64` olabilir).
     Big(u64),
     Float(f64),

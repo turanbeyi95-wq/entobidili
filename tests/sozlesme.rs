@@ -380,6 +380,28 @@ son
     }
 }
 
+/// Bütün alanların birden boş olduğu girdi de denenir (alanlar bağımsız doldurulunca bu birleşim 1000 girdide çıkmıyordu).
+#[test]
+fn her_sey_bosken_bozulan() {
+    let o = sina(
+        "bos",
+        r#"yapı Başvuru
+    barkod: metin
+    bekleyen: metin?
+    onayda: metin?
+    ret: metin?
+    sıra: tam?
+son
+
+fonksiyon gitsinMi(b: Başvuru, imza: metin, satışta: mantık) -> mantık
+    sağlar değil sonuç veya imza != ""
+    döndür b.bekleyen == yok ve b.onayda == yok ve b.ret == yok ve b.sıra == yok ve b.barkod == "" ve değil satışta
+son
+"#,
+    );
+    assert!(o.contains("✗ gitsinMi(Başvuru(barkod: \"\", bekleyen: yok, onayda: yok, ret: yok, sıra: yok), \"\", yanlış)"), "{o}");
+}
+
 /// Olası girdisi az olan fonksiyonda hepsi denenir: seyrek hata kaçmaz, tutan söz kesindir.
 #[test]
 fn az_girdinin_hepsi_denenir() {

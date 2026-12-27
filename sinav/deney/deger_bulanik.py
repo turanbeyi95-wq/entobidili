@@ -6,7 +6,7 @@ modeliyle karşılaştırılır (her atama, argüman ve kaba koyma `copy.deepcop
 
 Fark çıkarsa program `/tmp` altındaki geçici klasöre yazılır, yolu ve ilk farklı satır basılır, çıkış kodu 1 olur.
 """
-import random, subprocess, sys, tempfile
+import os, random, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy as c
 from pathlib import Path
@@ -14,7 +14,7 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parents[2]
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
 TOHUM = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-EXE = sys.argv[3] if len(sys.argv) > 3 else str(KOK / "target/release/entobi")
+EXE = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("ENTOBI") or str(KOK / "target/release/entobi")
 
 BAS = """yapı K
     d: dizi<K> = []

@@ -181,6 +181,9 @@ impl Checker {
             );
         }
         self.owner_lets.insert(name.span.start);
+        if self.at_global_scope() {
+            self.outer_uniques.insert(name.text.clone());
+        }
         let id = self.declare_unique(name, constant, e.ty.clone());
         out.push(S::Let(id, e));
         Ok(())

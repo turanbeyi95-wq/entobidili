@@ -1,4 +1,4 @@
-//! ELF64 yazıcı (x86-64 Linux, `ET_EXEC`): bir kod bölümü, bir sıfır dolu veri bölümü. Bölüm başlıkları yalnız sembol
+//! ELF64 yazıcı (Linux, `ET_EXEC`): bir kod bölümü, bir sıfır dolu veri bölümü. Bölüm başlıkları yalnız sembol
 //! tablosu için yazılır (gdb, objdump ve perf fonksiyon adını görsün); yükleme onlara bakmaz.
 
 pub const BASE: u64 = 0x40_0000;
@@ -14,11 +14,15 @@ pub struct Layout {
     pub bss: u64,
     /// Başlangıç noktasının kod içindeki yeri.
     pub entry: u64,
+    /// arm64 mü? Oranın çekirdeğinde sayfa 64 KB olabilir.
+    pub arm: bool,
+    /// Koşullu atlamalar uzun menzilli yazılır (arm64).
+    pub far: bool,
 }
 
 impl Default for Layout {
     fn default() -> Self {
-        Layout { base: BASE, bss: BSS, entry: 0 }
+        Layout { base: BASE, bss: BSS, entry: 0, arm: false, far: false }
     }
 }
 
@@ -57,12 +61,13 @@ pub fn write(code: &[u8], bss_size: u64, syms: &[Sym], at: Layout) -> Vec<u8> {
 
     let mut o = Out(Vec::new());
     o.0.extend_from_slice(b"\x7fELF\x02\x01\x01\0\0\0\0\0\0\0\0\0");
-    o.n(2, 2).n(62, 2).n(1, 4).n(base + CODE_OFF + at.entry, 8).n(64, 8).n(sh_off, 8);
+    let (machine, align) = if at.arm { (183, 1 << 16) } else { (62, 4096) };
+    o.n(2, 2).n(machine, 2).n(1, 4).n(base + CODE_OFF + at.entry, 8).n(64, 8).n(sh_off, 8);
     o.n(0, 4).n(64, 2).n(56, 2).n(3, 2).n(64, 2).n(5, 2).n(4, 2);
     // PT_LOAD: başlık + kod, okunur ve çalışır.
-    o.n(1, 4).n(5, 4).n(0, 8).n(base, 8).n(base, 8).n(code_end, 8).n(code_end, 8).n(4096, 8);
+    o.n(1, 4).n(5, 4).n(0, 8).n(base, 8).n(base, 8).n(code_end, 8).n(code_end, 8).n(align, 8);
     // PT_LOAD: sıfır dolu veri, okunur ve yazılır.
-    o.n(1, 4).n(6, 4).n(0, 8).n(bss, 8).n(bss, 8).n(0, 8).n(bss_size, 8).n(4096, 8);
+    o.n(1, 4).n(6, 4).n(0, 8).n(bss, 8).n(bss, 8).n(0, 8).n(bss_size, 8).n(align, 8);
     // PT_GNU_STACK: yığın çalıştırılamaz.
     o.n(0x6474_e551, 4).n(6, 4).n(0, 8).n(0, 8).n(0, 8).n(0, 8).n(0, 8).n(16, 8);
     o.0.resize(CODE_OFF as usize, 0);

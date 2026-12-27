@@ -819,7 +819,11 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             match vm.prog.types[e as usize] {
                 RtTy::Int => a.sort_unstable_by_key(|x| v2i(*x)),
                 RtTy::U64 => a.sort_unstable(),
-                RtTy::Float | RtTy::Unit(_) => a.sort_by(|x, y| v2f(*x).total_cmp(&v2f(*y))),
+                // `SayıDeğil`in işareti işlemciye göre değişir: sıraya karışmaz, hepsi en sondadır.
+                RtTy::Float | RtTy::Unit(_) => {
+                    let key = |x: &u64| if v2f(*x).is_nan() { f64::INFINITY.to_bits() + 1 } else { *x };
+                    a.sort_by(|x, y| v2f(key(x)).total_cmp(&v2f(key(y))))
+                }
                 RtTy::Str => a.sort_by(|x, y| turkce::compare(&vm.heap.str(*x), &vm.heap.str(*y))),
                 _ => {}
             }

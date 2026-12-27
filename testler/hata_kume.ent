@@ -1,0 +1,26 @@
+// Kümenin yanlış kullanımları (öneri 043).
+değişken a = küme([1])
+yaz(a.içi)
+a.içi[2] = yanlış
+yaz(a.uzunluk)
+yaz(Küme<tam>([1: yanlış]))
+yaz(küme([1.5]))
+a.add(3)
+a.union(a)
+her değiştir x a içinde
+    x = 1
+son
+değişken b = küme()
+değişken c = set()
+sabit d: Küme<bayt> = küme([1, 300])
+//! hata: 'Küme<tam>' tipinin 'içi' alanı yok
+//! hata: 'uzunluk' bir yöntemdir
+//! hata: 'Küme<tam>' böyle kurulmaz
+//! hata: boş küme: küme<tam>()
+//! hata: 'küme' için 'ondalık' tipi uygun değil
+//! hata: Entobi'de bunun karşılığı: .ekle(...)
+//! hata: Entobi'de bunun karşılığı: .birleşim(...)
+//! hata: 'değiştir' ile 'Küme<tam>' üzerinde dolaşılamaz
+//! hata: 'küme' kullanımında 'T' tipi çıkarılamadı
+//! hata: küme<T>() ya da küme([...])
+//! hata: 300, 'bayt' tipine sığmıyor

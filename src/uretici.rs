@@ -20,6 +20,8 @@ pub struct RtStruct {
     pub fields: Vec<(String, TyId)>,
     /// `bitler` ise parçaları (gösterim için).
     pub bits: Option<Vec<BitPart>>,
+    /// `Küme<T>`: öğeleri yazılır (öneri 043).
+    pub set: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -351,6 +353,8 @@ pub struct Gen<'a> {
     pub prog: &'a mut Program,
     ck: &'a Checker,
     f: FnState,
+    /// Bu fonksiyonda yalnız okunan yereller; ilk sabit tabloda kurulur.
+    lends: Option<crate::erisim::Lends>,
     /// Değer kipinde fonksiyonların yazabileceği küreseller (`erisim::global_writes`).
     replaces: Rc<Vec<bool>>,
     gwrites: Rc<Vec<crate::erisim::GlobalWrites>>,
@@ -422,6 +426,7 @@ pub fn generate(prog: &mut Program, ck: &Checker, from: usize) -> Vec<Diagnostic
                     Default::default()
                 },
             },
+            lends: None,
             replaces: replaces.clone(),
             gwrites: gwrites.clone(),
             loans: loans.clone(),
@@ -443,7 +448,7 @@ fn sync_metadata(prog: &mut Program, ck: &Checker) {
         let fields = s.fields.iter().map(|(n, t)| (n.clone(), prog.rt_ty(t))).collect();
         // Genel örneklerde görünen ad tip argümansızdır: Kutu<tam> → Kutu
         let name = s.name.split('<').next().unwrap_or(&s.name).to_string();
-        prog.structs.push(RtStruct { name, fields, bits: s.bits.as_ref().map(|b| b.parts.clone()) });
+        prog.structs.push(RtStruct { name, fields, bits: s.bits.as_ref().map(|b| b.parts.clone()), set: s.is_set() });
     }
     prog.enums.clear();
     prog.native_errors = Box::new(ck.native_errors.clone());
@@ -1256,6 +1261,21 @@ impl<'a> Gen<'a> {
         k
     }
 
+    /// `sabit t = [1, 2, …]`: yazılmıyorsa tablo bir kez, yüklemede kurulur; her geçişte aynı nesne okunur.
+    fn table(&mut self, id: LocalId, e: &E) -> Option<u16> {
+        let items = if self.vmode() { crate::erisim::table_items(e)? } else { return None };
+        let (ck, fid) = (self.ck, self.f.fid as usize);
+        let body = &ck.funcs[fid].as_ref()?.body;
+        if !self.lends.get_or_insert_with(|| crate::erisim::Lends::new(ck, body)).lend_table(id) {
+            return None;
+        }
+        self.const_limit();
+        let k = self.f.chunk.consts.len() as u16;
+        self.f.chunk.consts.push(0);
+        self.f.chunk.tables.push((k, items.into_iter().map(|v| v as u64).collect()));
+        Some(k)
+    }
+
     fn str_const(&mut self, s: &Rc<str>) -> u16 {
         if let Some(&k) = self.f.strs.get(s) {
             return k;
@@ -1340,8 +1360,14 @@ impl<'a> Gen<'a> {
                     self.f.free = save;
                     return;
                 }
+                let table = self.table(*id, e);
                 let r = self.bind_local(*id);
-                self.val_fresh(e, r);
+                match table {
+                    Some(k) => {
+                        self.emit(Op::LoadK { a: r, k });
+                    }
+                    None => self.val_fresh(e, r),
+                }
             }
             S::SetLocal(id, e) => {
                 self.set_line(e.span);

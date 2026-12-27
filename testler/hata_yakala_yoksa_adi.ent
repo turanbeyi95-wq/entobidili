@@ -1,0 +1,9 @@
+// 'yoksa' kolunda ad yazılmaz; tek hata çıkar (fazladan 'son' ya da "tanımlı değil" zinciri yok).
+değişken n = "x".tam() yakala
+    Boş => 0
+    yoksa h => h.mesaj().uzunluk()
+son
+yaz(n)
+//! hata: hata[S010]: 'yoksa' kolunda ad yazılmaz; hatanın adı 'yakala' satırındadır
+//! hata: öneri: yakala h, alt satırlarda kollar, en sonda yoksa => …
+//! hata sayısı: 1

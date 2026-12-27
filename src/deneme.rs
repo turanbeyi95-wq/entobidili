@@ -122,6 +122,7 @@ impl Words {
                         w.ints.push(*x as i128);
                         w.floats.push(*x as f64);
                     }
+                    Tok::Char(c) => w.ints.push(*c as i128),
                     Tok::Float(x) => w.floats.push(*x),
                     Tok::Str(s) if s.chars().count() <= 40 => w.texts.push(s.clone()),
                     _ => {}
@@ -140,6 +141,9 @@ struct Maker<'a> {
     size: u64,
     /// Büyük sayılar da üretilsin mi (döngü sınırı olan sayı her çağrıyı süre sınırına dayar).
     big: bool,
+    /// Bu girdi çoğunlukla boş mu: `yok`lar, boş metinler. Hatalar "her şey boş, bir şey dolu" durumunda yığılır; alanlar
+    /// birbirinden bağımsız doldurulunca beş alanlı bir yapıda o durum on binde bir çıkar.
+    sparse: bool,
     /// Bu girdide üretilmiş sayılar.
     ints: Vec<i128>,
     texts: Vec<String>,
@@ -201,6 +205,9 @@ impl Maker<'_> {
     }
 
     fn text(&mut self) -> String {
+        if self.sparse && self.r.one_in(2) {
+            return String::new();
+        }
         if !self.texts.is_empty() && self.r.one_in(4) {
             return self.texts[self.r.below(self.texts.len() as u64) as usize].clone();
         }
@@ -230,7 +237,7 @@ impl Maker<'_> {
             Ty::Bool => G::Bool(self.r.one_in(2)),
             Ty::Str => G::Str(self.text()),
             Ty::Optional(x) => {
-                if depth > 4 || self.r.one_in(4) {
+                if depth > 4 || self.r.below(4) < if self.sparse { 3 } else { 1 } {
                     G::No
                 } else {
                     G::Some(Box::new(self.make(x, d)?))
@@ -622,7 +629,7 @@ pub fn trial(vm: &mut Vm, ck: &Checker, c: &Contract) -> Report {
     }
     let params = ck.sigs[c.func as usize].params.clone();
     let seed = c.name.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
-    let mut m = Maker { ck, words: &c.words, r: Rng(seed), size: 1, big: true, ints: Vec::new(), texts: Vec::new() };
+    let mut m = Maker { ck, words: &c.words, r: Rng(seed), size: 1, big: true, sparse: false, ints: Vec::new(), texts: Vec::new() };
     let mut t = Trial { vm, ck, c, params: &params };
     let start = Instant::now();
     let (mut kept, mut tries, mut refused) = (0, 0, 0);
@@ -644,6 +651,7 @@ pub fn trial(vm: &mut Vm, ck: &Checker, c: &Contract) -> Report {
             }
             tries += 1;
             m.size = 1 + (tries as u64 / 40).min(9);
+            m.sparse = m.r.one_in(3);
             m.ints.clear();
             m.texts.clear();
             let Some(args) = params.iter().map(|p| m.make(p, 0)).collect::<Option<Vec<G>>>() else { continue };

@@ -1,0 +1,54 @@
+// Yazılmayan sabit tablo her çağrıda kurulmaz, programın içinde durur; kopyası değişince kendisi değişmez.
+fonksiyon öğe(i: tam) -> doğal16
+    sabit t: dizi<doğal16> = [10, 20, 30, 40]
+    döndür t[i & 3]
+son
+
+fonksiyon kopyaDeğişir(i: tam) -> metin
+    sabit t = [1, 2, 3]
+    değişken d = t.kopya()
+    d[0] = i
+    d.ekle(9)
+    döndür "{t} {d}"
+son
+
+fonksiyon verir() -> dizi<ondalık>
+    sabit t = [0.5, 1.5]
+    döndür t
+son
+
+fonksiyon yakalar() -> fonksiyon(tam) -> mantık
+    sabit t = [doğru, yanlış]
+    döndür fonksiyon(i: tam) -> mantık döndür t[i] son
+son
+
+fonksiyon değişir(değiştir d: dizi<tam>)
+    d[1] = 0
+son
+
+yaz([0, 5, -1].dönüştür((i) => öğe(i)))
+yaz(kopyaDeğişir(7), kopyaDeğişir(8))
+değişken a = verir()
+a[0] = 7.0
+yaz(a, verir())
+sabit g = yakalar()
+yaz(g(0), g(1), g(-1))
+her _i 0..2 içinde
+    değişken y = [1, 2]
+    değişir(değiştir y)
+    yaz(y)
+son
+her x [3, 1, 2] içinde
+    yaz(x)
+son
+yaz([3, 1, 2].toplam(), [4, 5][-1], [1.5, 2.5].sil(0))
+//> [10, 20, 40]
+//> [1, 2, 3] [7, 2, 3, 9] [1, 2, 3] [8, 2, 3, 9]
+//> [7.0, 1.5] [0.5, 1.5]
+//> doğru yanlış yanlış
+//> [1, 0]
+//> [1, 0]
+//> 3
+//> 1
+//> 2
+//> 6 5 1.5

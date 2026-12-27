@@ -1,0 +1,90 @@
+// Küme (öneri 043). Giriş modülünün parçasıdır; yalnız `küme` ya da `Küme` yazan programa yüklenir (surucu.rs `PARTS`).
+// Öğeler haritanın anahtarlarıdır; değer hep `doğru`dur. Gösterimi ve `her x k içinde` derleyicidedir.
+
+yapı Küme<T: Anahtar>
+    içi: harita<T, mantık> = [:]
+
+    // Yeni girdiyse doğru, zaten varsa yanlış.
+    fonksiyon ekle(değiştir öz, x: T) -> mantık
+        eğer öz.içi.içerir(x) ise
+            döndür yanlış
+        son
+        öz.içi[x] = doğru
+        döndür doğru
+    son
+
+    fonksiyon ekleHepsi(değiştir öz, d: dizi<T>)
+        her x d içinde
+            öz.içi[x] = doğru
+        son
+    son
+
+    // Vardıysa doğru.
+    fonksiyon sil(değiştir öz, x: T) -> mantık
+        döndür öz.içi.sil(x)
+    son
+
+    fonksiyon içerir(öz, x: T) -> mantık
+        döndür öz.içi.içerir(x)
+    son
+
+    fonksiyon uzunluk(öz) -> tam
+        döndür öz.içi.uzunluk()
+    son
+
+    fonksiyon boşMu(öz) -> mantık
+        döndür öz.içi.boşMu()
+    son
+
+    fonksiyon temizle(değiştir öz)
+        öz.içi.temizle()
+    son
+
+    fonksiyon öğeler(öz) -> dizi<T>
+        döndür öz.içi.anahtarlar()
+    son
+
+    fonksiyon birleşim(öz, b: Küme<T>) -> Küme<T>
+        değişken s = öz.kopya()
+        her x, _ b.içi içinde
+            s.içi[x] = doğru
+        son
+        döndür s
+    son
+
+    fonksiyon kesişim(öz, b: Küme<T>) -> Küme<T>
+        değişken s = Küme<T>()
+        her x, _ öz.içi içinde
+            eğer b.içi.içerir(x) ise
+                s.içi[x] = doğru
+            son
+        son
+        döndür s
+    son
+
+    fonksiyon fark(öz, b: Küme<T>) -> Küme<T>
+        değişken s = Küme<T>()
+        her x, _ öz.içi içinde
+            eğer değil b.içi.içerir(x) ise
+                s.içi[x] = doğru
+            son
+        son
+        döndür s
+    son
+
+    // Her öğesi `b`de de var mı?
+    fonksiyon altKümeMi(öz, b: Küme<T>) -> mantık
+        her x, _ öz.içi içinde
+            eğer değil b.içi.içerir(x) ise
+                döndür yanlış
+            son
+        son
+        döndür doğru
+    son
+son
+
+fonksiyon küme<T: Anahtar>(d: dizi<T> = []) -> Küme<T>
+    değişken k = Küme<T>()
+    k.ekleHepsi(d)
+    döndür k
+son

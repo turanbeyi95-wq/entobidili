@@ -676,12 +676,13 @@ impl Lower<'_> {
         self.put(Op::Ret(p, n));
     }
 
-    pub fn show_map(&mut self, t: &Ty, cur: u32, l: Loc, depth: V) {
+    /// `values` yanlışsa yalnız anahtarlar yazılır (küme).
+    pub fn show_map(&mut self, t: &Ty, cur: u32, l: Loc, depth: V, values: bool) {
         let ((_, w), (kt, vt)) = (self.shape(t), sides(t));
         let m = self.load(l);
         let (c, some, end, seen) = (self.count(m), self.label(), self.label(), self.tmp());
         self.put(Op::Br(Cc::Ne, c, V::K(0), some));
-        self.add_lit(cur, "[:]");
+        self.add_lit(cur, if values { "[:]" } else { "[]" });
         self.put(Op::Jmp(end));
         self.put(Op::Label(some));
         self.put(Op::Mov(seen, V::K(0)));
@@ -693,8 +694,10 @@ impl Lower<'_> {
             g.put(Op::Label(first));
             g.put(Op::Mov(seen, V::K(1)));
             g.show_at(&kt, cur, Loc::Mem(e, 8), depth);
-            g.add_lit(cur, ": ");
-            g.show_at(&vt, cur, Loc::Mem(e, 16), depth);
+            if values {
+                g.add_lit(cur, ": ");
+                g.show_at(&vt, cur, Loc::Mem(e, 16), depth);
+            }
         });
         self.add_lit(cur, "]");
         self.put(Op::Label(end));

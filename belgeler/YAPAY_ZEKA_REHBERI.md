@@ -66,7 +66,7 @@ yaz("")
 | `for x in d:`, `for i in range(n):` | `her x d içinde`, `her i 0..n içinde` (`içinde` hep satır sonunda) |
 | `for i, x in enumerate(d):` / `for k, v in h.items():` | `her i, x d içinde` / `her k, v h içinde` |
 | `f"{x}"`, düz `"{"` | `"{x}"` (her metin böyledir); süslü parantezin kendisi hep kaçışlı: `c == "\{"`, `"\}"` |
-| `'a'` | `"a"`; tek tırnak yoktur |
+| `'a'` (metin), `ord('a')` | `"a"`; tek tırnak metin değil harfin sayısıdır: `c >= '0'` (c: `bayt` ya da `tam`) |
 | `True`, `False`, `None` | `doğru`, `yanlış`, `yok` |
 | `and`, `or`, `not` (`&&`, `!` yok) | `ve`, `veya`, `değil`: `değil x.boşMu()` |
 | `x if c else y`, `c ? x : y` | `eğer c ise x yoksa y son` (`yoksa` ve `son` şart) |
@@ -273,6 +273,8 @@ Büyük/küçük harf Türkçe kuralladır: `"I".küçükHarf()` → `ı`, `"i".
 `ters()` (yerinde), `dilim(baş, son)`, `birleştir(ayraç)`, `dönüştür(f)`, `süz(f)`, `varMı(f)`, `hepsiMi(f)`, `toplam()`, `ortalama()` (hep `ondalık`), `enBüyük()`, `enKüçük()`, `boşMu()`, `temizle()`; `a + b` birleştirir, `[0; n]` n tane 0.
 
 **harita** (ekleme sırasını korur): `h[k] = v`, `h[k]`, `al(k)` (`D?`), `içerir(k)`, `sil(k)`, `anahtarlar()`, `değerler()`, `uzunluk()`, `boşMu()`, `temizle()`.
+
+**küme** (ekleme sırasını korur, `==` sıraya bakmaz): `küme([1, 2])`, boşu `küme<metin>()`, tipi `Küme<metin>`. `ekle(x)` (yeni girdiyse `doğru`), `sil(x)`, `içerir(x)`, `uzunluk()`, `birleşim(b)`, `kesişim(b)`, `fark(b)`, `altKümeMi(b)`, `öğeler()`; `her x k içinde`.
 
 ## 8. Dosyalara bölme ve hazır modüller
 

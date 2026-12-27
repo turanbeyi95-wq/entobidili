@@ -109,7 +109,7 @@ let isci, no = 0, kosuyor = false, tanilar = [];
 // ---- renklendirme ----
 const ANAHTAR = new Set(VERI.anahtar);
 const TIP = new Set(["tam", "tam8", "tam16", "tam32", "bayt", "doğal16", "doğal32", "doğal64", "ondalık", "mantık", "metin", "dizi", "harita", "Hata"]);
-const PARCA = /(\/\/[^\n]*)|("(?:\\[^]|[^"\\\n])*"?)|(\d[\d_]*(?:\.\d+)?)|([\p{L}_][\p{L}\p{N}_]*)|([^])/gu;
+const PARCA = /(\/\/[^\n]*)|("(?:\\[^]|[^"\\\n])*"?)|('(?:\\(?:u\{[0-9a-fA-F]+\}|[^\n])|[^'\\\n])'|\d[\d_]*(?:\.\d+)?)|([\p{L}_][\p{L}\p{N}_]*)|([^])/gu;
 const kacis = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
 function boya() {

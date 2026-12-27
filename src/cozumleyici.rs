@@ -20,6 +20,8 @@ pub struct Parser {
     depth: u32,
     /// Çeşit durumunun alanları okunuyor: `olarak` yazılabilir.
     in_variant: bool,
+    /// Tek satırda `eğer … yoksa eğer … son son`: zincir tek `son` ile kapanır, ikincisi dıştaki bloğu kapatmış olabilir.
+    spare_end: Option<Span>,
 }
 
 /// İç içe ifade/blok sınırı ve tek ifadedeki işleç zinciri sınırı.
@@ -56,7 +58,7 @@ pub fn parse(tokens: Vec<Token>) -> (Vec<Stmt>, Vec<Diagnostic>) {
 
 /// Ağaç, tanılar ve simgelerin yazıldığı hâli.
 fn parse_tokens(tokens: Vec<Token>) -> (Vec<Stmt>, Vec<Diagnostic>, Vec<Token>) {
-    let mut p = Parser { tokens, pos: 0, errors: Vec::new(), fixed: Vec::new(), depth: 0, in_variant: false };
+    let mut p = Parser { tokens, pos: 0, errors: Vec::new(), fixed: Vec::new(), depth: 0, in_variant: false, spare_end: None };
     let prog = p.program();
     for (i, name) in p.fixed {
         p.tokens[i].tok = Tok::Ident(name);
@@ -303,7 +305,7 @@ impl Parser {
     /// `yaz "Kaldı"`: bilinen fonksiyonun ya da yöntemin ardından ayraçsız değer. Hata yazılır, değerler okunup geçilir.
     fn bare_call(&mut self) -> bool {
         let value = match self.peek() {
-            Tok::Str(_) | Tok::StrBegin(_) | Tok::Int(_) | Tok::Float(_) | Tok::Ident(_) => true,
+            Tok::Str(_) | Tok::StrBegin(_) | Tok::Int(_) | Tok::Char(_) | Tok::Float(_) | Tok::Ident(_) => true,
             Tok::Kw(k) => matches!(k, Kw::Dogru | Kw::Yanlis | Kw::Yok | Kw::Degil),
             _ => false,
         };
@@ -371,10 +373,15 @@ impl Parser {
         self.skip_newlines();
         while !self.at(&Tok::Eof) {
             if self.at_kw(Kw::Son) {
-                let d = Diagnostic::error("S012", "fazladan 'son'", self.span())
-                    .label("bu 'son' hiçbir bloğu kapatmıyor")
-                    .suggest("bu satırı silin ya da açık blokları kontrol edin");
-                self.errors.push(d);
+                let d = Diagnostic::error("S012", "fazladan 'son'", self.span());
+                self.errors.push(match self.spare_end.take() {
+                    Some(at) => Diagnostic::error("S012", "fazladan 'son'", at)
+                        .label("'eğer' bir önceki 'son' ile kapandı; bu, dıştaki bloğu kapatıyor")
+                        .secondary(self.span(), "bu yüzden buradaki 'son' boşta kaldı")
+                        .note("'yoksa eğer' yeni blok açmaz: bütün zincir tek 'son' ile biter")
+                        .suggest("ikinci 'son'u silin"),
+                    None => d.label("bu 'son' hiçbir bloğu kapatmıyor").suggest("bu satırı silin ya da açık blokları kontrol edin"),
+                });
                 self.advance();
                 self.skip_newlines();
                 continue;
@@ -438,6 +445,11 @@ impl Parser {
     /// Bloğu kapatan 'son'u bekler; yoksa bloğun açıldığı yeri gösterir.
     fn close_block(&mut self, opener: &str, open_span: Span) -> PResult<Span> {
         if self.at_kw(Kw::Son) {
+            // Aynı satırda açılan blok bu 'son'u gerçekten istiyordu.
+            let line = self.tokens[..self.pos].iter().rev().take_while(|t| t.tok != Tok::Newline);
+            if self.spare_end == Some(self.span()) && line.last().is_some_and(|t| t.span.start <= open_span.start) {
+                self.spare_end = None;
+            }
             return Ok(self.advance().span);
         }
         let found = self.peek().describe();
@@ -495,7 +507,7 @@ impl Parser {
         let gap = self.tokens[self.pos].span.end < self.tokens[(self.pos + 1).min(self.tokens.len() - 1)].span.start;
         matches!(self.peek(), Tok::Ident(w) if w == "ister" || w == "sağlar")
             && match self.peek_at(1) {
-                Tok::Ident(_) | Tok::Int(_) | Tok::Float(_) | Tok::Str(_) => true,
+                Tok::Ident(_) | Tok::Int(_) | Tok::Char(_) | Tok::Float(_) | Tok::Str(_) => true,
                 Tok::Kw(k) => matches!(k, Kw::Degil | Kw::Dogru | Kw::Yanlis | Kw::Oz | Kw::Eger),
                 Tok::LParen => gap,
                 _ => false,
@@ -1838,6 +1850,17 @@ impl Parser {
                     self.advance();
                     self.advance();
                     c.default = Some(self.arm_value(false)?);
+                } else if let (true, Tok::Ident(n), Tok::FatArrow) = (self.at_kw(Kw::Yoksa), self.peek_at(1).clone(), self.peek_at(2)) {
+                    let d = Diagnostic::error("S010", "'yoksa' kolunda ad yazılmaz; hatanın adı 'yakala' satırındadır", self.span())
+                        .suggest(format!(
+                            "yakala {n}, alt satırlarda kollar, en sonda yoksa => … (kolların hepsi '{n}' adını kullanabilir)"
+                        ));
+                    self.errors.push(d);
+                    self.advance();
+                    let named = self.ident("hata değişkeni")?;
+                    c.var.get_or_insert(named); // kol gövdesinde "tanımlı değil" zinciri olmasın
+                    self.advance();
+                    c.default = Some(self.arm_value(false)?);
                 } else if !self.line_has_fat_arrow() {
                     // C9: satırda '=>' yok, kol değil bir deyim (yakala bloğu sanılmış). Kalıp gibi okumak yanlış
                     // neden söylerdi ("iç içe kalıp", "')' bekleniyordu"). Satırda '=>' varsa satırdaki bir
@@ -1914,7 +1937,13 @@ impl Parser {
             return Err(Bail);
         }
         let last = self.prev_span();
+        if self.spare_end == Some(self.span()) {
+            self.spare_end = None;
+        }
         let closed = self.eat_kw(Kw::Son);
+        if closed && branches.len() > 1 && self.at_kw(Kw::Son) {
+            self.spare_end = Some(self.span());
+        }
         if otherwise.is_none() {
             let form = if closed {
                 "'son' sözcüğünden önce ekleyin: yoksa başkaDeğer"
@@ -2155,12 +2184,15 @@ impl Parser {
             Tok::Ge => BinOp::Ge,
             Tok::Assign => {
                 // `eğer x = 5 ise` yaygın bir hatadır.
-                if matches!(self.peek_at(1), Tok::Int(_) | Tok::Float(_) | Tok::Str(_) | Tok::Ident(_) | Tok::Kw(Kw::Dogru | Kw::Yanlis))
+                if matches!(self.peek_at(1), Tok::Int(_) | Tok::Char(_) | Tok::Float(_) | Tok::Str(_) | Tok::Ident(_) | Tok::Kw(Kw::Dogru | Kw::Yanlis))
                     // `x = f(eğer k ise 1 yoksa 2 son)`: o 'ise' sağ taraftaki 'eğer'indir.
+                    // `x = k.ise`: noktadan sonraki 'ise' alan adıdır.
                     && self.tokens[self.pos..]
-                        .iter()
-                        .find(|t| matches!(t.tok, Tok::Newline | Tok::Kw(Kw::Ise | Kw::Eger)))
-                        .is_some_and(|t| t.tok == Tok::Kw(Kw::Ise))
+                        .windows(2)
+                        .filter(|w| w[0].tok != Tok::Dot)
+                        .map(|w| &w[1].tok)
+                        .find(|t| matches!(t, Tok::Newline | Tok::Kw(Kw::Ise | Kw::Eger)))
+                        .is_some_and(|t| *t == Tok::Kw(Kw::Ise))
                 {
                     let d = Diagnostic::error("S018", "koşulda '=' kullanılamaz", self.span())
                         .label("bu atama işleci")
@@ -2697,6 +2729,10 @@ impl Parser {
                 self.advance();
                 ExprKind::Int(n)
             }
+            Tok::Char(c) => {
+                self.advance();
+                ExprKind::Char(c)
+            }
             Tok::Float(f) => {
                 self.advance();
                 ExprKind::Float(f)
@@ -2848,10 +2884,23 @@ impl Parser {
             }
             Tok::Kw(k) => {
                 let word = k.text();
-                let d = Diagnostic::error("S020", format!("'{word}' burada kullanılamaz"), start)
-                    .label("ifade bekleniyordu")
-                    .note(format!("'{word}' bir anahtar kelimedir; değer yerine kullanılamaz"));
-                self.errors.push(d);
+                let d = Diagnostic::error("S020", format!("'{word}' burada kullanılamaz"), start).label("ifade bekleniyordu");
+                let before = |n: usize| self.pos.checked_sub(n).map(|i| &self.tokens[i].tok);
+                self.errors.push(match (k, before(1)) {
+                    (Kw::Dondur | Kw::Firlat | Kw::Dur | Kw::Devam, Some(Tok::LParen)) if before(2) == Some(&Tok::QuestionQuestion) => {
+                        d.suggest(format!("ayraçsız yazın: ... ?? {word}"))
+                    }
+                    (Kw::Dondur | Kw::Firlat | Kw::Dur | Kw::Devam, _) => d
+                        .note(format!("'{word}' değer vermez; ifadede yalnız '??' işlecinin ya da 'yakala ... =>' kolunun sağında durur"))
+                        .suggest(format!("değer yoksa çıkmak için: sabit y = x ?? {word}")),
+                    (Kw::Degil, Some(op)) if !matches!(op, Tok::Newline) => {
+                        d.note("'değil' karşılaştırmadan ve hesaptan sonra uygulanır").suggest(match op {
+                            Tok::EqEq => "eşit olmamak için: a != b — tersiyle karşılaştırmak için ayraç: a == (değil b)",
+                            _ => "ayraç içine alın: (değil b)",
+                        })
+                    }
+                    _ => d.note(format!("'{word}' bir anahtar kelimedir; değer yerine kullanılamaz")),
+                });
                 return Err(Bail);
             }
             other => {

@@ -1,0 +1,6 @@
+// Tek tırnakta birden çok harf: tek hata, makine düzeltmesi çift tırnak.
+yaz('merhaba', 'iki söz')
+yaz('')
+//! hata: hata[S001]: tek tırnağın içinde tek harf durur
+//! hata: öneri: metinler çift tırnakla yazılır: "merhaba"
+//! hata sayısı: 3

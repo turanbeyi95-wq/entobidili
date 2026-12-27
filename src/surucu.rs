@@ -12,6 +12,7 @@ use crate::denetci::{Checker, ModuleId, PRELUDE};
 use crate::hata::{Diagnostic, Severity, Source, Span};
 use crate::tip::{FuncId, HATA_STRUCT, Ty};
 use crate::vm::{Fault, Vm};
+use crate::yerel::Target;
 use crate::{cozumleyici, sozcuk, turkce, uretici};
 
 pub struct Session {
@@ -344,7 +345,10 @@ impl Session {
                 std_module(&rest).filter(|_| from_std || !rest.starts_with(INTERNAL)).ok_or_else(|| {
                     let mut d = Diagnostic::error("D001", format!("standart kütüphanede '{rest}' modülü yok"), path_span)
                         .note(format!("standart kütüphane modülleri: {}", mods.join(", ")));
-                    if let Some(c) = crate::hata::closest(&rest, mods.iter().copied()) {
+                    if matches!(rest.as_str(), "küme" | "dizi" | "liste" | "harita" | "metin" | "para" | "rastgele") {
+                        let ad = if rest == "liste" { "dizi" } else { &rest };
+                        d = d.note(format!("'{ad}' dilin içindedir, 'kullan' istemez")).suggest("bu satırı silin");
+                    } else if let Some(c) = crate::hata::closest(&rest, mods.iter().copied()) {
                         d = d.suggest(format!("standart/{c}")).fix(path_span, format!("standart/{c}"));
                     }
                     d
@@ -842,17 +846,19 @@ pub fn run_tests(path: &Path, color: bool) -> Result<TestReport, String> {
 const GIRIS: &str = include_str!("../standart/giris.ent");
 type Part = (&'static str, &'static str, fn(&str) -> bool);
 /// Giriş modülünün parçaları: açılışı uzatmasın diye yalnız adları anılınca yüklenir.
-const PARTS: [Part; 3] = [
+const PARTS: [Part; 4] = [
     ("<standart>/sayı.ent", include_str!("../standart/sayi.ent"), |t| NUMBER_WORDS.iter().any(|w| t.contains(w)) || reads_in_base(t)),
     ("<standart>/uçlar.ent", include_str!("../standart/uclar.ent"), |t| {
         ["enBüyük", "enKüçük", "ortalama", "yakınMı"].iter().any(|w| t.match_indices(w).any(|(i, _)| t[..i].trim_end().ends_with('.')))
     }),
-    ("<standart>/para.ent", include_str!("../standart/para.ent"), |t| {
-        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-        t.contains("TL")
-            || t.match_indices("para").any(|(i, w)| !letter(t[..i].chars().next_back()) && !letter(t[i + w.len()..].chars().next()))
-    }),
+    ("<standart>/para.ent", include_str!("../standart/para.ent"), |t| t.contains("TL") || has_word(t, "para")),
+    ("<standart>/küme.ent", include_str!("../standart/kume.ent"), |t| has_word(t, "küme") || has_word(t, "Küme")),
 ];
+fn has_word(t: &str, w: &str) -> bool {
+    let letter = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    t.match_indices(w).any(|(i, _)| !letter(t[..i].chars().next_back()) && !letter(t[i + w.len()..].chars().next()))
+}
+
 const NUMBER_WORDS: [&str; 10] =
     ["oğal64", "doyumlu", "birSayısı", "baştakiSıfır", "sondakiSıfır", "baytlarıÇevir", "bitDöndür", "onaltılı", "ikili", "_tabanda"];
 
@@ -906,7 +912,7 @@ fn standart_modul(name: &str) -> Option<&'static str> {
 
 /// `entobi derle`: programı çalıştırılabilir dosyaya çevirir. `out` verilmezse çıktı, çalışılan klasörde kaynağın `.ent`siz adıdır.
 /// `kernel`: işletim sistemsiz program (öneri 016).
-pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, color: bool) -> i32 {
+pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, target: Target, color: bool) -> i32 {
     let fail = |m: String| {
         eprintln!("hata: {m}");
         1
@@ -929,7 +935,7 @@ pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, color: bool) ->
             return 1;
         }
     };
-    let bytes = match crate::yerel::compile(&s.checker, &s.vm.prog.sources, &mains, console) {
+    let bytes = match crate::yerel::compile(&s.checker, &s.vm.prog.sources, &mains, console, target) {
         Ok(b) => b,
         Err(errs) => {
             for (src, d) in errs {
@@ -948,8 +954,12 @@ pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, color: bool) ->
         eprintln!("denemek için: qemu-system-x86_64 -cpu max -serial stdio -kernel {}", shown.display());
         return 0;
     }
-    if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        eprintln!("not: program x86-64 Linux içindir, bu bilgisayarda çalışmaz");
+    let (name, here) = match target {
+        Target::X86 => ("x86-64", cfg!(target_arch = "x86_64")),
+        Target::Arm => ("arm64", cfg!(target_arch = "aarch64")),
+    };
+    if !here || !cfg!(target_os = "linux") {
+        eprintln!("not: program {name} Linux içindir, bu bilgisayarda çalışmaz");
     }
     0
 }

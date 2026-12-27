@@ -29,7 +29,8 @@ son
 ### Deneme (`entobi sına`)
 
 Sözleşmesi olan her fonksiyon, test yazılmadan, üretilen girdilerle denenir: 1000 kabul edilen girdi ya da 1 saniye. Girdiler küçükten büyüğe gider;
-sınır değerleri, sıralı diziler, önceki girdiden alınan sayılar ve kaynakta yazılı sabitler araya karışır (`eğer x == 987654` dalı da denensin diye). Her koşuda aynı girdiler denenir. Bulunan hata, aynı hatayı veren en küçük
+sınır değerleri, sıralı diziler, önceki girdiden alınan sayılar ve kaynakta yazılı sabitler araya karışır (`eğer x == 987654` dalı da denensin diye).
+Girdilerin üçte biri seyrektir (`yok`lar, boş metinler çoğunlukta): hatalar "her şey boş, bir şey dolu" birleşimlerinde yığılır. Her koşuda aynı girdiler denenir. Bulunan hata, aynı hatayı veren en küçük
 girdiye indirilir: `✗ böl(1, 2): 'böl' sözünü tutmadı: sağlar sonuç.toplam() == toplam (sonuç = [0, 0])`.
 
 | Sonuç | Sayılır mı |

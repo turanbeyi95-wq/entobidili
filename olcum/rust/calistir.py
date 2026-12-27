@@ -37,8 +37,8 @@ def main():
             subprocess.run([ENTOBI, "derle", f, "-o", f"{d}/e"], check=True, capture_output=True)
             for ad, ek in (("r", []), ("o", ["-Coverflow-checks=on"])):
                 subprocess.run(["rustc", "-Copt-level=3", "-Ccodegen-units=1", *ek, "-Awarnings", f.with_suffix(".rs"), "-o", f"{d}/{ad}"], check=True)
-            (te, ce), (tr, cr), (to, _) = (sure(f"{d}/{x}", n) for x in "ero")
-            fark = "" if ce.replace("doğru", "true") == cr else "  ÇIKTI FARKLI"
+            (te, ce), (tr, cr), (to, co) = (sure(f"{d}/{x}", n) for x in "ero")
+            fark = "" if ce.replace("doğru", "true") == cr == co else "  ÇIKTI FARKLI"
             kotu += bool(fark)
             print(f"{f.stem:10}{te:9.3f}{tr:9.3f}{to:11.3f}{te / tr:7.2f}{te / to:11.2f}{fark}")
     return kotu

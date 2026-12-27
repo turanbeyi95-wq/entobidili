@@ -1,0 +1,19 @@
+// Kol türü ayırsa da 'h' genel Hata kalır; ileti türün değerinin nasıl alınacağını söyler.
+çeşit AğHatası uygula HataTürü
+    Kapalı
+    fonksiyon mesaj(öz) -> metin
+        döndür "kapalı"
+    son
+son
+fonksiyon işle(h: AğHatası)
+    yaz(h.mesaj())
+son
+fonksiyon g() fırlatır Hata
+    fırlat AğHatası.Kapalı
+son
+g() yakala h
+    AğHatası => işle(h)
+    yoksa => yaz("öteki")
+son
+//! hata sayısı: 1
+//! hata: AğHatası(c) => ... c ...

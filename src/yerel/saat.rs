@@ -3,14 +3,12 @@
 use super::ara::{Bin, Bit, FBin, Lower, Op, V};
 use super::deger::{Loc, RNG, Rt, START};
 use super::ondalik::num;
+use super::sistem::Sys;
 use super::x86::Cc;
 use crate::kutuphane::imzalar::Native;
 use crate::kutuphane::uygulama::RASTGELE_YOK;
 use crate::tip::*;
 
-const NANOSLEEP: i64 = 35;
-const CLOCK_GETTIME: i64 = 228;
-const GETRANDOM: i64 = 318;
 const NANO: i64 = 1_000_000_000;
 
 impl Lower<'_> {
@@ -41,7 +39,7 @@ impl Lower<'_> {
                 // Kurulduktan sonra 256 bayta kadar hiç bölünmez, beklemez (getrandom(2)).
                 let t = self.scratch(1);
                 let (at, n) = (self.addr(t), self.tmp());
-                self.put(Op::Syscall(n, GETRANDOM, vec![at, V::K(8), V::K(0)]));
+                self.put(Op::Syscall(n, Sys::Getrandom, vec![at, V::K(8), V::K(0)]));
                 let (text, line) = (self.lit(RASTGELE_YOK), self.line(e.span));
                 self.put(Op::PanicIf(Cc::Ne, V::R(n), V::K(8), vec![text], line));
                 return Some(self.load(Loc::Mem(at, 0)));
@@ -63,7 +61,7 @@ impl Lower<'_> {
     pub fn clock_body(&mut self, since_start: bool) {
         let t = self.scratch(2);
         let (at, x) = (self.addr(t), self.tmp());
-        self.put(Op::Syscall(x, CLOCK_GETTIME, vec![V::K(since_start as i64), at]));
+        self.put(Op::Syscall(x, Sys::ClockGettime, vec![V::K(since_start as i64), at]));
         let (mut s, mut n) = (self.load(Loc::Mem(at, 0)), self.load(Loc::Mem(at, 8)));
         if since_start {
             self.put(Op::HeapAddr(x));
@@ -90,7 +88,7 @@ impl Lower<'_> {
         self.store(t, s);
         self.store(t.at(1), ns);
         let (at, d) = (self.addr(t), self.tmp());
-        self.put(Op::Syscall(d, NANOSLEEP, vec![at, V::K(0)]));
+        self.put(Op::Syscall(d, Sys::Nanosleep, vec![at, V::K(0)]));
         self.put(Op::Label(end));
     }
 

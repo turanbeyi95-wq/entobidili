@@ -219,10 +219,28 @@ fonksiyon karşıla(s: tam, bağlantı: tam, b: Baş, gövde: metin, işleyici: 
     son
     gönder(s, bağlantı, y, i.yöntem == "HEAD")
     değişken ms = ((geçenSüre() - başla) * 1000).yuvarla()
-    yaz("{i.yöntem} {i.yol} → {y.durum} ({ms} ms)")
+    yaz("{günlükMetni(i.yöntem)} {günlükMetni(i.yol)} → {y.durum} ({ms} ms)")
     eğer değil hataMesajı.boşMu() ise
-        yaz("  hata: {hataMesajı}")
+        yaz("  hata: {günlükMetni(hataMesajı)}")
     son
+son
+
+// Dışarıdan gelen metin günlükte tek satır kalır: satır sonu sahte satır, ESC uçbirim komutu, yön işareti ters okunan yazı üretirdi.
+fonksiyon günlükMetni(m: metin) -> metin
+    değişken r = ""
+    her h m içinde
+        sabit k = h.harfKodu()
+        eğer k == '\\' ise
+            r += "\\\\"
+        yoksa eğer k < 32 veya k >= 127 ve k < 160 ise
+            r += "\\x{k.onaltılı(2)}"
+        yoksa eğer k == 0x2028 veya k == 0x2029 veya k >= 0x202a ve k <= 0x202e veya k >= 0x2066 ve k <= 0x2069 veya k == 0x200e veya k == 0x200f veya k == 0x61c ise
+            r += "\\u{k.onaltılı(4)}"
+        yoksa
+            r += h
+        son
+    son
+    döndür r
 son
 
 // ---- HTTP/1.1 (RFC 9110, RFC 9112; OWASP CSRF Prevention Cheat Sheet) ----

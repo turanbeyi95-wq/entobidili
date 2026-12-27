@@ -259,14 +259,23 @@ impl Lower<'_> {
         self.opt_payload(&a.ty, l)
     }
 
+    /// `a ?? b` sonucunun tipi. Sağ taraf `panik(…)` ise onun tipi yoktur: sonucunki soldan okunur.
+    fn coalesce_ty(a: &E, b: &E) -> Ty {
+        match (&a.ty, &b.ty) {
+            (Ty::Optional(t), Ty::Never) => (**t).clone(),
+            (_, t) => t.clone(),
+        }
+    }
+
     /// Tek sözcüklü, sahipliksiz sonuç.
     pub fn coalesce(&mut self, a: &E, b: &E) -> V {
         if !self.check_ty(&a.ty, a.span) {
             return V::K(0);
         }
-        let (d, other, end) = (self.tmp_of(&b.ty), self.label(), self.label());
+        let t = Self::coalesce_ty(a, b);
+        let (d, other, end) = (self.tmp_of(&t), self.label(), self.label());
         let l = self.some_or(a, other);
-        let v = self.load_ty(l, &b.ty);
+        let v = self.load_ty(l, &t);
         self.put(Op::Mov(d, v));
         self.put(Op::Jmp(end));
         self.put(Op::Label(other));
@@ -289,7 +298,7 @@ impl Lower<'_> {
             self.copy(&a.ty, dst, l);
         } else {
             let p = self.some_or(a, other);
-            self.copy(&b.ty, dst, p);
+            self.copy(&Self::coalesce_ty(a, b), dst, p);
         }
         self.put(Op::Jmp(end));
         self.put(Op::Label(other));

@@ -77,6 +77,8 @@ pub enum Op {
     Mov(u32, V),
     /// Hedef, sabit metnin adresi.
     Str(u32, u32),
+    /// Programın içindeki sabit tablonun ilk öğesi (`Prog::tables`).
+    Items(u32, u32),
     Bin(Bin, u32, V, V, u32),
     /// Toplama, çıkarma, çarpma; taşarsa etikete (hedef o zaman anlamsız).
     Try(Bin, u32, V, V, u32),
@@ -136,8 +138,10 @@ pub enum Op {
     Xchg(u32, V, V),
     /// Bölünmez "eskiyse değiştir": oldu mu, adres, eski, yeni.
     Cas(u32, V, V, V),
-    /// Sistem çağrısı: sonuç, numara, en çok dört argüman.
-    Syscall(u32, i64, Vec<V>),
+    /// Başka iş parçacığının (ya da çekirdeğin) yazdığı sözcüğü okur: ondan önce yazdıkları da bundan sonra görünür. Silinmez.
+    LoadAcquire(u32, V),
+    /// Sistem çağrısı: sonuç, ad, en çok altı argüman.
+    Syscall(u32, super::sistem::Sys, Vec<V>),
     /// Bekleyen çıktıyı yazar.
     Flush,
     /// Yardımcı fonksiyon çağrısı: çağrı yığınında görünmez.
@@ -170,8 +174,6 @@ pub enum Op {
     FNeg(u32, V),
     FAbs(u32, V),
     FSqrt(u32, V),
-    /// roundsd kipi (1 aşağı, 2 yukarı, 3 sıfıra doğru).
-    FRound(u8, u32, V),
     I2F(u32, V),
     /// Sığmazsa en küçük tam.
     F2I(u32, V),
@@ -248,6 +250,8 @@ pub struct Prog {
     /// `funcs` içindeki ana programlar, çalışma sırasıyla.
     pub mains: Vec<usize>,
     pub strs: Vec<String>,
+    /// Sabit dizilerin öğeleri, bellekteki yazılışıyla.
+    pub tables: Vec<Vec<u8>>,
     /// Ad ve sözcük sayısı.
     pub globals: Vec<(String, u32)>,
     pub sources: Vec<Arc<Source>>,
@@ -303,9 +307,13 @@ pub struct Lower<'a> {
     ids: HashMap<Item, usize>,
     queue: Vec<Item>,
     strs: HashMap<String, u32>,
+    pub tables: Vec<Vec<u8>>,
+    /// Sabit tabloyu gösteren yerellerin öğe sayısı.
+    pub table_len: HashMap<LocalId, i64>,
     pub errors: Vec<(u32, Diagnostic)>,
     /// Altında işletim sistemi yok (öneri 016).
     pub kernel: bool,
+    pub target: super::sistem::Target,
     pub descs: Vec<Desc>,
     /// Yakalayan fonksiyonların yakaladığı tipler (kapanışın kurulduğu yerden).
     pub caps: HashMap<FuncId, Vec<Ty>>,
@@ -338,6 +346,7 @@ pub fn lower(
     sources: &[Arc<Source>],
     mains: &[FuncId],
     console: Option<super::Console>,
+    target: super::sistem::Target,
 ) -> Result<Prog, Vec<(u32, Diagnostic)>> {
     let (ids, strs) = (HashMap::new(), HashMap::new());
     let (gwrites, loans) = (crate::erisim::global_writes(c), crate::erisim::loans(c));
@@ -349,8 +358,11 @@ pub fn lower(
         ids,
         queue,
         strs,
+        tables: Vec::new(),
+        table_len: HashMap::new(),
         errors,
         kernel: console.is_some(),
+        target,
         descs: vec![],
         caps: HashMap::new(),
         f,
@@ -393,6 +405,7 @@ pub fn lower(
         (l.fid, l.free) = (id, ir.num_locals);
         l.places.clear();
         l.lends = crate::erisim::Lends::new(c, &ir.body);
+        l.table_len.clear();
         l.tasks.clear();
         let sig = &c.sigs[id as usize];
         for (i, t) in sig.params.iter().enumerate() {
@@ -433,7 +446,20 @@ pub fn lower(
     if !l.loan_places.is_empty() {
         globals.push((String::new(), 1 + l.loan_places.len() as u32));
     }
-    Ok(Prog { descs: l.descs, funcs, mains: main_ids, strs, globals, sources: sources.to_vec(), seed, clock, tasks, net, console })
+    Ok(Prog {
+        descs: l.descs,
+        funcs,
+        mains: main_ids,
+        strs,
+        tables: l.tables,
+        globals,
+        sources: sources.to_vec(),
+        seed,
+        clock,
+        tasks,
+        net,
+        console,
+    })
 }
 
 impl Lower<'_> {
@@ -1054,7 +1080,7 @@ impl Lower<'_> {
             Native::DilimSira | Native::DilimBas | Native::DilimBoy => return self.slice_native(n, args, e),
             Native::DosyaKapat => {
                 let fd = self.expr(&args[0]);
-                self.sys(super::dosya::CLOSE, vec![fd]);
+                self.sys(super::sistem::Sys::Close, vec![fd]);
             }
             Native::GorevSonuc | Native::GorevKapat => return self.task_native(n, args, e).unwrap(),
             Native::UcBaglan | Native::UcOku | Native::UcYaz | Native::UcIsi | Native::UcKokIste => {

@@ -143,6 +143,7 @@ Bu bölüm `entobi` aracının bütün komutlarını ve bayraklarını anlatır.
 | `entobi dosya.ent [argümanlar]` | programı derler ve çalıştırır |
 | `entobi çalıştır dosya.ent [argümanlar]` | aynısı; komut adı açıkça yazılır |
 | `entobi derle dosya.ent [-o çıktı]` | programı tek başına çalışan bir dosyaya çevirir |
+| `entobi derle --hedef arm64 dosya.ent [-o çıktı]` | programı 64 bit ARM işlemci (Raspberry Pi, telefon) için derler |
 | `entobi derle --çekirdek dosya.ent [-o çıktı]` | programı, bilgisayarı işletim sistemi olmadan açan bir dosyaya çevirir |
 | `entobi denetle dosya.ent` | yalnız hataları denetler, programı çalıştırmaz |
 | `entobi denetle --güvensiz dosya.ent` | `güvensiz` gerekçelerini yerleriyle listeler |
@@ -247,7 +248,7 @@ $ ./selam
 - Program `entobi merhaba.ent` ile çalıştırıldığındakiyle aynı çıktıyı, aynı hata ve panik iletilerini, aynı çıkış kodunu verir. Hesap yoğun programlar genellikle birkaç kat hızlı çalışır.
 - Argümanlar derlerken değil, çalıştırırken verilir: `./merhaba Ayşe 3`.
 - `kullan` ile alınan dosyalar programın içine girer; yanında taşımanız gerekmez. Programın çalışırken okuduğu dosyalar (veri, ayar) içine girmez.
-- Üretilen dosya **x86-64 işlemcili Linux** içindir; Windows'ta, macOS'ta ve ARM işlemcide çalışmaz.
+- Üretilen dosya **Linux** içindir; Windows'ta ve macOS'ta çalışmaz. İşlemcisi, derlediğiniz bilgisayarınkidir; başka bir işlemci için sonraki bölüme bakın.
 - Uyarılar derlerken gösterilir. Hata varsa dosya yazılmaz, önceki çıktı olduğu gibi kalır.
 - Kaynağı değiştirince yeniden derlemeniz gerekir. Program yazarken `entobi dosya.ent`, bitmiş programı kullanırken ya da başkasına verirken `derle` uygundur.
 
@@ -256,6 +257,22 @@ $ ./selam
 ```kabuk
 $ entobi derle merhaba.ent -o merhaba.ent  #! çıkış=1
 ```
+
+## derle --hedef: Raspberry Pi ve telefon işlemcisi için program üretmek
+
+Masaüstü bilgisayarların çoğunda **x86-64** (Intel, AMD), telefonlarda ve Raspberry Pi gibi küçük bilgisayarlarda **arm64** işlemci vardır. Biri için üretilen program ötekinde çalışmaz. `--hedef` bayrağı hangisi için üretileceğini söyler; derlemeyi kendi bilgisayarınızda yaparsınız, başka araç kurmanız gerekmez:
+
+```kabuk
+$ entobi derle --hedef arm64 merhaba.ent -o merhaba-arm
+```
+
+Çıkan dosyayı 64 bit Linux kurulu Raspberry Pi'ye kopyalayıp orada `./merhaba-arm` ile çalıştırırsınız.
+
+- Hedefler `x86-64` ve `arm64`tür. Bayrak yazılmazsa bu bilgisayarın işlemcisi seçilir.
+- Program iki işlemcide aynı çıktıyı, aynı hata ve panik iletilerini verir.
+- arm64 programı Android telefonun komut satırında da çalışır. Ekranı ve düğmesi olan bir telefon uygulaması üretmez.
+- 32 bit ARM (eski Raspberry Pi'ler ve 32 bit sistemler) desteklenmez.
+- `--çekirdek` ile birlikte kullanılamaz: işletim sistemi olmadan açılan program yalnız x86-64 içindir.
 
 ## derle --çekirdek: işletim sistemi olmadan açılan program
 
@@ -650,6 +667,7 @@ Ad kuralları: ad bir harf ya da `_` ile başlar, harf, rakam ve `_` içerebilir
 | `dizi<T, N>` | öğe sayısı tipte yazılı dizi | `değişken d: dizi<bayt, 4> = [0; 4]` |
 | `dilim<T>` | dizinin kopyalanmadan verilen parçası; yalnız parametrede | `fonksiyon topla(d: dilim<tam>)` |
 | `harita<A, D>` | anahtar → değer eşlemesi | `["elma": 3, "armut": 5]` |
+| `Küme<T>` | her öğesi bir kez bulunan topluluk | `küme(["elma", "armut"])` |
 | `T?` | T tipinde bir değer ya da `yok` | `değişken x: tam? = yok` |
 | `fonksiyon(T1, T2) -> D` | fonksiyon değeri | `fonksiyon(x: tam) -> tam` |
 | yapı, çeşit, arayüz adları | sizin tanımladığınız tipler | `Nokta`, `Şekil` |
@@ -864,6 +882,23 @@ Metinlerde kullanılabilen kaçış dizileri:
 | `\"` | çift tırnak |
 | `\{`, `\}` | süslü parantez (metin içi ifade başlatmaz) |
 | `\u{00E7}` | Unicode kodu verilen harf (burada `ç`) |
+
+**Tek tırnak metin değildir.** `'a'` harfin sayısıdır (Unicode kodu, burada 97). Dosya baytlarını ya da harf kodlarını okuyan programda `48` yerine `'0'` yazmaya yarar; konduğu yerin sayı tipini alır:
+
+```entobi
+fonksiyon sayıOku(baytlar: dizi<bayt>) -> tam
+    değişken n = 0
+    her b baytlar içinde
+        eğer b >= '0' ve b <= '9' ise
+            n = n * 10 + (b - '0')
+        son
+    son
+    döndür n
+son
+yaz(sayıOku("oda 412".baytlar()))        // → 412
+```
+
+Sayı beklenmeyen yerde (`yaz('a')`, `değişken ad = 'A'`) derleyici hata verir ve çift tırnağı önerir; `entobi düzelt` kendisi çevirir.
 
 Büyük/küçük harf çevirisi Türkçe kurallarla yapılır (`i → İ`, `ı → I`); metinler Türk alfabesi sırasıyla karşılaştırılır (`c < ç < d`). `m[i]` metnin i. harfini verir; eksi sayı sondan sayar. Metin yöntemlerinin tamamı 4. bölümdedir.
 
@@ -1472,6 +1507,28 @@ yaz(boşHarita.boşMu())
 ```
 
 Olmayan bir anahtarı `stok["muz"]` diye okumak paniktir; anahtarın olup olmadığından emin değilseniz `al` ya da `içerir` kullanın.
+
+## Kümeler
+
+**Küme**, her öğenin en çok bir kez bulunduğu topluluktur: "bunu daha önce gördüm mü?" ve "iki listede ortak ne var?" soruları için. `küme([…])` öğeleriyle, `küme<metin>()` boş bir küme kurar.
+
+```entobi
+değişken görülen = küme<metin>()
+her ad ["Ali", "Ece", "Ali", "Can"] içinde
+    eğer değil görülen.ekle(ad) ise      // yeni girdiyse doğru, zaten varsa yanlış
+        yaz("{ad} yinelendi")
+    son
+son
+yaz(görülen, görülen.uzunluk())
+
+sabit matematik = küme(["Ali", "Ece", "Can"])
+sabit müzik = küme(["Ece", "Can", "Nil"])
+yaz("ikisine de giden:", matematik.kesişim(müzik))
+yaz("yalnız matematik:", matematik.fark(müzik))
+yaz("bütün öğrenciler:", matematik.birleşim(müzik))
+```
+
+Küme ekleme sırasını korur, ama iki kümeyi karşılaştırırken sıraya bakılmaz: `küme([1, 2]) == küme([2, 1])` doğrudur. Öğeleri harita anahtarı olabilen tiplerdir: tam sayılar, `metin`, `mantık`. Bütün yöntemleri 4. bölümdedir.
 
 ## yok ve güvenli değerler
 
@@ -2705,7 +2762,7 @@ yaz("çay".baytlar(), "çay".uzunluk())
 | `sonuncu` | `d.sonuncu() -> T` | son öğe; boş dizide panik |
 | `içerir` | `d.içerir(x: T) -> mantık` | x dizide var mı |
 | `bul` | `d.bul(x: T) -> tam?` | x'in ilk sırası; yoksa `yok` |
-| `sırala` | `d.sırala()` | küçükten büyüğe sıralar; yalnız tam, ondalık ve metin dizilerinde (metinler Türk alfabesiyle) |
+| `sırala` | `d.sırala()` | küçükten büyüğe sıralar; yalnız tam, ondalık ve metin dizilerinde (metinler Türk alfabesiyle, `SayıDeğil` en sonda) |
 | `sırala` | `d.sırala(önceMi: fonksiyon(T, T) -> mantık)` | verilen fonksiyona göre sıralar: fonksiyon, a b'den önce gelecekse `doğru` döndürmeli |
 | `ters` | `d.ters()` | sırayı tersine çevirir |
 | `dilim` | `d.dilim(baş: tam, son: tam) -> dizi<T>` | `baş` dahil, `son` hariç öğelerden yeni dizi; sınır dışında panik |
@@ -2788,7 +2845,36 @@ stok.temizle()
 yaz(stok, stok.boşMu())
 ```
 
-<!-- kapsam-son -->
+<!-- kapsam: modül-kume -->
+
+## Küme yöntemleri
+
+`k` ve `b` birer `Küme<T>` olsun.
+
+| Yöntem | İmza | Açıklama |
+|---|---|---|
+| `ekle` | `k.ekle(x: T) -> mantık` | ekler; yeni girdiyse `doğru`, zaten varsa `yanlış` |
+| `ekleHepsi` | `k.ekleHepsi(d: dizi<T>)` | dizinin öğelerini ekler |
+| `sil` | `k.sil(x: T) -> mantık` | siler; vardıysa `doğru` |
+| `içerir` | `k.içerir(x: T) -> mantık` | öğe kümede mi |
+| `uzunluk` | `k.uzunluk() -> tam` | öğe sayısı |
+| `boşMu` | `k.boşMu() -> mantık` | küme boş mu |
+| `temizle` | `k.temizle()` | bütün öğeleri siler |
+| `birleşim` | `k.birleşim(b: Küme<T>) -> Küme<T>` | ikisinden birinde olanlar |
+| `kesişim` | `k.kesişim(b: Küme<T>) -> Küme<T>` | ikisinde de olanlar |
+| `fark` | `k.fark(b: Küme<T>) -> Küme<T>` | `k`de olup `b`de olmayanlar |
+| `altKümeMi` | `k.altKümeMi(b: Küme<T>) -> mantık` | `k`nin her öğesi `b`de de var mı |
+| `öğeler` | `k.öğeler() -> dizi<T>` | öğeler, ekleme sırasıyla dizi olarak |
+| `kopya` | `k.kopya() -> Küme<T>` | ayrı bir kopya |
+
+```entobi
+değişken k = küme([3, 1, 2, 3])
+yaz(k, k.sil(1), k.sil(9), k.öğeler())
+yaz(k == küme([2, 3]), k.altKümeMi(küme([1, 2, 3])))
+her sıra, x k içinde
+    yaz(sıra, x)
+son
+```
 
 <!-- kapsam: yerleşik-hata -->
 
@@ -4574,7 +4660,7 @@ Editör desteği: depodaki `editor/vscode/` klasöründe VS Code eklentisi vard�
 
 <!-- kapsam-son -->
 
-# Ek C. Bilinen sınırlar (0.4.0)
+# Ek C. Bilinen sınırlar (0.4.1)
 
 Entobi gelişmekte olan bir dil. Bu sürümde bilinen ve dikkat edilmesi gereken noktalar:
 

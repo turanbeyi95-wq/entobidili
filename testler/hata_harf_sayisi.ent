@@ -1,0 +1,29 @@
+// T137: tek tırnak metin değildir; sayı beklenmeyen yerde hata, sessizce 97 yazılmaz (öneri 042).
+değişken ad = 'A'
+yaz('b')
+yaz("ad: " + 'c')
+değişken m = "d"
+yaz(m == 'd', 'e' == 'f')
+eşle m
+    'g' => yaz(1)
+    yoksa => yaz(2)
+son
+değişken x: ondalık = 'h'
+değişken b: bayt = 'ç'
+yaz(b == 'ş')
+yaz("{'i'}")
+değişken d = ['j', 'k']
+değişken h = ["a": 'l']
+değişken s = ["m"]
+s.ekle('n')
+yaz("abc".içerir('b'), s.bul('m'))
+fonksiyon bir<T>(x: T) -> T
+    döndür x
+son
+yaz(bir('o'))
+yaz(eğer b > 0 ise 'p' yoksa 'r' son)
+//! hata: tek tırnak metin değil, harfin sayısıdır (65)
+//! hata: 'ç' tek bayt değildir: UTF-8'de 2 bayt tutar
+//! hata: not: baytları: 0xc3 0xa7
+//! hata: öneri: metin için çift tırnak: "A"
+//! hata sayısı: 21

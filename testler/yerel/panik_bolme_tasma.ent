@@ -1,0 +1,10 @@
+// Bölmenin tek taşması: en küçük tam / -1. Bölen çalışırken belli olur.
+fonksiyon böl(a: tam, b: tam) -> tam
+    döndür a / b
+son
+sabit enAz = -9223372036854775807 - 1
+her b [-2, 2, 1] içinde
+    yaz(böl(enAz, b))
+son
+yaz(böl(enAz + 1, -1))
+yaz(böl(enAz, -1))
