@@ -30,6 +30,9 @@ pub fn format(text: &str) -> Result<String, Vec<Diagnostic>> {
     let src = Source::new("", text.clone());
     let (tokens, mut errs) = sozcuk::lex(&text);
     let (prog, perrs) = cozumleyici::parse(tokens.clone());
+    if cozumleyici::unknown_edition(&perrs) {
+        errs.clear();
+    }
     errs.extend(perrs);
     // Sözcük uyarısı (U013) biçimlemeyi durdurmaz; hata varsa nedenini söyleyebilir, onlarla döner.
     if errs.iter().any(|e| e.severity == Severity::Error) {
@@ -370,6 +373,11 @@ impl Fmt<'_> {
                 self.expr(value);
             }
             Stmt::Expr(e) | Stmt::Throw(e, _) | Stmt::Give(e) => self.expr(e),
+            Stmt::Contract { cond, .. } => {
+                self.expr(cond);
+                // `ister (a) > 0`: bitişik ayraç çağrı olurdu.
+                self.space.insert(cond.span.start, (Some(1), None));
+            }
             Stmt::Return(e, _) => {
                 if let Some(e) = e {
                     self.expr(e);
@@ -555,7 +563,21 @@ impl Fmt<'_> {
                 }
                 self.expr(x)
             }
-            ExprKind::TypeArgs(x, _) => {
+            ExprKind::Quantity(x, _) => {
+                // `9.81<m/sn2>`: baştan sona bitişik.
+                for t in self.between(x.span.end, e.span.end) {
+                    self.space.insert(t, (Some(0), Some(0)));
+                }
+                if let Some(close) = self.between(x.span.end, e.span.end).last() {
+                    self.space.insert(*close, (Some(0), None));
+                }
+            }
+            ExprKind::TypeArgs(x, ts) => {
+                if matches!(ts[..], [TypeExpr::Unit(_)]) {
+                    for t in self.between(x.span.end, e.span.end) {
+                        self.space.insert(t, (Some(0), Some(0)));
+                    }
+                }
                 // `ad<tam>(…)`: tip argümanları ada bitişiktir.
                 if let [open, .., close] = self.between(x.span.end, e.span.end)[..] {
                     self.space.insert(open, (Some(0), Some(0)));
@@ -565,7 +587,7 @@ impl Fmt<'_> {
             }
             ExprKind::Paren(x) | ExprKind::Field(x, _) | ExprKind::Try(x) | ExprKind::Move(x) | ExprKind::Unsafe(_, x) => self.expr(x),
             ExprKind::Memory(_, args) | ExprKind::Device(_, args) => args.iter().for_each(|a| self.expr(&a.value)),
-            ExprKind::Choice(s) => self.stmt(s),
+            ExprKind::Choice(s) | ExprKind::Leave(s) => self.stmt(s),
             ExprKind::Catch(c) => {
                 self.expr(&c.subject);
                 if c.single.is_none() {

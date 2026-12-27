@@ -29,9 +29,15 @@ impl Lower<'_> {
                 self.put(Op::Label(ok));
                 (Sub::Log, x)
             }
-            Native::Us => {
+            Native::MatUstel => (Sub::Expo, self.expr(&args[0])),
+            Native::MatLog2 => (Sub::Log2, self.expr(&args[0])),
+            Native::MatLog10 => (Sub::Log10, self.expr(&args[0])),
+            Native::MatArcsin => (Sub::Asin, self.expr(&args[0])),
+            Native::MatArccos => (Sub::Acos, self.expr(&args[0])),
+            Native::Us | Native::MatAci => {
                 let (x, y) = (self.operand(&args[0], &[&args[1]]), self.expr(&args[1]));
-                return Some(self.rt(Rt::Math(Sub::Pow), vec![x, y]));
+                let s = if n == Native::Us { Sub::Pow } else { Sub::Angle };
+                return Some(self.rt(Rt::Math(s), vec![x, y]));
             }
             _ => return None,
         };
@@ -93,6 +99,11 @@ impl Mat for Lower<'_> {
     fn fabs(&mut self, a: V) -> V {
         let d = self.fnew();
         self.put(Op::FAbs(d, a));
+        V::R(d)
+    }
+    fn fsqrt(&mut self, a: V) -> V {
+        let d = self.fnew();
+        self.put(Op::FSqrt(d, a));
         V::R(d)
     }
     fn add(&mut self, a: V, b: V) -> V {
@@ -205,6 +216,21 @@ impl Mat for Lower<'_> {
         body(self, V::R(i));
         self.step(i, V::K(1));
         self.put(Op::Br(Cc::Lt, V::R(i), V::K(n), top));
+    }
+    fn upto(&mut self, n: V, mut body: impl FnMut(&mut Self, V)) {
+        let (i, top, end) = (self.tmp(), self.label(), self.label());
+        self.put(Op::Mov(i, V::K(0)));
+        self.put(Op::Br(Cc::Le, n, V::K(0), end));
+        self.put(Op::Label(top));
+        body(self, V::R(i));
+        self.step(i, V::K(1));
+        self.put(Op::Br(Cc::Lt, V::R(i), n, top));
+        self.put(Op::Label(end));
+    }
+    fn item(&mut self, p: V, i: V) -> V {
+        let ((at, o), d) = (self.word(p, i), self.fnew());
+        self.put(Op::Load(d, at, o));
+        V::R(d)
     }
     fn table(&mut self, t: Table, i: V) -> V {
         let (b, d) = (self.tmp(), self.tmp());

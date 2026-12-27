@@ -1,0 +1,36 @@
+// Öneri 036: para veride. JSON'da sayı, CSV'de tablonun kesir ayracıyla.
+kullan standart/csv
+kullan standart/json
+yapı Kalem uygula Kaydedilebilir
+    ad: metin
+    tutar: para
+    eski: para?
+    parçalar: dizi<para>
+son
+yapı Satır uygula Kaydedilebilir
+    ad: metin
+    tutar: para
+son
+fonksiyon dene_(m: metin)
+    eşle json.oku<Kalem>(m)
+        Tamam(k) => yaz(k)
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+sabit m = json.yaz(Kalem("defter", 1249.90<TL>, yok, [0.05<TL>, -3<TL>]))
+yaz(m)
+dene_(m)
+dene_("\{\"ad\":\"a\",\"tutar\":1.5,\"eski\":2.5000,\"parçalar\":[1.005]}")
+dene_("\{\"ad\":\"a\",\"tutar\":\"1.5\",\"parçalar\":[]}")
+sabit c = csv.yaz([Satır("a", 5.5<TL>), Satır("b", -0.01<TL>)], ayraç: ";", kesirAyracı: ",")
+yaz(c)
+yaz(csv.oku<Satır>(c.değiştir(",", "."), ayraç: ";") yakala h => panik(h.mesaj()))
+//> {"ad":"defter","tutar":1249.90,"eski":null,"parçalar":[0.05,-3.00]}
+//> Kalem(ad: "defter", tutar: 1249.90 TL, eski: yok, parçalar: [0.05 TL, -3.00 TL])
+//> parçalar[0]: en çok iki ondalık basamaklı tutar bekleniyordu, 1.005 bulundu
+//> tutar: tutar bekleniyordu, metin bulundu
+//> ad;tutar
+//> a;5,50
+//> b;-0,01
+//>
+//> [Satır(ad: "a", tutar: 5.50 TL), Satır(ad: "b", tutar: -0.01 TL)]

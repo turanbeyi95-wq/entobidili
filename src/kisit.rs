@@ -14,6 +14,8 @@ pub enum Need {
     Eq,
     Key,
     Ord,
+    /// Sayı (öneri 028): sıralanır, `ondalık()` ile çevrilir.
+    Number,
     Task,
     Layout,
     /// Veriye çevrilebilir (kayit.rs, öneri 022).
@@ -22,10 +24,11 @@ pub enum Need {
 }
 
 /// Yerleşik kısıtlar: ad ve uyan tipler.
-const BUILTIN: [(&str, Need, &str); 6] = [
+pub(crate) const BUILTIN: [(&str, Need, &str); 7] = [
     ("Eşitlenebilir", Need::Eq, "fonksiyon taşımayan her tip"),
     ("Anahtar", Need::Key, "tam sayılar, metin, mantık"),
     ("Sıralanabilir", Need::Ord, "tam sayılar, ondalık, metin"),
+    ("Sayı", Need::Number, "tam sayılar, ondalık"),
     ("Aktarılabilir", Need::Task, "göreve geçebilen tipler: sayı, metin, mantık ve bunlardan kurulanlar"),
     ("Yerleşimli", Need::Layout, "tam sayılar, bitler, yerleşimli yapılar ve bunların boyu yazılı dizileri"),
     (
@@ -38,7 +41,7 @@ const BUILTIN: [(&str, Need, &str); 6] = [
 /// Opak tip parametresi: hangi şablonun kaçıncı parametresi, hangi kısıtlarla.
 #[derive(Clone, Debug)]
 pub struct Param {
-    generic: u32,
+    pub(crate) generic: u32,
     index: usize,
     needs: Vec<Need>,
 }
@@ -50,13 +53,13 @@ impl Param {
 }
 
 fn implies(a: Need, b: Need) -> bool {
-    a == b || b == Need::Eq && matches!(a, Need::Key | Need::Ord | Need::Layout)
+    a == b || b == Need::Eq && matches!(a, Need::Key | Need::Ord | Need::Number | Need::Layout) || (a, b) == (Need::Number, Need::Ord)
 }
 
 /// Tanımda eksik kısıt.
 #[derive(Clone, Debug)]
 pub(crate) struct Lack {
-    generic: u32,
+    pub(crate) generic: u32,
     index: usize,
     need: Need,
     diag: Diagnostic,
@@ -65,7 +68,7 @@ pub(crate) struct Lack {
 /// Arayüzler yapılara bağlanmadan önce görülen örnek (imzadaki `Yığın<Kedi>`): denetimi sonraya kalır.
 #[derive(Clone, Debug)]
 pub(crate) struct Late {
-    generic: u32,
+    pub(crate) generic: u32,
     args: Vec<Ty>,
     span: Span,
     source: u32,
@@ -161,7 +164,8 @@ impl Checker {
                 !blocked
             }
             Need::Key => t.is_hashable(),
-            Need::Ord => t.is_integer() || matches!(t, Ty::Float | Ty::Str),
+            Need::Ord => t.is_integer() || matches!(t, Ty::Float | Ty::Unit(_) | Ty::Money | Ty::Str),
+            Need::Number => t.is_integer() || *t == Ty::Float,
             Need::Iface(i) => *t == Ty::Iface(i) || matches!(t, Ty::Struct(_) | Ty::Enum(_)) && self.assignable(t, &Ty::Iface(i)),
         };
         (!ok).then(Vec::new)
@@ -305,6 +309,7 @@ impl Checker {
                 }
             }
             if probe.lacks.is_empty() {
+                self.notes = probe.notes;
                 break probe.errors;
             }
             lacks.append(&mut probe.lacks);
@@ -344,6 +349,7 @@ impl Checker {
         for (index, (n, needs)) in names.iter().zip(self.needs_of(g)).enumerate() {
             let ifaces = needs.iter().filter_map(|n| if let Need::Iface(i) = n { Some(*i) } else { None }).collect();
             args.push(Ty::Struct(self.structs.len() as StructId));
+            self.mark(&n.text, n.span, crate::notlar::To::At((src, n.span)));
             self.structs.push(StructInfo {
                 name: n.text.clone(),
                 unique: false,
@@ -384,6 +390,10 @@ impl Checker {
         if let Some(i) = ifaces.into_iter().find(|i| with(self, *i)) {
             // Çağrı arayüz üzerinden denetlenir; alıcının yeri (değiştiren yöntem) aynı kalır.
             return self.method_call_on(E { ty: Ty::Iface(i), ..o }, mname, args, sp);
+        }
+        if mname.text == "ondalık" && args.is_empty() {
+            self.need(&o.ty, Need::Number, "'ondalık' yöntemi", mname.span);
+            return Self::mk(EK::IntToFloat(Box::new(o)), Ty::Float, sp);
         }
         // Yöntemi bildiren tek arayüz varsa eksik olan odur.
         let found: Vec<IfaceId> = (0..self.ifaces.len() as IfaceId).filter(|i| with(self, *i)).collect();

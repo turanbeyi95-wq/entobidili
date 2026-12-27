@@ -1,0 +1,4 @@
+// Zamanlar sırasızsa çözüm başlamadan durur.
+//! hata: panik: zamanlar hep artmalı ya da hep azalmalı: 2. sırada 0.5, öncesinde 1.0
+kullan standart/sayısal
+yaz(dene sayısal.difDenklem((_, y) => y, [1.0], [0.0, 1.0, 0.5]))

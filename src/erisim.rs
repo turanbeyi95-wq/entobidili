@@ -4,16 +4,20 @@
 //! Erişim birimi: kökten ilk indise kadar alan zinciri. İndisli erişim bütün koleksiyona erişimdir
 //! (`d[0]` ile `d[1]` örtüşür; Swift SE-0176 de böyle sayar), ayrı alanlar ayrı yerlerdir (`p.x`, `p.y`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::hata::Span;
+use crate::kutuphane::imzalar::Native;
 use crate::tip::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Root {
     Local(LocalId),
     Global(GlobalId),
 }
+
+/// Kök ve ilk indise kadar alan sıraları.
+pub type Place = (Root, Vec<u32>);
 
 /// Yerin kökü ve erişim yolu (ilk indise kadar alan sıraları). Yer değilse `None`.
 pub fn place_path(e: &E) -> Option<(Root, Vec<u32>)> {
@@ -139,7 +143,7 @@ impl Visit<'_> {
                 self.expr(c);
                 self.stmts(b);
             }
-            S::Loop(b) | S::Block(b) => self.stmts(b),
+            S::Loop(b, _) | S::Block(b) => self.stmts(b),
             S::ForRange { lo, hi, body, .. } => {
                 self.expr(lo);
                 self.expr(hi);
@@ -356,6 +360,79 @@ pub fn body_writes(ck: &crate::denetci::Checker, body: &[S], root: Root, gw: &[G
     s.writes(root, gw)
 }
 
+/// `h.al(k)` ve `d.al(i)`: kap ve anahtar.
+pub fn got_from(e: &E) -> Option<(&E, &E)> {
+    match &e.kind {
+        EK::Native(n, args) if matches!(Native::ALL[*n as usize], Native::HaritaAl | Native::DiziAl) => Some((&args[0], &args[1])),
+        _ => None,
+    }
+}
+
+/// Bir fonksiyonda kopyası çıkarılmadan kaynağından okunabilecek yereller: `sabit y = tablo[k]`, `sabit h = yapı.alan`.
+///
+/// Kural: `y` yalnız kurulduğu blokta ve yalnız okunur; `y`nin son geçtiği deyime kadar (o deyim dahil) kaynağın yolu ile örtüşen
+/// yazma, `değiştir` ve küresel kaynakta ona yazabilen ya da bilinmeyen çağrı yoktur. O zaman kopya ile kaynak ayırt edilemez.
+/// Kaynak da ödünçse (`sabit r = p.a`, `sabit y = r.b`) yol asıl köke kadar açılır: `r` artık geçmese de `p.a` değişemez.
+pub struct Lends {
+    /// Yerelin gövdedeki okunma sayısı; birden çok kurulan ya da yeniden yazılan yerel burada yoktur.
+    reads: HashMap<LocalId, usize>,
+    /// Ödünç yereller ve kaynaklarının kökten yolu.
+    from: HashMap<LocalId, Place>,
+}
+
+impl Lends {
+    pub fn new(ck: &crate::denetci::Checker, body: &[S]) -> Lends {
+        let mut s = WriteScan::new(ck);
+        s.stmts(body);
+        let (mut lets, mut reads) = (HashMap::new(), HashMap::new());
+        s.lets.iter().for_each(|l| *lets.entry(*l).or_insert(0) += 1);
+        s.reads.iter().for_each(|l| *reads.entry(*l).or_insert(0) += 1);
+        reads.retain(|l, _| lets.get(l) == Some(&1) && !s.locals.contains(l));
+        Lends { reads, from: HashMap::new() }
+    }
+
+    pub fn count(&self) -> usize {
+        self.from.len()
+    }
+
+    pub fn is_lent(&self, id: LocalId) -> bool {
+        self.from.contains_key(&id)
+    }
+
+    /// `Let(id, e)` ödünç olabilir mi? `rest`: bloğun ondan sonraki deyimleri. Olursa kaynağını not eder.
+    pub fn lend(&mut self, ck: &crate::denetci::Checker, gw: &[GlobalWrites], id: LocalId, e: &E, rest: &[S]) -> bool {
+        let (Some(mut left), Some((root, path))) = (self.reads.get(&id).copied(), place_path(got_from(e).map_or(e, |(x, _)| x))) else {
+            return false;
+        };
+        let src = match root {
+            Root::Local(r) if self.from.contains_key(&r) => {
+                let (g, mut p) = self.from[&r].clone();
+                p.extend(path);
+                (g, p)
+            }
+            _ => (root, path),
+        };
+        for s in rest {
+            if left == 0 {
+                break;
+            }
+            let mut w = WriteScan::new(ck);
+            w.stmt(s);
+            left -= w.reads.iter().filter(|l| **l == id).count();
+            let global = matches!(src.0, Root::Global(_)) && w.writes_in_calls(src.0, gw);
+            if global || w.writes.iter().any(|p| overlaps(p, &src)) {
+                return false;
+            }
+        }
+        // Kalan okuma bloğun dışındadır.
+        if left > 0 {
+            return false;
+        }
+        self.from.insert(id, src);
+        true
+    }
+}
+
 /// `e` değerlendirilirken `root` değişebilir mi (`x + f(değiştir x)`)?
 pub fn expr_writes(ck: &crate::denetci::Checker, e: &E, root: Root, gw: &[GlobalWrites]) -> bool {
     let mut s = WriteScan::new(ck);
@@ -539,12 +616,26 @@ struct WriteScan<'a> {
     /// Değer olarak alınan fonksiyonlar.
     escaped: Vec<FuncId>,
     sites: Vec<CallSite>,
+    /// Yazılan ya da `değiştir` verilen yerler, yollarıyla (yalnız `Lends` kullanır).
+    writes: Vec<Place>,
+    /// Okunan yereller, her okuma için bir kez (yalnız `Lends` kullanır).
+    reads: Vec<LocalId>,
+    /// `Let` ile kurulan yereller (yalnız `Lends` kullanır).
+    lets: Vec<LocalId>,
     /// Çağrılan arayüz yöntemleri ve `çık` (yalnız görev denetimi kullanır).
     iface_calls: Vec<(IfaceId, u32)>,
     exits: bool,
+    outside: Vec<&'static str>,
 }
 
 impl<'a> WriteScan<'a> {
+    /// Çağrılanlardan biri ya da bilinmeyen bir çağrı küresele yazabilir mi?
+    fn writes_in_calls(&self, root: Root, gw: &[GlobalWrites]) -> bool {
+        let Root::Global(g) = root else { return false };
+        self.ck.globals.get(g as usize).is_none_or(|i| !i.constant)
+            && (self.out.all || self.callees.iter().any(|f| gw.get(*f as usize).is_none_or(|w| w.may_write(g))))
+    }
+
     fn writes(&self, root: Root, gw: &[GlobalWrites]) -> bool {
         match root {
             Root::Local(id) => self.locals.contains(&id),
@@ -566,8 +657,12 @@ impl<'a> WriteScan<'a> {
             touch: Vec::new(),
             escaped: Vec::new(),
             sites: Vec::new(),
+            writes: Vec::new(),
+            reads: Vec::new(),
+            lets: Vec::new(),
             iface_calls: Vec::new(),
             exits: false,
+            outside: Vec::new(),
         }
     }
 
@@ -606,6 +701,7 @@ impl<'a> WriteScan<'a> {
     }
 
     fn place(&mut self, e: &E) {
+        self.writes.extend(place_path(e));
         match place_path(e) {
             Some((Root::Global(g), _)) if !self.out.set.contains(&g) => self.out.set.push(g),
             Some((Root::Local(id), _)) if !self.locals.contains(&id) => self.locals.push(id),
@@ -621,8 +717,13 @@ impl<'a> WriteScan<'a> {
 
     fn stmt(&mut self, s: &S) {
         match s {
-            S::Let(_, e) | S::Expr(e) | S::Return(Some(e)) => self.expr(e),
+            S::Let(id, e) => {
+                self.lets.push(*id);
+                self.expr(e);
+            }
+            S::Expr(e) | S::Return(Some(e)) => self.expr(e),
             S::SetLocal(id, e) => {
+                self.writes.push((Root::Local(*id), Vec::new()));
                 if !self.locals.contains(id) {
                     self.locals.push(*id);
                 }
@@ -630,6 +731,7 @@ impl<'a> WriteScan<'a> {
                 self.expr(e);
             }
             S::SetGlobal(g, e) => {
+                self.writes.push((Root::Global(*g), Vec::new()));
                 if !self.out.set.contains(g) {
                     self.out.set.push(*g);
                 }
@@ -644,6 +746,11 @@ impl<'a> WriteScan<'a> {
             }
             S::SetField(a, i, b) => {
                 self.place(a);
+                // Yazılan yer alandır: `place`in eklediği yol uzar.
+                if place_path(a).is_some() {
+                    self.writes.pop();
+                    self.writes.extend(place_path(&E { kind: EK::Field(Box::new(a.clone()), *i), ty: b.ty.clone(), span: a.span }));
+                }
                 if !self.touch_place(a, Some(*i)) {
                     self.expr(a);
                 }
@@ -662,7 +769,7 @@ impl<'a> WriteScan<'a> {
                 self.expr(c);
                 self.stmts(b);
             }
-            S::Loop(b) | S::Block(b) => self.stmts(b),
+            S::Loop(b, _) | S::Block(b) => self.stmts(b),
             S::ForRange { lo, hi, body, .. } => {
                 self.expr(lo);
                 self.expr(hi);
@@ -695,7 +802,8 @@ impl<'a> WriteScan<'a> {
             return;
         }
         match &e.kind {
-            EK::Int(_) | EK::Float(_) | EK::Str(_) | EK::Bool(_) | EK::Nil | EK::Global(_) | EK::Local(_) => {}
+            EK::Local(id) => self.reads.push(*id),
+            EK::Int(_) | EK::Float(_) | EK::Str(_) | EK::Bool(_) | EK::Nil | EK::Global(_) => {}
             EK::FuncRef(f) => {
                 self.callees.push(*f);
                 self.escaped.push(*f);
@@ -724,6 +832,10 @@ impl<'a> WriteScan<'a> {
             }
             EK::Native(id, xs) => {
                 self.exits |= *id == crate::kutuphane::imzalar::Native::Cik as u16;
+                let n = Native::ALL[*id as usize];
+                if crate::kutuphane::imzalar::outside(n) {
+                    self.outside.push(if n == Native::GorevBaslat { "başlat" } else { n.name() });
+                }
                 if crate::uretici::native_mutates(*id)
                     && let Some(r) = xs.first()
                 {
@@ -848,12 +960,19 @@ pub enum TaskUse {
     Global(GlobalId),
     /// `çık(...)`
     Exit,
+    /// Programın dışına dokunan yerleşik: dosya, ağ, saat, ekran… (yalnız `reach` verir).
+    Outside(&'static str),
 }
 
 /// `f` görev olarak başlatılırsa dokunulan küreseller, `çık` ve her biri için çağrı yolu (öneri 007). Göreve fonksiyon ve
 /// arayüz değeri giremediği için bilinmeyen çağrı yalnız ulaşılan kodun kurduğu değerlere gider: fonksiyon değerleri
 /// `callees` içindedir; arayüz çağrısında o arayüzü uygulayan tiplerin o yöntemi sayılır.
 pub fn task_uses(ck: &crate::denetci::Checker, f: FuncId) -> Vec<(TaskUse, Vec<String>)> {
+    reach(ck, f).into_iter().filter(|(u, _)| !matches!(u, TaskUse::Outside(_))).collect()
+}
+
+/// `task_uses` ile dış dünyaya dokunan yerleşikler (öneri 008: sözleşme denemesi onları çağırmaz).
+pub fn reach(ck: &crate::denetci::Checker, f: FuncId) -> Vec<(TaskUse, Vec<String>)> {
     let mut from: std::collections::HashMap<FuncId, FuncId> = Default::default();
     let mut queue = std::collections::VecDeque::from([f]);
     let mut seen = HashSet::from([f]);
@@ -863,7 +982,7 @@ pub fn task_uses(ck: &crate::denetci::Checker, f: FuncId) -> Vec<(TaskUse, Vec<S
         let mut s = WriteScan::new(ck);
         s.stmts(&func.body);
         let globals = s.touch.iter().map(|((g, _), _)| g).chain(&s.consts).map(|g| TaskUse::Global(*g));
-        for u in globals.chain(s.exits.then_some(TaskUse::Exit)) {
+        for u in globals.chain(s.exits.then_some(TaskUse::Exit)).chain(s.outside.iter().map(|n| TaskUse::Outside(n))) {
             if out.iter().all(|(x, _)| *x != u) {
                 let mut path = vec![func.name.clone()];
                 let mut at = id;

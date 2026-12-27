@@ -28,8 +28,8 @@ pub fn fcc(op: IrBin, t: &Ty) -> Option<(FCc, bool)> {
         LeFloat => (FCc::Le, false),
         GtFloat => (FCc::Lt, true),
         GeFloat => (FCc::Le, true),
-        Eq if *t == Ty::Float => (FCc::Eq, false),
-        Ne if *t == Ty::Float => (FCc::Ne, false),
+        Eq if t.is_float() => (FCc::Eq, false),
+        Ne if t.is_float() => (FCc::Ne, false),
         _ => return None,
     })
 }
@@ -48,7 +48,7 @@ pub fn fbin(op: IrBin) -> Option<FBin> {
 impl Lower<'_> {
     /// Tek sözcüklü değer için yeni geçici; ondalıklar ayrı numara alır ki ondalık yazmaca konabilsin.
     pub fn tmp_of(&mut self, t: &Ty) -> u32 {
-        if *t != Ty::Float {
+        if !t.is_float() {
             return self.tmp();
         }
         let r = self.f.fixed;

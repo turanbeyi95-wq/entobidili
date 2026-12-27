@@ -122,6 +122,16 @@ impl Lower<'_> {
 
     /// `h.al(k)`, `d.al(i)`: kapta duran değerin `T?` kopyası (hedef boş). Değer zaten `T?` ise kendisi.
     pub fn get_into(&mut self, map: &E, key: &E, t: &Ty, dst: Loc) {
+        self.get_by(map, key, t, dst, Self::copy);
+    }
+
+    /// `al`ın sahipsiz görünümü: kaptaki değerin yalnız kendi sözcükleri alınır, gösterdikleri (metin, dizi, harita) kabın kalır.
+    /// Bölgesi bırakılmaz; kap değişmediği sürece ve yalnız okunarak kullanılır (`lend`). `T?` kutulu olmamalı.
+    pub fn view_into(&mut self, map: &E, key: &E, t: &Ty, dst: Loc) {
+        self.get_by(map, key, t, dst, |l, v, dst, src| l.words_copy(l.words(v), dst, src));
+    }
+
+    fn get_by(&mut self, map: &E, key: &E, t: &Ty, dst: Loc, copy: fn(&mut Self, &Ty, Loc, Loc)) {
         if !self.check_ty(&map.ty, map.span) {
             return;
         }
@@ -129,20 +139,22 @@ impl Lower<'_> {
         let (nil, end) = (self.label(), self.label());
         let src = self.find_or(map, key, nil);
         if v == *t {
-            self.copy(t, dst, src);
+            copy(self, t, dst, src);
         } else if self.on_heap(t) {
             let p = self.new_box(t);
-            self.copy(&v, Loc::Mem(p, 8), src);
+            copy(self, &v, Loc::Mem(p, 8), src);
             self.store(dst, p);
         } else {
             let off = self.opt_off(&v);
-            self.copy(&v, dst.at(off), src);
+            copy(self, &v, dst.at(off), src);
             if off == 1 {
                 self.store(dst, V::K(1));
             }
         }
         self.put(Op::Jmp(end));
         self.put(Op::Label(nil));
+        // Görünümün bölgesi önceden sıfır değildir; `yok`un kopyası da tutamaçlarını okur.
+        self.zero(t, dst);
         self.store(dst, V::K(0));
         self.put(Op::Label(end));
     }
@@ -223,7 +235,7 @@ impl Lower<'_> {
         self.put(Op::Load(key, V::R(p), 8));
         if let Some(v) = value {
             if self.scalar(&vt) {
-                if vt == Ty::Float {
+                if vt.is_float() {
                     self.f.floats.insert(v);
                 }
                 self.put(Op::Load(v, V::R(p), 16));

@@ -52,6 +52,8 @@ natives! {
     GorevBaslat = "<görev başlat>",
     GorevSonuc = "<görev sonucu>",
     GorevKapat = "<görev kapat>",
+    // Öneri 008 (denetçi yalnız `entobi sına`da üretir): SozDenetimi(doğru) → denetime başlanabilir mi; SozDenetimi(yanlış): bitti.
+    SozDenetimi = "<söz denetimi>",
     HataIzi = "iz",
     DosyaOku = "dosyaOku",
     DosyaYaz = "dosyaYaz",
@@ -144,6 +146,16 @@ natives! {
     DiziKopya = "kopya",
     DiziToplamTam = "toplam",
     DiziToplamOnd = "toplam",
+    DiziOrtalama = "ortalama",
+    ToplamBolu = "toplamBölü",
+    // `standart/matematik`in çekirdeği (öneri 030); alan denetimi modüldedir.
+    MatUstel = "matÜstel",
+    MatLog2 = "matLog2",
+    MatLog10 = "matLog10",
+    MatArcsin = "matArcsin",
+    MatArccos = "matArccos",
+    // (y, x)
+    MatAci = "matAçı",
     DiziEkleHepsi = "ekleHepsi",
     DiziBirlesik = "+",
     // harita
@@ -237,9 +249,88 @@ pub fn owner(n: Native) -> Option<&'static str> {
         DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi => Some("standart/dosya"),
         DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat => Some("standart/dosya"),
         GercekRastgele => Some("standart/şifre"),
+        ToplamBolu => Some("standart/giriş"),
+        MatUstel | MatLog2 | MatLog10 | MatArcsin | MatArccos | MatAci => Some("standart/matematik"),
         UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste => Some("standart/bağlantı"),
         _ => None,
     }
+}
+
+/// Yalnız değer verir: sonucu kullanılmayan çağrısının etkisi yoktur (öneri 031, U016). Geri çağrı alanlardan yalnız yeni dizi verenler.
+pub fn only_value(n: Native) -> bool {
+    use Native::*;
+    matches!(
+        n,
+        Karekok
+            | Us
+            | Sin
+            | Cos
+            | Tan
+            | Log
+            | HarfKodundan
+            | EnBuyukTam
+            | EnKucukTam
+            | EnBuyukOnd
+            | EnKucukOnd
+            | UrlKodla
+            | UrlCoz
+            | ToStr
+            | TamOndalik
+            | TamMutlak
+            | TamUs
+            | OndTam
+            | OndYuvarla
+            | OndTaban
+            | OndTavan
+            | OndMutlak
+            | OndBicimle
+            | OndYerel
+            | OndBitleri
+            | OndBitlerden
+            | TamYerel
+            | MetinUzunluk
+            | MetinBuyuk
+            | MetinKucuk
+            | MetinKirp
+            | MetinIcerir
+            | MetinIleBaslar
+            | MetinIleBiter
+            | MetinBul
+            | MetinBol
+            | MetinDegistir
+            | MetinHarfler
+            | MetinBaytlar
+            | DiziMetne
+            | MetinTekrarla
+            | MetinParca
+            | MetinTers
+            | MetinBosMu
+            | MetinSatirlar
+            | MetinKarsilastir
+            | MetinHarfKodu
+            | DiziUzunluk
+            | DiziIcerir
+            | DiziBul
+            | DiziBirlestir
+            | DiziDonustur
+            | DiziSuz
+            | DiziBosMu
+            | DiziIlk
+            | DiziAl
+            | DiziSonuncu
+            | DiziDilim
+            | DiziKopya
+            | DiziToplamTam
+            | DiziToplamOnd
+            | DiziOrtalama
+            | HaritaUzunluk
+            | HaritaIcerir
+            | HaritaAl
+            | HaritaAnahtarlar
+            | HaritaDegerler
+            | HaritaBosMu
+            | Kopya
+    )
 }
 
 pub fn throws_id(id: u16) -> bool {
@@ -302,6 +393,13 @@ pub fn global(name: &str) -> Option<Sig> {
         "uçYaz" => sig(UcYaz, vec![bytes_slice(), Int, Int, Int], Int),
         "uçİşi" => sig(UcIsi, vec![Int, Int, Int], Int),
         "uçKökİste" => sig(UcKokIste, vec![Ty::array(Num(crate::tip::Num::U8)), Int], Int),
+        "toplamBölü" => sig(ToplamBolu, vec![Ty::array(Float), Int], Float),
+        "matÜstel" => sig(MatUstel, vec![Float], Float),
+        "matLog2" => sig(MatLog2, vec![Float], Float),
+        "matLog10" => sig(MatLog10, vec![Float], Float),
+        "matArcsin" => sig(MatArcsin, vec![Float], Float),
+        "matArccos" => sig(MatArccos, vec![Float], Float),
+        "matAçı" => sig(MatAci, vec![Float, Float], Float),
         "gerçekRastgele" => sig(GercekRastgele, vec![], Num(crate::tip::Num::U64)),
         "dosyaEkle" => sig(DosyaEkle, vec![Str, Str], Nil),
         "dosyaYazGüvenli" => sig(DosyaYazGuvenli, vec![Str, Str], Nil),
@@ -445,6 +543,7 @@ pub fn method(recv: &Ty, name: &str) -> Option<Sig> {
                 "kopya" => sig(DiziKopya, vec![], recv.clone()),
                 "ekleHepsi" => sig(DiziEkleHepsi, vec![Ty::array(t)], Nil),
                 "toplam" if t.is_integer() && t != Ty::Num(crate::tip::Num::U64) => sig(DiziToplamTam, vec![], Int),
+                "ortalama" if t == Float || t.is_integer() && t != Ty::Num(crate::tip::Num::U64) => sig(DiziOrtalama, vec![], Float),
                 "toplam" if t == Float => sig(DiziToplamOnd, vec![], Float),
                 "sırala" if matches!(t, Int | Num(_) | Float | Str) => sig(DiziSirala, vec![], Nil),
                 _ => None,
@@ -541,6 +640,9 @@ const ARRAY_METHODS: &[&str] = &[
     "temizle",
     "kopya",
     "toplam",
+    "ortalama",
+    "enBüyük",
+    "enKüçük",
     "ekleHepsi",
     "metneÇevir",
 ];
@@ -551,7 +653,7 @@ pub fn method_names(recv: &Ty) -> &'static [&'static str] {
         Ty::Int => &INT_METHODS[1..],
         Ty::Num(crate::tip::Num::U64) => &INT_METHODS[..INT_METHODS.len() - 3],
         Ty::Num(_) => &INT_METHODS[1..],
-        Ty::Float => &["metin", "tam", "yuvarla", "taban", "tavan", "mutlak", "biçimle", "yerelBiçim", "bitleri"],
+        Ty::Float => &["metin", "tam", "yuvarla", "taban", "tavan", "mutlak", "yakınMı", "biçimle", "yerelBiçim", "bitleri", "ondalık"],
         Ty::Str => &[
             "metin",
             "uzunluk",
@@ -568,6 +670,7 @@ pub fn method_names(recv: &Ty) -> &'static [&'static str] {
             "baytlar",
             "tam",
             "ondalık",
+            "para",
             "tekrarla",
             "parça",
             "ters",
@@ -576,11 +679,30 @@ pub fn method_names(recv: &Ty) -> &'static [&'static str] {
             "karşılaştır",
             "harfKodu",
         ],
+        Ty::Money => &["metin", "kopya", "kuruş", "mutlak", "çarp", "böl", "paylaştır", "yerelBiçim"],
+        Ty::Unit(_) => &["metin", "kopya", "çevir", "mutlak", "yakınMı", "biçimle", "yerelBiçim"],
+        t if crate::dilim::is_slice(t) => &["uzunluk", "boşMu", "dizi"],
         Ty::Array(_, n) if *n > 0 => crate::sabit_dizi::FIXED_METHODS,
         Ty::Array(t, _) if **t == Ty::Num(crate::tip::Num::U8) => ARRAY_METHODS,
         Ty::Array(..) => &ARRAY_METHODS[..ARRAY_METHODS.len() - 1],
         Ty::Map(..) => &["metin", "uzunluk", "içerir", "al", "sil", "anahtarlar", "değerler", "boşMu", "temizle", "kopya"],
-        Ty::Struct(_) => &["metin", "kopya"],
+        Ty::Struct(_) | Ty::Bits(..) => &["metin", "kopya"],
         _ => &["metin"],
     }
+}
+
+/// İşletim sistemi isteyen yerleşikler.
+pub fn needs_os(n: Native) -> bool {
+    use Native::*;
+    matches!(n, Oku | Rastgele | RastgeleOndalik | GercekRastgele | Simdi | Sayac | Uyu | Argumanlar | GorevBaslat)
+        || matches!(n, DosyaOku | DosyaYaz | DosyaBaytOku | DosyaBaytYaz | DosyaEkle | DosyaYazGuvenli | DosyaVarMi | DosyaEsle)
+        || matches!(n, DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi)
+        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste)
+        || matches!(n, DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat)
+        || matches!(n, AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy)
+}
+
+/// Sonucu yalnız argümanlarına bağlı olmayan ya da iz bırakan yerleşikler.
+pub fn outside(n: Native) -> bool {
+    needs_os(n) || crate::guvensiz::is_port(n) || matches!(n, Native::Yaz | Native::YazBitisik)
 }

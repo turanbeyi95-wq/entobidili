@@ -40,6 +40,9 @@ açık fonksiyon artıkYılMı(yıl: tam) -> mantık
 son
 
 açık fonksiyon aydakiGünSayısı(yıl: tam, ay: tam) -> tam
+    ister ay >= 1 ve ay <= 12
+    // Sonraki ayın birine kadar geçen gün.
+    sağlar sonuç == günSayısı(yıl + ay / 12, ay % 12 + 1, 1) - günSayısı(yıl, ay, 1)
     eşle ay
         4, 6, 9, 11 => döndür 30
         2 =>
@@ -53,6 +56,10 @@ son
 
 açık fonksiyon geçerliTarihMi(yıl: tam, ay: tam, gün: tam) -> mantık
     döndür ay >= 1 ve ay <= 12 ve gün >= 1 ve gün <= aydakiGünSayısı(yıl, ay)
+son
+
+fonksiyon geçerliMi(t: Tarih) -> mantık
+    döndür geçerliTarihMi(t.yıl, t.ay, t.gün) ve t.saat >= 0 ve t.saat < 24 ve t.dakika >= 0 ve t.dakika < 60 ve t.saniye >= 0 ve t.saniye < 60
 son
 
 fonksiyon ikiHane(n: tam) -> metin
@@ -93,11 +100,13 @@ açık yapı Tarih uygula Kaydedilebilir
 
     // Unix zamanı (1970-01-01 00:00 UTC'den beri saniye).
     açık fonksiyon unixSaniye(öz, saatFarkı: tam = TÜRKİYE_SAAT_FARKI) -> tam
+        sağlar değil geçerliMi(öz) veya tarihten(sonuç, saatFarkı) == öz
         döndür günSayısı(öz.yıl, öz.ay, öz.gün) * 86400 + öz.saat * 3600 + öz.dakika * 60 + öz.saniye - saatFarkı * 3600
     son
 
     // 1 = Pazartesi ... 7 = Pazar
     açık fonksiyon haftanınGünü(öz) -> tam
+        sağlar sonuç >= 1 ve sonuç <= 7 ve sonuç % 7 == (günSayısı(öz.yıl, öz.ay, öz.gün) - günSayısı(2023, 1, 1)) % 7
         döndür (günSayısı(öz.yıl, öz.ay, öz.gün) + 3) % 7 + 1
     son
 
@@ -106,6 +115,7 @@ açık yapı Tarih uygula Kaydedilebilir
     son
 
     açık fonksiyon ayAdı(öz) -> metin
+        ister öz.ay >= 1 ve öz.ay <= 12
         döndür ayAdıMetni(öz.ay)
     son
 
@@ -152,6 +162,7 @@ açık yapı Tarih uygula Kaydedilebilir
     // ISO 8601 biçimi: 2026-10-30T14:05:00. Yıl dört rakamdır (26 yılı 0026-03-15T…), tarihÇözümle geri okur;
     // biçimle kalıbındaki yyyy ise sıfır eklemez.
     açık fonksiyon iso(öz) -> metin
+        sağlar değil geçerliMi(öz) veya öz.yıl < 0 veya öz.yıl > 9999 veya (tarihÇözümle(sonuç) yakala _ => Tarih(0, 0, 0)) == öz
         döndür "{dörtHane(öz.yıl)}-{ikiHane(öz.ay)}-{ikiHane(öz.gün)}T{ikiHane(öz.saat)}:{ikiHane(öz.dakika)}:{ikiHane(öz.saniye)}"
     son
 
@@ -160,6 +171,7 @@ açık yapı Tarih uygula Kaydedilebilir
     son
 
     açık fonksiyon günEkle(öz, n: tam) -> Tarih
+        sağlar değil geçerliMi(öz) veya sonuç.günFarkı(öz) == n ve sonuç.saat == öz.saat ve sonuç.saniye == öz.saniye
         döndür öz.saniyeEkle(n * 86400)
     son
 
@@ -175,6 +187,9 @@ son
 
 // Unix zamanından tarih (varsayılan Türkiye saati).
 açık fonksiyon tarihten(unix: tam, saatFarkı: tam = TÜRKİYE_SAAT_FARKI) -> Tarih
+    // Geçerli tarih ↔ saniye bire bir olduğundan bu iki söz sonucu tek başına belirler.
+    sağlar geçerliMi(sonuç)
+    sağlar sonuç.unixSaniye(saatFarkı) == unix
     değişken s = unix + saatFarkı * 3600
     değişken günler = s / 86400
     değişken kalan = s % 86400

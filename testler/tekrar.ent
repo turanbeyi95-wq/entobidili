@@ -1,0 +1,87 @@
+// Yerel derlemede yinelenen hesap, denetim ve okumanın silinmesi (src/yerel/tekrar.rs): araya giren yazma sonucu değiştirir.
+yapı K
+    n: tam
+    x: ondalık
+    d: dizi<tam>
+son
+
+// Aynı dizinin aynı öğesi, araya öteki sıradan yazma girerek.
+fonksiyon arada(değiştir a: dizi<tam>, i: tam, j: tam) -> tam
+    sabit x = a[i]
+    a[j] = x + 10
+    sabit y = a[i]
+    a[i] = y + 100
+    döndür x + y + a[j]
+son
+
+// Yapının alanı sıra: yazma sırayı değiştirir.
+fonksiyon alandan(değiştir k: K) -> tam
+    sabit x = k.d[k.n]
+    k.d[k.n] = 7
+    k.n = 1
+    sabit y = k.d[k.n]
+    k.d = [9, 8]
+    döndür x * 100 + y * 10 + k.d[k.n]
+son
+
+// Eksi sıra: ilk erişim düzeltir, ikincisi düzeltilmişi kullanır; dizi büyüyünce sıra başka öğedir.
+fonksiyon sondan(değiştir a: dizi<tam>, i: tam) -> tam
+    değişken t = a[i]
+    a[i] = 50
+    t += a[i]
+    a.ekle(1000)
+    döndür t + a[i]
+son
+
+// İç içe dizide satır değişir: öğeye yazmak satırın başlığını değiştirmez, satırı yazmak değiştirir.
+fonksiyon satır(değiştir m: dizi<dizi<tam>>, i: tam, j: tam) -> tam
+    değişken t = m[i][0]
+    m[j][0] = 5
+    t += m[i][0]
+    m[j] = [40, 41]
+    döndür t * 100 + m[i][0]
+son
+
+// Bir kolda değişen değişken.
+fonksiyon kolda(a: dizi<tam>, i: tam, k: mantık) -> tam
+    değişken s = i
+    değişken t = a[s]
+    eğer k ise
+        s = 0
+    son
+    t += a[s]
+    döngü s < a.uzunluk() iken
+        t += a[s] * a[s]
+        s += 1
+        t += eğer s < a.uzunluk() ise a[s] yoksa 0 son
+    son
+    döndür t
+son
+
+// Bitleri aynı, tipi başka: ondalık ile tam ayrı yazmaçlarda.
+fonksiyon karışık(değiştir k: K, değiştir ks: dizi<K>, i: tam) -> ondalık
+    k.x = ks[i].x * 2.0
+    ks[i].x = k.x + ks[i].n.ondalık()
+    ks[i].n += 1
+    döndür k.x + ks[i].x + ks[i].n.ondalık()
+son
+
+değişken a = [1, 2, 3]
+yaz(arada(değiştir a, 1, 1), a, arada(değiştir a, 0, 2), a)
+değişken k = K(0, 1.5, [3, 4])
+yaz(alandan(değiştir k), k)
+yaz(sondan(değiştir a, -1), a)
+değişken m = [[1, 2], [3, 4]]
+yaz(satır(değiştir m, 1, 1), m, satır(değiştir m, 0, 1), m)
+yaz(kolda([2, 3, 4], 1, doğru), kolda([2, 3, 4], 1, yanlış))
+değişken ks = [k, k]
+yaz(karışık(değiştir k, değiştir ks, 1), ks[1].x, ks[1].n, ks[0].n)
+// Yinelenen erişimin ilki panik verir: satır ilkininkidir.
+yaz(arada(değiştir a, 9, 0))
+//> 126 [1, 112, 3] 13 [101, 112, 11]
+//> 348 K(n: 1, x: 1.5, d: [9, 8])
+//> 1061 [101, 112, 50, 1000]
+//> 840 [[1, 2], [40, 41]] 201 [[1, 2], [40, 41]]
+//> 41 35
+//> 9.0 4.0 2 1
+//! hata: panik: dizi sınırı aşıldı: indeks 9, dizinin uzunluğu 4

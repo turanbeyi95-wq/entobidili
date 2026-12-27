@@ -1,0 +1,71 @@
+fonksiyon a(x: tam) -> tam
+    ister x
+    ister sonuç > 0
+    sağlar x + 1
+    sağlar yok1 > 0
+    sağlar önce() == 1
+    sağlar önce(sonuç) == 1
+    döndür x
+son
+fonksiyon b(x: tam) -> tam
+    değişken y = x
+    ister y > 0
+    eğer x > 1 ise
+        sağlar x > 1
+    son
+    döndür y
+son
+fonksiyon c(sonuç: tam) -> tam
+    sağlar sonuç > 0
+    döndür önce(sonuç)
+son
+fonksiyon d(x: tam)
+    sağlar sonuç == yok
+    yaz(x)
+son
+sabit f = fonksiyon(x: tam) -> tam
+    ister x > 0
+    döndür x
+son
+fonksiyon e(x: tam) -> tam
+    sağlar sonuç == önce(x)
+    eğer x > 1 ise
+        döndür x
+    son
+    döndür önce(x)
+son
+ister 3 > 2
+
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: karşılaştırma yazın: ister n > 0
+//! hata: hata[A001]: 'sonuç' tanımlı değil
+//! hata: = not: kullanmadan önce tanımlayın: değişken sonuç = ...
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: karşılaştırma yazın: ister n > 0
+//! hata: hata[A001]: 'yok1' tanımlı değil
+//! hata: = öneri: 'yok' mi demek istediniz?
+//! hata: hata[T064]: 'önce' tek değer alır
+//! hata: = öneri: örnek: sağlar d.uzunluk() == önce(d.uzunluk())
+//! hata: hata[A001]: 'sonuç' tanımlı değil
+//! hata: = not: kullanmadan önce tanımlayın: değişken sonuç = ...
+//! hata: hata[S038]: 'ister' yalnız fonksiyonun ilk satırlarında yazılır
+//! hata: = not: sözleşme en dış düzeydeki fonksiyonun ve yöntemin parçasıdır; gövdeden önce gelir
+//! hata: = öneri: gövdenin ortasında denetim için: doğrula(koşul, "açıklama")
+//! hata: hata[S038]: 'sağlar' yalnız fonksiyonun ilk satırlarında yazılır
+//! hata: = not: sözleşme en dış düzeydeki fonksiyonun ve yöntemin parçasıdır; gövdeden önce gelir
+//! hata: = öneri: gövdenin ortasında denetim için: doğrula(koşul, "açıklama")
+//! hata: hata[S038]: 'sağlar' yazılan fonksiyonun 'sonuç' adlı parametresi olamaz
+//! hata: = not: 'sağlar' içinde 'sonuç' dönen değerdir
+//! hata: hata[A001]: 'önce' tanımlı değil
+//! hata: = öneri: 'önce(x)' yalnız 'sağlar' satırında yazılır: sağlar d.uzunluk() == önce(d.uzunluk())
+//! hata: hata[A001]: 'sonuç' tanımlı değil
+//! hata: = not: kullanmadan önce tanımlayın: değişken sonuç = ...
+//! hata: hata[S038]: 'ister' yalnız fonksiyonun ilk satırlarında yazılır
+//! hata: = not: sözleşme en dış düzeydeki fonksiyonun ve yöntemin parçasıdır; gövdeden önce gelir
+//! hata: = öneri: gövdenin ortasında denetim için: doğrula(koşul, "açıklama")
+//! hata: hata[A001]: 'önce' tanımlı değil
+//! hata: = öneri: 'önce(x)' yalnız 'sağlar' satırında yazılır: sağlar d.uzunluk() == önce(d.uzunluk())
+//! hata: hata[S038]: 'ister' yalnız fonksiyonun ilk satırlarında yazılır
+//! hata: = not: sözleşme en dış düzeydeki fonksiyonun ve yöntemin parçasıdır; gövdeden önce gelir
+//! hata: = öneri: gövdenin ortasında denetim için: doğrula(koşul, "açıklama")
+//! hata sayısı: 14

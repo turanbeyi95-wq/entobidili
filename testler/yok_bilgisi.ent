@@ -1,0 +1,154 @@
+// Öneri 039: bir yerin `yok` olmadığı ne zaman bilinir, ne zaman unutulur?
+yapı Adres
+    no: tam?
+son
+yapı Kişi
+    ad: metin?
+    yaş: tam?
+    adres: Adres?
+    notlar: dizi<tam?>
+    fonksiyon büyü(değiştir öz) -> tam
+        eğer öz.yaş == yok ise
+            öz.yaş = 0
+        son
+        öz.yaş += 1
+        döndür öz.yaş
+    son
+son
+
+fonksiyon atamayla(x: tam?) -> tam
+    değişken y = x
+    eğer y == yok ise
+        y = 7
+    son
+    // İki yolda da `yok` değil.
+    döndür y + 1
+son
+yaz(atamayla(1), atamayla(yok))
+
+fonksiyon bekle() -> tam
+    değişken i = 0
+    değişken sonuç: tam? = yok
+    döngü sonuç == yok iken
+        i += 1
+        eğer i * i > 50 ise
+            sonuç = i
+        son
+    son
+    döndür sonuç * 10
+son
+yaz(bekle())
+
+fonksiyon ara(d: dizi<tam?>) -> tam
+    değişken bulunan: tam? = yok
+    her x d içinde
+        eğer x == yok ise
+            devam
+        son
+        eğer x > 4 ise
+            bulunan = x
+            dur
+        son
+    son
+    döndür bulunan ?? -1
+son
+yaz(ara([1, yok, 5, 9]), ara([yok]))
+
+fonksiyon alanlar(değiştir k: Kişi) -> metin
+    eğer k.adres != yok ve k.adres.no != yok ise
+        k.adres.no += 1
+        döndür "no {k.adres.no + 1}"
+    son
+    k.adres = Adres(3)
+    k.adres.no = 40
+    döndür "yeni {k.adres.no + 2}"
+son
+değişken k = Kişi("Ada", yok, yok, [1, yok, 3])
+yaz(alanlar(değiştir k), alanlar(değiştir k), k)
+yaz(k.büyü(), k.büyü())
+
+// Dizi öğesi: sıra bir ad ya da yazılı sayıysa.
+eğer k.notlar[0] != yok ise
+    k.notlar[0] += 10
+    yaz(k.notlar[0] * 2)
+son
+değişken toplam = 0
+her i, _ k.notlar içinde
+    eğer k.notlar[i] != yok ise
+        toplam += k.notlar[i]
+    son
+son
+yaz(toplam)
+
+// Hiçbir fonksiyonun yazmadığı küresel, yerel gibidir.
+değişken g: tam? = 5
+fonksiyon oku() -> tam
+    döndür g ?? 0
+son
+eğer g != yok ise
+    yaz(g + oku())
+son
+
+// `veya`: iki yan da aynı şeyi öğretiyorsa.
+fonksiyon ikisi(a: tam?, b: mantık) -> tam
+    eğer (b ve a != yok) veya (değil b ve a != yok) ise
+        döndür a + 1
+    son
+    döndür 0
+son
+yaz(ikisi(4, doğru), ikisi(4, yanlış), ikisi(yok, doğru))
+
+fonksiyon seç(t: tam, x: tam?) -> tam
+    değişken y = x
+    eşle t
+        0 => y = 1
+        1 => y = 2
+        yoksa => döndür -1
+    son
+    döndür y * 100
+son
+yaz(seç(0, yok), seç(1, 5), seç(2, 5))
+// Kabın içine yazmak kabı `yok` yapmaz; ayrı anahtarlar ayrı yerlerdir.
+fonksiyon içine(i: tam) -> tam
+    değişken d: dizi<tam?>? = [1, 2, 3]
+    d[i + 1] = 5
+    d[i + 1] = yok
+    d[i * 2] = 7
+    döndür d.uzunluk()
+son
+fonksiyon anahtar(değiştir h: harita<metin, tam?>) -> tam
+    eğer h["a"] != yok ise
+        h["b"] = yok
+        döndür h["a"] + 1
+    son
+    döndür 0
+son
+değişken anahtarlı: harita<metin, tam?> = ["a": 1, "b": 2]
+yaz(içine(0), anahtar(değiştir anahtarlı), anahtarlı)
+// Bir yolda sınanmış, öbüründe yazılmış yer: çıkarılan tip yazılmış olandır, `yok` yine verilebilir.
+fonksiyon karışık(k: mantık, x: tam?) -> tam?
+    değişken a = x
+    eğer k ise
+        a = 7
+    yoksa eğer a == yok ise
+        döndür -1
+    son
+    değişken y = a
+    eğer y > 5 ise
+        y = yok
+    son
+    döndür y
+son
+yaz(karışık(doğru, yok), karışık(yanlış, yok), karışık(yanlış, 3), karışık(yanlış, 9))
+//> 2 8
+//> 80
+//> 5 -1
+//> yeni 42 no 42 Kişi(ad: "Ada", yaş: yok, adres: Adres(no: 41), notlar: [1, yok, 3])
+//> 1 2
+//> 22
+//> 14
+//> 10
+//> 5 5 0
+//> 100 200 -1
+//> 3 2 ["a": 1, "b": yok]
+//> yok -1 3 yok

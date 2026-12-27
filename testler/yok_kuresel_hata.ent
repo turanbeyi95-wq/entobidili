@@ -1,0 +1,62 @@
+// Öneri 039: unutulan yeri gösteren iletiler; yer, aynı satırda sonra hesaplanan ifade yüzünden `yok` olabilir.
+yapı A
+    m: tam
+    fonksiyon art(değiştir öz, n: tam)
+        öz.m += n
+    son
+son
+değişken g: tam? = 5
+değişken a: A? = A(1)
+değişken d: dizi<A?> = [A(1), A(2)]
+fonksiyon sil() -> tam
+    g = yok
+    a = yok
+    d[1] = yok
+    döndür 1
+son
+fonksiyon kat(değiştir x: tam, n: tam = sil())
+    x += n
+son
+g = 5
+kat(değiştir g, sil())
+g = 5
+kat(değiştir g)
+a = A(1)
+a.art(sil())
+a = A(1)
+a.m = sil()
+a?.art(sil())
+değişken i = 0
+d[i + 1]?.art(sil())
+g = 5
+sil()
+yaz(g + 1)
+eğer g != yok ise
+    yaz(g + sil() + g)
+son
+kopyasız yapı R
+    n: tam
+    fonksiyon kapanırken(değiştir öz)
+        g = yok
+    son
+son
+fonksiyon kapanışla()
+    g = 5
+    eğer doğru ise
+        değişken r = R(1)
+        yaz(r.n)
+    son
+    yaz(g + 1)
+son
+//! hata: yok_kuresel_hata.ent:21:14
+//! hata: yok_kuresel_hata.ent:23:14
+//! hata: yok_kuresel_hata.ent:25:1
+//! hata: yok_kuresel_hata.ent:27:1
+//! hata: yok_kuresel_hata.ent:28:1
+//! hata: yok_kuresel_hata.ent:30:1
+//! hata: yok_kuresel_hata.ent:33:5
+//! hata: yok_kuresel_hata.ent:35:9
+//! hata: yok_kuresel_hata.ent:49:9
+//! hata: bu çağrı küreseli değiştirebilir
+//! hata: bu değerin kapanışı küreseli değiştirebilir
+//! hata sayısı: 9

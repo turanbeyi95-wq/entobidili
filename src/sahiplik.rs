@@ -180,6 +180,7 @@ impl Checker {
                     .note("orada blok, girilen tek deyimdir: değer hemen kapanırdı"),
             );
         }
+        self.owner_lets.insert(name.span.start);
         let id = self.declare_unique(name, constant, e.ty.clone());
         out.push(S::Let(id, e));
         Ok(())
@@ -612,9 +613,9 @@ impl Pass<'_> {
                 self.loop_body(&mut b);
                 out.push(S::While(c, b));
             }
-            S::Loop(mut b) => {
+            S::Loop(mut b, stops) => {
                 self.loop_body(&mut b);
-                out.push(S::Loop(b));
+                out.push(S::Loop(b, stops));
             }
             S::ForRange { var, mut lo, mut hi, inclusive, mut body } => {
                 self.full(&mut lo);

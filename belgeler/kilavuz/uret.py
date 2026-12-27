@@ -78,7 +78,7 @@ def anahtar_sozcukler() -> list[str]:
 def baglamsal_sozcukler() -> list[str]:
     """Yalnız belli yerde anlam taşıyan sözcükler (`açık`, `olarak`): çözümleyici bunları ad olarak okur."""
     t = (KOK / "src/cozumleyici.rs").read_text(encoding="utf-8")
-    return sorted(set(re.findall(r'Tok::Ident\(w\) if w == "([^"]+)"', t)))
+    return sorted(set(re.findall(r'(?:Tok::Ident\(w\) if|\|\|) w == "([^"]+)"', t)))
 
 
 def yerlesikler() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
@@ -94,10 +94,18 @@ def yerlesikler() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     # Üreticinin sınıflandırma listeleri (`const X: &[Native] = &[...]`: taze sonuç, alıcıyı değiştirir) bir
     # yerleşiği programdan erişilebilir yapmaz; yalnız gerçek üretim yerleri sayılır.
     uretici = re.sub(r"const \w+: &\[Native\] = &\[.*?\];", "", uretici, flags=re.S)
+    # Yalnız bir standart parçanın çağırabildiği yerleşikler (`owner`): programda yazılamaz.
+    m = re.search(r"pub fn owner\(.*?\n}", t, re.S)
+    if not m:
+        raise UretimHatasi("src/kutuphane/imzalar.rs: owner bulunamadı")
+    gizli = {v: ad for vs, ad in re.findall(r'^\s*([\w |]+?) => Some\("([^"]+)"\)', m.group(0), re.M) for v in vs.split(" | ")}
     ciftler, birakilan = [], []
     for v, ad in re.findall(r'(\w+)\s*=\s*"([^"]+)"', blok):
         if ad.startswith("<"):
             birakilan.append((f"{ad} ({v})", "derleyicinin kendi içinde kullandığı çağrı; programda yazılamaz"))
+            continue
+        if v in gizli:
+            birakilan.append((f"{ad} ({v})", f"yalnız {gizli[v]} çağırır; modülün kendi adları ayrıca denetlenir"))
             continue
         erisim = re.search(rf"\b{v}\b", disi) or re.search(rf"Native::{v}\b", denetci) or re.search(rf"Native::{v}\b", uretici)
         if not erisim:
@@ -306,6 +314,8 @@ def entobi_simgeleri(kod: str, anahtar: set[str]):
             elif s == "güvensiz" and re.match(r'güvensiz[ \t]+("|fonksiyon\b)', kod[i:]):
                 tur = "anahtar"
             elif s in ("bellek", "aygıt") and re.match(r"bellek<[^>\n]+>\(|aygıt<", kod[i:]):
+                tur = "anahtar"
+            elif s in ("ister", "sağlar") and satir_ilk is None and re.match(r'\w+[ \t]+[\w("]', kod[i:]):
                 tur = "anahtar"
             elif s == "olarak" and satir_ilk == "kullan":
                 tur = "anahtar"
@@ -715,7 +725,9 @@ def kapsam_denetle(kaynak: str, dugumler: list[Dugum], cal: Calistirici, anahtar
     bulunan, toplam = 0, 0
     for adlar in kumeler:
         toplam += 1
-        if any(len(a) > 1 and a[1] == adlar[0] for a in kosulan_entobi):
+        # Dil sunucusuyla düzenleyici konuşur, okur elle koşmaz: adının geçmesi yeter.
+        elle_degil = adlar[0] == "sunucu" and "entobi sunucu" in tum_metin
+        if elle_degil or any(len(a) > 1 and a[1] == adlar[0] for a in kosulan_entobi):
             bulunan += 1
         else:
             eksik.append(f"komut 'entobi {adlar[0]}' hiçbir kabuk örneğinde koşulmadı")
@@ -756,7 +768,7 @@ def kapsam_denetle(kaynak: str, dugumler: list[Dugum], cal: Calistirici, anahtar
     bulunan, toplam = 0, 0
     giris_adlari = modul_adlari(KOK / "standart/giris.ent", hepsi_acik=True) + ["Hata", "neden", "iz"]
     for modul, adlar in [("giriş", giris_adlari)] + [
-        (p.stem, modul_adlari(p)) for p in sorted((KOK / "standart").glob("*.ent")) if p.stem not in ("giris", "sayi")
+        (p.stem, modul_adlari(p)) for p in sorted((KOK / "standart").glob("*.ent")) if p.stem not in ("giris", "sayi", "uclar", "para")
     ]:
         kod = bolge_kodu(f"modül-{modul}")
         for a in adlar:

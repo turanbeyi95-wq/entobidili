@@ -21,6 +21,7 @@ Acele yok. Bunun sonuçları:
   dil sunucusu, paket yöneticisi, hata ayıklayıcı) ve Türkçe belgeler. Biri eksikse dil "her şeyi" yapamaz.
 - **Kararlılık sözü (hedef):** 1.0'dan sonra yazılan Entobi programı sonraki sürümlerde de derlenir. Bunun için
   1.0'dan önce yazılı bir dil tanımı (spesifikasyon) hazırlanır; o zamana dek söz dizimi gerekirse değişebilir.
+  Söz dizimi yazıldı: `DILBILGISI.md` (27.12); derleyiciyle aynı olduğu `sinav/deney/dilbilgisi.py` ile sınanır. Tip ve değer kurallarının tanımı duruyor.
 
 ### Tasarım tüzüğü (31.10.2026; kaynak: `belgeler/arastirma/diller-ve-ilkeler.md` bölüm 5)
 Her dil kararı bu maddelere göre verilir; bir madde esnetilecekse gerekçesiyle buraya yazılır.
@@ -45,6 +46,7 @@ Her dil kararı bu maddelere göre verilir; bir madde esnetilecekse gerekçesiyl
 - **K12** Ad alanlı modüller; dışa açılan her şey açıkça işaretli. (Öneri 002 ile uygulandı: `modül.ad`, `açık`.)
 - **K13** Bağımlılık edinmek ve derlemek kod çalıştırmaz; kilit dosyası ve özetle tekrarlanabilir.
 - **K14** Edisyonlu evrim: derleyici desteklediği eski edisyonları derlemeyi sürdürür, otomatik göç aracı vardır;
+  dosyanın sürümü ilk satırda yazılır (`entobi 1`), yazılmazsa 1'dir (öneri 037);
   kullanımdan kaldırma uyarı → hata → kaldırma sırası yalnız yeni edisyonda işler.
 - **K15** Her dil değişikliği yazılı öneri ve testle gelir; deneysel özellik prototiplenebilir ama kararlı hale
   gelmeden şartname ve uygunluk testleri tamamlanır. 1.0'dan önce yazılı dil tanımı.
@@ -58,8 +60,8 @@ Kırıcı dil kararları numaralı yazılı önerilerle verilir: `belgeler/oneri
 öneri, göç, reddedilenler, eleştiri turları, kabul ölçütü).
 
 Sayı tipleri kararı (kullanıcı, 31.10): `ondalık` adı kalır (Türkçede 3,14'ün doğal adı; IEEE 754 ikili, hızlı,
-yaklaşık). Kuruşu kuruşuna doğru hesap için ayrı, kesin bir **`para`** tipi eklenecek (C# `decimal`, Java
-`BigDecimal` çözümü). `para` ile `ondalık` arasında örtük dönüşüm olmaz (K5).
+yaklaşık). Kuruşu kuruşuna doğru hesap için ayrı, kesin bir **`para`** tipi vardır (27.12, öneri 036: `12.50<TL>`, içinde
+kuruş sayısı). `para` ile `ondalık` arasında örtük dönüşüm olmaz (K5).
 
 Kütüphane kararı (kullanıcı, 25.12.2026): Entobi'nin kütüphanesi kendisinindir ve Türkçedir. C kütüphanesi çağırma dile
 eklenmez; gereken şey Entobi ile yazılır, işletim sistemiyle yalnız sistem çağrılarıyla konuşulur. Biçim ve protokol adları
@@ -151,7 +153,8 @@ yeni bayt kodu komutu gerekmez. `panik` ve en dış düzeye ulaşan hata VM'de a
   kullanıcı: yapı, çeşit, arayüz.
 - Çıkarım yerel ve yönlüdür: değişken tipi ilk değerden; boş dizi/harita ve `yok` için beklenen tip
   bağlamdan gelir (`değişken d: dizi<tam> = []`).
-- Örtük dönüşüm yalnız genişletmedir: `tam → ondalık`, `T → T?`, yapı → uyguladığı arayüz.
+- Örtük dönüşüm yalnız genişletmedir: `tam → ondalık`, `T → T?`, yapı → uyguladığı arayüz. `tam → ondalık` saklarken değeri değiştirmez (sığmazsa panik); `tam` ile
+  `ondalık` karşılaştırması kesindir, hesap yuvarlar (öneri 025).
 - **Yok güvenliği** (Kotlin modeli): `T?` kontrol edilmeden `T` olarak kullanılamaz. Daraltma `eğer x != yok`,
   `ve`/`veya` zincirleri ve erken çıkış (`eğer x == yok ise döndür son`) ile çalışır. Fonksiyonlarda da kullanılan
   küresel bir değişken kontrol edilirken değeri bir kopyaya alınır; böylece araya giren bir çağrı onu `yok` yapsa
@@ -330,7 +333,7 @@ Amaç: Entobi'yi kurmadan denetmek. `python3 tarayici/uret.py` tek bir HTML dosy
 - Ağdaki başka makinelere açık sunucu; başka veritabanı sunucularına bağlanma.
 - Bayt kodunu dosyaya yazma (`.entb`) ve hazır derlenmiş paket (`.entk`).
 
-Sıradaki adımlar: bölüm 11'deki yol haritası (A → E). Yanında küçük işler: dil sunucusu (LSP), paket yöneticisi.
+Sıradaki adımlar: bölüm 11'deki yol haritası (A → E). Yanında küçük işler: ~~dil sunucusu~~ (öneri 040, 27.12), paket yöneticisi.
 
 ## 11. Hedef: genel amaçlı sistem dili (31.10.2026, kullanıcı kararı)
 
@@ -373,13 +376,17 @@ Gerekçe: bugünkü geçici anlamı yerel koda taşımak, sonra iki kez değişt
 `metin`, `T?`, `çeşit` ve `eşle`, `yapı`, `dizi`, `değiştir`, fonksiyon ve yöntem, arayüz değeri, iki kanallı hata, `Hata` ve hata izi, `yaz`, `oku`, dosyalar ve `argümanlar`, saat ve rastgele sayı, web sunucusu, panik ve çağrı yığını. Bilinen Y001 reddi yok (24.12, aşağıda **Kapsam**); denetim yerinde durur, bilinmeyen bir yapı yanlış kod yerine Y001 verir.
 Kanıtladığı kararlar:
 - **Hata kanalı** ayrı yazmaçta (rdx), nesnesiz. Yığın taşması işlemci hatasına düşmeden sayaçla yakalanır. Sembol adı `dosya.fonksiyon`, UTF-8.
-- **Yerleşim:** `yapı` yerinde durur; alanlar bildirim sırasıyla 8 baytlık sözcüklerdir. `dizi` üç sözcüktür: (adres, uzunluk, kapasite). Dar tipler (B) gelince
+- **Yerleşim:** `yapı` yerinde durur; alanlar bildirim sırasıyla 8 baytlık sözcüklerdir. `dizi` üç sözcüktür: (adres, uzunluk, kapasite). Dizide dar sayılar ve `mantık` sıkışık durur (`mantık` bir bayt). Dar tipler (B) gelince
   alan hizası burada yeniden belirlenir.
 - **Çağrı kuralı:** tek sözcüklü değer değeriyle, bileşik ve `değiştir` argümanı adresiyle geçer; bileşik sonuç çağıranın verdiği boş bölgeye kurulur (gizli son
   argüman). Okunur argüman çağrı sürerken değişebiliyorsa çağıran kopyasını verir (`erisim.rs` çözümlemesi).
 - **Çöp toplayıcısız bellek:** dizi tamponunun tek sahibi vardır; kopya derin, bırakma yeri derleme anında bellidir. Dizi taşıyan bölge girişte sıfırlanır, üstüne
   yazılırken ve tek çıkışta bırakılır; dizide başvuru sayacı ve bırakma bayrağı yok (metin: aşağıda). Ayırıcı: 2'nin kuvveti sınıfları + boş listeler; 1 MB ve üstü doğrudan işletim sistemi.
-  Bilinen bedel: blok yerine fonksiyon sonunda bırakılır; `m = h[k]` gibi okumalar derin kopyalar (yalnız okunan kopyayı ödünce çevirmek iyileştirme işi).
+  Bilinen bedel: blok yerine fonksiyon sonunda bırakılır.
+- **Yalnız okunan yerel (27.12.2026, `erisim::Lends`):** `sabit y = tablo[k].alan` kopyalanmaz, `y` kaynağın yeridir; `tablo.al(k)`da yalnız dış sözcükler alınır (sahipsiz görünüm, bırakılmaz). Koşul: `y` yalnız kurulduğu blokta ve yalnız okunur;
+  son okunduğu deyime kadar (o deyim dahil) kaynağın yolu ile örtüşen yazma, `değiştir` ve küresel kaynakta ona yazabilen ya da bilinmeyen çağrı yoktur. Ödünçten ödünç alınınca yol
+  asıl köke açılır. Koşul tutmazsa eskisi gibi kopyalanır; sonuç hiçbir programda değişmez (`okuma_bulanik.py`). Dayandığı varsayım: küresele çağrı görünmeden yazan kod yoktur (görev
+  değişebilen küresele dokunamaz). Kesme işleyicisi (öneri 016'nın devamı) gelince bu ve `erisim.rs`in öteki kuralları yeniden bakılır.
 
 - **Yazmaç ataması (A2, `yazmac.rs`):** canlılık çözümlemesi + doğrusal tarama (yer kalmayınca ağırlık / ömür oranı en küçük olan belleğe gider); adresi alınmayan yapı alanları da yazmaca girer.
   Yanlış atama programın sessizce yanlış sonuç vermesidir; bu yüzden sınamalarda her atamayı bağımsız bir denetçi (`atama_denetimi.rs`) doğrular: önceki ve sonraki kodu yan yana yürütür, her değerin durduğu yeri
@@ -388,6 +395,18 @@ Kanıtladığı kararlar:
   olmadığından paylaşım bize ait: 6 yazmacı çağrılan, 4'ünü çağıran korur. Sabite bölme çarpmayla yapılır (`idiv` yok). Bilinen bedel: birden çok blokta yaşayan değerin ömrü tek aralıktır
   (bölünmez), argümanlar yığından geçer, `değiştir` ile verilen yerel bellekte kalır. 1 MB'ı aşan dizi büyürken
   içerik kopyalanmaz, sayfaları taşınır (`mremap`).
+- **Küçük fonksiyonun yerine yazılması (`yerine.rs`):** döngü içinde çağrılan, kendi döngüsü olmayan, en çok 40 komutluk fonksiyonun ara kodu çağrının yerine konur (döngü dışında sınır 12). Ardından
+  çerçevedeki yeri belli adresten okuma ve yazma yuvanın kendisine çevrilir; böylece `öz.x` çağıranın yazmacında durabilir ve çağrısı kalmayan döngünün hızlı kopyası çıkabilir. Panik satırı ve çağrı yığını
+  değişmez: açılan komutun satır numarasının yerinde hangi çağrılardan gelindiğini söyleyen kayıt vardır. Özyinelemeden ulaşılan fonksiyonun içinde hiçbir şey açılmaz, içinden özyinelemeye girilen fonksiyon da açılmaz: derinlik sınırı aynı yerde dolar.
+  Ölçüm (saniye, önce → sonra): vektör yöntemleriyle yörünge hesabı 0,551 → 0,338 (C, `gcc -O2`: 0,35); `ızgara.al(i, j)` 0,044 → 0,020 (elle yazılmışı 0,020); `olcum/nesne.ent` 0,011 → 0,004.
+  Kod boyu 216 programda toplam %1,2 büyüdü. Sınaması `tests/yerine.rs` ve `yerel_bulanik.py`.
+- **Döngünün hızlı kopyası (`dongu.rs`):** en içteki sayaçlı döngüde (`her i a..b`, `her i a..=b`, artışı sonda olan `döngü i < b iken`) her tur yinelenen işler (dizi başlığını okumak, `i * n + j`de taşma, sınır denetimi) döngüden önce bir kez yapılır; bütün turlar için
+  tutuyorsa denetimsiz kopya, tutmuyorsa özgün döngü koşar. Panik, iletisi ve sırası değişmez, çünkü panik verecek her durumda özgün döngüdeyiz. Dayanaklar dosyanın başındadır. Gövdesinde açılmamış çağrı, `ekle` ya da `yaz`
+  olan döngü kopyalanmaz. Ölçüm (saniye, önce → sonra; C: `gcc -O2`, vektörsüz): 500×500 matris ayrıştırma 0,083 → 0,021 (C 0,020); 300×300 matris çarpımı 0,060 → 0,014; 400×400 ısı denklemi 0,095 → 0,026
+  (C 0,015). Sınaması `dongu_bulanik.py`; hızın bozulmadığını `tests/dongu.rs` sınar (kopyada kalan denetim sayısı).
+- **Yinelenen işin silinmesi (`tekrar.rs`):** aynı değerlerle yapılmış hesap, sınır denetimi ve dizi başlığı okuması ikinci kez yapılmaz (`d[i] = d[i] + 1` tek denetim).
+  Bilgi, işleneni yazılınca, belleğe yeri belirsiz bir yazmada, çağrıda ve geriden atlanan etikette unutulur; dayanaklar dosyanın başında. Döngünün hızlı kopyasından sonra, bütün
+  fonksiyonlarda koşar. Ölçüm (`olcum/rust`, Rust'a oran): beş cisim 1,59 → 1,26; permütasyon 1,77 → 1,63 (küçük kopyanın `rep movs` yerine döngüyle yapılmasıyla birlikte).
 - **Metinden sayı (`sayi.rs`):** sonuç en yakın ondalıktır (Python ile aynı). İlk 19 basamak ve 10'un kuvveti çizelgesiyle tek çarpma dar bir aralık verir; iki ucu
   aynı sayıya yuvarlanmıyorsa (yaklaşık %1) bütün basamaklar orta noktayla büyük tam sayı olarak karşılaştırılır. Denetim: `sinav/deney/sayi_oku.py`.
 - **Dizi yöntemleri (`dizi.rs`):** `sırala` sayıda bayt bayt dağıtır (yalnız öğeler arasında değişen baytlar; süre girdinin sırasından bağımsız, kötü girdi
@@ -442,6 +461,9 @@ Kanıtladığı kararlar:
   `tam?` yerini `değiştir` ile verince yazılan değer kayboluyordu; (3) `[[], [1]]` öğe tipini ilk öğeden alıyordu, şimdi öğelerin ortak tipi alınır
   (`join_types`) ve tipi hiç belli olmayan değer hatadır (T003, T070); (4) genel fonksiyon çağrısında `değiştir` kuralları (T096–T102, T026)
   denetlenmiyordu; (5) kendini doğrudan içeren yapı artık T111. Durum alanı erişimi (`VariantField`) durum numarasını taşır.
+- **Toplam ve ortalama (`src/matematik/toplam.rs`, öneri 026, 027):** gerçek değere en yakın ondalık, öğelerin sırasından bağımsız. Hızlı aşama toplamın kesin
+  kalanlarını da toplar ve hata payını bilir; pay sonucu değiştirebiliyorsa 2.176 bitlik tam sayıda kesin toplanır. Bedel (27.12, öğe başına, yerel): düz toplama 1,0 → 1,5 ns;
+  birbirini götüren öğelerde 5,6 ns. Sınama: `sinav/deney/toplam_bulanik.py`.
 - **Matematik (`src/matematik/`, `yerel/matematik.rs`):** `sin`, `cos`, `tan`, `log` ve ondalık `üs` doğru yuvarlanır: sonuç gerçek değere en yakın
   ondalık, tam ortada çift olandır. Kural hesap yolundan bağımsız olduğu için her makinede, her gerçekleştirmede aynı biti verir (işletim sistemi
   kütüphaneleri bunu güvence etmez). Tek kaynak, soyut işlemlerle (`Mat`): sanal makine doğrudan koşar, yerel derleme ondan ara kod üretir. İki aşama:

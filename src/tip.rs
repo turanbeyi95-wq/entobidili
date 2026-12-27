@@ -103,7 +103,19 @@ pub fn int_fits(from: &Ty, to: &Ty) -> bool {
 }
 
 /// `Fit` komutunun ve iletisinin kodu: hedef (7 = `tam`), +8 kaynak `doğal64`. Bit alanında 128 + genişlik, +64 kaynak `doğal64`.
+/// `Fit`in hedefi `ondalık`: değer aynen sığmalı (öneri 025).
+pub const FIT_FLOAT: u8 = 127;
+
+/// `tam`ın değeri `ondalık`ta aynen var mı?
+#[inline(always)]
+pub fn exact_float(x: i64) -> bool {
+    x.wrapping_add(1 << 53) as u64 <= 1 << 54 || x as f64 as i128 == x as i128
+}
+
 pub fn fit_code(from: &Ty, to: &Ty) -> u8 {
+    if *to == Ty::Float {
+        return FIT_FLOAT;
+    }
     let t = if let Ty::Num(n) = to { n.code() } else { 7 };
     t + if *from == Ty::Num(Num::U64) { 8 } else { 0 }
 }
@@ -114,6 +126,10 @@ pub enum Ty {
     /// `tam`dan başka tam sayı tipleri (öneri 009): saklama tipidir, değer her yolda 64 bitlik yazmaçta durur.
     Num(Num),
     Float,
+    /// `ondalık<km/saat>` (öneri 032): değer her yolda olağan ondalıktır, birim yalnız tiptedir.
+    Unit(crate::birim::Units),
+    /// `para` (öneri 036): değer her yolda kuruş sayısıdır.
+    Money,
     Bool,
     Str,
     /// `yok`: değer yok. Hem fonksiyonların "dönüş yok" tipi hem `yok` sabitinin tipi.
@@ -165,6 +181,10 @@ impl Ty {
     pub fn is_numeric(&self) -> bool {
         matches!(self, Ty::Int | Ty::Float)
     }
+    /// Çalışırken ondalık mı (birimli ya da birimsiz)?
+    pub fn is_float(&self) -> bool {
+        matches!(self, Ty::Float | Ty::Unit(_))
+    }
     pub fn is_integer(&self) -> bool {
         matches!(self, Ty::Int | Ty::Num(_))
     }
@@ -173,7 +193,7 @@ impl Ty {
     }
     /// Harita anahtarı olabilir mi? (eşitliği ve özeti kararlı tipler)
     pub fn is_hashable(&self) -> bool {
-        matches!(self, Ty::Int | Ty::Num(_) | Ty::Str | Ty::Bool | Ty::Unknown)
+        matches!(self, Ty::Int | Ty::Num(_) | Ty::Money | Ty::Str | Ty::Bool | Ty::Unknown)
     }
 }
 
@@ -193,6 +213,8 @@ pub fn ty_name(t: &Ty, n: &dyn TypeNames) -> String {
         Ty::Int => "tam".into(),
         Ty::Num(n) => n.name().into(),
         Ty::Float => "ondalık".into(),
+        Ty::Unit(u) => format!("ondalık<{}>", crate::birim::name(u)),
+        Ty::Money => "para".into(),
         Ty::Bool => "mantık".into(),
         Ty::Str => "metin".into(),
         Ty::Nil => "yok".into(),
@@ -280,12 +302,15 @@ pub enum IrBin {
     /// İşaretli ile `doğal64`, `doğal64` ile işaretli: -1, 0, 1.
     CmpSU,
     CmpUS,
+    /// `tam` ile `ondalık`, `ondalık` ile `tam` (öneri 025): -1, 0, 1; `SayıDeğil`de 2.
+    CmpIF,
+    CmpFI,
 }
 
 /// `Num` komutunun işlemleri (sırası bayt kodunda durur).
-pub const NUM_OPS: [IrBin; 13] = {
+pub const NUM_OPS: [IrBin; 15] = {
     use IrBin::*;
-    [AddU, SubU, MulU, DivU, ModU, ShlU, ShrU, AddW, SubW, MulW, ShlW, CmpSU, CmpUS]
+    [AddU, SubU, MulU, DivU, ModU, ShlU, ShrU, AddW, SubW, MulW, ShlW, CmpSU, CmpUS, CmpIF, CmpFI]
 };
 
 impl IrBin {
@@ -418,7 +443,8 @@ pub enum S {
     Expr(E),
     If(Vec<(E, Vec<S>)>, Option<Vec<S>>),
     While(E, Vec<S>),
-    Loop(Vec<S>),
+    /// Koşulsuz döngü; ikincisi: `dur` ile çıkılıyor mu (`dur` bir ifadenin içinde de olabilir).
+    Loop(Vec<S>, bool),
     ForRange {
         var: LocalId,
         lo: E,

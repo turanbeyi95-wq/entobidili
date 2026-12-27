@@ -1,0 +1,80 @@
+// Öneri 032: ölçü birimleri. Birim tiptedir, değer olağan ondalıktır.
+fonksiyon ortalamaHız(yol: ondalık<km>, süre: ondalık<saat>) -> ondalık<km/saat>
+    döndür yol / süre
+son
+sabit v = ortalamaHız(150<km>, 2<saat>)
+yaz(v, v.çevir<m/sn>(), v / 1<km/saat>)
+yaz("hız {v}, {v.biçimle(1)}, {v.yerelBiçim(2)}, {v.metin()}")
+
+// Hesap: birimler de çarpılır, bölünür.
+sabit g = 9.81<m/sn2>
+sabit kütle = 70<kg>
+yaz(g * kütle, kütle * g * 2<m>, 2 * g, g * 2, g / 2, 1 / 4<sn>, 3<m> * 4<m>, 12<m3> / 4<m>)
+yaz(-g, -5<m>, (-g).mutlak(), 7<m> % 4<m>, 7<m> / 4<m>, 1.5<m> + 2<m>, 1.5<m> - 2<m>)
+yaz(karekök(2 * 20<m> * 9.8<m/sn2>), karekök(16<m2>), karekök(16.0))
+yaz(1<km> > 2<km>, 1<km> == 1<km>, 3<m> != 4<m>, 3<m> <= 3<m>, enBüyük(3<m>, 4<m>), enKüçük(3<m>, 4<m>))
+
+// Türetilmiş birim açılır: aynı tip.
+fonksiyon kuvvet(m: ondalık<kg>, a: ondalık<m/sn/sn>) -> ondalık<N>
+    döndür m * a
+son
+değişken k: ondalık<kg*m/sn2> = kuvvet(2<kg>, 3<m/sn2>)
+k += 1<N>
+k *= 2
+yaz(k, 5<V> / 2<ohm>, 10<V> * 2<A>, 5<Pa>, 5<1/sn>, 5<Hz>, 5<kg*m/sn>)
+
+// Çevrim.
+yaz(1<km>.çevir<m>(), 1<saat>.çevir<dk>(), 90<derece>.çevir<radyan>(), sin(90<derece>.çevir<radyan>()), 1.0.mutlak())
+yaz(1<kW*saat>.çevir<J>(), 1<kW*saat>.çevir<MJ>(), 2.5<cm>.çevir<mm>(), 1<inç>.çevir<cm>(), 1<m3>.çevir<L>(), 1<bar>.çevir<Pa>())
+yaz(1<eV>.çevir<J>(), 180<derece/sn>.çevir<1/sn>(), 1<µm>.çevir<nm>(), 36<km/saat>.çevir<m/sn>(), 1<g/cm3>.çevir<kg/m3>())
+yaz((20.0 + 273.15) * 1<K>, (5<g> / 2<kg>).çevir<1>(), 1<nm2/keV2>.çevir<nm2/eV2>(), 1<derece2>.çevir<1>(), 1<radyan>.çevir<derece>(), 2.çevir<derece>(), 1)
+
+// Dizi, harita, yapı, seçenek, genel fonksiyon.
+yapı Ölçüm
+    ad: metin
+    boy: ondalık<cm>
+    ağırlık: ondalık<kg>?
+son
+değişken d = [Ölçüm("a", 180<cm>, 80<kg>), Ölçüm("b", 165.5<cm>, yok)]
+d[1].boy += 0.5<cm>
+yaz(d, d[0] == d[1], d[0].ağırlık ?? 0<kg>)
+değişken boylar = d.dönüştür((x) => x.boy)
+boylar.ekle(170<cm>)
+yaz(boylar.toplam(), boylar.ortalama(), boylar.enBüyük(), boylar.enKüçük(), boylar.uzunluk(), boylar[2] / 1<cm>)
+boylar.sırala()
+yaz(boylar, boylar.içerir(170<cm>), boylar.ilk(), boylar.indirge(0<cm>, (a, b) => a + b))
+değişken yollar: harita<metin, ondalık<km>> = ["ankara": 450<km>]
+yollar["izmir"] = 480<km>
+yaz(yollar, yollar.al("van"), yollar["izmir"] - yollar["ankara"])
+fonksiyon büyüğü<T: Sıralanabilir>(a: T, b: T) -> T
+    döndür eğer a > b ise a yoksa b son
+son
+yaz(büyüğü(3<m>, 5<m>), büyüğü<ondalık<m/sn>>(3<m/sn>, 5<m/sn>))
+boylar.sırala((a, b) => a > b)
+yaz(boylar)
+// Birim adları değişken adı olarak serbesttir.
+sabit m = 3
+sabit sn = 4.0
+yaz(m * 1<m>, sn * 1<sn>, 5 < m, m < sn)
+
+// Çarpanın paydası 128 bitin sınırında: 1,602176634^4 (hakem Python'un kesin kesirleri).
+yaz(783.8190339665725<1/MeV2/saat/keV2>.çevir<1/J2/mJ2/msn>())
+//> 75.0 km/saat 20.833333333333332 m/sn 75.0
+//> hız 75.0 km/saat, 75.0 km/saat, 75,00 km/saat, 75.0 km/saat
+//> 686.7 N 1373.4 J 19.62 m/sn2 19.62 m/sn2 4.905 m/sn2 0.25 1/sn 12.0 m2 3.0 m2
+//> -9.81 m/sn2 -5.0 m 9.81 m/sn2 3.0 m 1.75 3.5 m -0.5 m
+//> 19.79898987322333 m/sn 4.0 m 4.0
+//> yanlış doğru doğru doğru 4.0 m 3.0 m
+//> 14.0 N 2.5 A 20.0 W 5.0 Pa 5.0 1/sn 5.0 1/sn 5.0 kg*m/sn
+//> 1000.0 m 60.0 dk 1.5707963267948966 1.0 1.0
+//> 3600000.0 J 3.6 MJ 25.0 mm 2.54 cm 1000.0 L 100000.0 Pa
+//> 1.602176634e-19 J 3.141592653589793 1/sn 1000.0 nm 10.0 m/sn 1000.0 kg/m3
+//> 293.15 K 0.0025 1e-06 nm2/eV2 0.00030461741978670857 57.29577951308232 derece 114.59155902616465 derece 1
+//> [Ölçüm(ad: "a", boy: 180.0 cm, ağırlık: 80.0 kg), Ölçüm(ad: "b", boy: 166.0 cm, ağırlık: yok)] yanlış 80.0 kg
+//> 516.0 cm 172.0 cm 180.0 cm 166.0 cm 3 170.0
+//> [166.0 cm, 170.0 cm, 180.0 cm] doğru 166.0 cm 516.0 cm
+//> ["ankara": 450.0 km, "izmir": 480.0 km] yok 30.0 km
+//> 5.0 m 5.0 m/sn
+//> [180.0 cm, 170.0 cm, 166.0 cm]
+//> 3.0 m 4.0 sn yanlış doğru
+//> 3.3042411069265693e+47 sn4/kg2/m4/msn/mJ2

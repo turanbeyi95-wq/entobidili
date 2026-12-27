@@ -1,0 +1,28 @@
+// Ayrılmış sözcük ad olarak yazılınca her yanlış bir kez söylenir; gövde ve 'son' için yankı hatası çıkmaz.
+//! hata: 'uygula' bir anahtar kelimedir, fonksiyon adı olarak kullanılamaz
+//! hata: 'yoksa' bir anahtar kelimedir, alan adı olarak kullanılamaz
+//! hata: 'öz' yalnız bir tipin yöntemlerinde ve ilk sırada yazılır
+//! hata sayısı: 5
+yapı A
+    x: tam
+    yoksa: metin
+
+    fonksiyon uygula(öz, k: tam) -> tam
+        eğer k > 0 ise
+            döndür öz.x + k
+        son
+        döndür 0
+    son
+
+    fonksiyon iki(öz) -> tam
+        döndür öz.x * 2
+    son
+son
+
+fonksiyon eşle(dur: tam) -> tam
+    döndür 1
+son
+
+fonksiyon h(öz) -> tam
+    döndür 1
+son

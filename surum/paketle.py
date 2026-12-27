@@ -10,6 +10,8 @@ Aynı kaynak ve aynı ikili her zaman aynı paketi verir (dosya tarihi: son kay�
 import gzip, hashlib, io, re, subprocess, sys, tarfile, tempfile, time, zipfile
 from pathlib import Path
 
+import vsix
+
 KOK = Path(__file__).resolve().parent.parent
 # Bundan yeni Linux çekirdeği isteyen ikili dağıtılmaz (Pardus 19, Ubuntu 20.04, Debian 10: 4.19 ve sonrası).
 EN_COK_CEKIRDEK = (4, 19)
@@ -38,11 +40,12 @@ def ikiliyi_denetle(ikili):
 
 
 def dosyalar():
-    """(paketteki yol, kaynak) çiftleri; depoda izlenmeyen dosya girmez."""
+    """(paketteki yol, kaynak dosya ya da baytlar) çiftleri; depoda izlenmeyen dosya girmez."""
     yield "OKU.md", KOK / "surum/OKU.md"
     yield "kur.sh", KOK / "surum/kur.sh"
     yield "Entobi-Kullanim-Kilavuzu.pdf", KOK / "belgeler/kilavuz/Entobi-Kullanim-Kilavuzu.pdf"
     yield "Entobi-Yapay-Zeka-Rehberi.md", KOK / "belgeler/YAPAY_ZEKA_REHBERI.md"
+    yield "entobi-vscode.vsix", vsix.uret()[0]
     for f in cikti("git", "ls-files", "-z", "ornekler", "editor/vscode", cwd=KOK).split("\0"):
         if f and "/test/" not in f:
             yield f, KOK / f
@@ -54,8 +57,8 @@ def paketle(ikili, ad, hedef):
     hepsi += [(yol, KOK / f) for yol, f in LISANSLAR.items() if (KOK / f).exists()]
     ham = io.BytesIO()
     with tarfile.open(fileobj=ham, mode="w", format=tarfile.PAX_FORMAT) as t:
-        for yol, kaynak in sorted(hepsi):
-            v = kaynak.read_bytes()
+        for yol, kaynak in sorted(hepsi, key=lambda x: x[0]):
+            v = kaynak if isinstance(kaynak, bytes) else kaynak.read_bytes()
             # `/home/ad/…`: belgelerdeki örnek yol.
             if re.search(rb"/home/(?!ad/)", v):
                 dur(f"{yol} içinde ev klasörü yolu var")
@@ -110,7 +113,7 @@ def windows():
     tarih = time.gmtime(int(cikti("git", "log", "-1", "--format=%ct", cwd=KOK)))[:6]
     icerik = {}
     for yol, kaynak in sorted(hepsi.items()):
-        v = kaynak.read_bytes()
+        v = kaynak if isinstance(kaynak, bytes) else kaynak.read_bytes()
         if re.search(rb"/home/(?!ad/)", v):
             dur(f"{yol} içinde ev klasörü yolu var")
         if yol.endswith((".txt", ".cmd", ".md", ".ent")):

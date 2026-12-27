@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum V {
     /// Sanal yazmaç.
     R(u32),
@@ -78,6 +78,8 @@ pub enum Op {
     /// Hedef, sabit metnin adresi.
     Str(u32, u32),
     Bin(Bin, u32, V, V, u32),
+    /// Toplama, çıkarma, çarpma; taşarsa etikete (hedef o zaman anlamsız).
+    Try(Bin, u32, V, V, u32),
     Neg(u32, V, u32),
     Not(u32, V),
     Set(Cc, u32, V, V),
@@ -157,6 +159,9 @@ pub enum Op {
     },
     /// Hedef = taban + 8 · sıra.
     Lea(u32, V, V),
+    /// `Lea` ile okumanın ve yazmanın birleşmişi: hedef, taban, sıra; taban, sıra, değer.
+    LoadX(u32, V, V),
+    StoreX(V, V, V),
     // ---- ondalık (`ondalik.rs`): değer 64 bit; sabitler bit olarak `V::K` ----
     FBin(FBin, u32, V, V),
     FSet(FCc, u32, V, V),
@@ -215,7 +220,18 @@ pub struct Func {
     pub rt: bool,
     pub labels: u32,
     pub is_main: bool,
+    /// Yerine açılmış çağrıların satır kayıtları (`yerine.rs`).
+    pub sites: Vec<Site>,
     pub code: Vec<Op>,
+}
+
+/// Açılmış fonksiyondaki satır ve onu çağıran satır (yine kayıt olabilir).
+#[derive(Clone)]
+pub struct Site {
+    pub name: String,
+    pub source: u32,
+    pub line: u32,
+    pub outer: u32,
 }
 
 /// Sabit fonksiyon bloğu: fonksiyonun ve bırakma yordamının sırası, adı (sabit metin).
@@ -276,6 +292,7 @@ pub fn empty_func() -> Func {
         rt: false,
         labels: 0,
         is_main: false,
+        sites: vec![],
         code: vec![],
     }
 }
@@ -300,6 +317,8 @@ pub struct Lower<'a> {
     loops: Vec<(u32, u32)>,
     /// Yazmacında durmayan yereller: çok sözcüklü değerler ve adresle gelen parametreler.
     pub places: HashMap<LocalId, Loc>,
+    /// Kopyası çıkarılmayan, kaynağından okunan yereller.
+    pub lends: crate::erisim::Lends,
     /// Dizi taşıyan bölgeler: girişte sıfırlanır, çıkışta bırakılır.
     pub owned: Vec<(Loc, Ty)>,
     pub gwrites: Vec<crate::erisim::GlobalWrites>,
@@ -339,6 +358,7 @@ pub fn lower(
         free: 0,
         loops,
         places,
+        lends: crate::erisim::Lends::new(c, &[]),
         owned,
         gwrites,
         loan_places: super::odunc::places(&loans),
@@ -351,6 +371,7 @@ pub fn lower(
     let console = console.map(|c| (l.func(c.print), c.mains.iter().chain([&c.ready]).map(|f| l.func(*f)).collect()));
     let tasks = l.has_tasks().then(|| (l.helper(Rt::TaskOut), l.helper(Rt::TaskDie)));
     let mut funcs = Vec::new();
+    let mut lent = 0;
     while funcs.len() < l.queue.len() {
         let id = match l.queue[funcs.len()].clone() {
             Item::User(id) => id,
@@ -371,12 +392,13 @@ pub fn lower(
         };
         (l.fid, l.free) = (id, ir.num_locals);
         l.places.clear();
+        l.lends = crate::erisim::Lends::new(c, &ir.body);
         l.tasks.clear();
         let sig = &c.sigs[id as usize];
         for (i, t) in sig.params.iter().enumerate() {
             if sig.inout.get(i).copied().unwrap_or(false) || !l.scalar(t) {
                 l.places.insert(i as u32, Loc::Mem(V::R(i as u32), 0));
-            } else if *t == Ty::Float {
+            } else if t.is_float() {
                 l.f.floats.insert(i as u32);
             }
         }
@@ -387,7 +409,11 @@ pub fn lower(
         }
         l.put(Op::Ret(V::K(0), V::K(0)));
         l.finish_owned();
+        lent += l.lends.count();
         funcs.push(std::mem::replace(&mut l.f, empty_func()));
+    }
+    if std::env::var_os("ENTOBI_ISTATISTIK").is_some() {
+        eprintln!("ödünç okunan yerel: {lent}");
     }
     if !l.errors.is_empty() {
         return Err(l.errors);
@@ -447,6 +473,10 @@ impl Lower<'_> {
     }
 
     pub fn put(&mut self, op: Op) {
+        // Geçici numarası yeniden kullanılır: üzerine yazılan sıranın "denetlendi" işareti düşer.
+        if !self.nonneg.is_empty() {
+            super::yazmac::visit(&op, |_, _| {}, |d| _ = self.nonneg.remove(d));
+        }
         self.f.code.push(op);
     }
 
@@ -494,9 +524,12 @@ impl Lower<'_> {
     }
 
     pub fn block(&mut self, b: &[S]) {
-        for s in b {
+        for (i, s) in b.iter().enumerate() {
             let save = self.free;
-            self.stmt(s);
+            match s {
+                S::Let(l, e) if self.lend(*l, e, &b[i + 1..]) => {}
+                _ => self.stmt(s),
+            }
             self.free = save;
         }
     }
@@ -550,7 +583,7 @@ impl Lower<'_> {
                 self.branch(c, true, top);
                 self.put(Op::Label(end));
             }
-            S::Loop(b) => {
+            S::Loop(b, _) => {
                 let (top, end) = (self.label(), self.label());
                 self.put(Op::Label(top));
                 self.looped(b, top, end);
@@ -758,7 +791,7 @@ impl Lower<'_> {
     }
 
     pub fn expr_to(&mut self, e: &E, d: u32) {
-        if e.ty == Ty::Float {
+        if e.ty.is_float() {
             self.f.floats.insert(d);
         }
         let v = self.expr_in(e, Some(d));

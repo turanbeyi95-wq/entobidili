@@ -1,0 +1,4 @@
+// Kök aralığının ucu sonsuz olamaz.
+//! hata: panik: 'kök' çağrılamaz
+kullan standart/sayısal
+yaz(dene sayısal.kök((x) => x - 1.0, 0.0, sayısal.sonsuz()))

@@ -24,7 +24,7 @@ türkçe.yönelme("Google", okunuş: "gugıl")  // Google'a
    - Çok sözcüklü adın sonu bilinen bir tamlananla bitiyorsa araya `n` girer (`Van Gölü'ne`, ama `Ali Dağlı'ya`). `tamlama` bunu iki yönde de belirler.
 4. **Ek her zaman verilir, hata yoktur:** ad çoğu kez kullanıcıdan gelir. Harfi ve rakamı olmayan ad `'e` alır.
 5. Sayıda son okunan sözcüğe bakılır: `1.000'e`, `11.00'de` (on bir), `17.30'da`.
-6. Para tutarını bütün olarak yazan fonksiyon yoktur: `ondalık` kuruşu kesin tutmaz; `para` tipiyle gelir. Lira ve kuruş `tam` ise iki çağrı yeter.
+6. Para tutarını `türkçe.tutarYazıyla(x: para)` yazar (27.12, öneri 036 ile geldi): `on iki lira elli kuruş`; `bitişik: doğru` TDK'nin çek ve senet örneğidir (`altıyüzelliTL,otuzbeşkr.`).
 
 ## Kabul
 

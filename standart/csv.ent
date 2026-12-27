@@ -285,6 +285,10 @@ yapı Okuyucu
         döndür öz.hücre().ondalık() yakala _ => fırlat öz.başka("sayı")
     son
 
+    fonksiyon okuPara(öz) -> metin fırlatır KayıtHatası
+        döndür öz.hücre()
+    son
+
     fonksiyon okuMantık(öz) -> mantık fırlatır KayıtHatası
         sabit h = öz.hücre()
         eğer h != "doğru" ve h != "yanlış" ise
@@ -460,6 +464,10 @@ yapı Yazıcı
     fonksiyon yazOndalık(değiştir öz, x: ondalık)
         // NaN ve sonsuz: karşılığı yok, boş hücre.
         öz.koy(eğer x - x != 0.0 ise "" yoksa "{x}".değiştir(".", öz.kesir) son)
+    son
+
+    fonksiyon yazPara(değiştir öz, x: metin)
+        öz.koy(x.değiştir(".", öz.kesir))
     son
 
     fonksiyon yazMantık(değiştir öz, x: mantık)

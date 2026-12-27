@@ -1,0 +1,36 @@
+// Fonksiyonların yazdığı küresel (öneri 039): bilgi, kullanıcı kodu çalıştırabilen ilk çağrıya dek sürer.
+değişken seçili: metin? = yok
+fonksiyon seç(ad: metin)
+    seçili = ad
+son
+fonksiyon temizle() -> tam
+    seçili = yok
+    döndür 1
+son
+seç("kalem")
+eğer seçili != yok ise
+    // Yerleşik çağrı küreseli değiştiremez.
+    yaz("seçili: {seçili.büyükHarf()}", seçili.uzunluk())
+    seçili += "!"
+    sabit eski = seçili
+    yaz(temizle(), eski, seçili)
+son
+yaz(seçili ?? "hiçbiri")
+seçili = "defter"
+yaz(seçili + "ler")
+// Dolaşılan değer döngüye girmeden bir kez hesaplanır.
+değişken d: dizi<tam>? = [1, 2]
+fonksiyon sil()
+    d = yok
+son
+d = [3, 4]
+her x d içinde
+    sil()
+    yaz(x, d)
+son
+//> seçili: KALEM 5
+//> 1 kalem! yok
+//> hiçbiri
+//> defterler
+//> 3 yok
+//> 4 yok

@@ -48,10 +48,22 @@ fn overflow_msg(what: &str, a: i64, b: i64) -> String {
     format!("tam sayı taşması ({what}): {a} ve {b}; 'tam' 64 bittir (en çok 9223372036854775807), ara sonuç da sığmalı{tip}")
 }
 
+/// `tam`dan `ondalık`a saklamada değer değişecekse (öneri 025); sayıdan sonra gelir.
+pub const LOSSY_MSG: &str =
+    " ondalıkta aynen yok: ondalık, 2^53'ten büyük tam sayıların hepsini tutamaz; en yakını yeterliyse .ondalık() yazın";
 const SHL_MSG: &str = "sonuç sığmıyor; üst bitleri atmak için sarmalıKaydır kullanın";
 
 /// `doğal64` hesabı, saran işlemler ve karışık karşılaştırma (öneri 009). İletiler yerel derlemeninkiyle aynıdır (`yerel/dar.rs`).
 #[inline(never)]
+/// Gerçek değerlerin sırası: -1, 0, 1; `SayıDeğil`de 2. Yuvarlama sırayı bozmaz: çevrilmişi farklıysa sonuç odur.
+fn cmp_int_float(n: i64, x: f64) -> i64 {
+    match (n as f64).partial_cmp(&x) {
+        None => 2,
+        Some(std::cmp::Ordering::Equal) => (n as i128).cmp(&(x as i128)) as i64,
+        Some(o) => o as i64,
+    }
+}
+
 fn num_op(code: u16, x: i64, y: i64) -> Result<i64, String> {
     use crate::tip::IrBin::*;
     let (a, b) = (x as u64, y as u64);
@@ -75,6 +87,11 @@ fn num_op(code: u16, x: i64, y: i64) -> Result<i64, String> {
         MulW => Some(a.wrapping_mul(b)),
         CmpSU => return Ok(if x < 0 { -1 } else { a.cmp(&b) as i64 }),
         CmpUS => return Ok(if y < 0 { 1 } else { a.cmp(&b) as i64 }),
+        CmpIF => return Ok(cmp_int_float(x, f64::from_bits(b))),
+        CmpFI => {
+            let c = cmp_int_float(y, f64::from_bits(a));
+            return Ok(if c == 2 { 2 } else { -c });
+        }
         _ => unreachable!("iç hata: sayı işlemi"),
     };
     match (r, op) {
@@ -89,6 +106,9 @@ fn num_op(code: u16, x: i64, y: i64) -> Result<i64, String> {
 #[inline(never)]
 fn fit_msg(x: i64, code: u8) -> String {
     use crate::tip::Num;
+    if code == crate::tip::FIT_FLOAT {
+        return format!("{x}{LOSSY_MSG}");
+    }
     if code & 128 != 0 {
         let (v, n) = (if code & 64 != 0 { x as u64 as i128 } else { x as i128 }, code & 63);
         return format!("sayı taşması: {v}, {n} bitlik alana sığmıyor (0 ile {} arası)", (1u64 << n) - 1);
@@ -170,6 +190,8 @@ pub struct Vm {
     pub temp_roots: Vec<Val>,
     func_vals: Vec<Val>,
     variant_singletons: Vec<Val>,
+    /// Bir söz denetleniyor (öneri 008).
+    pub promising: bool,
     char_strs: Vec<Val>,
     pub out: Vec<u8>,
     pub sink: Box<dyn Write>,
@@ -194,6 +216,7 @@ pub struct Vm {
     pub start_time: crate::ortam::Instant,
     /// Yerleşik fonksiyonlardan iç içe geri çağrı derinliği (Rust yığını sınırlı).
     callback_depth: u32,
+    watch: Option<Watch>,
     /// Açık web sunucuları ve yanıt bekleyen bağlantılar.
     pub net: crate::kutuphane::ag::Net,
     /// `standart/dosya`nın açık dosyaları.
@@ -209,6 +232,15 @@ impl Drop for Vm {
         unsafe { drop(Vec::from_raw_parts(self.stack, STACK_SLOTS, STACK_SLOTS)) };
     }
 }
+
+/// Denemede çalışan çağrının sınırları.
+struct Watch {
+    steps: u32,
+    /// Yığının asıl toplama eşiği.
+    threshold: usize,
+}
+
+const TRIAL_LIMIT: &str = "deneme sınırı aşıldı";
 
 macro_rules! rt_err {
     ($vm:expr, $($t:tt)*) => { Err($vm.error(format!($($t)*))) };
@@ -236,6 +268,7 @@ impl Vm {
             temp_roots: Vec::new(),
             func_vals: Vec::new(),
             variant_singletons: Vec::new(),
+            promising: false,
             char_strs: vec![0; 128],
             out: Vec::with_capacity(1 << 14),
             sink,
@@ -247,6 +280,7 @@ impl Vm {
             err_traces: Vec::new(),
             start_time: crate::ortam::Instant::now(),
             callback_depth: 0,
+            watch: None,
             net: Default::default(),
             files: Default::default(),
             sockets: Default::default(),
@@ -370,6 +404,7 @@ impl Vm {
         self.loans.clear();
         self.trace_fresh = false;
         self.top_ret_err = false;
+        self.promising = false;
         let chunk = Arc::as_ptr(&self.prog.chunks[fid as usize]);
         self.frames.push(Frame { chunk, pc: 0, base: 0, ret: 0, out: false });
         let r = self.run(0);
@@ -547,13 +582,63 @@ impl Vm {
 
     // ---- çöp toplama ----
 
-    fn gc(&mut self, top: usize) {
+    /// Doğru: denemenin sınırı aşıldı, çağrı kesilmeli.
+    fn gc(&mut self, top: usize) -> bool {
+        if self.watch.is_some()
+            && let Some(over) = self.trial_point()
+        {
+            return over;
+        }
         let top = top.min(STACK_SLOTS);
         // SAFETY: stack[0..top] geçerli ve şu anda başka referans yok.
         let stack = unsafe { std::slice::from_raw_parts(self.stack as *const Val, top) };
         let roots: [&[Val]; 7] =
             [stack, &self.globals, &self.pinned, &self.temp_roots, &self.func_vals, &self.variant_singletons, &self.char_strs];
         self.heap.collect(roots);
+        if let Some(w) = &mut self.watch {
+            w.threshold = std::mem::take(&mut self.heap.threshold);
+        }
+        false
+    }
+
+    /// Denemede her güvenli nokta buradan geçer. Sınır aşıldı mı; `None`: aşılmadı, toplama gerekiyor.
+    #[cold]
+    fn trial_point(&mut self) -> Option<bool> {
+        let w = self.watch.as_mut().unwrap();
+        w.steps = w.steps.saturating_sub(1);
+        // Eşik canlı belleğin iki katıdır: 128 MB canlı veri.
+        if w.steps == 0 || w.threshold > 256 << 20 {
+            w.steps = 0;
+            return Some(true);
+        }
+        (self.heap.allocated() <= w.threshold).then_some(false)
+    }
+
+    /// Deneme (öneri 008): eşik sıfırlanınca her güvenli nokta yukarıdaki yavaş yola girer; olağan çalışmanın hızı değişmez.
+    /// `None`: süre ya da bellek sınırı aşıldı.
+    pub fn trial(&mut self, fid: u32, steps: u32, args: impl FnOnce(&mut Vm) -> Vec<Val>) -> Option<Result<(), Fault>> {
+        for (i, v) in args(self).into_iter().enumerate() {
+            self.sset(i, v);
+        }
+        self.watch = Some(Watch { steps, threshold: self.heap.threshold });
+        self.heap.threshold = 0;
+        let r = self.call_function(fid);
+        self.temp_roots.clear();
+        self.callback_depth = 0;
+        let w = self.watch.take().unwrap();
+        self.heap.threshold = w.threshold;
+        (w.steps > 0).then_some(r)
+    }
+
+    /// Çeşit değeri; alansız durum paylaşılan tek nesnedir.
+    pub fn variant_value(&mut self, enum_id: u32, tag: u32, fields: Box<[Val]>) -> Val {
+        let Some(v) = self.prog.variants.iter().position(|x| fields.is_empty() && (x.0, x.1) == (enum_id, tag)) else {
+            return self.heap.alloc(Obj::Variant { enum_id, tag, fields });
+        };
+        if self.variant_singletons[v] == 0 {
+            self.variant_singletons[v] = self.heap.alloc(Obj::Variant { enum_id, tag, fields });
+        }
+        self.variant_singletons[v]
     }
 
     /// Geçerli çerçevenin en üst yazmacı (geri çağrılar bunun üstünde başlar).
@@ -655,6 +740,9 @@ impl Vm {
             RtTy::U64 => {
                 let _ = write!(out, "{}", v2i(v) as u64);
             }
+            RtTy::Money => {
+                let _ = write!(out, "{} TL", crate::para::text(v2i(v)));
+            }
             RtTy::Bits(s) => {
                 let st = &self.prog.structs[s as usize];
                 out.push_str(&st.name);
@@ -674,6 +762,11 @@ impl Vm {
                 out.push(')');
             }
             RtTy::Float => fmt_float(v2f(v), out),
+            RtTy::Unit(u) => {
+                fmt_float(v2f(v), out);
+                out.push(' ');
+                out.push_str(&self.prog.units[u as usize]);
+            }
             RtTy::Bool => out.push_str(if v != 0 { "doğru" } else { "yanlış" }),
             RtTy::Nil => out.push_str("yok"),
             RtTy::Str => {
@@ -839,8 +932,8 @@ impl Vm {
     #[inline]
     fn eq_or_push(&self, a: Val, b: Val, ty: TyId, work: &mut Vec<(Val, Val, TyId)>) -> bool {
         match self.prog.types[ty as usize] {
-            RtTy::Int | RtTy::U64 | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil | RtTy::Func => a == b,
-            RtTy::Float => v2f(a) == v2f(b),
+            RtTy::Int | RtTy::U64 | RtTy::Money | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil | RtTy::Func => a == b,
+            RtTy::Float | RtTy::Unit(_) => v2f(a) == v2f(b),
             RtTy::Str => a == b || *self.heap.str(a) == *self.heap.str(b),
             _ => {
                 if a != b || self.prog.has_float[ty as usize] {
@@ -854,7 +947,7 @@ impl Vm {
     /// Bir çifti sığ karşılaştırır; iç öğe çiftlerini `work`e ekler.
     fn eq_step(&self, a: Val, b: Val, ty: TyId, work: &mut Vec<(Val, Val, TyId)>) -> bool {
         let t = self.prog.types[ty as usize];
-        if matches!(t, RtTy::Float) {
+        if matches!(t, RtTy::Float | RtTy::Unit(_)) {
             return v2f(a) == v2f(b);
         }
         // Aynı nesne: paylaşım programcıya görünmez, bu yüzden içinde ondalık varsa öğelere yine bakılır.
@@ -862,7 +955,9 @@ impl Vm {
             return true;
         }
         match t {
-            RtTy::Int | RtTy::U64 | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil | RtTy::Func | RtTy::Float => false,
+            RtTy::Int | RtTy::U64 | RtTy::Money | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil | RtTy::Func | RtTy::Float | RtTy::Unit(_) => {
+                false
+            }
             RtTy::Str => *self.heap.str(a) == *self.heap.str(b),
             RtTy::Array(e) => {
                 let (x, y) = (self.heap.array(a), self.heap.array(b));
@@ -870,8 +965,8 @@ impl Vm {
                     return false;
                 }
                 match self.prog.types[e as usize] {
-                    RtTy::Int | RtTy::U64 | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil => x == y,
-                    RtTy::Float => x.iter().zip(y.iter()).all(|(p, q)| v2f(*p) == v2f(*q)),
+                    RtTy::Int | RtTy::U64 | RtTy::Money | RtTy::Bits(_) | RtTy::Bool | RtTy::Nil => x == y,
+                    RtTy::Float | RtTy::Unit(_) => x.iter().zip(y.iter()).all(|(p, q)| v2f(*p) == v2f(*q)),
                     RtTy::Str => x.iter().zip(y.iter()).all(|(p, q)| p == q || *self.heap.str(*p) == *self.heap.str(*q)),
                     _ => {
                         let deep = self.prog.has_float[e as usize];
@@ -952,8 +1047,8 @@ impl Vm {
             self.sset(new_base + *r as usize, caps[i]);
         }
         // Güvenli nokta: fonksiyon değeri ve argümanlar artık yığında (kök).
-        if self.heap.should_collect() {
-            self.gc(new_base + c.nregs as usize);
+        if self.heap.should_collect() && self.gc(new_base + c.nregs as usize) {
+            return rt_err!(self, "{TRIAL_LIMIT}");
         }
         if self.callback_depth >= MAX_CALLBACKS {
             return rt_err!(self, "yığın taşması: geri çağrı (dönüştür, süz, sırala...) içinden çok derin özyineleme");
@@ -1053,8 +1148,8 @@ impl Vm {
         }
         macro_rules! safepoint {
             () => {
-                if self.heap.should_collect() {
-                    self.gc(base + chunk.nregs as usize);
+                if self.heap.should_collect() && self.gc(base + chunk.nregs as usize) {
+                    fail!("{TRIAL_LIMIT}");
                 }
             };
         }
@@ -1266,6 +1361,13 @@ impl Vm {
                         Ok(x) => w!(a, i2v(x)),
                         Err(m) => throw!(self.error(m)),
                     }
+                }
+                Op::Fit { a, b, t: crate::tip::FIT_FLOAT } => {
+                    let x = ri!(b);
+                    if !crate::tip::exact_float(x) {
+                        throw!(self.error(fit_msg(x, crate::tip::FIT_FLOAT)));
+                    }
+                    w!(a, f2v(x as f64))
                 }
                 Op::Fit { a, b, t } => {
                     let x = ri!(b);

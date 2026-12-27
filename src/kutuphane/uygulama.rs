@@ -240,6 +240,12 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
         Sin => f2v(matematik::unary(matematik::Sub::Sin, v2f(arg(vm, 0)))),
         Cos => f2v(matematik::unary(matematik::Sub::Cos, v2f(arg(vm, 0)))),
         Tan => f2v(matematik::unary(matematik::Sub::Tan, v2f(arg(vm, 0)))),
+        MatUstel => f2v(matematik::unary(matematik::Sub::Expo, v2f(arg(vm, 0)))),
+        MatLog2 => f2v(matematik::unary(matematik::Sub::Log2, v2f(arg(vm, 0)))),
+        MatLog10 => f2v(matematik::unary(matematik::Sub::Log10, v2f(arg(vm, 0)))),
+        MatArcsin => f2v(matematik::unary(matematik::Sub::Asin, v2f(arg(vm, 0)))),
+        MatArccos => f2v(matematik::unary(matematik::Sub::Acos, v2f(arg(vm, 0)))),
+        MatAci => f2v(matematik::binary(matematik::Sub::Angle, v2f(arg(vm, 0)), v2f(arg(vm, 1)))),
         Log => {
             let x = v2f(arg(vm, 0));
             if x <= 0.0 {
@@ -312,6 +318,11 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
         GorevBaslat => super::gorev::start(vm, arg(vm, 0))?,
         GorevSonuc => super::gorev::result(vm, arg(vm, 0) as usize)?,
         GorevKapat => super::gorev::close(vm, arg(vm, 0) as usize)?,
+        // Söz denetlenirken çağrılanların sözleri denetlenmez: birbirini kullanan iki söz sonsuza dek çağrışmaz.
+        SozDenetimi => {
+            let start = v2i(arg(vm, 0)) != 0;
+            !(std::mem::replace(&mut vm.promising, start) && start) as Val
+        }
         HataTipMi => vm.error_type_is(arg(vm, 0), v2i(arg(vm, 1)), v2i(arg(vm, 2))) as Val,
         HataIzi => {
             let s = vm.trace_lines(arg(vm, 0)).join("\n");
@@ -808,7 +819,7 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             match vm.prog.types[e as usize] {
                 RtTy::Int => a.sort_unstable_by_key(|x| v2i(*x)),
                 RtTy::U64 => a.sort_unstable(),
-                RtTy::Float => a.sort_by(|x, y| v2f(*x).total_cmp(&v2f(*y))),
+                RtTy::Float | RtTy::Unit(_) => a.sort_by(|x, y| v2f(*x).total_cmp(&v2f(*y))),
                 RtTy::Str => a.sort_by(|x, y| turkce::compare(&vm.heap.str(*x), &vm.heap.str(*y))),
                 _ => {}
             }
@@ -957,16 +968,29 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             vm.heap.alloc(Obj::Array(v))
         }
         DiziToplamTam => {
-            let mut s: i64 = 0;
-            for x in vm.heap.array(arg(vm, 0)) {
-                match s.checked_add(v2i(*x)) {
-                    Some(y) => s = y,
-                    None => err!(vm, "tam sayı taşması: toplam 'tam' sınırını aşıyor"),
-                }
+            let s: i128 = vm.heap.array(arg(vm, 0)).iter().map(|x| v2i(*x) as i128).sum();
+            match i64::try_from(s) {
+                Ok(s) => i2v(s),
+                Err(_) => err!(vm, "tam sayı taşması: toplam 'tam' sınırını aşıyor"),
             }
-            i2v(s)
         }
-        DiziToplamOnd => f2v(vm.heap.array(arg(vm, 0)).iter().fold(0.0, |s, x| s + v2f(*x))),
+        DiziToplamOnd => f2v(matematik::sum(vm.heap.array(arg(vm, 0)), 1)),
+        DiziOrtalama => {
+            let (a, float) = (vm.heap.array(arg(vm, 0)), arg(vm, 1) != 0);
+            let n = a.len() as i64;
+            if n == 0 {
+                err!(vm, "boş dizinin ortalaması yok");
+            }
+            if float {
+                f2v(matematik::sum(a, n))
+            } else {
+                // Kesin toplam ondalığa aynen sığan üç parçada.
+                let s: i128 = a.iter().map(|x| v2i(*x) as i128).sum();
+                let part = |k: u32| (((s >> k) & 0xffff_ffff) as f64 * 2f64.powi(k as i32)).to_bits();
+                f2v(matematik::sum(&[((s >> 64) as f64 * 2f64.powi(64)).to_bits(), part(32), part(0)], n))
+            }
+        }
+        ToplamBolu => f2v(matematik::sum(vm.heap.array(arg(vm, 0)), v2i(arg(vm, 1)))),
         DiziEkleHepsi => {
             let other = vm.heap.array(arg(vm, 1)).clone();
             vm.heap.allocated += other.len() * 8;
@@ -1100,7 +1124,7 @@ fn fmt_fixed(x: f64, d: usize) -> String {
     if x < 0.0 { format!("-{s}") } else { s }
 }
 
-fn fstr(x: f64) -> String {
+pub fn fstr(x: f64) -> String {
     let mut s = String::new();
     fmt_float(x, &mut s);
     s

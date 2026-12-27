@@ -1,0 +1,42 @@
+// `değiştir t = yer` ve `her değiştir x d`: ad yerin kendisidir, bilgi de onunla gelir ve gider (öneri 039).
+fonksiyon n(k: mantık) -> metin?
+    döndür eğer k ise "uzun bir metin değeri işte" yoksa yok son
+son
+fonksiyon f(k: mantık) -> metin
+    değişken a: metin? = "başka uzun bir metin değeri"
+    eğer doğru ise
+        değiştir t = a
+        yaz(t.uzunluk())
+        t = n(k)
+        yaz(t ?? "-")
+    son
+    döndür a ?? "boş"
+son
+yaz(f(doğru), f(yanlış))
+fonksiyon g(değiştir d: dizi<tam?>) -> tam
+    değişken t = 0
+    her değiştir x d içinde
+        eğer x == yok ise
+            x = 1
+        yoksa
+            x += 1
+        son
+        t += x
+    son
+    eğer d[0] != yok ise
+        her değiştir x d içinde
+            t += x ?? 0
+        son
+        // Döngü hiçbir öğeye yazmadı: d[0] hâlâ bilinir.
+        t += d[0]
+    son
+    döndür t
+son
+değişken d: dizi<tam?> = [4, yok, 7]
+yaz(g(değiştir d), d)
+//> 27
+//> uzun bir metin değeri işte
+//> 27
+//> -
+//> uzun bir metin değeri işte boş
+//> 33 [5, 1, 8]

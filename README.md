@@ -35,7 +35,7 @@ yaz("10! = {faktöriyel(10)}")
 
 ## Durumu
 
-Sürüm 0.3, **deneme sürümü**: öğrenmek, küçük ve orta boy programlar yazmak için uygun. 1.0'a kadar söz dizimi değişebilir.
+Sürüm 0.4, **deneme sürümü**: öğrenmek, küçük ve orta boy programlar yazmak için uygun. 1.0'a kadar söz dizimi değişebilir.
 
 - 64 bit Intel/AMD işlemcili Linux'ta ve Windows 10/11'de çalışır; Mac sürümü yok. `entobi derle` şimdilik yalnız Linux programı üretir.
 - Şifreleme ve güvenli bağlantı kodu bağımsız bir uzmanca incelenmedi; sızması ağır sonuç doğuracak gizli verilerde kullanmayın.

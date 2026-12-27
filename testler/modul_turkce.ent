@@ -16,6 +16,10 @@ yaz(türkçe.ayrılma("Mavi Köşe Bakkaliyesi", tamlama: doğru, kesme: yanlı�
 
 yaz(türkçe.yönelme("Ayşe"), türkçe.yönelme("Can"), türkçe.yönelme("Umut"), türkçe.yönelme("Kemal"), türkçe.belirtme("Resul"), türkçe.yönelme("Vural"), türkçe.yönelme("Google", okunuş: "gugıl"))
 yaz(türkçe.yönelme(""), türkçe.yönelme("日本"), türkçe.yönelme("1.000.000"), türkçe.yönelme("Kapı 6"))
+yaz(türkçe.tutarYazıyla(1249.90<TL>), türkçe.tutarYazıyla(650.35<TL>, bitişik: doğru))
+yaz(türkçe.tutarYazıyla(5<TL>), türkçe.tutarYazıyla(-0.07<TL>), türkçe.tutarYazıyla(0<TL>), türkçe.tutarYazıyla(-3<TL>, bitişik: doğru))
+sabit ayrık = "c\u{327}ıg\u{306} I\u{307}s\u{327}"
+yaz(ayrık == "çığ İş", türkçe.harfleriBirleştir(ayrık) == "çığ İş", ayrık.uzunluk())
 //> iki yüz üç yüz altmış beş bin iki yüz elli bir
 //> altıyüzelliTL,otuzbeşkr.
 //> sıfır eksi bir milyon bin eksi dokuz kentilyon iki yüz yirmi üç katrilyon üç yüz yetmiş iki trilyon otuz altı milyar sekiz yüz elli dört milyon yedi yüz yetmiş beş bin sekiz yüz sekiz
@@ -28,3 +32,6 @@ yaz(türkçe.yönelme(""), türkçe.yönelme("日本"), türkçe.yönelme("1.000
 //> Mavi Köşe Bakkaliyesinden Ali Dağı'ya
 //> Ayşe'ye Can'a Umut'a Kemal'e Resul'ü Vural'a Google'a
 //> 'e 日本'e 1.000.000'a Kapı 6'ya
+//> bin iki yüz kırk dokuz lira doksan kuruş altıyüzelliTL,otuzbeşkr.
+//> beş lira eksi yedi kuruş sıfır lira eksi üçTL
+//> yanlış doğru 10

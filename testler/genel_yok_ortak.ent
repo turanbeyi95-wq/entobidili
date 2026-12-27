@@ -1,0 +1,28 @@
+// Aynı tip parametresine `T` ve `T?` veren argümanların ortak tipi `T?`dir (öneri 039).
+fonksiyon seç<T>(k: mantık, a: T, b: T) -> T
+    döndür eğer k ise a yoksa b son
+son
+fonksiyon ilk<T>(d: dizi<T>, yedek: T) -> T
+    döndür eğer d.uzunluk() > 0 ise d[0] yoksa yedek son
+son
+fonksiyon yaz2<T>(a: T, değiştir c: T)
+    c = a
+son
+değişken a: metin? = "x"
+değişken b: metin? = yok
+yaz(seç(doğru, a, b), seç(yanlış, a, b), seç(doğru, "y", b), seç(yanlış, b, "z"))
+yaz(ilk([b, a], a), ilk([], a) ?? "-")
+yaz2(a, değiştir b)
+yaz(b)
+yaz2(b, değiştir a)
+yaz(a)
+değişken c: tam? = 3
+yaz((seç(doğru, c, 4) ?? 0) + 1)
+c = yok
+yaz(seç(doğru, 4, c))
+//> x yok y z
+//> yok x
+//> x
+//> x
+//> 4
+//> 4

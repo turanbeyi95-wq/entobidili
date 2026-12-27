@@ -1,0 +1,3 @@
+yaz(1.0.yakınMı(2.0, -0.1))
+
+//! hata: panik: yakınMı: pay eksi olamaz: -0.1

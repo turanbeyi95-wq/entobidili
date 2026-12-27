@@ -1,0 +1,19 @@
+değişken enUzun = 0
+değişken enİyi = 0
+her i 1..2000000 içinde
+    değişken n = i
+    değişken adım = 0
+    döngü n != 1 iken
+        eğer n % 2 == 0 ise
+            n = n / 2
+        yoksa
+            n = 3 * n + 1
+        son
+        adım += 1
+    son
+    eğer adım > enUzun ise
+        enUzun = adım
+        enİyi = i
+    son
+son
+yaz(enİyi, enUzun)

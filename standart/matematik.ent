@@ -1,0 +1,553 @@
+// Entobi standart kütüphanesi: matematik (öneri 029, 030): bölünebilme, asal sayılar, sayma, istatistik, üstel, geometri
+//
+// Kullanım:
+//   kullan standart/matematik
+//   yaz(matematik.ebob(12, 18), matematik.asalMı(97))      // 6 doğru
+//   yaz(matematik.standartSapma([70, 80, 90]))              // 8.16496580927726
+//
+// Tam sayı fonksiyonları kesindir: sonuç `tam`a sığmıyorsa panik verir, yanlış sayı vermez.
+// Ondalık fonksiyonlarda SayıDeğil girdinin sonucu SayıDeğil'dir; `ister değil (x > 1.0)` yazımı onu geçirir.
+// Sözler (öneri 008) `entobi sına standart/matematik` ile denenir.
+
+// ==================================================================== bölünebilme
+
+fonksiyon büyüklük(x: tam) -> doğal64
+    döndür eğer x < 0 ise (-(x + 1)).doğal64() + 1 yoksa x.doğal64() son
+son
+
+fonksiyon ortakBölen(a: doğal64, b: doğal64) -> doğal64
+    değişken x = a
+    değişken y = b
+    döngü y != 0 iken
+        sabit k = x % y
+        x = y
+        y = k
+    son
+    döndür x
+son
+
+// En büyük ortak bölen; eksi olmaz. İkisi de sıfırsa 0.
+açık fonksiyon ebob(a: tam, b: tam) -> tam
+    sağlar eğer sonuç == 0 ise a == 0 ve b == 0 yoksa a % sonuç == 0 ve b % sonuç == 0 ve ebob(a / sonuç, b / sonuç) == 1 son
+    döndür ortakBölen(büyüklük(a), büyüklük(b)).tam()
+son
+
+// En küçük ortak kat; eksi olmaz. Biri sıfırsa 0.
+açık fonksiyon ekok(a: tam, b: tam) -> tam
+    sağlar eğer sonuç == 0 ise a == 0 veya b == 0 yoksa sonuç % a == 0 ve sonuç % b == 0 ve ebob(sonuç / a, sonuç / b) == 1 son
+    eğer a == 0 veya b == 0 ise
+        döndür 0
+    son
+    sabit x = büyüklük(a)
+    sabit y = büyüklük(b)
+    döndür (x / ortakBölen(x, y) * y).tam()
+son
+
+// Tam karekök: karesi `n`yi aşmayan en büyük tam sayı.
+açık fonksiyon tamKarekök(n: tam) -> tam
+    ister n >= 0
+    sağlar sonuç * sonuç <= n ve n - sonuç * sonuç <= 2 * sonuç
+    // Ondalığa çevirme büyük sayıyı yukarı yuvarlayabilir: karekök bir fazla çıkabilir, eksik çıkmaz (yuvarlama kareyi geçemez).
+    değişken r = karekök(n.ondalık()).tam()
+    döngü r > 0 ve r > n / r iken
+        r -= 1
+    son
+    döndür r
+son
+
+// ==================================================================== kalanlı hesap
+
+// 128 bitlik çarpımın üst yarısı.
+fonksiyon üstÇarp(a: doğal64, b: doğal64) -> doğal64
+    sabit a0 = a & 0xffff_ffff
+    sabit a1 = a >> 32
+    sabit b0 = b & 0xffff_ffff
+    sabit b1 = b >> 32
+    sabit u = a1 * b0 + ((a0 * b0) >> 32)
+    sabit v = a0 * b1 + (u & 0xffff_ffff)
+    döndür a1 * b1 + (u >> 32) + (v >> 32)
+son
+
+// Montgomery çarpımı: a · b · 2^-64, n'e göre kalan. n tek ve 2^63'ten küçük; `ters` = n'in 2^64'e göre tersi.
+fonksiyon mÇarp(a: doğal64, b: doğal64, n: doğal64, ters: doğal64) -> doğal64
+    sabit üst = üstÇarp(a, b)
+    sabit h = üstÇarp(a.sarmalıÇarp(b).sarmalıÇarp(ters), n)
+    döndür eğer üst >= h ise üst - h yoksa üst + n - h son
+son
+
+// n tekse 2^64'e göre tersi (Newton: her adımda doğru bit sayısı iki katına çıkar).
+fonksiyon tersi(n: doğal64) -> doğal64
+    değişken x = n
+    her _ 0..5 içinde
+        x = x.sarmalıÇarp((2).doğal64().sarmalıÇıkar(n.sarmalıÇarp(x)))
+    son
+    döndür x
+son
+
+// x · 2^64, n'e göre kalan.
+fonksiyon kaydırılmış(x: doğal64, n: doğal64) -> doğal64
+    değişken r = x % n
+    her _ 0..64 içinde
+        r = r + r
+        eğer r >= n ise
+            r -= n
+        son
+    son
+    döndür r
+son
+
+// Montgomery biçimindeki tabanın kuvveti.
+fonksiyon mÜs(taban: doğal64, üs: tam, bir: doğal64, n: doğal64, ters: doğal64) -> doğal64
+    değişken r = bir
+    değişken t = taban
+    değişken k = üs
+    döngü k > 0 iken
+        eğer k % 2 == 1 ise
+            r = mÇarp(r, t, n, ters)
+        son
+        t = mÇarp(t, t, n, ters)
+        k /= 2
+    son
+    döndür r
+son
+
+// taban^üs'ün `bölen`e bölümünden kalan; 0 ile bölen - 1 arasındadır. Ara çarpımlar taşmaz.
+açık fonksiyon üsKalan(taban: tam, üs: tam, bölen: tam) -> tam
+    ister üs >= 0 ve bölen >= 1
+    sağlar sonuç >= 0 ve sonuç < bölen
+    sağlar üs != 0 veya sonuç == 1 % bölen
+    sağlar üs == 0 veya sonuç.doğal64() == çarpKalan(üsKalan(taban, üs - 1, bölen).doğal64(), (taban % bölen).doğal64(), bölen.doğal64())
+    sabit n = bölen.doğal64()
+    // Kalan işareti bölenindir: hep 0 … bölen - 1.
+    sabit a = (taban % bölen).doğal64()
+    eğer bölen % 2 == 1 ise
+        sabit ters = tersi(n)
+        döndür mÇarp(mÜs(kaydırılmış(a, n), üs, kaydırılmış(1, n), n, ters), 1, n, ters).tam()
+    son
+    değişken r = 1 % n
+    değişken t = a
+    değişken k = üs
+    döngü k > 0 iken
+        eğer k % 2 == 1 ise
+            r = çarpKalan(r, t, n)
+        son
+        t = çarpKalan(t, t, n)
+        k /= 2
+    son
+    döndür r.tam()
+son
+
+// Çift bölende çarpma: bit bit, her adımda n'den küçük.
+fonksiyon çarpKalan(a: doğal64, b: doğal64, n: doğal64) -> doğal64
+    değişken r: doğal64 = 0
+    değişken x = a
+    değişken y = b
+    döngü y != 0 iken
+        eğer y & 1 == 1 ise
+            r += x
+            eğer r >= n ise
+                r -= n
+            son
+        son
+        x += x
+        eğer x >= n ise
+            x -= n
+        son
+        y >>= 1
+    son
+    döndür r
+son
+
+// ==================================================================== asal sayılar
+
+// Kesin sonuç: ilk 12 asalla Miller–Rabin sınaması 2^64'ten küçük her sayıda doğrudur (Sorenson, Webster 2015).
+açık fonksiyon asalMı(n: tam) -> mantık
+    sağlar n >= 2 veya değil sonuç
+    sağlar n < 2 veya sonuç == (ilkBölen(n) == n)
+    eğer n < 2 ise
+        döndür yanlış
+    son
+    sabit asallar = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
+    her p asallar içinde
+        eğer n % p == 0 ise
+            döndür n == p
+        son
+    son
+    eğer n < 41 * 41 ise
+        döndür doğru
+    son
+    sabit m = n.doğal64()
+    sabit ters = tersi(m)
+    sabit bir = kaydırılmış(1, m)
+    // n - 1 = d · 2^s, d tek.
+    sabit s = (n - 1).sondakiSıfır()
+    sabit d = (n - 1) >> s
+    her p asallar içinde
+        değişken x = mÜs(kaydırılmış(p.doğal64(), m), d, bir, m, ters)
+        değişken geçti = x == bir veya x == m - bir
+        her _ 1..s içinde
+            eğer geçti ise
+                dur
+            son
+            x = mÇarp(x, x, m, ters)
+            geçti = x == m - bir
+        son
+        eğer değil geçti ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// Sözün ölçütü: 1000'e kadar deneyerek bulunan en küçük bölen; yoksa sayının kendisi (bir milyona kadar kesin).
+fonksiyon ilkBölen(n: tam) -> tam
+    her p 2..1000 içinde
+        eğer p * p > n ise
+            dur
+        son
+        eğer n % p == 0 ise
+            döndür p
+        son
+    son
+    döndür eğer n < 1_000_000 veya asalÇarpanlar(n).uzunluk() == 1 ise n yoksa 1 son
+son
+
+// Asal çarpanlar, küçükten büyüğe, yinelenenlerle: 12 → [2, 2, 3]; 1 → [].
+açık fonksiyon asalÇarpanlar(n: tam) -> dizi<tam>
+    ister n >= 1
+    sağlar sonuç.indirge(1, (a, b) => a * b) == n
+    sağlar sonuç.hepsiMi(asalMı)
+    değişken r: dizi<tam> = []
+    değişken k = n
+    değişken p = 2
+    döngü p < 1000 ve p * p <= k iken
+        döngü k % p == 0 iken
+            r.ekle(p)
+            k /= p
+        son
+        p += eğer p == 2 ise 1 yoksa 2 son
+    son
+    eğer k > 1 ise
+        değişken bekleyen = [k]
+        döngü değil bekleyen.boşMu() iken
+            sabit x = bekleyen.çıkar()
+            eğer asalMı(x) ise
+                r.ekle(x)
+            yoksa
+                sabit b = birBölen(x)
+                bekleyen.ekle(b)
+                bekleyen.ekle(x / b)
+            son
+        son
+    son
+    r.sırala()
+    döndür r
+son
+
+// Bileşik, 1000'den küçük böleni olmayan sayının 1'den ve kendisinden başka bir böleni (Pollard, ro yöntemi; Brent'in döngüsü).
+fonksiyon birBölen(x: tam) -> tam
+    sabit kök = tamKarekök(x)
+    eğer kök * kök == x ise
+        döndür kök
+    son
+    sabit n = x.doğal64()
+    sabit ters = tersi(n)
+    sabit bir = kaydırılmış(1, n)
+    değişken c = bir
+    döngü
+        değişken y = bir + 1
+        değişken eski = y
+        değişken adım = 1
+        değişken bölen: doğal64 = 1
+        döngü bölen == 1 iken
+            eski = y
+            değişken i = 0
+            döngü i < adım ve bölen == 1 iken
+                // Farkların çarpımında 128 adım biriktirilir, ortak bölene bir kez bakılır.
+                sabit başı = y
+                değişken q = bir
+                sabit son1 = enKüçük(i + 128, adım)
+                her _ i..son1 içinde
+                    y = ilerle(y, c, n, ters)
+                    q = mÇarp(q, eğer y > eski ise y - eski yoksa eski - y son, n, ters)
+                son
+                bölen = ortakBölen(n, q)
+                eğer bölen == n ise
+                    // İki çarpan aynı öbeğe düştü: adım adım yinelenir.
+                    y = başı
+                    bölen = 1
+                    döngü bölen == 1 iken
+                        y = ilerle(y, c, n, ters)
+                        bölen = ortakBölen(n, eğer y > eski ise y - eski yoksa eski - y son)
+                    son
+                son
+                i = son1
+            son
+            adım *= 2
+        son
+        eğer bölen != n ise
+            döndür bölen.tam()
+        son
+        c += 1
+    son
+son
+
+fonksiyon ilerle(y: doğal64, c: doğal64, n: doğal64, ters: doğal64) -> doğal64
+    sabit r = mÇarp(y, y, n, ters) + c
+    döndür eğer r >= n ise r - n yoksa r son
+son
+
+// ==================================================================== sayma
+
+// 1 · 2 · … · n; 0! = 1.
+açık fonksiyon faktöriyel(n: tam) -> tam
+    // 21! `tam`a sığmaz.
+    ister n >= 0 ve n <= 20
+    sağlar sonuç == (eğer n == 0 ise 1 yoksa n * faktöriyel(n - 1) son)
+    değişken r = 1
+    her i 2..n + 1 içinde
+        r *= i
+    son
+    döndür r
+son
+
+// n öğeden k tanesinin sıralı dizilişlerinin sayısı; k > n ise 0.
+açık fonksiyon permütasyon(n: tam, k: tam) -> tam
+    ister n >= 0 ve k >= 0
+    sağlar k > n veya n > 20 veya sonuç * faktöriyel(n - k) == faktöriyel(n)
+    eğer k > n ise
+        döndür 0
+    son
+    değişken r = 1
+    her i 0..k içinde
+        r *= n - i
+    son
+    döndür r
+son
+
+// n öğeden k tanesinin seçilişlerinin sayısı; k > n ise 0. Sonuç sığıyorsa ara çarpımlar da sığar.
+açık fonksiyon kombinasyon(n: tam, k: tam) -> tam
+    ister n >= 0 ve k >= 0
+    sağlar k > 20 veya n > 20 veya sonuç * faktöriyel(k) == permütasyon(n, k)
+    sağlar k > n veya sonuç == kombinasyon(n, n - k)
+    eğer k > n ise
+        döndür 0
+    son
+    değişken r = 1
+    her i 1..enKüçük(k, n - k) + 1 içinde
+        // r · (n - i + 1) / i tam bölünür; önce sadeleştirilir.
+        sabit g = ebob(r, i)
+        r = r / g * ((n - i + 1) / (i / g))
+    son
+    döndür r
+son
+
+// ==================================================================== istatistik (boş dizide panik)
+
+// Sıralandığında ortadaki değer; öğe sayısı çiftse ortadaki ikisinin ortalaması.
+açık fonksiyon ortanca<T: Sayı>(d: dizi<T>) -> ondalık
+    ister değil d.boşMu()
+    // Yarısı ondan büyük değil, yarısı ondan küçük değil.
+    sağlar d.süz((x) => x.ondalık() < sonuç).uzunluk() * 2 <= d.uzunluk() ve d.süz((x) => x.ondalık() > sonuç).uzunluk() * 2 <= d.uzunluk()
+    değişken s = d.kopya()
+    s.sırala()
+    // Sıralamada SayıDeğil bir uçtadır.
+    her uç [s[0].ondalık(), s[-1].ondalık()] içinde
+        eğer uç != uç ise
+            döndür uç
+        son
+    son
+    sabit n = s.uzunluk()
+    döndür [s[(n - 1) / 2], s[n / 2]].ortalama()
+son
+
+// Ortalamadan sapmaların karelerinin toplamı; sapmalar önce `ölçek` ile çarpılır.
+fonksiyon kareler<T: Sayı>(d: dizi<T>, ölçek: ondalık) -> ondalık
+    sabit m = d.ortalama()
+    sabit fark = d.dönüştür((x) => (x.ondalık() - m) * ölçek)
+    sabit k = fark.dönüştür((x) => x * x).toplam()
+    eğer k - k != 0.0 ise
+        // Taştı ya da SayıDeğil.
+        döndür k
+    son
+    // m yuvarlanmıştır; farkların toplamı onun payını verir.
+    sabit pay = fark.toplam()
+    döndür k - pay * pay / d.uzunluk()
+son
+
+fonksiyon sapma<T: Sayı>(d: dizi<T>, bölen: tam) -> ondalık
+    sabit v = kareler(d, 1.0) / bölen
+    eğer v > 1.0e-280 ve v < 1.0e300 ise
+        döndür karekök(v)
+    son
+    // Kareler kaybolur ya da taşar: ikinin bir kuvvetiyle büyütülür ya da küçültülür (kayıpsız).
+    sabit çok = üs(2.0, 600.0)
+    eğer v < 1.0 ise
+        döndür karekök(kareler(d, çok) / bölen) / çok
+    son
+    döndür karekök(kareler(d.dönüştür((x) => x.ondalık() / çok), 1.0) / bölen) * çok
+son
+
+fonksiyon ortalamaKare<T: Sayı>(d: dizi<T>, bölen: tam) -> ondalık
+    sabit v = kareler(d, 1.0) / bölen
+    eğer v == v ve v - v != 0.0 ise
+        // Toplam taştı, bölümü sığabilir.
+        döndür kareler(d, üs(2.0, -40.0)) / bölen * üs(2.0, 80.0)
+    son
+    döndür v
+son
+
+// Sözün ölçütü: ikişerli farkların kareleri; ortalama hiç hesaplanmaz.
+fonksiyon farkKareleri<T: Sayı>(d: dizi<T>) -> ondalık
+    değişken t = 0.0
+    her i 0..d.uzunluk() içinde
+        her j 0..i içinde
+            sabit f = d[i].ondalık() - d[j].ondalık()
+            t += f * f
+        son
+    son
+    döndür t / d.uzunluk()
+son
+
+// Varyans ve standart sapma: veri incelenen topluluğun tamamıysa (kareler toplamı öğe sayısına bölünür).
+açık fonksiyon varyans<T: Sayı>(d: dizi<T>) -> ondalık
+    ister değil d.boşMu()
+    sağlar farkKareleri(d).yakınMı(sonuç * d.uzunluk(), pay: 1e-9)
+    döndür ortalamaKare(d, d.uzunluk())
+son
+
+açık fonksiyon standartSapma<T: Sayı>(d: dizi<T>) -> ondalık
+    ister değil d.boşMu()
+    sağlar (sonuç * sonuç).yakınMı(varyans(d), pay: 1e-15)
+    döndür sapma(d, d.uzunluk())
+son
+
+// Veri daha büyük bir topluluktan alınmış örnekse: öğe sayısının bir eksiğine bölünür. En az iki öğe ister.
+açık fonksiyon örneklemVaryansı<T: Sayı>(d: dizi<T>) -> ondalık
+    ister d.uzunluk() >= 2
+    sağlar (sonuç * (d.uzunluk() - 1)).yakınMı(varyans(d) * d.uzunluk(), pay: 1e-15)
+    döndür ortalamaKare(d, d.uzunluk() - 1)
+son
+
+açık fonksiyon örneklemSapması<T: Sayı>(d: dizi<T>) -> ondalık
+    ister d.uzunluk() >= 2
+    sağlar (sonuç * sonuç).yakınMı(örneklemVaryansı(d), pay: 1e-15)
+    döndür sapma(d, d.uzunluk() - 1)
+son
+
+// ==================================================================== üstel, logaritma, kök
+
+// e^x. Doğal logaritma `log`dur.
+açık fonksiyon üstel(x: ondalık) -> ondalık
+    sağlar x.mutlak() > 700.0 veya sonuç > 0.0 ve (log(sonuç) - x).mutlak() <= 1e-13 * enBüyük(1.0, x.mutlak())
+    döndür matÜstel(x)
+son
+
+açık fonksiyon log2(x: ondalık) -> ondalık
+    ister değil (x <= 0.0)
+    sağlar üs(2.0, sonuç).yakınMı(x, pay: 1e-13)
+    döndür matLog2(x)
+son
+
+açık fonksiyon log10(x: ondalık) -> ondalık
+    ister değil (x <= 0.0)
+    sağlar üs(10.0, sonuç).yakınMı(x, pay: 1e-13)
+    döndür matLog10(x)
+son
+
+// Küpü x olan sayı; eksi sayıda da vardır.
+açık fonksiyon küpkök(x: ondalık) -> ondalık
+    sağlar (sonuç * sonuç * sonuç).yakınMı(x, pay: 1e-15)
+    eğer x == 0.0 veya x - x != 0.0 ise
+        döndür x
+    son
+    // Küçük sayının kareleri kaybolmasın, büyüğünküler taşmasın.
+    sabit kökÖlçeği = eğer x.mutlak() < 1.0e-200 ise üs(2.0, 100.0) yoksa eğer x.mutlak() > 1.0e200 ise üs(2.0, -100.0) yoksa 1.0 son
+    sabit a = x * kökÖlçeği * kökÖlçeği * kökÖlçeği
+    sabit r = üs(a.mutlak(), 1.0 / 3.0) * eğer a < 0.0 ise -1.0 yoksa 1.0 son
+    // k · r, a'ya çok yakındır: çıkarma yuvarlanmaz, a - r³ bilinir; kökün kalanı onun 3r²'de biridir.
+    sabit k = r * r
+    sabit e = çarpımArtığı(r, r)
+    sabit kalan = a - k * r - çarpımArtığı(k, r) - e * r
+    döndür (r + kalan / (3.0 * k)) / kökÖlçeği
+son
+
+// ==================================================================== geometri
+
+// Başlangıç noktasından (x, y) noktasına giden doğrunun yatay eksenle açısı, -PI ile PI arasında; (0, 0) için 0.
+açık fonksiyon açı(x: ondalık, y: ondalık) -> ondalık
+    döndür matAçı(y, x)
+son
+
+açık fonksiyon arcsin(x: ondalık) -> ondalık
+    ister değil (x.mutlak() > 1.0)
+    sağlar sin(sonuç).yakınMı(x, pay: 1e-15)
+    döndür matArcsin(x)
+son
+
+açık fonksiyon arccos(x: ondalık) -> ondalık
+    ister değil (x.mutlak() > 1.0)
+    sağlar (sonuç + arcsin(x)).yakınMı(PI / 2.0, pay: 1e-15)
+    döndür matArccos(x)
+son
+
+açık fonksiyon arctan(x: ondalık) -> ondalık
+    sağlar sonuç.mutlak() <= PI / 2.0
+    // Büyük sayıda `tan`ın eğimi dikleşir: son basamağın yuvarlanması bile sonucu değiştirir.
+    sağlar x.mutlak() > 1000.0 veya tan(sonuç).yakınMı(x, pay: 1e-12)
+    döndür matAçı(x, 1.0)
+son
+
+// Dik üçgenin en uzun kenarı: karekök(a² + b²); kareler taşsa da doğrudur.
+açık fonksiyon hipotenüs(a: ondalık, b: ondalık) -> ondalık
+    sağlar sonuç >= a.mutlak() ve sonuç >= b.mutlak() ve sonuç <= a.mutlak() + b.mutlak()
+    sağlar (sonuç * sonuç).yakınMı(a * a + b * b, pay: 1e-15)
+    sabit x = enBüyük(a.mutlak(), b.mutlak())
+    eğer x - x != 0.0 ise
+        // Sonsuz kenar.
+        döndür x
+    son
+    eğer a != a veya b != b ise
+        döndür a + b
+    son
+    sabit ölçek = eğer x > 1.0e150 ise üs(2.0, -600.0) yoksa eğer x < 1.0e-140 ise üs(2.0, 600.0) yoksa 1.0 son
+    sabit p = x * ölçek
+    sabit q = enKüçük(a.mutlak(), b.mutlak()) * ölçek
+    sabit h = karekök(p * p + q * q)
+    eğer h == 0.0 ise
+        döndür h
+    son
+    // p² ≤ h² ≤ 2p²: çıkarmalar yuvarlanmaz, p² + q² - h² bilinir; karekökün kalanı onun 2h'de biridir.
+    sabit kalan = p * p - h * h + q * q + (çarpımArtığı(p, p) + çarpımArtığı(q, q) - çarpımArtığı(h, h))
+    döndür (h + kalan / (2.0 * h)) / ölçek
+son
+
+// Gerçek çarpımla x * y arasındaki fark, kesin (Dekker: sayılar ikiye bölünür, yarımların çarpımları yuvarlanmaz).
+fonksiyon çarpımArtığı(x: ondalık, y: ondalık) -> ondalık
+    sabit k = x * 134217729.0
+    sabit m = y * 134217729.0
+    sabit üstX = k - (k - x)
+    sabit üstY = m - (m - y)
+    sabit altX = x - üstX
+    sabit altY = y - üstY
+    döndür üstX * üstY - x * y + üstX * altY + altX * üstY + altX * altY
+son
+
+// Derece ↔ radyan: 180 derece PI radyandır.
+açık fonksiyon radyan(derece: ondalık) -> ondalık
+    sağlar sonuç.yakınMı(derece * PI / 180.0, pay: 1e-15)
+    döndür katı(derece, 0.017453292519943295, 2.9486522708701687e-19)
+son
+
+açık fonksiyon derece(radyan: ondalık) -> ondalık
+    sağlar sonuç.yakınMı(radyan / PI * 180.0, pay: 1e-15)
+    döndür katı(radyan, 57.29577951308232, -1.9878495670576283e-15)
+son
+
+// x · (h + l): çarpan tek ondalığa sığmaz, iki parçayla verilir ki sonuç son basamağa kadar doğru olsun.
+fonksiyon katı(x: ondalık, h: ondalık, l: ondalık) -> ondalık
+    eğer değil (x.mutlak() < 1.0e290) ise
+        döndür x * h
+    son
+    döndür x * h + (çarpımArtığı(x, h) + x * l)
+son

@@ -627,9 +627,13 @@ pub enum RtTy {
     Int,
     /// `doğal64` (öteki dar tipler `Int`tir: değer 64 bitte aynıdır).
     U64,
+    /// `para`: kuruş sayısı, `1249.90 TL` yazılır.
+    Money,
     /// `bitler` (`structs` kaydı): değer taban sayıdır, yalnız gösterimi farklı.
     Bits(u32),
     Float,
+    /// Birimli ondalık: adı `Program::units`te, yalnız yazdırmada kullanılır.
+    Unit(u32),
     Bool,
     Str,
     Nil,
@@ -646,7 +650,7 @@ pub enum RtTy {
 impl RtTy {
     /// Bu tipin değerleri yığın tutamacı mı?
     pub fn is_handle(&self) -> bool {
-        !matches!(self, RtTy::Int | RtTy::U64 | RtTy::Bits(_) | RtTy::Float | RtTy::Bool | RtTy::Nil)
+        !matches!(self, RtTy::Int | RtTy::U64 | RtTy::Money | RtTy::Bits(_) | RtTy::Float | RtTy::Unit(_) | RtTy::Bool | RtTy::Nil)
     }
 }
 

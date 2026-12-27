@@ -9,7 +9,7 @@ use super::elf::{CODE_OFF, Layout};
 use super::uret::{BUF, FAILED, Gen, HEAP, POS, TTY};
 use super::x86::{Alu, Asm, Cc, Label, O, R};
 use crate::hata::{Diagnostic, Span};
-use crate::kutuphane::imzalar::Native;
+use crate::kutuphane::imzalar::{self, Native};
 use crate::tip::{E, Num};
 
 pub const BASE: u64 = 0x10_0000;
@@ -51,17 +51,6 @@ const FAULTS: [&str; 32] = {
 /// Hata kodu yığına konan hatalar.
 const WITH_CODE: [usize; 10] = [8, 10, 11, 12, 13, 14, 17, 21, 29, 30];
 
-/// İşletim sistemi isteyen yerleşikler.
-fn needs_os(n: Native) -> bool {
-    use Native::*;
-    matches!(n, Oku | Rastgele | RastgeleOndalik | GercekRastgele | Simdi | Sayac | Uyu | Argumanlar | GorevBaslat)
-        || matches!(n, DosyaOku | DosyaYaz | DosyaBaytOku | DosyaBaytYaz | DosyaEkle | DosyaYazGuvenli | DosyaVarMi | DosyaEsle)
-        || matches!(n, DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi)
-        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste)
-        || matches!(n, DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat)
-        || matches!(n, AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy)
-}
-
 fn port_num(n: Native) -> Num {
     match n {
         Native::KapiOku8 | Native::KapiYaz8 => Num::U8,
@@ -75,7 +64,7 @@ impl Lower<'_> {
     pub fn check_target(&mut self, n: Native, sp: Span) -> bool {
         let ports = crate::guvensiz::is_port(n);
         let name = if n == Native::GorevBaslat { "başlat" } else { n.name() };
-        let d = if self.kernel && needs_os(n) {
+        let d = if self.kernel && imzalar::needs_os(n) {
             Diagnostic::error("Y002", format!("'{name}' çekirdekte yok: işletim sistemi ister"), sp).note(
                 "'--çekirdek' ile derlenen programın altında işletim sistemi yoktur; dosya, ağ, saat, görev ve klavye girişi de yoktur",
             )

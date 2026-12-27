@@ -219,6 +219,23 @@ def tam_sayi(y, tip):
 # ---- tipler: ad(), oku(o), yaz(x) ----
 
 
+def tutar(y):
+    """`metin.para()`: kuruş sayısı."""
+    m = re.fullmatch(r"([-+]?)([0-9]+)(?:[.,]([0-9]{1,2}))?\s*(?:TL)?", y.strip())
+    k = m and int(m[2] + ((m[3] or "") + "00")[:2]) * (-1 if m[1] == "-" else 1)
+    if not m or not -(2**63) <= k < 2**63:
+        raise Hata(f"en çok iki ondalık basamaklı tutar bekleniyordu, {y} bulundu")
+    return k
+
+
+def para_yaz(k):
+    return f"{'-' if k < 0 else ''}{abs(k) // 100}.{abs(k) % 100:02}"
+
+
+class Tutar(str):
+    """JSON'a tırnaksız yazılan tutar."""
+
+
 class Yalin:
     def __init__(self, ad):
         self.ad = ad
@@ -234,8 +251,10 @@ class Yalin:
             o.kelime("true" if c == "t" else "false")
             return c == "t"
         if not c or c not in "-0123456789":
-            o.baska("sayı" if self.ad == "ondalık" else "tam sayı")
+            o.baska({"ondalık": "sayı", "para": "tutar"}.get(self.ad, "tam sayı"))
         y = o.sayi()
+        if self.ad == "para":
+            return tutar(re.sub(r"(\.[0-9]{2}[0-9]*?)0+$", r"\1", y))
         return o.ondalik(y) if self.ad == "ondalık" else tam_sayi(y, self.ad)
 
     def anahtar(self, k):
@@ -251,7 +270,7 @@ class Yalin:
     def json(self, x):
         if self.ad == "ondalık":
             return SayiMetni(x)
-        return x
+        return Tutar(para_yaz(x)) if self.ad == "para" else x
 
     def rastgele(self, r, d):
         if self.ad == "metin":
@@ -260,6 +279,8 @@ class Yalin:
             return r.random() < 0.5
         if self.ad == "ondalık":
             return r.choice([0.0, 1.0, -2.5, 0.1, 1e300, 1e16, 5e-324, 123456789.125, r.uniform(-1e3, 1e3)])
+        if self.ad == "para":
+            return r.choice([0, 5, -5, 124990, r.randint(-(10**9), 10**9), 2**63 - 1, -(2**63)])
         alt, ust = TAMLAR[self.ad]
         return r.choice([alt, ust, 0, 1, r.randint(alt, ust)])
 
@@ -270,6 +291,8 @@ class Yalin:
             return "doğru" if x else "yanlış"
         if self.ad == "tam" and x == -(2**63):
             return "(-9223372036854775807 - 1)"
+        if self.ad == "para":
+            return f"({'(-9223372036854775807 - 1)' if x == -(2**63) else x} * 0.01<TL>)"
         return repr(x) if self.ad != "ondalık" or "e" not in repr(x) else repr(x).replace("e+", "e")
 
 
@@ -534,6 +557,8 @@ def agac(t, x):
         return ("yok",) if x is None else agac(t.t, x)
     if isinstance(t, Tarih):
         return ("metin", tarih_modeli.iso(x))
+    if isinstance(t, Yalin) and t.ad == "para":
+        return ("metin", para_yaz(x))
     if isinstance(t, Yalin):
         return ({"metin": "metin", "mantık": "mantık", "ondalık": "ondalık"}.get(t.ad, "tam"), x)
     if isinstance(t, Dizi):
@@ -619,6 +644,8 @@ def coz(t, a):
     if isinstance(t, Yalin):
         if t.ad in ("metin", "mantık"):
             return ister(a, t.ad, t.ad)
+        if t.ad == "para":
+            return tutar(ister(a, "metin", "tutar"))
         if t.ad == "ondalık":
             if a[0] == "tam" and -(2**53) - 1 <= a[1] <= 2**53:
                 return float(a[1])
@@ -702,7 +729,7 @@ YABANCI = [
 
 
 def yalin(r):
-    return Yalin(r.choice(list(TAMLAR) + ["ondalık", "mantık", "metin", "metin", "tam"]))
+    return Yalin(r.choice(list(TAMLAR) + ["ondalık", "mantık", "metin", "metin", "tam", "para", "para"]))
 
 
 def bilesik(r, tipler, d=0):
@@ -850,6 +877,8 @@ son
 def yazim(j, g=0, d=0):
     """Modelin JSON metni. Ondalığın yazımı Entobi'ninki (tam olan değer noktasız). `g`: girinti."""
     ic, dis = ("\n" + " " * (g * (d + 1)), "\n" + " " * (g * d)) if g and j else ("", "")
+    if isinstance(j, Tutar):
+        return str(j)
     if isinstance(j, SayiMetni):
         x = float(j)
         if abs(x) < 1e16 and x == int(x):
@@ -859,7 +888,7 @@ def yazim(j, g=0, d=0):
         return "{" + ",".join(ic + yazim(str(k)) + (": " if g else ":") + yazim(v, g, d + 1) for k, v in j.items()) + dis + "}"
     if isinstance(j, list):
         return "[" + ",".join(ic + yazim(y, g, d + 1) for y in j) + dis + "]"
-    return json.dumps(j, ensure_ascii=False)
+    return json.dumps(j, ensure_ascii=False).replace("\\b", "\\u0008").replace("\\f", "\\u000c")
 
 
 def boz(r, m):

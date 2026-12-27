@@ -183,7 +183,7 @@ fonksiyon yaz_<T>(değiştir x: T, y: T) -> T
 son
 '''
 
-TEMEL = ["tam", "ondalık", "metin", "mantık"]
+TEMEL = ["tam", "ondalık", "metin", "mantık", "para"]
 DAR = {"tam8": (-128, 127), "bayt": (0, 255), "tam16": (-2**15, 2**15 - 1), "doğal32": (0, 2**32 - 1), "doğal64": (0, 2**64 - 1)}
 CEVIR = {t: t[0].upper() + t[1:] for t in DAR}
 OZEL = ["Nokta", "Kap", "Renk", "Şekil", "Boşluk", "Baş"]
@@ -278,6 +278,8 @@ class U:
             return s.kesin(t, str(r.choice([u, v, 0, 1, 5, v // 2 + 1])))
         if t == "ondalık":
             return r.choice(["0.0", "1.5", "-2.25", "1e20"])
+        if t == "para":
+            return r.choice(["0<TL>", "12.50<TL>", "-0.05<TL>", "1000<TL>"])
         if t == "metin":
             return r.choice(['""', '"a"', '"çok uzun bir metin değeri"', '"12"', '"ş"'])
         if t == "mantık":
@@ -428,6 +430,7 @@ class U:
 
         if t == "tam":
             return [
+                lambda: f"{a('para')}.kuruş()",
                 lambda: f"({a('tam')} {r.choice('+-*/%')} {a('tam')})",
                 lambda: f"{a(('dizi', herhangi()))}.uzunluk()",
                 lambda: f"{a(('harita', 'metin', herhangi()))}.uzunluk()",
@@ -458,8 +461,20 @@ class U:
                 lambda: f"{a(w)}.{t}()",
                 lambda: f"{r.choice(['enBüyük', 'enKüçük'])}({a(t)}, {a(t)})",
             ] * 2
+        if t == "para":
+            return [
+                lambda: f"({a('para')} {r.choice('+-%')} {a('para')})",
+                lambda: f"({a('para')} * {a('tam')})",
+                lambda: f"{a('para')}.{r.choice(['çarp', 'böl'])}({a(r.choice(['ondalık', 'tam']))})",
+                lambda: f"{a('para')}.paylaştır({a('tam')} % 4 + 1)[0]",
+                lambda: f"{a(('dizi', 'para'))}.toplam()",
+                lambda: f"({a('metin')}.para() yakala _ => {a('para')})",
+                lambda: f"({a(('dizi', 'para'))}.enBüyük())",
+                lambda: f"{r.choice(['enBüyük', 'enKüçük'])}({a('para')}, {a('para')})",
+            ]
         if t == "ondalık":
             return [
+                lambda: f"({a('para')} / {a('para')})",
                 lambda: f"{a(r.choice(list(DAR)))}.ondalık()",
                 lambda: f"({a('ondalık')} {r.choice('+-*/')} {a('ondalık')})",
                 lambda: f"{a('Nokta')}.y",
@@ -626,7 +641,7 @@ class U:
             e = [f"{a}.ekle({i(u)})", f"{a}[0] = {i(u)}", f"{a}.araya(0, {i(u)})", f"{a}.ekleHepsi({i(t)})", f"{a}.ters()", f"{a} += {i(t)}",
                  f"{a}.temizle()", f"yaz(yaz_(değiştir {a}[0], {i(u)}))", f"yaz({a}.çıkar())", f"yaz({a}.sil(-1))",
                  f"{a}.sırala({s.isimsiz([('a', u), ('b', u)], 'mantık', 1)})", f"{a}.herBiri(fonksiyon(e: {s.yaz(u)})\n        yaz(e)\n    son)"]
-            if u in ("tam", "metin", "ondalık", *DAR):
+            if u in ("tam", "metin", "ondalık", "para", *DAR):
                 e += [f"{a}.sırala()", f"{a}[0] += {i(u)}"]
             if u in ("Nokta", "Sesli", "Şekil", "Baş"):
                 e += [f"{a}[-1].artır()"]

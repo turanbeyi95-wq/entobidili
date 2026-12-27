@@ -13,6 +13,10 @@ pub const ADIM_TERS: f64 = f64::from_bits(0x40445f306dc9c883);
 pub const LN2_H: f64 = f64::from_bits(0x3fe62e42fefa3800);
 pub const LN2_L: f64 = f64::from_bits(0x3d2ef35793c76730);
 pub const LN2_TERS: f64 = f64::from_bits(0x3ff71547652b82fe);
+// 1/ln 2'nin kalanı; 1/ln 10.
+pub const LN2_TERS_L: f64 = f64::from_bits(0x3c7777d0ffda0d24);
+pub const LN10_TERS: f64 = f64::from_bits(0x3fdbcb7b1526e50e);
+pub const LN10_TERS_L: f64 = f64::from_bits(0x3c695355baaafad3);
 // ln 2 / 64: ilk ikisi 36 bit.
 pub const LN2_64_1: f64 = f64::from_bits(0x3f862e42fefa0000);
 pub const LN2_64_2: f64 = f64::from_bits(0x3d1cf79abc9e0000);
@@ -139,4 +143,9 @@ pub static YARIM_PI: [u64; 10] = [
 pub static LN2: [u64; 10] = [
     0xe7b87620, 0x8baafa2b, 0x8a0d175b, 0x7298b62d, 0x40f34326, 0x3f2f6af,
     0xc9e3b398, 0xd1cf79ab, 0xb17217f7, 0x0,
+];
+/// ln 10, aynı düzen.
+pub static LN10: [u64; 10] = [
+    0x58bc0b5e, 0x7c0b5ca, 0xf187a08, 0x6977e43a, 0x8a3fb3e7, 0xb4c28a3,
+    0xa95b58ae, 0xaaa2b05b, 0x4d763776, 0x2,
 ];

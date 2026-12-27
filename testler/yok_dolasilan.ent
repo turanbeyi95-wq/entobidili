@@ -1,0 +1,11 @@
+fonksiyon f(n: tam) -> tam
+    değişken d: dizi<tam>? = [1, 2, 3]
+    değişken t = 0
+    her x d içinde
+        t += x
+        d = eğer t > n ise yok yoksa [9, 9] son
+    son
+    döndür t + (d ?? [100]).uzunluk()
+son
+yaz(f(2), f(100))
+//> 7 8

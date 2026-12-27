@@ -254,7 +254,7 @@ fn collect_assigns<'a>(b: &'a [S], out: &mut Vec<(LocalId, &'a E)>, loose: &mut 
                     collect_assigns(b, out, loose);
                 }
             }
-            S::While(_, b) | S::Loop(b) | S::Block(b) | S::ForRange { body: b, .. } | S::ForStr { body: b, .. } => {
+            S::While(_, b) | S::Loop(b, _) | S::Block(b) | S::ForRange { body: b, .. } | S::ForStr { body: b, .. } => {
                 collect_assigns(b, out, loose)
             }
             S::ForArray { var, body, .. } => {
@@ -320,7 +320,7 @@ fn returns<'a>(b: &'a [S], out: &mut Vec<&'a E>) {
                     returns(b, out);
                 }
             }
-            S::While(_, b) | S::Loop(b) | S::Block(b) => returns(b, out),
+            S::While(_, b) | S::Loop(b, _) | S::Block(b) => returns(b, out),
             S::ForRange { body, .. } | S::ForArray { body, .. } | S::ForMap { body, .. } | S::ForStr { body, .. } => returns(body, out),
             S::Match { arms, default, .. } => {
                 for (_, b) in arms {
@@ -485,7 +485,7 @@ impl Scan<'_> {
                 self.expr(c);
                 self.block(b);
             }
-            S::Loop(b) | S::Block(b) => self.block(b),
+            S::Loop(b, _) | S::Block(b) => self.block(b),
             S::ForRange { lo, hi, body, .. } => {
                 self.expr(lo);
                 self.expr(hi);

@@ -148,6 +148,8 @@ pub fn compose_turkish(base: char, mark: char) -> Option<char> {
         ('a', '\u{302}') => 'â',
         ('A', '\u{302}') => 'Â',
         ('i', '\u{302}') => 'î',
+        ('I', '\u{302}') => 'Î',
+        ('U', '\u{302}') => 'Û',
         ('u', '\u{302}') => 'û',
         _ => return None,
     })

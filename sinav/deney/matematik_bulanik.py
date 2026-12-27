@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""sin, cos, tan, log, üs: Entobi'nin sonucu doğru yuvarlanmış mı (hakem: MPFR, C arayüzüyle)?
+"""sin, cos, tan, log, üs ve `standart/matematik`in üstel, log2, log10, açı, arcsin, arccos, arctan, küpkök işlevleri: Entobi'nin sonucu doğru yuvarlanmış mı (hakem: MPFR, C arayüzüyle)?
 
 python3 sinav/deney/matematik_bulanik.py 200000 <tohum> [--yerel]
 
 Girdiler: rastgele bit dizilimi, gündelik aralıklar, π/2'nin katlarının ve 1'in komşuları, taşma ve normalaltı sınırı, üssün tam
-ortaya düşen (54 bitlik kesin sonuçlu) durumları, özel değerler. İşlev başına verilen sayıda girdi.
+ortaya düşen (54 bitlik kesin sonuçlu) durumları, bölümü normalaltında tam ortaya düşen noktalar, özel değerler. İşlev başına verilen sayıda girdi; işlevler IS=4 kolda.
 """
 import ctypes as C
 import math
@@ -14,11 +14,13 @@ import struct
 import subprocess
 import sys
 import tempfile
+from multiprocessing import Pool
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
 ENTOBI = os.environ.get("ENTOBI", str(KOK / "target/release/entobi"))
 PROGRAM = """// işlev x [y]
+kullan standart/matematik
 fonksiyon sayı(s: metin) -> ondalık fırlatır SayıHatası
     eğer s == "s" ise
         döndür 1e308 * 10.0
@@ -45,6 +47,22 @@ döngü
         r = tan(x)
     yoksa eğer p[0] == "log" ise
         r = log(x)
+    yoksa eğer p[0] == "üstel" ise
+        r = matematik.üstel(x)
+    yoksa eğer p[0] == "log2" ise
+        r = matematik.log2(x)
+    yoksa eğer p[0] == "log10" ise
+        r = matematik.log10(x)
+    yoksa eğer p[0] == "arcsin" ise
+        r = matematik.arcsin(x)
+    yoksa eğer p[0] == "arccos" ise
+        r = matematik.arccos(x)
+    yoksa eğer p[0] == "arctan" ise
+        r = matematik.arctan(x)
+    yoksa eğer p[0] == "küpkök" ise
+        r = matematik.küpkök(x)
+    yoksa eğer p[0] == "açı" ise
+        r = matematik.açı(dene sayı(p[2]), x)
     yoksa
         r = üs(x, dene sayı(p[2]))
     son
@@ -67,14 +85,17 @@ for v in (A, B, R):
     M.mpfr_init2(C.byref(v), C.c_long(53))
 M.mpfr_set_emin(C.c_long(-1073))
 M.mpfr_set_emax(C.c_long(1024))
-AD = {"sin": M.mpfr_sin, "cos": M.mpfr_cos, "tan": M.mpfr_tan, "log": M.mpfr_log}
+AD = {"sin": M.mpfr_sin, "cos": M.mpfr_cos, "tan": M.mpfr_tan, "log": M.mpfr_log, "üstel": M.mpfr_exp, "log2": M.mpfr_log2, "log10": M.mpfr_log10,
+      "arcsin": M.mpfr_asin, "arccos": M.mpfr_acos, "arctan": M.mpfr_atan, "küpkök": M.mpfr_cbrt}
+IKILI = {"üs": M.mpfr_pow, "açı": M.mpfr_atan2}
+ADLAR = ["sin", "cos", "tan", "log", "üs", "üstel", "log2", "log10", "açı", "arcsin", "arccos", "arctan", "küpkök"]
 
 
 def hakem(ad, x, y):
     M.mpfr_set_d(C.byref(A), x, 0)
-    if ad == "üs":
+    if ad in IKILI:
         M.mpfr_set_d(C.byref(B), y, 0)
-        t = M.mpfr_pow(C.byref(R), C.byref(A), C.byref(B), 0)
+        t = IKILI[ad](C.byref(R), C.byref(A), C.byref(B), 0)
     else:
         t = AD[ad](C.byref(R), C.byref(A), 0)
     M.mpfr_subnormalize(C.byref(R), t, 0)
@@ -156,7 +177,70 @@ def us_girdi(r):
     return x, r.choice([r.uniform(-20, 20), float(r.randint(-60, 60)), r.randint(-9, 9) / 4])
 
 
+def birim(r):
+    """-1 … 1: düz, uçlara ve sıfıra yakın, çizelge adımlarının sinüsü."""
+    z = r.random()
+    if z < 0.4:
+        x = r.uniform(0, 1)
+    elif z < 0.55:
+        x = 1 - math.ldexp(r.uniform(1, 2), -r.randint(2, 54))
+    elif z < 0.75:
+        x = math.ldexp(r.uniform(1, 2), -r.randint(1, 60))
+    elif z < 0.95:
+        x = min(1.0, komsu(r, math.sin(r.randint(0, 128) * math.pi / 256)))
+    else:
+        x = r.choice([1.0, 0.5, 0.25, 0.75, bitten(r.getrandbits(61))])
+    return -x if r.random() < 0.4 else x
+
+
+def isaret(r, x):
+    return -x if r.random() < 0.4 else x
+
+
+def nokta(r):
+    z = r.random()
+    if z < 0.1:
+        return r.choice(OZEL), r.choice(OZEL)
+    if z < 0.3:
+        y, x = r.uniform(0, 1), r.uniform(0, 1)
+    elif z < 0.45:
+        a, b = r.randint(0, 128) * math.pi / 256, r.choice([1, 1e-300, 1e300, 7])
+        y, x = komsu(r, math.sin(a) * b), komsu(r, math.cos(a) * b)
+    elif z < 0.6:
+        y, x = float(r.randint(0, 50)), float(r.randint(0, 50))
+    elif z < 0.7:
+        y, x = arti(r), arti(r)
+    elif z < 0.85:
+        # Üs farkı dalların sınırında.
+        e = r.randint(-900, 900)
+        y, x = math.ldexp(r.uniform(1, 2), e), math.ldexp(r.uniform(1, 2), e + r.choice([-1, 1]) * r.randint(25, 66))
+    else:
+        # y/x = k · 2^-1075: normalaltında çoğu tam ortada (k tek).
+        k, b = r.randint(1, 1 << r.randint(1, 30)), r.randint(1, 1 << r.randint(1, 22))
+        e = r.randint(0, 1000)
+        y, x = math.ldexp(float(k * b), e - 1075), math.ldexp(float(b), e)
+    return isaret(r, y), isaret(r, x)
+
+
 def uret(ad, n, r):
+    if ad == "açı":
+        ilk = [(y, x) for y in OZEL for x in OZEL]
+        return ilk + [nokta(r) for _ in range(n)]
+    if ad in ("arcsin", "arccos"):
+        return [(0.0, None), (-0.0, None), (1.0, None), (-1.0, None)] + [(birim(r), None) for _ in range(n)]
+    if ad == "arctan":
+        return [(x, None) for x in OZEL] + [(r.choice([birim(r), aci(r), isaret(r, arti(r))]), None) for _ in range(n)]
+    if ad == "küpkök":
+        kup = [float(k**3) for k in range(1, 400)]
+        return [(x, None) for x in OZEL + kup] + [(isaret(r, arti(r)), None) for _ in range(n)]
+    if ad == "üstel":
+        return [(x, None) for x in OZEL + [710.0, 709.782712893384, 709.7827128933841, -745.1332191019411, -745.1332191019412, -746.0, -746.5, -800.0, -1e300]] + [
+            (r.choice([r.uniform(-746, 710), r.uniform(-746, -707), r.uniform(-2, 2), isaret(r, math.ldexp(r.uniform(1, 2), -r.randint(1, 60)))]), None)
+            for _ in range(n)
+        ]
+    if ad in ("log2", "log10"):
+        kesin = [math.ldexp(1.0, k) for k in range(-1074, 1024, 7)] + [float(10**k) for k in range(23)]
+        return [(x, None) for x in kesin] + [(arti(r), None) for _ in range(n)]
     if ad == "üs":
         ilk = [(x, y) for x in OZEL for y in OZEL]
         return (ilk + [us_girdi(r) for _ in range(n)])[: max(n, len(ilk))]
@@ -173,10 +257,27 @@ def oku(s):
     return {"sonsuz": math.inf, "-sonsuz": -math.inf}[s] if "sonsuz" in s else math.nan if "Sayı" in s else float(s)
 
 
+def dene(is_):
+    ad, n, tohum, komut = is_
+    g = uret(ad, n, random.Random(f"{tohum} {ad}"))
+    girdi = "".join(f"{ad} {yazi(x)}" + ("" if y is None else f" {yazi(y)}") + "\n" for x, y in g)
+    c = subprocess.run(komut, input=girdi, capture_output=True, text=True)
+    sat = c.stdout.split("\n")[:-1]
+    if c.returncode or len(sat) != len(g):
+        return 1, f"{ad} çıkış {c.returncode} {len(sat)} {len(g)} {c.stderr[:600]}"
+    fark, out = 0, []
+    for (x, y), s in zip(g, sat):
+        b, e = hakem(ad, x, y), oku(s)
+        if bite(b) != bite(e) and not (math.isnan(b) and math.isnan(e)):
+            fark += 1
+            if fark <= 4:
+                out.append(f"  {ad}({x!r}{'' if y is None else f', {y!r}'}) = {s}, doğrusu {b!r}")
+    return fark, "\n".join(out + [f"{ad}: {len(g)} girdi, fark {fark}"])
+
+
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     n, tohum = int(a[0]), int(a[1])
-    r = random.Random(tohum)
     with tempfile.TemporaryDirectory() as d:
         kaynak = Path(d) / "m.ent"
         kaynak.write_text(PROGRAM)
@@ -185,25 +286,12 @@ def main():
             subprocess.run([ENTOBI, "derle", str(kaynak), "-o", d + "/m"], check=True)
             komut = [d + "/m"]
         kotu = 0
-        for ad in ["sin", "cos", "tan", "log", "üs"]:
-            g = [(x, y) for x, y in uret(ad, n, r)]
-            girdi = "".join(f"{ad} {yazi(x)}" + ("" if y is None else f" {yazi(y)}") + "\n" for x, y in g)
-            c = subprocess.run(komut, input=girdi, capture_output=True, text=True)
-            sat = c.stdout.split("\n")[:-1]
-            if c.returncode or len(sat) != len(g):
-                print(ad, "çıkış", c.returncode, len(sat), len(g), c.stderr[:600])
-                kotu += 1
-                continue
-            fark = 0
-            for (x, y), s in zip(g, sat):
-                b, e = hakem(ad, x, y), oku(s)
-                if bite(b) != bite(e) and not (math.isnan(b) and math.isnan(e)):
-                    fark += 1
-                    if fark <= 4:
-                        print(f"  {ad}({x!r}{'' if y is None else f', {y!r}'}) = {s}, doğrusu {b!r}")
-            print(f"{ad}: {len(g)} girdi, fark {fark}")
-            kotu += fark
+        with Pool(int(os.environ.get("IS", "4"))) as p:
+            for fark, yazi_ in p.imap(dene, [(ad, n, tohum, komut) for ad in a[2:] or ADLAR]):
+                print(yazi_, flush=True)
+                kotu += fark
     sys.exit(kotu > 0)
 
 
-main()
+if __name__ == "__main__":
+    main()

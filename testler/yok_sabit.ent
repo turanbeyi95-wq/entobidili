@@ -1,0 +1,14 @@
+// `sabit`, daraltılmış olsa da değiştirilemez (öneri 039'dan önce sessizce değişiyordu).
+fonksiyon f(p: tam?)
+    sabit z: tam? = 3
+    eğer z != yok ise
+        z = 4
+    son
+    eğer p != yok ise
+        p = 5
+    son
+son
+f(1)
+//! hata: yok_sabit.ent:5:9
+//! hata: yok_sabit.ent:8:9
+//! hata sayısı: 2

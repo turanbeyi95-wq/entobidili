@@ -1,0 +1,3 @@
+// Yinelenen anahtarın ilk değeri sessizce silinirdi (öneri 031).
+yaz(["a": 1, "b": 2, "a": 3])
+//! hata: haritada aynı anahtar iki kez yazılmış

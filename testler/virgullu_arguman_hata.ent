@@ -1,0 +1,6 @@
+yaz(karekök(2,5))
+yaz(üs(4.0, 2,5))
+//! hata: 'karekök' 1 argüman alır, 2 verildi
+//! hata: 'üs' 2 argüman alır, 3 verildi
+//! hata: öneri: ondalık sayı virgülle değil noktayla yazılır (3.14)
+//! hata: öneri: ondalık sayı virgülle değil noktayla yazılır (3.14)

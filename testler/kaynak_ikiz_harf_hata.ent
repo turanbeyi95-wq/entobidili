@@ -1,0 +1,5 @@
+// İlk ad Latin a, ikincisi Kiril а.
+değişken a = 1
+değişken а = 2
+yaz(a)
+//! hata: Kiril harfi; Latin 'a' ile aynı görünür

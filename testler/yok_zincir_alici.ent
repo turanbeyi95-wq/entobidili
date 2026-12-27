@@ -1,0 +1,22 @@
+// `yer?.yöntem()` yerin içini değiştirir: yer bilinir kalır (öneri 039).
+yapı A
+    m: tam
+    l: dizi<tam>?
+    fonksiyon art(değiştir öz, n: tam)
+        öz.m += n
+        öz.l?.ekle(n)
+    son
+son
+fonksiyon b(değiştir a: A?) -> tam
+    a = yok
+    döndür 1
+son
+fonksiyon f(değiştir a: A?, değiştir d: dizi<A?>, i: tam) -> tam
+    a?.art(2)
+    d[i + 1]?.art(a?.m ?? 5)
+    döndür 0
+son
+değişken x: A? = A(1, [2])
+değişken d: dizi<A?> = [A(1, [2]), A(3, [4])]
+yaz(f(değiştir x, değiştir d, 0), x, d)
+//> 0 A(m: 3, l: [2, 2]) [A(m: 1, l: [2]), A(m: 6, l: [4, 3])]

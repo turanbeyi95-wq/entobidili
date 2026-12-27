@@ -228,7 +228,6 @@ pub enum Rt {
     // ---- dizi yöntemleri (`dizi.rs`): öğe tipi ya da öğenin sözcük sayısı ----
     IndexOf(Ty),
     Sum(Ty),
-    SumFloat,
     Flip(Ty),
     /// Öğe boyu (bayt).
     Gap(u32),
@@ -275,9 +274,18 @@ impl Lower<'_> {
     /// Tipin bu denemede desteklenmeyen parçası.
     pub fn unsupported(&self, t: &Ty, inline: &mut Vec<StructId>, seen: &mut Vec<Ty>) -> Option<&'static str> {
         match t {
-            Ty::Int | Ty::Num(_) | Ty::Bits(..) | Ty::Device(_) | Ty::Float | Ty::Bool | Ty::Str | Ty::Nil | Ty::Never | Ty::Func(_) => {
-                None
-            }
+            Ty::Int
+            | Ty::Num(_)
+            | Ty::Money
+            | Ty::Bits(..)
+            | Ty::Device(_)
+            | Ty::Float
+            | Ty::Unit(_)
+            | Ty::Bool
+            | Ty::Str
+            | Ty::Nil
+            | Ty::Never
+            | Ty::Func(_) => None,
             Ty::Array(x, _) => self.unsupported(x, &mut Vec::new(), seen),
             Ty::Struct(s) => {
                 if inline.contains(s) {
@@ -336,20 +344,23 @@ impl Lower<'_> {
         }
     }
 
-    /// Dizi öğesinin boyu (bayt): dar sayılar sıkışık durur, ötekiler 8'in katıdır.
-    pub fn size(&self, t: &Ty) -> i64 {
+    /// Dizide sıkışık duran öğenin genişliği: dar sayılar ve `mantık` (bir bayt).
+    fn dense(t: &Ty) -> Option<Num> {
         match t {
-            Ty::Num(n) | Ty::Bits(_, n) => n.bits() as i64 / 8,
-            _ => 8 * self.words(t) as i64,
+            Ty::Num(n) | Ty::Bits(_, n) if n.bits() < 64 => Some(*n),
+            Ty::Bool => Some(Num::U8),
+            _ => None,
         }
+    }
+
+    /// Dizi öğesinin boyu (bayt): sıkışık duranlar dışında 8'in katıdır.
+    pub fn size(&self, t: &Ty) -> i64 {
+        Self::dense(t).map_or(8 * self.words(t) as i64, |n| n.bits() as i64 / 8)
     }
 
     /// Dizi tamponunda `b + o` adresindeki `t` öğesi.
     pub fn cell(&self, t: &Ty, b: V, o: i32) -> Loc {
-        match t {
-            Ty::Num(n) | Ty::Bits(_, n) if n.bits() < 64 => Loc::Small(b, o, *n),
-            _ => Loc::Mem(b, o),
-        }
+        Self::dense(t).map_or(Loc::Mem(b, o), |n| Loc::Small(b, o, n))
     }
 
     /// `n` öğeyi topluca kopyalar.
@@ -397,7 +408,7 @@ impl Lower<'_> {
     /// Ondalık sözcüklerin uzaklıkları.
     fn float_words(&self, t: &Ty, at: u32, out: &mut Vec<u32>) {
         match t {
-            Ty::Float => out.push(at),
+            Ty::Float | Ty::Unit(_) => out.push(at),
             Ty::Optional(x) if !self.on_heap(t) => self.float_words(x, at + self.opt_off(x), out),
             Ty::Struct(s) => {
                 let mut at = at;
@@ -414,7 +425,7 @@ impl Lower<'_> {
 
     pub fn load_ty(&mut self, l: Loc, t: &Ty) -> V {
         match l {
-            Loc::Mem(b, o) if *t == Ty::Float => {
+            Loc::Mem(b, o) if t.is_float() => {
                 let d = self.tmp_of(t);
                 self.put(Op::Load(d, b, o));
                 V::R(d)
@@ -577,15 +588,21 @@ impl Lower<'_> {
     // ---- bölgeler ----
 
     fn region(&mut self, t: &Ty) -> Loc {
+        let l = self.bare_region(t);
+        if !self.handles(t).is_empty() {
+            self.owned.push((l, t.clone()));
+        }
+        l
+    }
+
+    /// Sahibi olmayan bölge: sıfırlanmaz, bırakılmaz.
+    fn bare_region(&mut self, t: &Ty) -> Loc {
         let l = Loc::Frame(FIX + self.f.fixed);
         let mut fs = Vec::new();
         self.float_words(t, self.f.fixed, &mut fs);
         self.f.floats.extend(fs.into_iter().map(|w| FIX + w));
         self.f.regions.push((self.f.fixed, self.words(t)));
         self.f.fixed += self.words(t);
-        if !self.handles(t).is_empty() {
-            self.owned.push((l, t.clone()));
-        }
         l
     }
 
@@ -937,6 +954,50 @@ impl Lower<'_> {
         self.put_val(&v.ty, d, x);
     }
 
+    /// `sabit y = tablo[k]`: yalnız okunan yerel, kaynağı değişmiyorsa kopyalanmaz; adı kaynağın yeridir (`erisim::Lends`).
+    pub fn lend(&mut self, id: LocalId, e: &E, rest: &[S]) -> bool {
+        // Küçük, belleği olmayan değer kopyayla yazmaçta kalır; o daha hızlıdır.
+        if self.scalar(&e.ty) && e.ty != Ty::Str || self.handles(&e.ty).is_empty() && self.words(&e.ty) <= 8 {
+            return false;
+        }
+        // `h.al(k)`: `T?` kapta durmaz, dış sözcükleri yerelin kendi bölgesinde kurulur.
+        let got = crate::erisim::got_from(e);
+        let steady = match got {
+            Some((x, k)) => !self.on_heap(&e.ty) && !self.later_writes(x, &[k]) && self.steady(x) && self.check_ty(&e.ty, e.span),
+            None => self.steady(e),
+        };
+        if !steady || !self.lends.lend(self.c, &self.gwrites, id, e, rest) {
+            return false;
+        }
+        if let Some((x, k)) = got {
+            let l = self.bare_region(&e.ty);
+            self.view_into(x, k, &e.ty, l);
+            self.places.insert(id, l);
+            return true;
+        }
+        match self.read(e) {
+            l @ Loc::Frame(_) => self.places.insert(id, l),
+            l => {
+                let a = self.addr(l);
+                self.put(Op::Mov(id, a));
+                self.places.insert(id, Loc::Mem(V::R(id), 0))
+            }
+        };
+        true
+    }
+
+    /// Okununca geçici bölgeye değil kaynağın kendisine varan yer mi? Kopyasız değerin parçası, o kapanınca gideceği için sayılmaz.
+    fn steady(&mut self, e: &E) -> bool {
+        self.check_ty(&e.ty, e.span)
+            && !self.c.is_unique(&e.ty)
+            && match &e.kind {
+                EK::Local(_) | EK::Global(_) => true,
+                EK::Field(x, _) | EK::Unwrap(x) => self.steady(x),
+                EK::Index(x, i, IndexKind::Array | IndexKind::Map) => !self.later_writes(x, &[i]) && self.steady(x),
+                _ => false,
+            }
+    }
+
     /// Yerele atama (`Let` de: döngüde önceki turun değeri bırakılır).
     pub fn set_local(&mut self, id: LocalId, e: &E, fresh: bool) {
         if !self.check_ty(&e.ty, e.span) {
@@ -1116,6 +1177,7 @@ impl Lower<'_> {
         // Kendi bölgesi olan yerel taşınır; ödünç parametre ve döngü değişkeni kopyalanır.
         if let EK::Local(id) = e.kind
             && let Some(l @ Loc::Frame(_)) = self.places.get(&id).copied()
+            && !self.lends.is_lent(id)
         {
             return self.shift(&e.ty, dst, l);
         }
@@ -1235,7 +1297,7 @@ impl Lower<'_> {
         let (ok, bad) = (part(0), part(1));
         let bad = (!self.scalar(&bad)).then(|| self.temp(&bad));
         if self.plain(&ok) {
-            if ok == Ty::Float {
+            if ok.is_float() {
                 self.f.floats.insert(val);
             }
             return Dest::Split(val, None, bad);
@@ -1350,7 +1412,7 @@ impl Lower<'_> {
         if let Some(i) = index {
             self.put(Op::Mov(i, V::K(-1)));
         }
-        if **x == Ty::Float {
+        if x.is_float() {
             self.f.floats.insert(var);
         }
         if !self.scalar(x) {
@@ -1407,7 +1469,7 @@ impl Lower<'_> {
                 let r = self.rt(Rt::StrEq, vec![x, y]);
                 self.put(Op::Br(Cc::E, r, V::K(0), no));
             }
-            Ty::Float => {
+            Ty::Float | Ty::Unit(_) => {
                 let (x, y) = (self.load_ty(a, t), self.load_ty(b, t));
                 self.put(Op::FBr(FCc::Eq, x, y, false, no));
             }
@@ -1573,7 +1635,6 @@ impl Lower<'_> {
             Rt::Trace(_) => ("_iz.ekle".into(), 2),
             Rt::TraceText(_) => ("_iz.metin".into(), 1),
             Rt::Sum(t) => (format!("_toplam.tam.{}", self.size(t)), 2),
-            Rt::SumFloat => ("_toplam.ondalık".into(), 2),
             Rt::Flip(t) => (format!("_ters.dizi.{}", self.size(t)), 2),
             Rt::Gap(w) => (format!("_araya.dizi.{w}"), 2),
             Rt::Iota => ("_aralık.dizi".into(), 2),
@@ -1710,7 +1771,6 @@ impl Lower<'_> {
             Rt::Trace(keep) => self.trace_body(*keep, a, b),
             Rt::TraceText(full) => self.trace_text_body(*full, a),
             Rt::Sum(t) => self.sum_body(t, a, b),
-            Rt::SumFloat => self.sum_float_body(a, b),
             Rt::Flip(t) => self.flip_body(t, a, b),
             Rt::Gap(w) => self.gap_body(*w, a, b),
             Rt::Iota => self.iota_body(a, b),

@@ -226,6 +226,7 @@ impl Checker {
 
     /// `d.uzunluk()`, `d.boşMu()`, `d.dizi()`.
     pub(crate) fn slice_method(&mut self, o: E, name: &Name, args: &[Arg], sp: Span) -> E {
+        self.mark(&name.text, name.span, crate::notlar::To::Native(Some("dizi".into()), name.text.clone()));
         let (arr, st, ln) = self.slice_parts(o);
         let what = name.text.as_str();
         if matches!(what, "uzunluk" | "boşMu" | "dizi") {

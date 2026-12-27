@@ -94,8 +94,8 @@ fonksiyon üçKat(x: tam) -> tam
 son
 """
 
-ES, AN, SI, AK, YE, KO = "Eşitlenebilir", "Anahtar", "Sıralanabilir", "Aktarılabilir", "Yerleşimli", "Konuşan"
-VERIR = {AN: {ES}, SI: {ES}, YE: {ES}}
+ES, AN, SI, SA, AK, YE, KO = "Eşitlenebilir", "Anahtar", "Sıralanabilir", "Sayı", "Aktarılabilir", "Yerleşimli", "Konuşan"
+VERIR = {AN: {ES}, SI: {ES}, SA: {ES, SI}, YE: {ES}}
 
 
 def acik(k):
@@ -105,10 +105,11 @@ def acik(k):
 
 # tip → (iki ayrı değer, uyduğu kısıtlar)
 TIPLER = {
-    "tam": (["3", "-7"], {ES, AN, SI, AK, YE}),
-    "bayt": (["200", "0"], {ES, AN, SI, AK, YE}),
-    "doğal64": (["18446744073709551615", "1"], {ES, AN, SI, AK, YE}),
-    "ondalık": (["1.5", "-0.25"], {ES, SI, AK}),
+    "tam": (["3", "-7"], {ES, AN, SI, SA, AK, YE}),
+    "bayt": (["200", "0"], {ES, AN, SI, SA, AK, YE}),
+    "doğal64": (["18446744073709551615", "1"], {ES, AN, SI, SA, AK, YE}),
+    "ondalık": (["1.5", "-0.25"], {ES, SI, SA, AK}),
+    "para": (["12.50<TL>", "-3<TL>"], {ES, AN, SI, AK}),
     "metin": (['"çığ"', '"a"'], {ES, AN, SI, AK}),
     "mantık": (["doğru", "yanlış"], {ES, AN, AK}),
     "Nokta": (["Nokta(1, 2)", "Nokta(1, 3)"], {ES, AK}),
@@ -154,10 +155,16 @@ class Govde:
 
     def deyim(s, d=2):
         r, t = s.r, s.t
-        k = r.randrange(27)
+        k = r.randrange(29)
         v = s.ad()
         if k == 0:
             s.yaz(f's += "{{{t()}}} "')
+        elif k == 27:
+            s.gerek.add(SA)
+            s.yaz(f's += "{{{t()}.ondalık() * 0.5}} "')
+        elif k == 28:
+            s.gerek.add(SA)
+            s.yaz(f's += "{{[{t()}, {t()}].{r.choice(["enBüyük", "enKüçük", "ortalama"])}()}} "')
         elif k == 1:
             s.gerek.add(ES)
             s.yaz(f's += "{{{t()} {r.choice(["==", "!="])} {t()}}} "')
@@ -302,7 +309,7 @@ def sina(tohum):
             g.deyim()
         gerek = en_az(g.gerek)
         yazili = set(gerek)
-        for x in (ES, AN, SI, AK, YE, KO):
+        for x in (ES, AN, SI, SA, AK, YE, KO):
             if r.random() < 0.06:
                 yazili.add(x)
         cikan = {x for x in gerek if r.random() < 0.12}

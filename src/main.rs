@@ -22,6 +22,7 @@ Kullanım:
                                        --denetle: biçimsizse hata kodu döner)
   entobi düzelt <dosya.ent>            tanıların makine düzeltmelerini dosyalara uygular
                                        (dosya ve kullandığı proje dosyaları)
+  entobi sunucu                        düzenleyicilerin dil sunucusu (LSP); düzenleyici başlatır
   entobi                               etkileşimli kabuğu açar
   entobi sürüm                         sürümü gösterir
   entobi yardım                        bu metni gösterir
@@ -59,6 +60,7 @@ fn real_main() -> i32 {
     let color = color && entobi::windows::enable_color();
     let code = match args.first().map(|s| s.as_str()) {
         None => repl(color),
+        Some("sunucu") => entobi::sunucu::main(&args[1..]),
         Some("çalıştır" | "calistir") => match args.get(1) {
             Some(f) => surucu::run_file(Path::new(f), raw[2..].to_vec(), color),
             None => usage("çalıştırılacak dosyayı yazın: entobi çalıştır program.ent"),
@@ -219,7 +221,7 @@ fn disassemble(path: &Path, color: bool) -> i32 {
 }
 
 fn test_cmd(path: &Path, color: bool) -> i32 {
-    if !path.exists() {
+    if !path.exists() && surucu::standard_name(path).is_none() {
         eprintln!("hata: '{}' bulunamadı", path.display());
         return 2;
     }

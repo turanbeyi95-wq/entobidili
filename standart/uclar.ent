@@ -1,0 +1,82 @@
+// Sayı dizilerinin en büyüğü, en küçüğü, `doğal64` ortalaması (öneri 027). Giriş modülünün parçasıdır; yalnız `d.enBüyük()`
+// gibi bir çağrı geçen programa yüklenir (surucu.rs `PARTS`).
+
+// d.enBüyük(), d.enKüçük(): iki sayılı `enBüyük` ile aynı kural (`SayıDeğil` yok sayılır, -0.0 < 0.0).
+fonksiyon _enBüyüğü<T: Sıralanabilir>(d: dizi<T>) -> T
+    eğer d.boşMu() ise
+        panik("boş dizinin en büyüğü yok")
+    son
+    değişken r = d[0]
+    her x d içinde
+        eğer x > r ise
+            r = x
+        son
+    son
+    döndür r
+son
+
+fonksiyon _enKüçüğü<T: Sıralanabilir>(d: dizi<T>) -> T
+    eğer d.boşMu() ise
+        panik("boş dizinin en küçüğü yok")
+    son
+    değişken r = d[0]
+    her x d içinde
+        eğer x < r ise
+            r = x
+        son
+    son
+    döndür r
+son
+
+fonksiyon _enBüyüğüOndalık(d: dizi<ondalık>) -> ondalık
+    eğer d.boşMu() ise
+        panik("boş dizinin en büyüğü yok")
+    son
+    değişken r = d[0]
+    her x d içinde
+        r = enBüyük(r, x)
+    son
+    döndür r
+son
+
+fonksiyon _enKüçüğüOndalık(d: dizi<ondalık>) -> ondalık
+    eğer d.boşMu() ise
+        panik("boş dizinin en küçüğü yok")
+    son
+    değişken r = d[0]
+    her x d içinde
+        r = enKüçük(r, x)
+    son
+    döndür r
+son
+
+// Her sayı ondalığa aynen sığan iki parçada; toplam taşmaz.
+fonksiyon _ortalamaDoğal(d: dizi<doğal64>) -> ondalık
+    eğer d.boşMu() ise
+        panik("boş dizinin ortalaması yok")
+    son
+    değişken p: dizi<ondalık> = []
+    her x d içinde
+        p.ekle((x >> 32).tam() * 4294967296.0)
+        p.ekle((x & 0xffff_ffff).tam())
+    son
+    döndür toplamBölü(p, d.uzunluk())
+son
+
+// Göreli yakınlık (öneri 033). Sonsuz yalnız kendine, SayıDeğil hiçbir şeye yakındır.
+fonksiyon _yakınMı(a: ondalık, b: ondalık, pay: ondalık) -> mantık
+    eğer değil (pay >= 0.0) ise
+        panik("yakınMı: pay eksi olamaz: {pay}")
+    son
+    sabit büyük = enBüyük(a.mutlak(), b.mutlak())
+    eğer büyük - büyük != 0.0 ise
+        // Sonsuz ya da SayıDeğil.
+        döndür a == b
+    son
+    sabit fark = (a - b).mutlak()
+    eğer fark - fark != 0.0 ise
+        // Fark taştı; yarıları taşmaz.
+        döndür (a * 0.5 - b * 0.5).mutlak() <= pay * (büyük * 0.5)
+    son
+    döndür fark <= pay * büyük
+son

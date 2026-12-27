@@ -4,8 +4,10 @@
 //! bağımsız), kısa diziler ekleyerek; `metin` kararlı birleştirmeyle, zaten sıralı parçalar karşılaştırılmadan geçer.
 
 use super::ara::{Bin, Bit, Cc, FBin, Lower, Op, Piece, V};
-use super::deger::{Loc, Rt, Val};
+use super::deger::{FIX, Loc, Rt, Val};
+use super::ondalik::num;
 use crate::kutuphane::imzalar::Native;
+use crate::matematik::Sub;
 use crate::tip::*;
 
 /// Bu boya kadar ekleyerek sıralama.
@@ -75,7 +77,35 @@ impl Lower<'_> {
             Native::DiziToplamOnd => {
                 let l = self.read(&args[0]);
                 let (p, len) = (self.load(l), self.load(l.at(1)));
-                self.rt(Rt::SumFloat, vec![p, len])
+                self.rt(Rt::Math(Sub::Sum), vec![p, len, V::K(1)])
+            }
+            Native::DiziOrtalama => {
+                let l = self.read(&args[0]);
+                let (p, len) = (self.load(l), self.load(l.at(1)));
+                let (k, line) = (self.str("boş dizinin ortalaması yok"), self.line(e.span));
+                self.put(Op::PanicIf(Cc::E, len, V::K(0), vec![Piece::Lit(k)], line));
+                if x.is_float() {
+                    return Some(self.rt(Rt::Math(Sub::Sum), vec![p, len, len]));
+                }
+                // Kesin toplam (s + w · 2^64) ondalığa aynen sığan üç parçada.
+                let (s, w) = self.rt2(Rt::Sum(x), vec![p, len]);
+                let (r, at) = (self.f.fixed, self.tmp());
+                self.f.regions.push((r, 3));
+                self.f.fixed += 3;
+                self.put(Op::Addr(at, FIX + r));
+                let (hi, lo) = (self.bit(Bit::Sar, s, V::K(32)), self.bit(Bit::And, s, V::K(0xffff_ffff)));
+                for (i, (v, k)) in [(w, 64), (hi, 32), (lo, 0)].into_iter().enumerate() {
+                    let f = self.int_to_float(v);
+                    let d = self.tmp_of(&Ty::Float);
+                    self.put(Op::FBin(FBin::Mul, d, f, num(2f64.powi(k))));
+                    self.put(Op::Store(V::R(at), 8 * i as i32, V::R(d)));
+                }
+                self.rt(Rt::Math(Sub::Sum), vec![V::R(at), V::K(3), len])
+            }
+            Native::ToplamBolu => {
+                let (l, d) = (self.read(&args[0]), self.expr(&args[1]));
+                let (p, len) = (self.load(l), self.load(l.at(1)));
+                self.rt(Rt::Math(Sub::Sum), vec![p, len, d])
             }
             Native::DiziSirala => {
                 let (l, _) = self.target(&args[0], &[], |_| ());
@@ -84,7 +114,7 @@ impl Lower<'_> {
                     Ty::Str => Rt::SortText,
                     Ty::Num(Num::U64) => Rt::SortNat,
                     Ty::Num(n) => Rt::SortSmall(n),
-                    _ => Rt::Sort(x == Ty::Float),
+                    _ => Rt::Sort(x.is_float()),
                 };
                 self.rt(k, vec![p, len]);
                 V::K(0)
@@ -476,33 +506,29 @@ impl Lower<'_> {
     }
 
     /// Toplam ve taşma işareti.
-    pub fn sum_body(&mut self, t: &Ty, p: V, n: V) {
-        let (s, bad) = (self.tmp(), self.label());
+    pub fn sum_body(&mut self, ty: &Ty, p: V, n: V) {
+        // Gerçek toplam s + w · 2^64: taşma w'yi bir artırır ya da azaltır, sonuç ancak w = 0 ise sığar.
+        let (s, w, t) = (self.tmp(), self.tmp(), self.tmp());
+        let (over, under, ok) = (self.label(), self.label(), self.label());
         self.put(Op::Mov(s, V::K(0)));
-        self.each_cell(t, p, n, |g, at| {
-            let (x, neg, ok) = (g.load(at), g.label(), g.label());
-            let t = g.calc(Bin::Add, V::R(s), x);
+        self.put(Op::Mov(w, V::K(0)));
+        self.each_cell(ty, p, n, |g, at| {
+            let (x, neg) = (g.load(at), g.label());
+            g.put(Op::Wrap(Bin::Add, t, V::R(s), x));
             g.put(Op::Br(Cc::Lt, x, V::K(0), neg));
-            g.put(Op::Br(Cc::Lt, t, V::R(s), bad));
+            g.put(Op::Br(Cc::Lt, V::R(t), V::R(s), over));
             g.put(Op::Jmp(ok));
             g.put(Op::Label(neg));
-            g.put(Op::Br(Cc::Gt, t, V::R(s), bad));
+            g.put(Op::Br(Cc::Gt, V::R(t), V::R(s), under));
             g.put(Op::Label(ok));
-            g.put(Op::Mov(s, t));
+            g.put(Op::Mov(s, V::R(t)));
         });
-        self.put(Op::Ret(V::R(s), V::K(0)));
-        self.put(Op::Label(bad));
-        self.put(Op::Ret(V::K(0), V::K(1)));
-    }
-
-    pub fn sum_float_body(&mut self, p: V, n: V) {
-        let s = self.tmp_of(&Ty::Float);
-        self.put(Op::Mov(s, V::K(0)));
-        self.each_word(p, n, |g, at| {
-            let x = g.load_ty(Loc::Mem(at, 0), &Ty::Float);
-            g.put(Op::FBin(FBin::Add, s, V::R(s), x));
-        });
-        self.put(Op::Ret(V::R(s), V::K(0)));
+        self.put(Op::Ret(V::R(s), V::R(w)));
+        for (l, b) in [(over, Bin::Add), (under, Bin::Sub)] {
+            self.put(Op::Label(l));
+            self.put(Op::Wrap(b, w, V::R(w), V::K(1)));
+            self.put(Op::Jmp(ok));
+        }
     }
 
     /// Öğeleri ters çevirir.

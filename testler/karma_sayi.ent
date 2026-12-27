@@ -1,0 +1,24 @@
+// Öneri 025: karşılaştırma kesin, hesap yuvarlar, saklama ancak değer değişmiyorsa.
+sabit n = 9007199254740993
+sabit x = 9007199254740992.0
+yaz(n == x, n != x, n > x, n >= x, n < x, n <= x)
+yaz(x == n, x < n, 9007199254740993 == 9007199254740992.0)
+sabit enb = 9223372036854775807
+yaz(enb < 9223372036854775808.0, enb == 9223372036854775808.0, enb >= 1.0e300)
+sabit sd = 0.0 / 0.0
+yaz(n == sd, n != sd, n < sd, n >= sd, sd <= n)
+eğer değil (n == x) ve n > 0.5 ise yaz("kesin") son
+yaz(n / 2.0, n + 0.0, n.ondalık())
+sabit k = 9007199254740994
+değişken s: ondalık = k
+yaz(s == k, s)
+fonksiyon al(y: ondalık) -> ondalık döndür y son
+yaz(al(3))
+//> yanlış doğru doğru doğru yanlış yanlış
+//> yanlış doğru yanlış
+//> doğru yanlış yanlış
+//> yanlış doğru yanlış yanlış yanlış
+//> kesin
+//> 4503599627370496.0 9007199254740992.0 9007199254740992.0
+//> doğru 9007199254740994.0
+//> 3.0

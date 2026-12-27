@@ -1,0 +1,98 @@
+// `standart/sayısal` (öneri 035). Geniş sınaması: sinav/deney/sayisal_bulanik.py.
+kullan standart/sayısal
+
+fonksiyon göster(ad: metin, r: Sonuç<ondalık, sayısal.SayısalHata>)
+    eşle r
+        Tamam(x) => yaz(ad, x.biçimle(9))
+        Hatalı(h) => yaz(ad, h.mesaj())
+    son
+son
+
+// Kök: x²=2'nin iki yanındaki ondalıklardan biri.
+sabit k = dene sayısal.kök((x) => x * x - 2.0, 0.0, 2.0)
+yaz(k == 1.414213562373095 veya k == 1.4142135623730951)
+yaz(dene sayısal.kök((x) => x - 3.0, 3.0, 5.0), dene sayısal.kök((x) => x - 3.0, 5.0, 3.0))
+yaz(dene sayısal.kök((x) => x - 1.0e-300, 0.0, 1.0e300))
+göster("kosinüs", sayısal.kök((x) => cos(x) - x, 0.0, 1.0))
+göster("1/x", sayısal.kök((x) => 1.0 / x, -1.0, 1.0))
+göster("aynı işaret", sayısal.kök((x) => x * x + 1.0, 0.0, 3.0))
+göster("tanımsız", sayısal.kök((x) => (x - 1.0) / (x - 1.0) * x, -1.0, 1.0))
+yaz((sayısal.kök((x) => tan(x), 1.0, 2.0) yakala _ => -1.0))
+//> doğru
+//> 3.0 3.0
+//> 1e-300
+//> kosinüs 0.739085133
+//> 1/x 0.0 dolayında fonksiyon sıfırdan geçmiyor, sonsuza gidiyor: orada kök yok
+//> aynı işaret kök aranamaz: fonksiyonun iki uçtaki değeri (1.0 ve 10.0) aynı işaretli
+//> tanımsız 1.0 noktasında fonksiyonun değeri sonsuz ya da SayıDeğil
+//> -1.0
+
+sabit s = sayısal.sonsuz()
+fonksiyon çan(x: ondalık, orta: ondalık) -> ondalık
+    döndür üs(2.718281828459045, -(x - orta) * (x - orta) / 2.0) / karekök(2.0 * PI)
+son
+göster("sinüs", sayısal.integral((x) => sin(x), 0.0, PI))
+göster("ters yön", sayısal.integral((x) => x, 1.0, 0.0))
+göster("boş", sayısal.integral((x) => 1.0 / x, 0.0, 0.0))
+göster("çan", sayısal.integral((x) => çan(x, 0.0), -s, s))
+göster("çan 100'de", sayısal.integral((x) => çan(x, 100.0), -s, s))
+göster("çan geniş aralıkta", sayısal.integral((x) => çan(x, 5000.3), 0.0, 10000.0))
+göster("soldan", sayısal.integral((x) => üs(2.0, x), -s, 3.0))
+göster("1/karekök", sayısal.integral((x) => 1.0 / karekök(x), 0.0, 1.0))
+göster("1/x^1,1", sayısal.integral((x) => üs(x, -1.1), 1.0, s))
+göster("sıçrama", sayısal.integral((x) => eğer x < 0.3000001 ise 1.0 yoksa 0.0 son, 0.0, 1.0))
+göster("1/x sonsuza", sayısal.integral((x) => 1.0 / x, 1.0, s))
+göster("sinüs sonsuza", sayısal.integral((x) => sin(x), 0.0, s))
+yaz((sayısal.integral((x) => 1.0 / x, -1.0, 1.0) yakala _ => 7.0), (sayısal.integral((x) => x, 0.0, s) yakala _ => 7.0))
+//> sinüs 2.000000000
+//> ters yön -0.500000000
+//> boş 0.000000000
+//> çan 1.000000000
+//> çan 100'de 1.000000000
+//> çan geniş aralıkta 1.000000000
+//> soldan 11.541560327
+//> 1/karekök 2.000000000
+//> 1/x^1,1 10.000000000
+//> sıçrama 0.300000100
+//> 1/x sonsuza istenen hassasiyete ulaşılamadı: sonsuz dolayında fonksiyon çok hızlı değişiyor ya da integral sonsuz
+//> sinüs sonsuza istenen hassasiyete ulaşılamadı: sonsuz dolayında fonksiyon çok hızlı değişiyor ya da integral sonsuz
+//> 7.0 7.0
+
+// Yay: y'' = -y; konum cos t, hız -sin t. Yüz saniye sonra da.
+sabit y = dene sayısal.difDenklem((t, y) => [y[1], -y[0]], [1.0, 0.0], [0.0, 1.0, 100.0])
+yaz(y[0], (y[1][0] - cos(1.0)).mutlak() < 1.0e-8, (y[2][0] - cos(100.0)).mutlak() < 1.0e-8, (y[2][1] + sin(100.0)).mutlak() < 1.0e-8)
+//> [1.0, 0.0] doğru doğru doğru
+
+// Geriye doğru, ve zamana bağlı denklem.
+sabit g = dene sayısal.difDenklem((t, y) => [2.0 * t], [9.0], [3.0, 1.0, -2.0])
+yaz(g.dönüştür((r) => r[0].biçimle(7)))
+//> ["9.0000000", "1.0000000", "4.0000000"]
+
+// Kaotik sistem (Lorenz): iki incelikteki çözüm bir süre sonra ayrılır, sonrası için sayı verilmez.
+fonksiyon lorenz(_t: ondalık, y: dizi<ondalık>) -> dizi<ondalık>
+    döndür [10.0 * (y[1] - y[0]), y[0] * (28.0 - y[2]) - y[1], y[0] * y[1] - 8.0 / 3.0 * y[2]]
+son
+fonksiyon neden(h: sayısal.SayısalHata) -> metin
+    eşle h
+        sayısal.SayısalHata.Güvenilmez(t) => döndür "güvenilmez {t}"
+        sayısal.SayısalHata.Yakınsamadı(t) => döndür "yakınsamadı {t.biçimle(6)}"
+        yoksa => döndür h.mesaj()
+    son
+son
+eşle sayısal.difDenklem(lorenz, [1.0, 1.0, 1.0], [0.0, 5.0, 60.0])
+    Tamam(_) => yaz("çözüldü")
+    Hatalı(h) => yaz(neden(h))
+son
+// y' = y², y(0) = 1: çözüm 1 / (1 - t), t = 1'de sonsuza gider.
+eşle sayısal.difDenklem((_, y) => [y[0] * y[0]], [1.0], [0.0, 2.0])
+    Tamam(_) => yaz("çözüldü")
+    Hatalı(h) => yaz(neden(h))
+son
+//> güvenilmez 5.0
+//> yakınsamadı 1.000000
+// Tek bileşenli kararsız denklem: gerçek çözüm cos t, ama en küçük fark her saniye e^30 katına çıkar.
+eşle sayısal.difDenklem((t, y) => [30.0 * (y[0] - cos(t)) - sin(t)], [1.0], [0.0, 0.1, 5.0])
+    Tamam(_) => yaz("çözüldü")
+    Hatalı(h) => yaz(neden(h))
+son
+//> güvenilmez 0.1

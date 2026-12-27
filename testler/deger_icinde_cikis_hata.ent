@@ -1,0 +1,24 @@
+// Varsayılan değerde ve sözleşmede yalnız bir değer hesaplanır: oradan fonksiyondan çıkılamaz (eskiden çıkılıyordu).
+fonksiyon n() -> tam?
+    döndür yok
+son
+fonksiyon a(x: tam = n() ?? döndür) -> tam
+    döndür x
+son
+fonksiyon b(x: tam = eğer n() == yok ise döndür yoksa 1 son) -> tam
+    döndür x
+son
+fonksiyon c(x: tam) -> tam
+    ister (n() ?? döndür 5) > x
+    döndür x
+son
+fonksiyon e(x: tam) -> tam
+    sağlar sonuç > (n() ?? döndür 5)
+    döndür x
+son
+yaz(a(), b(), c(1), e(1))
+//! hata: deger_icinde_cikis_hata.ent:5:29
+//! hata: deger_icinde_cikis_hata.ent:8:42
+//! hata: deger_icinde_cikis_hata.ent:12:19
+//! hata: deger_icinde_cikis_hata.ent:16:28
+//! hata sayısı: 4

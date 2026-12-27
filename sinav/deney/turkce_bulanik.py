@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
@@ -35,6 +36,15 @@ döngü
     eğer tür == "n" ise
         sabit n = a.tam() yakala _ => panik(a)
         yaz(türkçe.yazıyla(n), "|", türkçe.yazıyla(n, bitişik: doğru))
+        devam
+    son
+    eğer tür == "p" ise
+        sabit n = a.tam() yakala _ => panik(a)
+        yaz(türkçe.tutarYazıyla(n * 0.01<TL>), "|", türkçe.tutarYazıyla(n * 0.01<TL>, bitişik: doğru))
+        devam
+    son
+    eğer tür == "h" ise
+        yaz(türkçe.harfleriBirleştir(a))
         devam
     son
     sabit o = oku() ?? ""
@@ -157,6 +167,15 @@ def ad_uret(r):
     return s + r.choice([""] * 8 + [")", ".", " "])
 
 
+def birlesik(m):
+    """Yalnız Türkçenin harfleri, soldan sağa; hangi çiftin hangi harf olduğunu Unicode'un kendi tablosu söyler."""
+    c = ""
+    for h in m:
+        y = unicodedata.normalize("NFC", c[-1:] + h) if h in "\u0327\u0306\u0307\u0308\u0302" else ""
+        c = c[:-1] + y if c and len(y) == 1 and y in "çğöşüâîûÇĞİÖŞÜÂÎÛ" else c + h
+    return c
+
+
 def main():
     n, tohum = int(sys.argv[1]), int(sys.argv[2])
     r, oku, t0 = random.Random(tohum), icu(), time.time()
@@ -164,6 +183,13 @@ def main():
     for x in [0, 2**63 - 1, -(2**63), 10**18, *(10**k for k in range(19)), *(10**k + 1000 for k in range(3, 18)), *range(1, 2000)]:
         girdi.append(f"n\n{x}")
         bek.append(x)
+    for x in [2**63 - 1, -(2**63), *range(-250, 251), *(r.choice([1, -1]) * r.randrange(10 ** r.randint(1, 18)) * r.choice([1, 100]) % 2**62 for _ in range(n // 10))]:
+        girdi.append(f"p\n{x}")
+        bek.append(("tutar", x))
+    for _ in range(n // 10):
+        x = "".join(r.choice("cgisouaıCGISOUAIbçİ" + "\u0327\u0306\u0307\u0308\u0302" * 3) for _ in range(r.randint(0, 9)))
+        girdi.append(f"h\n{x}")
+        bek.append(("harf", x))
     while len(bek) < n:
         if r.random() < 0.3:
             x = r.choice([1, -1]) * r.choice([r.randrange(10**6), r.randrange(2**63), int("".join(r.choice("0001") for _ in range(18)))])
@@ -174,7 +200,14 @@ def main():
             girdi.append(f"{tur}\n{ad}\n{okunus}")
             bek.append((ad, okunus, tur))
     y = lambda x: oku(x) + " | " + oku(x).replace(" ", "").replace("eksi", "eksi " if x < 0 else "eksi")
-    bek = [(b, y(b) if isinstance(b, int) else ekler(*b, oku)) for b in bek]
+
+    def tutar(x):
+        lira, kr = divmod(abs(x), 100)
+        a = [oku(lira) + " lira"] * (lira > 0 or not kr) + [oku(kr) + " kuruş"] * (kr > 0)
+        b = [oku(lira).replace(" ", "") + "TL"] * (lira > 0 or not kr) + [oku(kr).replace(" ", "") + "kr."] * (kr > 0)
+        return " | ".join("eksi " * (x < 0) + m for m in (" ".join(a), ",".join(b)))
+
+    bek = [(b, y(b) if isinstance(b, int) else tutar(b[1]) if b[0] == "tutar" and len(b) == 2 else birlesik(b[1]) if len(b) == 2 else ekler(*b, oku)) for b in bek]
     fark = 0
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "s.ent").write_text(SURUCU)

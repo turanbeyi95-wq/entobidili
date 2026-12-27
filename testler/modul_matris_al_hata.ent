@@ -1,0 +1,5 @@
+// 2×3 matriste sütunlar 0, 1, 2'dir: al(0, 3), 1. satırın ilk öğesini vermez.
+//! hata: panik: 'al' çağrılamaz
+kullan standart/matris
+sabit a = matris.kur([[1, 2, 3], [4, 5, 6]])
+yaz(a.al(0, 3))

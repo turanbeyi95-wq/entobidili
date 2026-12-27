@@ -1,0 +1,36 @@
+// Hazır sıralama ve elle yazılmış hızlı sıralama.
+fonksiyon hızlı(değiştir d: dizi<tam>, baş: tam, son_: tam)
+    eğer baş >= son_ ise
+        döndür
+    son
+    sabit p = d[(baş + son_) / 2]
+    değişken i = baş
+    değişken j = son_
+    döngü i <= j iken
+        döngü d[i] < p iken
+            i += 1
+        son
+        döngü d[j] > p iken
+            j -= 1
+        son
+        eğer i <= j ise
+            sabit t = d[i]
+            d[i] = d[j]
+            d[j] = t
+            i += 1
+            j -= 1
+        son
+    son
+    hızlı(değiştir d, baş, j)
+    hızlı(değiştir d, i, son_)
+son
+değişken a: dizi<tam> = []
+değişken x = 42
+her _i 0..3000000 içinde
+    x = (x * 1103515245 + 12345) % 2147483648
+    a.ekle(x)
+son
+değişken b = a
+hızlı(değiştir a, 0, a.uzunluk() - 1)
+b.sırala()
+yaz(a == b, a[1500000])

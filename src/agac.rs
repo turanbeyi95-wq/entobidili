@@ -10,6 +10,8 @@ pub struct Name {
 
 #[derive(Clone, Debug)]
 pub enum TypeExpr {
+    /// `ondalık<km/saat>` içindeki birim (öneri 032).
+    Unit(UnitExpr),
     /// `4 bit`: yalnız `bitler` alanında.
     Bits(i64, Span),
     /// `dizi<bayt, 16>` içindeki `16`.
@@ -26,10 +28,18 @@ pub enum TypeExpr {
     Optional(Box<TypeExpr>, Span),
 }
 
+/// Ölçü birimi: çarpanlar ve yönü (`km/saat` → km +1, saat -1).
+#[derive(Clone, Debug)]
+pub struct UnitExpr {
+    pub parts: Vec<(Name, i32)>,
+    pub span: Span,
+}
+
 impl TypeExpr {
     pub fn span(&self) -> Span {
         match self {
             TypeExpr::Named(n) => n.span,
+            TypeExpr::Unit(u) => u.span,
             TypeExpr::Bits(_, s) | TypeExpr::Len(_, s) | TypeExpr::Big(_, s) => *s,
             TypeExpr::Generic(_, _, s) | TypeExpr::Func(_, _, s) | TypeExpr::Optional(_, s) => *s,
         }
@@ -137,6 +147,8 @@ pub enum ExprKind {
     Call(Box<Expr>, Vec<Arg>),
     /// Çağrılanın yazılmış tip argümanları: `f<tam>(…)`; yalnız `Call`ın çağrılanı olur (öneri 022).
     TypeArgs(Box<Expr>, Vec<TypeExpr>),
+    /// `9.81<m/sn2>` (öneri 032)
+    Quantity(Box<Expr>, UnitExpr),
     Index(Box<Expr>, Box<Expr>),
     Field(Box<Expr>, Name),
     /// `a..b` (b hariç) ya da `a..=b` (b dahil)
@@ -155,6 +167,8 @@ pub enum ExprKind {
     /// Değer veren `eğer` ya da `eşle` (öneri 017): `Stmt::If`/`Stmt::Match`; her kol tek deyimdir, `Stmt::Give` ya da
     /// akışı bitiren deyim.
     Choice(Box<Stmt>),
+    /// `??`nin sağındaki çıkış: döndür, fırlat, dur, devam (öneri 039).
+    Leave(Box<Stmt>),
     /// `güvensiz "gerekçe" x` (öneri 009, §7.2); konum gerekçenin sonuna kadardır.
     Unsafe(Span, Box<Expr>),
     /// `bellek<T>(adres, n)` (öneri 009, §7.4).
@@ -390,6 +404,13 @@ pub enum Stmt {
         span: Span,
     },
     Throw(Expr, Span),
+    /// Sözleşme satırı (öneri 008): `ister koşul`, `sağlar koşul`. `text` koşulun kaynaktaki yazımıdır (`sozlesme::fill`).
+    Contract {
+        ensures: bool,
+        cond: Expr,
+        text: String,
+        span: Span,
+    },
     /// `ExprKind::Choice` kolunun değeri; yalnız çözümleyici kurar.
     Give(Expr),
     /// `kullan standart/json`, `kullan "moduller/para" olarak p` (öneri 002).
@@ -431,6 +452,7 @@ impl Stmt {
             | Stmt::For { span, .. }
             | Stmt::Match { span, .. }
             | Stmt::Try { span, .. }
+            | Stmt::Contract { span, .. }
             | Stmt::Import { span, .. } => *span,
             Stmt::Expr(e) | Stmt::Give(e) => e.span,
             Stmt::Break(s) | Stmt::Continue(s) | Stmt::Return(_, s) | Stmt::Throw(_, s) => *s,

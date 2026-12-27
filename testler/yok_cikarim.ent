@@ -1,0 +1,38 @@
+// Atamayla kazanılan bilgi yazılmış tipi değiştirmez (öneri 039): çıkarılan tip `T?` kalır, değer o an dolu bilinir.
+değişken a: tam? = 3
+değişken b = a
+yaz(b + 1)
+b = yok
+yaz(b)
+değişken d = [a, 5]
+d.ekle(yok)
+yaz(d)
+değişken h = ["x": a]
+h["y"] = yok
+yaz(h)
+değişken k = eğer d.uzunluk() > 2 ise a yoksa 0 son
+k = yok
+yaz(k)
+yapı Kutu<T>
+    içi: T
+son
+değişken u = Kutu(a)
+u.içi = yok
+yaz(u)
+// Sınanmış yer `T`dir.
+fonksiyon f(x: tam?) -> dizi<tam>
+    eğer x == yok ise
+        döndür []
+    son
+    değişken y = x
+    y += 1
+    döndür [x, y]
+son
+yaz(f(4), f(yok))
+//> 4
+//> yok
+//> [3, 5, yok]
+//> ["x": 3, "y": yok]
+//> yok
+//> Kutu(içi: yok)
+//> [4, 5] []

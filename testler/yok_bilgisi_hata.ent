@@ -1,0 +1,86 @@
+// Öneri 039: `yok` olabilen yer kullanılamaz; bilgi, yer değişince unutulur.
+yapı Kap
+    x: tam?
+    d: dizi<tam?>
+son
+fonksiyon belki(n: tam) -> tam?
+    döndür eğer n > 0 ise n yoksa yok son
+son
+fonksiyon boz(değiştir k: Kap)
+    k.x = yok
+son
+// Tek kol atarsa ardında bilinmez.
+fonksiyon tekKol(c: mantık) -> tam
+    değişken y: tam? = yok
+    eğer c ise
+        y = 1
+    son
+    döndür y + 1
+son
+// Döngü başa döndüğünde `yok` gelebilir.
+fonksiyon döngüde(n: tam) -> tam
+    değişken y: tam? = 5
+    değişken t = 0
+    her i 0..n içinde
+        t += y
+        y = belki(i)
+    son
+    döndür t
+son
+// `dur`, döngünün ardına bilgisiz gelir.
+fonksiyon durla(n: tam) -> tam
+    değişken y: tam? = yok
+    döngü y == yok iken
+        eğer n > 3 ise
+            dur
+        son
+        y = n
+    son
+    döndür y + 2
+son
+fonksiyon değişen(değiştir k: Kap, değiştir i: tam) -> tam
+    değişken t = 0
+    eğer k.x != yok ise
+        boz(değiştir k)
+        t += k.x
+    son
+    eğer k.d[i] != yok ise
+        i += 1
+        t += k.d[i]
+    son
+    eğer k.d[0] != yok ise
+        k.d[i] = yok
+        t += k.d[0]
+    son
+    eğer k.d[i + 1] != yok ise
+        t += k.d[i + 1]
+    son
+    döndür t
+son
+// Fonksiyonun yazdığı küresel.
+değişken g: tam? = 5
+fonksiyon sıfırla()
+    g = yok
+son
+eğer g != yok ise
+    sıfırla()
+    yaz(g + 1)
+son
+// Kapanış sonra çağrılabilir.
+değişken z: tam? = 3
+sabit f = fonksiyon() -> tam
+    döndür z + 3
+son
+z = yok
+yaz(f(), tekKol(doğru), döngüde(2), durla(1))
+//! hata: yok_bilgisi_hata.ent:18:12
+//! hata: yok_bilgisi_hata.ent:25:9
+//! hata: yok_bilgisi_hata.ent:39:12
+//! hata: yok_bilgisi_hata.ent:45:9
+//! hata: yok_bilgisi_hata.ent:49:9
+//! hata: yok_bilgisi_hata.ent:53:9
+//! hata: yok_bilgisi_hata.ent:56:9
+//! hata: yok_bilgisi_hata.ent:67:9
+//! hata: yok_bilgisi_hata.ent:72:12
+//! hata: burada değişiyor
+//! hata sayısı: 9

@@ -9,8 +9,9 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parents[2]
 E = os.environ.get("ENTOBI", str(KOK / "target/release/entobi"))
 ISLEC = re.compile(r"(?<=[\w)\]]) (==|!=|<=|>=|=>|->|\?\?|[-+*/%]=|[-+*/%=<>&|^]) (?=[\w(\[])")
+# `ister (x) > 0` sözleşme, `ister(x)` çağrıdır: oradaki boşluk anlam taşır.
 CAGRI = re.compile(r"(?<![\w.])(?!(?:%s)\()([^\W\d]\w*)\((?=.)" % "|".join(
-    "eğer ise yoksa iken her içinde döndür eşle dene fırlat ve veya değil yakala değiştir taşı güvensiz öz sabit".split()))
+    "eğer ise yoksa iken her içinde döndür eşle dene fırlat ve veya değil yakala değiştir taşı güvensiz öz sabit ister sağlar".split()))
 
 
 def bicimle(metin):
@@ -63,10 +64,12 @@ def tek(is_):
     asil_satir = metin.split("\n")
     d = lambda j: len(asil_satir[j]) - len(asil_satir[j].lstrip()) if 0 <= j < len(asil_satir) and asil_satir[j].strip() else -1
     surer = lambda j: 0 < j and re.search(r"(\b(ve|veya)|[^\w\s\")\]?])\s*$", asil_satir[j - 1])
+    # Ayracı kapatan satır, içindekiyle aynı düzeyde sayılır.
+    kapar = lambda j: j < len(asil_satir) and asil_satir[j].lstrip().startswith((")", "]"))
     for i in kod_satirlari(metin):
         if r.random() < 0.5:
             # Geniş boşluk hizalı sütun sanılabilir; yalnız komşuları başka düzeydeki satırda denenir.
-            satir[i] = boz(satir[i], r, d(i) not in (d(i - 1), d(i + 1)) and not surer(i) and not surer(i + 1))
+            satir[i] = boz(satir[i], r, d(i) not in (d(i - 1), d(i + 1)) and not surer(i) and not surer(i + 1) and not kapar(i) and not kapar(i + 1))
     bozuk = "\n".join(satir)
     yeni = bicimle(bozuk)
     return None if yeni == asil else (ad, tohum, bozuk, yeni)

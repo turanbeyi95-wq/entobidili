@@ -308,6 +308,16 @@ struct FloorComment {
 }
 
 /// Simgeler ve tanılar. Tanılar hata ya da uyarı olabilir (`Severity`).
+/// Latin harfiyle aynı görünen Kiril ya da Yunan harfinin Latin karşılığı (öneri 031).
+fn twin(c: char) -> Option<char> {
+    const TWINS: &[(&str, &str)] =
+        &[("авеорсухіјѕһԁԛԝ", "abeopcyxijshdqw"), ("АВЕКМНОРСТУХІЈЅԌԚԜ", "ABEKMHOPCTYXIJSGQW"), ("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧο", "ABEZHIKMNOPTYXo")];
+    if !('\u{370}'..'\u{530}').contains(&c) {
+        return None;
+    }
+    TWINS.iter().find_map(|(a, b)| a.chars().position(|x| x == c).and_then(|i| b.chars().nth(i)))
+}
+
 pub fn lex(src: &str) -> (Vec<Token>, Vec<Diagnostic>) {
     lex_with(src, true)
 }
@@ -378,7 +388,25 @@ impl<'a> Lexer<'a> {
         self.tokens.push(Token { tok: Tok::Newline, span: Span::new(start, start + 1) });
     }
 
+    /// Görünmez yön karakterleri metnin ekrandaki sırasını değiştirir: okunan kod çalışan kod olmaz (CVE-2021-42574).
+    fn bidi(&mut self) {
+        let mut at = 0;
+        while let Some(i) = self.bytes[at..].iter().position(|b| *b == 0xe2) {
+            at += i;
+            let c = self.src[at..].chars().next().unwrap();
+            if matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') {
+                self.err(
+                    Diagnostic::error("S036", format!("görünmez yön karakteri (U+{:04X})", c as u32), Span::new(at, at + 3))
+                        .note("yazının ekrandaki sırasını değiştirir; okuyanı yanıltmak için kullanılabilir")
+                        .suggest(format!("silin; metinde gerekiyorsa kaçışla yazın: \\u{{{:x}}}", c as u32)),
+                );
+            }
+            at += 3;
+        }
+    }
+
     fn run(&mut self) {
+        self.bidi();
         while self.pos < self.bytes.len() {
             let start = self.pos;
             let b = self.bytes[self.pos];
@@ -788,11 +816,13 @@ impl<'a> Lexer<'a> {
     /// (`"{f("a",↵…)}"`) tutulmaz.
     fn unclosed_interp(&self, at: usize) -> bool {
         let b = self.bytes;
+        // İçteki metin kendi ifadesini açıyorsa satır sonunda ikisi de açık kalabilir: `"a{f("b{(↵1)}")}"`.
         let mut quotes = 0;
         let mut p = at + 1;
         while p < b.len() && b[p] != b'\n' {
             match b[p] {
                 b'}' => return false,
+                b'{' if quotes % 2 == 1 => return false,
                 b'\\' => p += 1,
                 b'"' => quotes += 1,
                 _ => {}
@@ -865,6 +895,22 @@ impl<'a> Lexer<'a> {
             } else {
                 break;
             }
+        }
+        let text = &self.src[start..self.pos];
+        if let Some((i, c, latin)) = text.char_indices().find_map(|(i, c)| twin(c).map(|l| (i, c, l))) {
+            let fixed: String = text.chars().map(|c| twin(c).unwrap_or(c)).collect();
+            let kind = if ('\u{370}'..'\u{400}').contains(&c) { "Yunan" } else { "Kiril" };
+            self.err(
+                Diagnostic::error(
+                    "S037",
+                    format!("'{text}' adındaki '{c}' {kind} harfi; Latin '{latin}' ile aynı görünür"),
+                    Span::new(start, self.pos),
+                )
+                .label(format!("{}. harf", text[..i].chars().count() + 1))
+                .note("aynı görünen iki ayrı ad okuyanı yanıltır")
+                .suggest(format!("Latin harfiyle yazın: {fixed}"))
+                .fix(Span::new(start, self.pos), fixed),
+            );
         }
         let text = &self.src[start..self.pos];
         let tok = match keyword(text) {

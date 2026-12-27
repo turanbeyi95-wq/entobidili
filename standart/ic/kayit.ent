@@ -7,6 +7,7 @@
 //   O: yokMu, okuTam(alt, üst), okuDoğal, okuOndalık, okuMantık, okuMetin, okuBaytlar; diziAç, sıradakiÖğe; nesneAç, sıradakiAlan, atla;
 //      haritaAç, sıradakiMetin, sıradakiTam(alt, üst), sıradakiDoğal, sıradakiMantık; durumAç, durumAlanı, durumKapat
 //   Y.yazTarih(m): `zaman.Tarih`, `iso()` metniyle; okurken `okuMetin`.
+//   Y.yazPara(m), O.okuPara(): tutar, birimsiz metniyle (1249.90).
 //   `sıradaki…` bitince `yok` (öğede `yanlış`) verir ve kabı kapatır.
 
 kullan standart/zaman
@@ -38,6 +39,10 @@ fonksiyon metinTarihi(m: metin) -> zaman.Tarih fırlatır KayıtHatası
 son
 
 // Üretilen gövdelerin hataları.
+fonksiyon tutarDeğil(m: metin) -> KayıtHatası
+    döndür KayıtHatası("", "en çok iki ondalık basamaklı tutar bekleniyordu, {m} bulundu")
+son
+
 fonksiyon eksik(alan: metin) -> KayıtHatası
     döndür KayıtHatası(alan, "bu alan verilmemiş")
 son

@@ -50,6 +50,8 @@ pub struct Program {
     /// Sanal makineye henüz yüklenmemiş ilk parça sırası.
     pub loaded: usize,
     pub types: Vec<RtTy>,
+    /// `RtTy::Unit` adları.
+    pub units: Vec<String>,
     /// Tipin içinde (her derinlikte) ondalık var mı? Varsa aynı nesne bile kendine eşit olmayabilir (SayıDeğil).
     pub has_float: Vec<bool>,
     type_index: HashMap<RtTy, TyId>,
@@ -93,8 +95,8 @@ impl Program {
                 .types
                 .iter()
                 .map(|t| match *t {
-                    RtTy::Float | RtTy::Iface(_) => true,
-                    RtTy::Int | RtTy::U64 | RtTy::Bits(_) | RtTy::Bool | RtTy::Str | RtTy::Nil | RtTy::Func => false,
+                    RtTy::Float | RtTy::Unit(_) | RtTy::Iface(_) => true,
+                    RtTy::Int | RtTy::U64 | RtTy::Money | RtTy::Bits(_) | RtTy::Bool | RtTy::Str | RtTy::Nil | RtTy::Func => false,
                     RtTy::Array(e) | RtTy::Map(_, e) | RtTy::Optional(e) => has[e as usize],
                     RtTy::Struct(s) => of(&self.structs[s as usize].fields),
                     RtTy::Enum(e) => self.enums[e as usize].variants.iter().any(|v| of(&v.fields)),
@@ -112,7 +114,15 @@ impl Program {
         let r = match t {
             Ty::Num(Num::U64) | Ty::Device(_) => RtTy::U64,
             Ty::Int | Ty::Num(_) => RtTy::Int,
+            Ty::Money => RtTy::Money,
             Ty::Float => RtTy::Float,
+            Ty::Unit(u) => {
+                let n = crate::birim::name(u);
+                RtTy::Unit(self.units.iter().position(|x| *x == n).unwrap_or_else(|| {
+                    self.units.push(n);
+                    self.units.len() - 1
+                }) as u32)
+            }
             Ty::Bool => RtTy::Bool,
             Ty::Str => RtTy::Str,
             Ty::Nil | Ty::Never | Ty::Unknown => RtTy::Nil,
@@ -146,7 +156,7 @@ pub(crate) fn fixed_size(t: &Ty, ck: &Checker, depth: u32) -> bool {
         return false; // kendine dönen tip: sabit boyutlu olamaz
     }
     match t {
-        Ty::Int | Ty::Num(_) | Ty::Bits(..) | Ty::Device(_) | Ty::Float | Ty::Bool | Ty::Nil | Ty::Never => true,
+        Ty::Int | Ty::Num(_) | Ty::Money | Ty::Bits(..) | Ty::Device(_) | Ty::Float | Ty::Unit(_) | Ty::Bool | Ty::Nil | Ty::Never => true,
         Ty::Optional(x) => fixed_size(x, ck, depth + 1),
         Ty::Struct(s) => ck.structs[*s as usize].fields.iter().all(|(_, f)| fixed_size(f, ck, depth + 1)),
         Ty::Enum(e) => ck.enums[*e as usize].variants.iter().all(|v| v.fields.iter().all(|(_, f)| fixed_size(f, ck, depth + 1))),
@@ -155,7 +165,20 @@ pub(crate) fn fixed_size(t: &Ty, ck: &Checker, depth: u32) -> bool {
 }
 
 fn is_prim(t: &Ty) -> bool {
-    matches!(t, Ty::Int | Ty::Num(_) | Ty::Bits(..) | Ty::Device(_) | Ty::Float | Ty::Bool | Ty::Nil | Ty::Never | Ty::Unknown)
+    matches!(
+        t,
+        Ty::Int
+            | Ty::Num(_)
+            | Ty::Money
+            | Ty::Bits(..)
+            | Ty::Device(_)
+            | Ty::Float
+            | Ty::Unit(_)
+            | Ty::Bool
+            | Ty::Nil
+            | Ty::Never
+            | Ty::Unknown
+    )
 }
 
 // ---- değer kipi (öneri 005, 4.9; varsayılan) ----
@@ -1443,7 +1466,7 @@ impl<'a> Gen<'a> {
                 self.f.hoisted = prev;
                 self.f.free = hsave;
             }
-            S::Loop(body) => {
+            S::Loop(body, _) => {
                 let start = self.here();
                 self.f.loops.push(LoopCtx { breaks: vec![], continues: vec![] });
                 self.block(body);
@@ -2439,7 +2462,7 @@ impl<'a> Gen<'a> {
             BitXor => Op::XorI { a: dst, b: a, c: b },
             Shl => Op::ShlI { a: dst, b: a, c: b },
             Shr => Op::ShrI { a: dst, b: a, c: b },
-            AddU | SubU | MulU | DivU | ModU | ShlU | ShrU | AddW | SubW | MulW | ShlW | CmpSU | CmpUS => {
+            AddU | SubU | MulU | DivU | ModU | ShlU | ShrU | AddW | SubW | MulW | ShlW | CmpSU | CmpUS | CmpIF | CmpFI => {
                 self.emit(Op::Num { a: dst, b: a, c: b });
                 self.emit(Op::Arg { v: NUM_OPS.iter().position(|x| *x == op).unwrap() as u16 });
                 return;
@@ -2574,7 +2597,7 @@ fn consts_in_block(b: &[S], out: &mut Vec<(u64, bool)>) {
                     consts_in_block(b, out);
                 }
             }
-            S::Block(b) | S::Loop(b) => consts_in_block(b, out),
+            S::Block(b) | S::Loop(b, _) => consts_in_block(b, out),
             // İç döngüler kendi sabitlerini taşır.
             _ => {}
         }

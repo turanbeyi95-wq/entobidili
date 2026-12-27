@@ -1,0 +1,53 @@
+// Öneri 036: paranın derlenmeyen kullanımları.
+sabit a = 5<TL>
+sabit x: para = 5
+sabit y: para = 5.5
+sabit z: ondalık = a
+sabit q: tam = a
+yaz(a * 0.2)
+yaz(a / 3)
+yaz(a * a)
+yaz(3 / a)
+yaz(a + 1)
+yaz(0 < a)
+yaz(0.125<TL>)
+yaz(5<TL/kg>)
+yaz(5<dolar>)
+yaz(a.tam())
+yaz(a.ondalık())
+yaz(a.yuvarla())
+yaz([a, a].ortalama())
+yaz(a.çarp(a))
+yaz(a.paylaştır([1.5]))
+yaz(enBüyük(a, 3))
+sabit w: ondalık<TL> = 5.0
+yaz(5.0.çevir<TL>())
+yaz(99999999999999999<TL>)
+yaz(a << 2)
+yaz(a.çarp())
+//! hata sayısı: 25
+//! hata: sabite birimini yazın: 5<TL>
+//! hata: 1<TL>.çarp(x)
+//! hata: lira sayısı: x / 1<TL>
+//! hata: kuruş sayısı: x.kuruş()
+//! hata: para ile ondalık çarpımı kuruşa tam gelmeyebilir
+//! hata: x.paylaştır(3)
+//! hata: para ile para çarpılmaz
+//! hata: 'tam' paraya bölünmez
+//! hata: '+' iki yanında da para ister: 'para' ve 'tam'
+//! hata: '<' iki yanında da para ister: 'tam' ve 'para'
+//! hata: para kuruştan küçük parça taşımaz
+//! hata: 'TL' ölçü birimi değildir
+//! hata: para tipi yalnız TL
+//! hata: 'para' tipinin 'tam' yöntemi yok
+//! hata: 'para' tipinin 'ondalık' yöntemi yok
+//! hata: para hep kuruşa tamdır
+//! hata: d.toplam().böl(d.uzunluk())
+//! hata: 'çarp' oran ister, 'para' bulundu
+//! hata: 'dizi<tam>' bekleniyordu
+//! hata: 'enBüyük' iki para ister
+//! hata: tip olarak 'para'
+//! hata: 'çevir' paraya çevirmez
+//! hata: para sabiti çok büyük
+//! hata: '<<' işlemi 'para' ve 'tam' için tanımlı değil
+//! hata: eksik argüman

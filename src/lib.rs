@@ -11,9 +11,11 @@ mod arama;
 pub mod aygit;
 pub mod bellek;
 pub mod bicimleyici;
+pub mod birim;
 pub mod bitler;
 pub mod cozumleyici;
 pub mod dar_sayi;
+pub mod deneme;
 pub mod denetci;
 pub mod dilim;
 pub mod erisim;
@@ -26,12 +28,18 @@ pub mod komut;
 pub mod kopya_uyarisi;
 pub mod kutuphane;
 pub mod matematik;
+pub mod notlar;
 pub mod ortam;
+pub mod para;
 pub mod sabit_dizi;
 pub mod sahiplik;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod satir;
 pub mod sozcuk;
+pub mod sozlesme;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod sunucu;
+pub mod supheli;
 pub mod surucu;
 #[cfg(target_arch = "wasm32")]
 mod tarayici;
@@ -46,3 +54,4 @@ pub mod windows;
 pub mod yabanci;
 pub mod yerel;
 pub mod yerlesim;
+mod yok_bilgisi;

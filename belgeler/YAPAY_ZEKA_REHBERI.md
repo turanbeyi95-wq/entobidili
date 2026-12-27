@@ -72,7 +72,7 @@ yaz("")
 | `x if c else y`, `c ? x : y` | `eğer c ise x yoksa y son` (`yoksa` ve `son` şart) |
 | `a // b`, `a / b` | `a / b` (tam sayılarda aşağı yuvarlar; `//` yorumdur), `a.ondalık() / b` |
 | `2 ** 10`, `abs(x)`, `max(a, b)` | `2.üs(10)`, `x.mutlak()`, `enBüyük(a, b)` |
-| `len(d)`, `sum(d)`, `x in d` | `d.uzunluk()`, `d.toplam()`, `d.içerir(x)` |
+| `len(d)`, `sum(d)`, `max(d)`, `x in d` | `d.uzunluk()`, `d.toplam()`, `d.enBüyük()`, `d.içerir(x)` |
 | `int(s)` | `s.tam()` hata verebilir: `s.tam() yakala _ => 0` ya da `dene s.tam()` |
 | `round(x, 2)`, `f"{x:.2f}"` | `x.biçimle(2)` metin verir; tama yuvarlama `x.yuvarla()` |
 | `sorted(d)`, `d[::-1]` | `değişken s = d`, sonra `s.sırala()` / `s.ters()`; ikisi de yerinde çalışır, değer döndürmez |
@@ -91,7 +91,7 @@ yaz("")
 1. **Kopya.** Dizi, harita ve yapı değerdir: `değişken k = d[0]` kopyadır, `k.adet = 1` diziyi değiştirmez. Yolu yaz (`d[0].adet = 1`, `h["a"].ekle(2)`) ya da `her değiştir k d içinde` ile dolaş.
 2. **Açılmamış sonuç.** `m.tam()`, `m.ondalık()`, `dosyaOku(…)` ve `fırlatır` yazan fonksiyonlar değeri doğrudan vermez. Önce `dene` ya da `yakala` ile aç, sonra kullan:
    `değişken x = m.kırp().tam() yakala _ => 0`. `(dene f()).kırp()` yerine `dene f().kırp()` yeter.
-3. **`yok` denetimi.** `T?` olan değer doğrudan kullanılmaz: `eğer x != yok ise` içinde `T` olur; ya da `x ?? varsayılan`. `h.al(k)`, `d.al(i)` ve `oku()` `T?` verir; `h[k]` anahtar yoksa programı durdurur.
+3. **`yok` denetimi.** `T?` olan değer doğrudan kullanılmaz: `eğer x != yok ise` içinde `T` olur; `x = 0` yazınca da. Ya da `x ?? varsayılan`, `sabit y = x ?? döndür 0` (`fırlat h`, `dur`, `devam` da olur). `h.al(k)`, `d.al(i)` ve `oku()` `T?` verir; `h[k]` anahtar yoksa programı durdurur.
 4. **`yakala` tek ifadedir.** `yakala h => ifade`; ifade yerine `döndür x`, `fırlat h`, `dur`, `devam` da olur. Birkaç satır gerekiyorsa `eşle f()` ile `Tamam(x) =>` ve `Hatalı(h) =>` kollarını yaz.
 5. **Karışık sayı.** `tam` ile `ondalık` karışınca sonuç ondalıktır; ondalık kendiliğinden tama dönmez (`x.tam()` keser, `x.yuvarla()` yuvarlar). `7 / 2 * 1.0` → `3.0`, çünkü bölme önce yapılır.
 6. **Tek yönlü değişken.** İsimsiz fonksiyon dıştaki yerel değişkeni yalnız okur; biriktirmek için `her` döngüsü kullan.
@@ -208,7 +208,7 @@ yaz(ad)
 - Kalıtım yok. Genel tip: `yapı Yığın<T>`, `fonksiyon ilki<T>(d: dizi<T>) -> T?`; kullanırken `Yığın<tam>()`.
 - Açık dosya gibi kaynaklar `kopyasız yapı`dır: tek sahibi olur, sahibinin bloğu bitince kendiliğinden kapanır. `değişken b = a` yerine `taşı a`; sahipliği alan parametre
   `fonksiyon f(taşı d: dosya.Dosya)`, çağrısı `f(taşı d)`. `döndür d` `taşı` istemez. Taşınan ad bir daha kullanılamaz. Dizi, harita, `T?` içine konamaz.
-- `T` ile yapılan işlem kısıt ister: `<T: Eşitlenebilir>` (`==`, `içerir`, `bul`), `<T: Sıralanabilir>` (`<`, `sırala`), `<T: Anahtar>` (harita anahtarı), `<T: Arayüz>` (yöntemleri); çoğu `ve` ile: `<T: Anahtar ve Sıralanabilir>`. `T + T` yok: işlemi parametre al.
+- `T` ile yapılan işlem kısıt ister: `<T: Eşitlenebilir>` (`==`, `içerir`, `bul`), `<T: Sıralanabilir>` (`<`, `sırala`), `<T: Anahtar>` (harita anahtarı), `<T: Sayı>` (`x.ondalık()`, `d.ortalama()`), `<T: Arayüz>` (yöntemleri); çoğu `ve` ile: `<T: Anahtar ve Sıralanabilir>`. `T + T` yok: `x.ondalık()` ile hesapla ya da işlemi parametre al.
 - Yapı kendini doğrudan içeremez: `sol: Düğüm?` ya da `çocuklar: dizi<Düğüm>` yaz.
 - `==` yapıları alan alan karşılaştırır. `<` ve `>` yalnız sayı ve metindedir (metinde Türk alfabesi sırası). Harita anahtarı yalnız `tam`, `metin`, `mantık`.
 
@@ -270,7 +270,7 @@ son
 Büyük/küçük harf Türkçe kuralladır: `"I".küçükHarf()` → `ı`, `"i".büyükHarf()` → `İ`. İngilizce metinde (e-posta, kod) önce `değiştir("I", "i")` ya da `değiştir("i", "I")` yazılır.
 
 **dizi:** `uzunluk()`, `ekle(x)`, `ekleHepsi(d)`, `araya(i, x)`, `çıkar()` (son), `sil(i)`, `al(i)` (`T?`), `ilk()`, `sonuncu()`, `içerir(x)`, `bul(x)` (`tam?`), `sırala()`, `sırala(f)`,
-`ters()` (yerinde), `dilim(baş, son)`, `birleştir(ayraç)`, `dönüştür(f)`, `süz(f)`, `varMı(f)`, `hepsiMi(f)`, `toplam()`, `boşMu()`, `temizle()`; `a + b` birleştirir, `[0; n]` n tane 0.
+`ters()` (yerinde), `dilim(baş, son)`, `birleştir(ayraç)`, `dönüştür(f)`, `süz(f)`, `varMı(f)`, `hepsiMi(f)`, `toplam()`, `ortalama()` (hep `ondalık`), `enBüyük()`, `enKüçük()`, `boşMu()`, `temizle()`; `a + b` birleştirir, `[0; n]` n tane 0.
 
 **harita** (ekleme sırasını korur): `h[k] = v`, `h[k]`, `al(k)` (`D?`), `içerir(k)`, `sil(k)`, `anahtarlar()`, `değerler()`, `uzunluk()`, `boşMu()`, `temizle()`.
 
@@ -349,7 +349,12 @@ yaz((dene desen.yeni("boşluk+")).değiştir("a   b", " "), (dene desen.yeni("'e
   Kendi tipin (`Kaydedilebilir`): `dene csv.oku<Ürün>(m, ayraç: ";")` (`dizi<Ürün>`), `csv.yaz(ürünler, ayraç: ";", kesirAyracı: ",")`.
   Bozuk satırlar olabilecekse `sabit a = dene csv.ayıkla<Ürün>(m)`: `a.satırlar`, `a.bozuklar` (`satır`, `açıklama`, `hücreler`). Tarih alanının tipi `zaman.Tarih` olabilir (json ve veritabanında da).
 
-- Türkçe yazım: `kullan standart/türkçe`; `türkçe.yazıyla(1250)` ("bin iki yüz elli"), özel ada, sayıya ek: `türkçe.yönelme("Ayşe")` ("Ayşe'ye"), `belirtme`, `bulunma`, `ayrılma`, `tamlayan`, `birliktelik`.
+- Matematik: `kullan standart/matematik`; `matematik.ebob(a, b)`, `ekok`, `asalMı(n)`, `asalÇarpanlar(n)`, `faktöriyel(n)`, `kombinasyon(n, k)`, `tamKarekök(n)`, `ortanca(d)`, `standartSapma(d)` (`n`e böler), `örneklemSapması(d)` (`n - 1`e), `radyan(derece)`, `derece(radyan)`, `üstel(x)` (e^x), `log2`, `log10`, `küpkök`, `arcsin`, `arccos`, `arctan`, `açı(x, y)` (`atan2(y, x)`; önce x).
+- Matris: `kullan standart/matris`; `matris.kur([[2.0, 1.0], [1.0, 3.0]])`, `dene a.çöz(b)` (denklem takımı), `a.çarp(b)`, `a.vektörleÇarp(v)`, `a.belirteç()`, `dene a.enKüçükKareler(b)`, `a.al(i, j)`, `a.koy(i, j, x)`; işleç yok.
+- Sayısal: `kullan standart/sayısal`; `dene sayısal.kök((x) => cos(x) - x, 0.0, 1.0)`, `dene sayısal.integral((x) => sin(x), 0.0, PI)` (uç `sayısal.sonsuz()` olabilir), `dene sayısal.difDenklem((t, y) => [y[1], -y[0]], y0, zamanlar)` (her an bir satır).
+- Ölçü birimleri (modülsüz): `9.81<m/sn2>`, tip `ondalık<km/saat>`, `x.çevir<m/sn>()`; birim vermek `x * 1<m>`, ayırmak `x / 1<m>`. Saniye `sn`, saat `saat`; üs `m2`. Farklı birim toplanmaz.
+- Para (modülsüz, kuruşu kesin): `12.50<TL>`, tip `para`; `x * 3`, `x + y`, `x > 0<TL>`. Oranla `x.çarp(0.2)`, `x.böl(1.2)` (en yakın kuruş; `x * 0.2` derlenmez), kuruş yitirmeden `x.paylaştır(3)`. Sayıdan `n * 1<TL>`, metinden `m.para()` (hata verebilir), `x.kuruş()`, `x.yerelBiçim()` (`1.249,90 TL`). Fiyatı `ondalık` tutma.
+- Türkçe yazım: `kullan standart/türkçe`; `türkçe.yazıyla(1250)` ("bin iki yüz elli"), `türkçe.tutarYazıyla(12.50<TL>)` ("on iki lira elli kuruş"), özel ada, sayıya ek: `türkçe.yönelme("Ayşe")` ("Ayşe'ye"), `belirtme`, `bulunma`, `ayrılma`, `tamlayan`, `birliktelik`.
 - Özet, imza, base64: `kullan standart/özet`; `özet.onaltılı(özet.sha256(m.baytlar()))`, `özet.taban64(b)`, `dene özet.taban64Oku(m)`.
 - Parola: `kullan standart/şifre`; `şifre.parolaKaydı(p)` saklanır, `dene şifre.parolaDoğruMu(p, kayıt)` denetler (özetle saklanmaz). Kilit: `şifre.kilitle(anahtar, baytlar)`, `dene şifre.aç(anahtar, kutu)`.
 - Zip, gzip: `kullan standart/sıkıştırma`; `sıkıştırma.zip(["a/b.txt": baytlar])`, `dene sıkıştırma.zipAç(veri, enÇok)` (`harita<metin, dizi<bayt>>`), `gzip` / `gzipAç`.
@@ -358,6 +363,17 @@ yaz((dene desen.yeni("boşluk+")).değiştir("a   b", " "), (dene desen.yeni("'e
   `her k dene t.aralık(vt) içinde` (`k.anahtar`, `k.değer`). Birlikte: `değişken d = veritabanı.değişiklik()`, `t.koy(değiştir d, …)`, `t.sil(değiştir d, …)`, `dene vt.kaydet(d)`. SQL yoktur.
 
 Klasör işleri `standart/dosya`, web sayfası `standart/web` modülündedir. Bunlar, görevler (`başlat`), dar sayılar, bit işlemleri ve ham bellek için tam rehber gerekir: `belgeler/DIL_REHBERI.md`.
+
+Sözleşme: hesap yapan fonksiyonun ilk satırlarına koşullarını yaz; `entobi sına dosya.ent` test yazmadan 1000 girdiyle dener, bozuk örneği gösterir:
+```entobi
+fonksiyon tamKök(n: tam) -> tam
+    ister n >= 0 ve n < 1000000
+    sağlar sonuç * sonuç <= n ve (sonuç + 1) * (sonuç + 1) > n
+    döndür karekök(n).tam()
+son
+yaz(tamKök(17))
+//> 4
+```
 
 ## 9. Vermeden önce denetle
 

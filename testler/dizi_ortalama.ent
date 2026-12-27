@@ -1,0 +1,14 @@
+// Öneri 027: ortalama gerçek değere en yakın ondalık; uçlar `enBüyük(a, b)` kuralıyla.
+yaz([1, 2].ortalama(), [1, 2, 4].ortalama(), [0.1, 0.1, 0.1].ortalama(), [-7, -8].ortalama())
+yaz([9223372036854775807, 9223372036854775807].ortalama(), [1.7e308, 1.7e308].ortalama(), [1.5e-323, 0.0].ortalama())
+yaz([3, 9, 2].enBüyük(), [3, 9, 2].enKüçük(), [2.5, 0.0 / 0.0, 1.0].enBüyük(), [0.0, -0.0].enKüçük())
+sabit b: dizi<bayt> = [255, 254]
+sabit d: dizi<doğal64> = [18446744073709551615, 3]
+yaz(b.ortalama(), b.enKüçük(), d.ortalama(), d.enBüyük())
+sabit boş: dizi<tam> = []
+yaz(boş.ortalama())
+//> 1.5 2.3333333333333335 0.1 -7.5
+//> 9.223372036854776e+18 1.7e+308 1e-323
+//> 9 2 2.5 -0.0
+//> 254.5 254 9.223372036854776e+18 18446744073709551615
+//! hata: panik: boş dizinin ortalaması yok

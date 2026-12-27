@@ -1,0 +1,13 @@
+fonksiyon f<T: Sayı>(x: T) -> ondalık
+    döndür x.ondalık() * 2.0
+son
+fonksiyon g<T: Sıralanabilir>(d: dizi<T>) -> ondalık
+    döndür d.ortalama()
+son
+fonksiyon t<T: Sayı>(x: T, y: T) -> T
+    döndür x + y
+son
+yaz(f("a"))
+//! hata: 'f' için 'metin' tipi uygun değil
+//! hata: 'Sayı' olan tipler: tam sayılar, ondalık
+//! hata: 'ortalama' için 'T' tipine kısıt gerekli

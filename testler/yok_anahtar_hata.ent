@@ -1,0 +1,12 @@
+// Aynı anahtara yazmak bilgiyi unutturur; iki yolda da yazılmış değilse sınamak gereksiz sayılmaz (öneri 039).
+fonksiyon f(değiştir h: harita<metin, tam?>) -> tam
+    eğer h["a"] != yok ise
+        h["a"] = yok
+        döndür h["a"] + 1
+    son
+    döndür 0
+son
+değişken h: harita<metin, tam?> = ["a": 1]
+yaz(f(değiştir h))
+//! hata: yok_anahtar_hata.ent:5:16
+//! hata sayısı: 1

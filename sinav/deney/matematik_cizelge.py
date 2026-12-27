@@ -43,6 +43,9 @@ def ln(o):
 LN2 = ln(Fraction(2))
 
 
+LN10 = 3 * LN2 + ln(Fraction(5, 4))
+
+
 def us(x):
     x >>= 8
     s = t = BIR
@@ -121,6 +124,7 @@ def uret():
     s += sabit("ADIM", parca(adim, 30, 30, 30)) + sabit("ADIM_H", [cift(adim)[0]]) + sabit("ADIM_L", [cift(adim)[1]])
     s += sabit("ADIM_TERS", [cift(BIR * BIR // adim)[0]])
     s += "// ln 2: ilk parça 42 bit.\n" + sabit("LN2_H", parca(LN2, 42)[:1]) + sabit("LN2_L", parca(LN2, 42)[1:]) + sabit("LN2_TERS", [cift(BIR * BIR // LN2)[0]])
+    s += "// 1/ln 2'nin kalanı; 1/ln 10.\n" + sabit("LN2_TERS_L", [cift(BIR * BIR // LN2)[1]]) + sabit("LN10_TERS", [cift(BIR * BIR // LN10)[0]]) + sabit("LN10_TERS_L", [cift(BIR * BIR // LN10)[1]])
     s += "// ln 2 / 64: ilk ikisi 36 bit.\n" + sabit("LN2_64_", parca(LN2 // 64, 36, 36)) + sabit("LN2_64_TERS", [cift(BIR * BIR // (LN2 // 64))[0]])
     s += "\n"
     ws = []
@@ -140,6 +144,7 @@ def uret():
     s += dizi("IKI_PI", "2/π, 32 bitlik basamaklar (en yükseği önce); başında dört sıfır.", [0] * 4 + [(iki_pi >> (B - 32 * i)) & 0xFFFFFFFF for i in range(0, 45)])
     s += dizi("YARIM_PI", "π/2, 288 kesir biti: 32 bitlik on basamak (en düşüğü önce).", ustler(PI // 2, 10))
     s += dizi("LN2", "ln 2, aynı düzen.", ustler(LN2, 10))
+    s += dizi("LN10", "ln 10, aynı düzen.", ustler(LN10, 10))
     return s
 
 

@@ -64,9 +64,11 @@ macro_rules! visitor {
                     write(d);
                 }
                 Op::Bin(_, d, x, y, _)
+                | Op::Try(_, d, x, y, _)
                 | Op::Set(_, d, x, y)
                 | Op::Wrap(_, d, x, y)
                 | Op::Lea(d, x, y)
+                | Op::LoadX(d, x, y)
                 | Op::FBin(_, d, x, y)
                 | Op::FSet(_, d, x, y)
                 | Op::Bit(_, d, x, y)
@@ -110,6 +112,11 @@ macro_rules! visitor {
                 | Op::StoreN(x, _, y, _) => {
                     read(x, false);
                     read(y, false);
+                }
+                Op::StoreX(x, y, z) => {
+                    read(x, false);
+                    read(y, false);
+                    read(z, false);
                 }
                 Op::Spawn(d, _, v) => {
                     read(v, false);
@@ -219,7 +226,10 @@ pub(super) fn clobbers(op: &Op) -> bool {
 }
 
 fn ends_block(op: &Op) -> bool {
-    matches!(op, Op::Jmp(_) | Op::Br(..) | Op::FBr(..) | Op::Ret(..) | Op::Panic(..) | Op::Exit(_) | Op::Call { err: Some(_), .. })
+    matches!(
+        op,
+        Op::Jmp(_) | Op::Br(..) | Op::Try(..) | Op::FBr(..) | Op::Ret(..) | Op::Panic(..) | Op::Exit(_) | Op::Call { err: Some(_), .. }
+    )
 }
 
 struct Span {
@@ -245,7 +255,7 @@ impl Blocks {
         self.starts.get(b + 1).copied().unwrap_or(len)
     }
 
-    fn out(&self, b: usize, v: usize) -> bool {
+    pub(super) fn out(&self, b: usize, v: usize) -> bool {
         self.live_out[b * self.words + v / 64] >> (v % 64) & 1 == 1
     }
 }
@@ -433,7 +443,7 @@ pub(super) fn blocks(f: &Func, n: usize) -> Blocks {
         let last = end(b) - 1;
         let (target, falls) = match &code[last] {
             Op::Jmp(l) => (Some(*l), false),
-            Op::Br(.., l) | Op::FBr(.., l) | Op::Call { err: Some(l), .. } => (Some(*l), true),
+            Op::Br(.., l) | Op::FBr(.., l) | Op::Try(.., l) | Op::Call { err: Some(l), .. } => (Some(*l), true),
             Op::Ret(..) | Op::Panic(..) | Op::Exit(_) => (None, false),
             _ => (None, true),
         };

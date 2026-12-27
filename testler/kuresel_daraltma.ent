@@ -9,9 +9,9 @@ son
 seç("kalem")
 eğer seçili != yok ise
     temizle()
-    // Kontrol anındaki kopya kullanılır: güvenli.
+    // Çağrı 'seçili'yi değiştirebilir: bilgi unutulur (öneri 039). Eskiden burada, sınandığı andaki kopya okunurdu.
     yaz("seçili: {seçili.büyükHarf()}")
 son
 yaz(seçili ?? "hiçbiri")
-//> seçili: KALEM
-//> hiçbiri
+//! hata: kuresel_daraltma.ent:13:19
+//! hata sayısı: 1

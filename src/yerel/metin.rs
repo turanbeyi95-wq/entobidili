@@ -81,7 +81,7 @@ impl Lower<'_> {
     /// Çağırana geçecek metin.
     pub fn own_text(&mut self, e: &E) -> V {
         let l = match e.kind {
-            EK::Local(id) if matches!(self.places.get(&id), Some(Loc::Frame(_))) => self.places[&id],
+            EK::Local(id) if matches!(self.places.get(&id), Some(Loc::Frame(_))) && !self.lends.is_lent(id) => self.places[&id],
             _ => {
                 let t = self.temp(&Ty::Str);
                 self.into(e, t);
@@ -231,6 +231,17 @@ impl Lower<'_> {
                     _ => self.int_piece(&x.ty, v),
                 });
             }
+            Ty::Money => {
+                let v = self.operand(x, later);
+                out.extend(self.money_pieces(v));
+            }
+            Ty::Unit(u) => {
+                let v = self.operand(x, later);
+                let p = self.float_piece(v);
+                out.push(p);
+                let k = self.str(&format!(" {}", crate::birim::name(u)));
+                out.push(Piece::Lit(k));
+            }
             t => {
                 let (l, r) = (if self.scalar(t) { self.boxed(x) } else { self.read(x) }, self.temp(&Ty::Str));
                 let p = self.addr(l);
@@ -240,6 +251,28 @@ impl Lower<'_> {
                 out.push(Piece::Str(v));
             }
         }
+    }
+
+    /// `-1249.90 TL`: işaret, lira, kuruşun iki basamağı.
+    fn money_pieces(&mut self, v: V) -> [Piece; 6] {
+        let (a, sign, plus) = (self.tmp(), self.tmp(), self.label());
+        let (none, minus) = (self.str(""), self.str("-"));
+        self.put(Op::Mov(a, v));
+        self.put(Op::Str(sign, none));
+        self.put(Op::Br(Cc::Ge, v, V::K(0), plus));
+        // Sararak: en küçük tam da işaretsiz büyüklüğüne döner.
+        let n = self.calc(Bin::Sub, V::K(0), v);
+        self.put(Op::Mov(a, n));
+        self.put(Op::Str(sign, minus));
+        self.put(Op::Label(plus));
+        let mut div = |q: bool, x: V, k: i64| {
+            let d = self.tmp();
+            self.put(Op::DivU(q, d, x, V::K(k)));
+            V::R(d)
+        };
+        let (lira, k) = (div(true, V::R(a), 100), div(false, V::R(a), 100));
+        let (tens, ones) = (div(true, k, 10), div(false, k, 10));
+        [Piece::Str(V::R(sign)), Piece::Int(lira), self.lit("."), Piece::Int(tens), Piece::Int(ones), self.lit(" TL")]
     }
 
     fn boxed(&mut self, x: &E) -> Loc {
@@ -428,6 +461,16 @@ impl Lower<'_> {
                     _ => self.int_piece(t, v),
                 };
                 self.add(cur, &[p]);
+            }
+            Ty::Money => {
+                let v = self.load_ty(l, t);
+                let ps = self.money_pieces(v);
+                self.add(cur, &ps);
+            }
+            Ty::Unit(u) => {
+                let v = self.load_ty(l, t);
+                let (p, k) = (self.float_piece(v), self.str(&format!(" {}", crate::birim::name(u))));
+                self.add(cur, &[p, Piece::Lit(k)]);
             }
             Ty::Optional(_) | Ty::Enum(_) | Ty::Iface(_) if !self.scalar(t) => self.show_case(t, cur, l, depth),
             Ty::Enum(e) => {

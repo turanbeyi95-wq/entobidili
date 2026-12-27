@@ -1,0 +1,114 @@
+// Sayaçlı döngünün hızlı kopyası (src/yerel/dongu.rs): elle seçilmiş sınırlar. Yerel derleme = sanal makine.
+yapı Kap
+    n: tam
+    öğe: dizi<ondalık>
+son
+yapı Düğüm
+    değer: tam
+    sonraki: Düğüm?
+son
+çeşit Şekil
+    Boş
+    Liste(d: dizi<tam>)
+son
+
+// Koşula bağlı okuma: bağın öteki ucu yokken adresi okunmaz.
+fonksiyon bağlı(d: Düğüm?, n: tam) -> tam
+    değişken t = 0
+    her i 0..n içinde
+        eğer d != yok ise
+            t += d.değer * (i + 1)
+        son
+    son
+    döndür t
+son
+fonksiyon liste(ş: Şekil, n: tam) -> tam
+    değişken t = 0
+    her i 0..n içinde
+        eşle ş
+            Boş => t += 1
+            Liste(d) => t += d[i]
+        son
+    son
+    döndür t
+son
+// Alan döngüde değişir: sıra her turda yeniden hesaplanır.
+fonksiyon alanDeğişir(değiştir k: Kap) -> ondalık
+    değişken t = 0.0
+    her i 0..3 içinde
+        t += k.öğe[k.n * 2 + i]
+        k.n = (k.n + 1) % 2
+    son
+    döndür t
+son
+// Yazılan ondalık, okunan tam sayı alanını değiştiremez.
+fonksiyon ölçekle(değiştir k: Kap, satır: tam, çarpan: ondalık)
+    her j 0..k.n içinde
+        k.öğe[satır * k.n + j] *= çarpan
+    son
+son
+// Eksi sıra sondan sayar: hızlı kopya değil, özgün döngü koşar.
+fonksiyon sondan(d: dizi<tam>) -> tam
+    değişken t = 0
+    her i -2..2 içinde
+        t = t * 10 + d[i]
+    son
+    döndür t
+son
+// Aynı diziye yazılan sonraki turda okunur.
+fonksiyon fibonacci(n: tam) -> dizi<tam>
+    değişken f = [1; n]
+    her i 2..n içinde
+        f[i] = f[i - 1] + f[i - 2]
+    son
+    döndür f
+son
+fonksiyon kıyıda(taban: tam, n: tam) -> tam
+    değişken t = 0
+    her i 0..n içinde
+        t = (taban + i) - taban
+    son
+    döndür t
+son
+fonksiyon tamSayılar(değiştir n: dizi<tam>, değiştir d: dizi<tam>)
+    her i 0..3 içinde
+        d[n[0] + i] = 7
+        n[0] = 1
+    son
+son
+fonksiyon dilimli(değiştir q: dilim<tam>, b: dizi<tam>) -> tam
+    değişken t = 0
+    her i 0..q.uzunluk() içinde
+        q[i] += b[-1]
+        t += q[i]
+    son
+    döndür t + b[-2]
+son
+fonksiyon taşan(d: dizi<tam>, taban: tam) -> tam
+    değişken t = 0
+    her i 0..4 içinde
+        t += d[i]
+        t += d[taban + i]
+    son
+    döndür t
+son
+
+yaz(bağlı(yok, 3), bağlı(Düğüm(5, yok), 3)) //> 0 30
+yaz(liste(Şekil.Boş, 3), liste(Şekil.Liste([4, 5, 6]), 3)) //> 3 15
+değişken k = Kap(0, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+yaz(alanDeğişir(değiştir k), k.n) //> 8.0 1
+k.n = 3
+ölçekle(değiştir k, 1, 10.0)
+yaz(k.öğe) //> [1.0, 2.0, 3.0, 40.0, 50.0, 60.0]
+yaz(sondan([1, 2, 3, 4])) //> 3412
+yaz(fibonacci(12)) //> [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144]
+yaz(kıyıda(9223372036854775804, 4)) //> 3
+değişken n = [0]
+değişken d = [1, 2, 3, 4]
+tamSayılar(değiştir n, değiştir d)
+yaz(n, d) //> [1] [7, 2, 7, 7]
+değişken z = [1, 2, 3, 4, 5]
+yaz(dilimli(değiştir z[1..4], [100, 1000]), z) //> 3109 [1, 1002, 1003, 1004, 5]
+// İki denetim de tutmaz; ilk tutmayan sıradaki ilk turdadır.
+yaz(taşan([1, 2, 3], 2))
+//! hata: panik: dizi sınırı aşıldı: indeks 3, dizinin uzunluğu 3

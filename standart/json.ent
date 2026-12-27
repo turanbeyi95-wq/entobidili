@@ -490,6 +490,16 @@ yapı Okuyucu
         döndür öz.ondalığı(yazı) yakala h => fırlat KayıtHatası("", h.mesaj())
     son
 
+    fonksiyon okuPara(değiştir öz) -> metin fırlatır KayıtHatası
+        // 12.5000: sondaki sıfırlar değeri değiştirmez.
+        değişken y = dene öz.sayıYazısı("tutar")
+        sabit nokta = y.bul(".") ?? y.uzunluk()
+        döngü y.uzunluk() > nokta + 3 ve y.ileBiter("0") iken
+            y = y.parça(0, y.uzunluk() - 1)
+        son
+        döndür y
+    son
+
     fonksiyon okuMantık(değiştir öz) -> mantık fırlatır KayıtHatası
         sabit c = öz.bak()
         eğer c != 116 ve c != 102 ise
@@ -771,6 +781,10 @@ yapı Yazıcı
 
     fonksiyon yazOndalık(değiştir öz, x: ondalık)
         öz.m += jsonSayı(x)
+    son
+
+    fonksiyon yazPara(değiştir öz, x: metin)
+        öz.m += x
     son
 
     fonksiyon yazMantık(değiştir öz, x: mantık)

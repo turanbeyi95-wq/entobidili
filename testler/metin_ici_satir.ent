@@ -1,0 +1,11 @@
+// İç içe metin içi ifade satıra bölünebilir; satırda '}' bulunmaması hata değildir.
+fonksiyon sar(m: metin) -> metin
+    döndür "<" + m + ">"
+son
+sabit x = 3
+yaz("a{sar("b{(
+    x + 1)}")}c")
+yaz("a{sar("iç {sar("en iç {[1,
+    2].uzunluk()}")}")}")
+//> a<b4>c
+//> a<iç <en iç 2>>

@@ -270,6 +270,10 @@
           "match": "(?<![\\p{L}\\p{N}_.])güvensiz(?=\\s+(?:\"|fonksiyon(?![\\p{L}\\p{N}_])))"
         },
         {
+          "name": "keyword.other.contract.entobi",
+          "match": "^\\s*(?:ister|sağlar)(?=\\s+[\\p{L}\\p{N}_(\"])"
+        },
+        {
           "name": "keyword.control.conditional.entobi",
           "match": "(?<![\\p{L}\\p{N}_.])(?:eğer|ise|yoksa)(?![\\p{L}\\p{N}_])"
         },
@@ -327,7 +331,7 @@
       "patterns": [
         {
           "name": "support.type.primitive.entobi",
-          "match": "(?<![\\p{L}\\p{N}_.])(?:tam8|tam16|tam32|tam|bayt|doğal16|doğal32|doğal64|ondalık|mantık|metin)(?![\\p{L}\\p{N}_])"
+          "match": "(?<![\\p{L}\\p{N}_.])(?:tam8|tam16|tam32|tam|bayt|doğal16|doğal32|doğal64|ondalık|para|mantık|metin)(?![\\p{L}\\p{N}_])"
         },
         {
           "name": "support.type.builtin.entobi",

@@ -1,0 +1,20 @@
+// Öneri 028: `Sayı` kısıtı.
+fonksiyon yayılım<T: Sayı>(d: dizi<T>) -> ondalık
+    döndür d.enBüyük().ondalık() - d.enKüçük().ondalık()
+son
+yaz(yayılım([3, 9]), yayılım([2.5, 4.0]))
+sabit b: dizi<bayt> = [250, 3]
+sabit g: dizi<doğal64> = [18446744073709551615, 0]
+yaz(yayılım(b), yayılım(g))
+fonksiyon sıra<T: Sayı>(d: dizi<T>) -> dizi<T>
+    değişken k = d.kopya()
+    k.sırala()
+    döndür k
+son
+fonksiyon özet<T: Sayı>(d: dizi<T>) -> metin
+    döndür "{sıra(d)} {d.ortalama()} {d[0] < d[1]}"
+son
+yaz(özet([3, 1, 2]), özet([0.5, 0.25]), 1.5.ondalık())
+//> 6.0 1.5
+//> 247.0 1.8446744073709552e+19
+//> [1, 2, 3] 2.0 yanlış [0.25, 0.5] 0.375 yanlış 1.5

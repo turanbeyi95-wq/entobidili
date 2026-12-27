@@ -1,0 +1,770 @@
+// Matris ve doğrusal denklem takımları (öneri 034).
+//
+// Söz: çözümün hatası en büyük bileşeninin son basamağı düzeyindedir, sağlanamıyorsa hata verilir. Tersi olmayan (tekil) matris sessizce büyük ve anlamsız sayılar vermez.
+// Boyları uymayan matrisler panik verir; tekil matris girdiye bağlı olduğundan hatadır.
+
+açık çeşit MatrisHatası uygula HataTürü
+    Tekil
+    SonluDeğil
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Tekil => döndür "matris tekil: satırlarından biri ötekilerden hesaplanabiliyor (ya da buna çok yakın), tek bir çözüm yok"
+            SonluDeğil => döndür "matriste ya da sağ tarafta sonsuz ya da SayıDeğil var"
+        son
+    son
+son
+
+// Boyu m × n; öğeler satır satır.
+açık yapı Matris
+    m: tam
+    n: tam
+    d: dizi<ondalık>
+
+    açık fonksiyon satırSayısı(öz) -> tam
+        döndür öz.m
+    son
+
+    açık fonksiyon sütunSayısı(öz) -> tam
+        döndür öz.n
+    son
+
+    açık fonksiyon al(öz, i: tam, j: tam) -> ondalık
+        ister i >= 0 ve i < öz.m ve j >= 0 ve j < öz.n
+        döndür öz.d[i * öz.n + j]
+    son
+
+    açık fonksiyon koy(değiştir öz, i: tam, j: tam, x: ondalık)
+        ister i >= 0 ve i < öz.m ve j >= 0 ve j < öz.n
+        öz.d[i * öz.n + j] = x
+    son
+
+    açık fonksiyon satır(öz, i: tam) -> dizi<ondalık>
+        ister i >= 0 ve i < öz.m
+        döndür öz.d.dilim(i * öz.n, (i + 1) * öz.n)
+    son
+
+    açık fonksiyon sütun(öz, j: tam) -> dizi<ondalık>
+        ister j >= 0 ve j < öz.n
+        değişken s = [0.0; öz.m]
+        her i 0..öz.m içinde
+            s[i] = öz.d[i * öz.n + j]
+        son
+        döndür s
+    son
+
+    açık fonksiyon satırlar(öz) -> dizi<dizi<ondalık>>
+        değişken s: dizi<dizi<ondalık>> = []
+        her i 0..öz.m içinde
+            s.ekle(öz.satır(i))
+        son
+        döndür s
+    son
+
+    açık fonksiyon devrik(öz) -> Matris
+        sabit m = öz.m
+        sabit n = öz.n
+        değişken d = [0.0; m * n]
+        her i 0..m içinde
+            her j 0..n içinde
+                d[j * m + i] = öz.d[i * n + j]
+            son
+        son
+        döndür Matris(n, m, d)
+    son
+
+    açık fonksiyon topla(öz, b: Matris) -> Matris
+        aynıBoy(öz, b, "toplanamaz")
+        değişken d = öz.d
+        her i 0..d.uzunluk() içinde
+            d[i] += b.d[i]
+        son
+        döndür Matris(öz.m, öz.n, d)
+    son
+
+    açık fonksiyon çıkar(öz, b: Matris) -> Matris
+        aynıBoy(öz, b, "çıkarılamaz")
+        değişken d = öz.d
+        her i 0..d.uzunluk() içinde
+            d[i] -= b.d[i]
+        son
+        döndür Matris(öz.m, öz.n, d)
+    son
+
+    // Bütün öğeleri k ile çarpar.
+    açık fonksiyon katı(öz, k: ondalık) -> Matris
+        değişken d = öz.d
+        her i 0..d.uzunluk() içinde
+            d[i] *= k
+        son
+        döndür Matris(öz.m, öz.n, d)
+    son
+
+    // Matris çarpımı: sonucun (i, j) öğesi, bu matrisin i. satırı ile b'nin j. sütununun çarpımlarının toplamıdır.
+    açık fonksiyon çarp(öz, b: Matris) -> Matris
+        eğer öz.n != b.m ise
+            panik("matrisler çarpılamaz: {öz.m}×{öz.n} ile {b.m}×{b.n}; soldakinin sütun sayısı sağdakinin satır sayısına eşit olmalı")
+        son
+        sabit m = öz.m
+        sabit n = öz.n
+        sabit k = b.n
+        değişken d = [0.0; m * k]
+        her i 0..m içinde
+            her a 0..n içinde
+                sabit x = öz.d[i * n + a]
+                her j 0..k içinde
+                    d[i * k + j] += x * b.d[a * k + j]
+                son
+            son
+        son
+        döndür Matris(m, k, d)
+    son
+
+    // Matris × vektör.
+    açık fonksiyon vektörleÇarp(öz, v: dizi<ondalık>) -> dizi<ondalık>
+        eğer öz.n != v.uzunluk() ise
+            panik("matris vektörle çarpılamaz: {öz.m}×{öz.n} ile {v.uzunluk()} öğe; sütun sayısı vektörün boyuna eşit olmalı")
+        son
+        sabit m = öz.m
+        sabit n = öz.n
+        değişken s = [0.0; m]
+        her i 0..m içinde
+            değişken t = 0.0
+            her j 0..n içinde
+                t += öz.d[i * n + j] * v[j]
+            son
+            s[i] = t
+        son
+        döndür s
+    son
+
+    // `öz · x = b` takımının çözümü; hatası en büyük bileşenin son basamağı düzeyinde, değilse `Tekil`.
+    açık fonksiyon çöz(öz, b: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası
+        eğer öz.m != öz.n ise
+            panik("denklem takımı çözülemez: matris {öz.m}×{öz.n}; denklem ve bilinmeyen sayısı eşit olmalı (fazla denklem için: enKüçükKareler)")
+        son
+        eğer b.uzunluk() != öz.n ise
+            panik("denklem takımı çözülemez: matris {öz.m}×{öz.n}, sağ taraf {b.uzunluk()} öğe")
+        son
+        sabit t = dene ayır(öz)
+        döndür dene t.çöz(b)
+    son
+
+    // Ters matris. Denklem çözmek için gerekmez: `a.çöz(b)` hem hızlıdır hem daha doğrudur.
+    açık fonksiyon tersi(öz) -> Matris fırlatır MatrisHatası
+        eğer öz.m != öz.n ise
+            panik("matrisin tersi alınamaz: {öz.m}×{öz.n}; kare olmalı")
+        son
+        sabit n = öz.n
+        sabit t = dene ayır(öz)
+        değişken d = [0.0; n * n]
+        her j 0..n içinde
+            değişken b = [0.0; n]
+            b[j] = 1.0
+            sabit x = dene t.çöz(b)
+            her i 0..n içinde
+                d[i * n + j] = x[i]
+            son
+        son
+        döndür Matris(n, n, d)
+    son
+
+    // Belirteç (determinant). Öğeleri tam sayıysa ve satır boylarının çarpımı 2^75'i aşmıyorsa kesindir.
+    açık fonksiyon belirteç(öz) -> ondalık
+        eğer öz.m != öz.n ise
+            panik("belirteç hesaplanamaz: matris {öz.m}×{öz.n}; kare olmalı")
+        son
+        döndür belirteçHesapla(öz.n, öz.d)
+    son
+
+    // Denklemi bilinmeyeninden çok olan takım: `öz · x - b` farkının kareleri toplamını en küçük yapan x.
+    açık fonksiyon enKüçükKareler(öz, b: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası
+        eğer öz.m < öz.n veya öz.m != b.uzunluk() ise
+            panik("en küçük kareler hesaplanamaz: matris {öz.m}×{öz.n}, sağ taraf {b.uzunluk()} öğe; satır sayısı sütun sayısından az olmamalı ve sağ tarafın boyuna eşit olmalı")
+        son
+        döndür dene uydur(öz.m, öz.n, öz.d, b)
+    son
+
+    // Bakışımlı matrisin özdeğerleri ve özvektörleri: `öz · v = λ · v`.
+    açık fonksiyon özdeğerler(öz) -> Özdeğerler fırlatır MatrisHatası
+        eğer öz.m != öz.n ise
+            panik("özdeğer hesaplanamaz: matris {öz.m}×{öz.n}; kare olmalı")
+        son
+        eğer değil sonluMu(öz.d) ise
+            fırlat MatrisHatası.SonluDeğil
+        son
+        her i 0..öz.n içinde
+            her j 0..i içinde
+                eğer öz.d[i * öz.n + j] != öz.d[j * öz.n + i] ise
+                    panik("özdeğer hesaplanamaz: matris bakışımlı değil, ({i}, {j}) öğesi {öz.d[i * öz.n + j]}, ({j}, {i}) öğesi {öz.d[j * öz.n + i]}")
+                son
+            son
+        son
+        döndür jacobi(öz.n, öz.d)
+    son
+son
+
+// Küçükten büyüğe özdeğerler; `vektörler`in j. sütunu j. özdeğerin birim boylu vektörüdür.
+açık yapı Özdeğerler
+    açık değerler: dizi<ondalık>
+    açık vektörler: Matris
+son
+
+açık fonksiyon kur(satırlar: dizi<dizi<ondalık>>) -> Matris
+    sabit m = satırlar.uzunluk()
+    sabit n = eğer m == 0 ise 0 yoksa satırlar[0].uzunluk() son
+    değişken d: dizi<ondalık> = []
+    her i 0..m içinde
+        eğer satırlar[i].uzunluk() != n ise
+            panik("matris kurulamaz: 0. satırda {n}, {i}. satırda {satırlar[i].uzunluk()} öğe var")
+        son
+        her x satırlar[i] içinde
+            d.ekle(x)
+        son
+    son
+    döndür Matris(m, n, d)
+son
+
+açık fonksiyon sıfır(m: tam, n: tam) -> Matris
+    ister m >= 0 ve n >= 0
+    döndür Matris(m, n, [0.0; m * n])
+son
+
+açık fonksiyon birim(n: tam) -> Matris
+    ister n >= 0
+    değişken d = [0.0; n * n]
+    her i 0..n içinde
+        d[i * n + i] = 1.0
+    son
+    döndür Matris(n, n, d)
+son
+
+fonksiyon aynıBoy(a: Matris, b: Matris, ne: metin)
+    eğer a.m != b.m veya a.n != b.n ise
+        panik("matrisler {ne}: boyları ayrı, {a.m}×{a.n} ile {b.m}×{b.n}")
+    son
+son
+
+fonksiyon sonluMu(d: dizi<ondalık>) -> mantık
+    her x d içinde
+        eğer x - x != 0.0 ise
+            döndür yanlış
+        son
+    son
+    döndür doğru
+son
+
+// x'i 1 dolayına getiren ikinin kuvveti; onunla çarpmak yuvarlama getirmez.
+fonksiyon ölçek(x: ondalık) -> ondalık
+    ister x > 0.0
+    sabit k = (log(x) * -1.4426950408889634).taban()
+    döndür üs(2.0, enBüyük(-1000, enKüçük(1000, k)).ondalık())
+son
+
+// Ayrıştırılmış kare matris: ölçeklenmişi `a` (satır i `r[i]`, sütun j `s[j]` ile çarpılmış), LU'su `lu`, satırların sırası `p`.
+yapı Ayrılmış
+    n: tam
+    a: dizi<ondalık>
+    lu: dizi<ondalık>
+    p: dizi<tam>
+    r: dizi<ondalık>
+    s: dizi<ondalık>
+
+    // LU takımının tek ondalıkla çözümü.
+    fonksiyon kaba(öz, b: dizi<ondalık>) -> dizi<ondalık>
+        sabit n = öz.n
+        değişken x = [0.0; n]
+        her i 0..n içinde
+            değişken t = b[öz.p[i]]
+            her j 0..i içinde
+                t -= öz.lu[i * n + j] * x[j]
+            son
+            x[i] = t
+        son
+        her k 0..n içinde
+            sabit i = n - 1 - k
+            değişken t = x[i]
+            her j i + 1..n içinde
+                t -= öz.lu[i * n + j] * x[j]
+            son
+            x[i] = t / öz.lu[i * n + i]
+        son
+        döndür x
+    son
+
+    // b - a · (x + kuyruk), iki ondalıkla hesaplanıp bire yuvarlanmış.
+    fonksiyon kalan(öz, b: dizi<ondalık>, x: dizi<ondalık>, kuyruk: dizi<ondalık>) -> dizi<ondalık>
+        sabit n = öz.n
+        değişken üst = [0.0; n]
+        değişken alt = [0.0; n]
+        her j 0..n içinde
+            sabit k = x[j] * 134217729.0
+            üst[j] = k - (k - x[j])
+            alt[j] = x[j] - üst[j]
+        son
+        değişken r = [0.0; n]
+        her i 0..n içinde
+            değişken t = b[i]
+            değişken e = 0.0
+            her j 0..n içinde
+                sabit c = öz.a[i * n + j]
+                sabit k = c * 134217729.0
+                sabit cü = k - (k - c)
+                sabit ca = c - cü
+                sabit ç = c * x[j]
+                // Çarpımın yuvarlanan kısmı.
+                sabit çe = ca * alt[j] - (ç - cü * üst[j] - ca * üst[j] - cü * alt[j])
+                sabit y = t - ç
+                sabit z = y - t
+                e += t - (y - z) - (ç + z) - çe - c * kuyruk[j]
+                t = y
+            son
+            r[i] = t + e
+        son
+        döndür r
+    son
+
+    fonksiyon çöz(öz, b0: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası
+        eğer değil sonluMu(b0) ise
+            fırlat MatrisHatası.SonluDeğil
+        son
+        sabit n = öz.n
+        // Sağ taraf da ölçeklenir; sonuçta geri alınır.
+        değişken en = 0.0
+        her i 0..n içinde
+            en = enBüyük(en, b0[i].mutlak() * öz.r[i])
+        son
+        eğer en == 0.0 ise
+            döndür [0.0; n]
+        son
+        sabit g = ölçek(en)
+        değişken b = b0
+        her i 0..n içinde
+            b[i] = b0[i] * öz.r[i] * g
+        son
+        değişken x = öz.kaba(b)
+        değişken kuyruk = [0.0; n]
+        değişken önceki = 1.0e300
+        döngü
+            sabit d = öz.kaba(öz.kalan(b, x, kuyruk))
+            değişken dEn = 0.0
+            değişken xEn = 0.0
+            her i 0..n içinde
+                // (x, kuyruk) += d
+                sabit y = x[i] + d[i]
+                sabit z = y - x[i]
+                sabit e = x[i] - (y - z) + (d[i] - z) + kuyruk[i]
+                sabit w = y + e
+                kuyruk[i] = e - (w - y)
+                x[i] = w
+                dEn = enBüyük(dEn, d[i].mutlak())
+                xEn = enBüyük(xEn, w.mutlak())
+            son
+            eğer dEn <= xEn * 1.0e-22 ise
+                dur
+            son
+            eğer değil (dEn <= önceki * 0.5) ise
+                // Artık küçülmüyor: ya iki ondalığın sınırındayız ya yakınsama yok.
+                eğer dEn <= xEn * 1.0e-16 ise
+                    dur
+                son
+                fırlat MatrisHatası.Tekil
+            son
+            önceki = dEn
+        son
+        her i 0..n içinde
+            x[i] = x[i] * öz.s[i] / g
+        son
+        döndür x
+    son
+
+    // Tekilse `a · v = 0` olan bir v vardır; düzeltme adımı onu küçültmez, ötekileri küçültür.
+    fonksiyon tekilMi(öz) -> mantık
+        sabit n = öz.n
+        değişken w = sınamaVektörü(n)
+        sabit boş = [0.0; n]
+        değişken önceki = 2.0
+        her k 0..3 içinde
+            sabit d = öz.kaba(öz.kalan(boş, w, boş))
+            değişken en = 0.0
+            her i 0..n içinde
+                w[i] += d[i]
+                en = enBüyük(en, w[i].mutlak())
+            son
+            eğer en == 0.0 ise
+                döndür yanlış
+            son
+            eğer değil (en <= önceki * 0.5) ise
+                döndür doğru
+            son
+            önceki = en
+        son
+        döndür yanlış
+    son
+son
+
+fonksiyon ayır(m: Matris) -> Ayrılmış fırlatır MatrisHatası
+    eğer değil sonluMu(m.d) ise
+        fırlat MatrisHatası.SonluDeğil
+    son
+    sabit n = m.n
+    değişken a = m.d
+    değişken r = [1.0; n]
+    değişken s = [1.0; n]
+    her i 0..n içinde
+        değişken en = 0.0
+        her j 0..n içinde
+            en = enBüyük(en, a[i * n + j].mutlak())
+        son
+        eğer en == 0.0 ise
+            fırlat MatrisHatası.Tekil
+        son
+        sabit k = ölçek(en)
+        r[i] = k
+        her j 0..n içinde
+            a[i * n + j] *= k
+        son
+    son
+    her j 0..n içinde
+        değişken en = 0.0
+        her i 0..n içinde
+            en = enBüyük(en, a[i * n + j].mutlak())
+        son
+        eğer en == 0.0 ise
+            fırlat MatrisHatası.Tekil
+        son
+        sabit k = ölçek(en)
+        s[j] = k
+        her i 0..n içinde
+            a[i * n + j] *= k
+        son
+    son
+    değişken lu = a
+    değişken p = 0..n
+    her k 0..n içinde
+        değişken b = k
+        her i k + 1..n içinde
+            eğer lu[i * n + k].mutlak() > lu[b * n + k].mutlak() ise
+                b = i
+            son
+        son
+        eğer lu[b * n + k] == 0.0 ise
+            fırlat MatrisHatası.Tekil
+        son
+        eğer b != k ise
+            sabit ps = p[b]
+            p[b] = p[k]
+            p[k] = ps
+            her j 0..n içinde
+                sabit t = lu[k * n + j]
+                lu[k * n + j] = lu[b * n + j]
+                lu[b * n + j] = t
+            son
+        son
+        her i k + 1..n içinde
+            sabit c = lu[i * n + k] / lu[k * n + k]
+            lu[i * n + k] = c
+            eğer c != 0.0 ise
+                her j k + 1..n içinde
+                    lu[i * n + j] -= c * lu[k * n + j]
+                son
+            son
+        son
+    son
+    sabit t = Ayrılmış(n, a, lu, p, r, s)
+    eğer t.tekilMi() ise
+        fırlat MatrisHatası.Tekil
+    son
+    döndür t
+son
+
+// Sayı iki ondalığın toplamı: gerçek değer h + l, |l| en çok h'nin son basamağının yarısı.
+yapı Çift
+    h: ondalık
+    l: ondalık
+son
+
+fonksiyon topla2(a: Çift, b: Çift) -> Çift
+    sabit s = a.h + b.h
+    sabit z = s - a.h
+    sabit t = a.l + b.l
+    sabit y = t - a.l
+    sabit e = a.h - (s - z) + (b.h - z) + t
+    sabit u = s + e
+    sabit f = e - (u - s) + (a.l - (t - y) + (b.l - y))
+    sabit v = u + f
+    döndür Çift(v, f - (v - u))
+son
+
+fonksiyon çarp2(a: Çift, b: Çift) -> Çift
+    sabit ka = a.h * 134217729.0
+    sabit kb = b.h * 134217729.0
+    sabit au = ka - (ka - a.h)
+    sabit bu = kb - (kb - b.h)
+    sabit aa = a.h - au
+    sabit ba = b.h - bu
+    sabit p = a.h * b.h
+    sabit e = aa * ba - (p - au * bu - aa * bu - au * ba) + (a.h * b.l + a.l * b.h)
+    sabit u = p + e
+    döndür Çift(u, e - (u - p))
+son
+
+fonksiyon böl2(a: Çift, b: Çift) -> Çift
+    sabit q = Çift(a.h / b.h, 0.0)
+    sabit r = topla2(a, çarp2(Çift(-q.h, 0.0), b))
+    sabit q2 = Çift(r.h / b.h, 0.0)
+    sabit r2 = topla2(r, çarp2(Çift(-q2.h, 0.0), b))
+    döndür topla2(topla2(q, q2), Çift(r2.h / b.h, 0.0))
+son
+
+fonksiyon belirteçHesapla(n: tam, d: dizi<ondalık>) -> ondalık
+    eğer değil sonluMu(d) ise
+        döndür 0.0 * d.toplam()
+    son
+    // Hadamard: |belirteç| satır boylarının çarpımını geçmez. İkinin üssü olarak tutulur, taşmaz.
+    değişken sınır = 0.0
+    değişken kesin = doğru
+    değişken üst = 0
+    değişken a: dizi<Çift> = []
+    her i 0..n içinde
+        değişken en = 0.0
+        her j 0..n içinde
+            sabit x = d[i * n + j]
+            en = enBüyük(en, x.mutlak())
+            eğer x.mutlak() >= 9007199254740992.0 veya x % 1.0 != 0.0 ise
+                kesin = yanlış
+            son
+        son
+        eğer en == 0.0 ise
+            döndür 0.0
+        son
+        sabit k = ölçek(en)
+        üst -= (log(k) * 1.4426950408889634).yuvarla()
+        sınır += log(en) * 1.4426950408889634 + 0.5 * log(n.ondalık()) * 1.4426950408889634
+        her j 0..n içinde
+            a.ekle(Çift(d[i * n + j] * k, 0.0))
+        son
+    son
+    değişken çarpım = Çift(1.0, 0.0)
+    her k 0..n içinde
+        değişken b = k
+        her i k + 1..n içinde
+            eğer a[i * n + k].h.mutlak() > a[b * n + k].h.mutlak() ise
+                b = i
+            son
+        son
+        eğer a[b * n + k].h == 0.0 ise
+            döndür 0.0
+        son
+        eğer b != k ise
+            her j k..n içinde
+                sabit t = a[b * n + j]
+                a[b * n + j] = a[k * n + j]
+                a[k * n + j] = t
+            son
+            çarpım = Çift(-çarpım.h, -çarpım.l)
+        son
+        sabit köşe = a[k * n + k]
+        her i k + 1..n içinde
+            sabit c = böl2(a[i * n + k], köşe)
+            sabit eksi = Çift(-c.h, -c.l)
+            her j k + 1..n içinde
+                a[i * n + j] = topla2(a[i * n + j], çarp2(eksi, a[k * n + j]))
+            son
+        son
+        çarpım = çarp2(çarpım, köşe)
+        // Taşmasın, sıfıra batmasın.
+        sabit g = ölçek(çarpım.h.mutlak())
+        üst -= (log(g) * 1.4426950408889634).yuvarla()
+        çarpım = Çift(çarpım.h * g, çarpım.l * g)
+    son
+    eğer kesin ve sınır < 95.0 - 4.0 * log(n.ondalık() + 1.0) ve üst < 60 ve üst > -1000 ise
+        sabit g = üs(2.0, üst.ondalık())
+        sabit h = çarpım.h * g
+        sabit l = çarpım.l * g
+        eğer h.mutlak() < 4503599627370496.0 ise
+            sabit t = h.yuvarla().ondalık()
+            // h ile l'nin toplamına en yakın tam sayı.
+            döndür t + (h - t + l).yuvarla().ondalık()
+        son
+        döndür h
+    son
+    // İki adım: üst 1024'ü aşarken çarpan tek başına taşmasın.
+    sabit yarı = üst / 2
+    döndür (çarpım.h + çarpım.l) * üs(2.0, yarı.ondalık()) * üs(2.0, (üst - yarı).ondalık())
+son
+
+// (aᵀa) x = aᵀb, iki ondalıkla. Koşul sayısının karesi büyür; ikinci ondalık onu karşılar.
+fonksiyon uydur(m: tam, n: tam, d: dizi<ondalık>, b0: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası
+    eğer değil sonluMu(d) veya değil sonluMu(b0) ise
+        fırlat MatrisHatası.SonluDeğil
+    son
+    değişken a = d.kopya()
+    değişken s = [1.0; n]
+    her j 0..n içinde
+        değişken en = 0.0
+        her i 0..m içinde
+            en = enBüyük(en, a[i * n + j].mutlak())
+        son
+        eğer en == 0.0 ise
+            fırlat MatrisHatası.Tekil
+        son
+        sabit k = ölçek(en)
+        s[j] = k
+        her i 0..m içinde
+            a[i * n + j] *= k
+        son
+    son
+    değişken bEn = 0.0
+    her x b0 içinde
+        bEn = enBüyük(bEn, x.mutlak())
+    son
+    sabit bk = eğer bEn == 0.0 ise 1.0 yoksa ölçek(bEn) son
+    // Genişletilmiş matris: son sütunların ilki aᵀb, ikincisi çözümü bilinen sınama takımının sağ tarafı.
+    sabit k1 = n + 2
+    sabit w = sınamaVektörü(n)
+    değişken g = [Çift(0.0, 0.0); n * k1]
+    her r 0..m içinde
+        her i 0..n içinde
+            sabit x = Çift(a[r * n + i], 0.0)
+            her j i..n içinde
+                g[i * k1 + j] = topla2(g[i * k1 + j], çarp2(x, Çift(a[r * n + j], 0.0)))
+            son
+            g[i * k1 + n] = topla2(g[i * k1 + n], çarp2(x, Çift(b0[r] * bk, 0.0)))
+        son
+    son
+    her i 0..n içinde
+        her j 0..n içinde
+            eğer j < i ise
+                g[i * k1 + j] = g[j * k1 + i]
+            son
+            g[i * k1 + n + 1] = topla2(g[i * k1 + n + 1], çarp2(g[i * k1 + j], Çift(w[j], 0.0)))
+        son
+    son
+    her k 0..n içinde
+        sabit köşe = g[k * k1 + k]
+        // Köşe, k. sütunun öncekilerden bağımsız parçasının boyunun karesidir.
+        eğer değil (köşe.h > 0.0) ise
+            fırlat MatrisHatası.Tekil
+        son
+        her i k + 1..n içinde
+            sabit c = böl2(g[i * k1 + k], köşe)
+            sabit eksi = Çift(-c.h, -c.l)
+            her j k..k1 içinde
+                g[i * k1 + j] = topla2(g[i * k1 + j], çarp2(eksi, g[k * k1 + j]))
+            son
+        son
+    son
+    // Sınama takımının çözümü w olmalı; ondan ne kadar saptığı, asıl çözümün kaç basamağının doğru olduğunu gösterir.
+    sabit w2 = geriKoy(n, k1, g, n + 1)
+    her i 0..n içinde
+        eğer değil ((w2[i] - w[i]).mutlak() <= 1.0e-9) ise
+            fırlat MatrisHatası.Tekil
+        son
+    son
+    değişken x = geriKoy(n, k1, g, n)
+    her i 0..n içinde
+        x[i] = x[i] * s[i] / bk
+    son
+    döndür x
+son
+
+// Üst üçgen takımın çözümü; sağ taraf `sağ` numaralı sütun.
+fonksiyon geriKoy(n: tam, k1: tam, g: dizi<Çift>, sağ: tam) -> dizi<ondalık>
+    değişken x = [Çift(0.0, 0.0); n]
+    her k 0..n içinde
+        sabit i = n - 1 - k
+        değişken t = g[i * k1 + sağ]
+        her j i + 1..n içinde
+            t = topla2(t, çarp2(Çift(-x[j].h, -x[j].l), g[i * k1 + j]))
+        son
+        x[i] = böl2(t, g[i * k1 + i])
+    son
+    döndür x.dönüştür((a) => a.h)
+son
+
+// Öğelerinin büyüklüğü 1 ile 2 arasında, işaretleri karışık, hep aynı vektör: hiçbir özel yöne dik değildir.
+fonksiyon sınamaVektörü(n: tam) -> dizi<ondalık>
+    değişken w = [0.0; n]
+    değişken t = 1
+    her i 0..n içinde
+        t = (t * 48271) % 2147483647
+        w[i] = 1.0 + t.ondalık() / 2147483647.0
+        eğer t % 2 == 0 ise
+            w[i] = -w[i]
+        son
+    son
+    döndür w
+son
+
+// Her dönme köşegen dışı bir öğeyi sıfırlar; ötekilerin kareleri toplamı her turda en az yarılanır, sonlara doğru karesiyle küçülür.
+fonksiyon jacobi(n: tam, d: dizi<ondalık>) -> Özdeğerler
+    değişken en = 0.0
+    her x d içinde
+        en = enBüyük(en, x.mutlak())
+    son
+    değişken v = birim(n)
+    eğer en == 0.0 ise
+        döndür Özdeğerler([0.0; n], v)
+    son
+    sabit g = ölçek(en)
+    değişken a = d
+    her i 0..a.uzunluk() içinde
+        a[i] *= g
+    son
+    her _ 0..60 içinde
+        değişken dönen = 0
+        her p 0..n içinde
+            her q p + 1..n içinde
+                sabit x = a[p * n + q]
+                // Köşegendeki iki öğenin yanında görünmeyecek kadar küçükse sıfırdır.
+                eğer x.mutlak() <= 1.0e-17 * enBüyük(a[p * n + p].mutlak(), a[q * n + q].mutlak()) veya x.mutlak() < 1.0e-40 ise
+                    a[p * n + q] = 0.0
+                    a[q * n + p] = 0.0
+                    devam
+                son
+                dönen += 1
+                sabit o = (a[q * n + q] - a[p * n + p]) / (2.0 * x)
+                sabit t = (eğer o < 0.0 ise -1.0 yoksa 1.0 son) / (o.mutlak() + karekök(o * o + 1.0))
+                sabit c = 1.0 / karekök(t * t + 1.0)
+                sabit s = t * c
+                sabit pp = a[p * n + p] - t * x
+                sabit qq = a[q * n + q] + t * x
+                her k 0..n içinde
+                    sabit y = a[p * n + k]
+                    sabit z = a[q * n + k]
+                    a[p * n + k] = c * y - s * z
+                    a[q * n + k] = s * y + c * z
+                son
+                her k 0..n içinde
+                    sabit y = a[k * n + p]
+                    sabit z = a[k * n + q]
+                    a[k * n + p] = c * y - s * z
+                    a[k * n + q] = s * y + c * z
+                son
+                a[p * n + p] = pp
+                a[q * n + q] = qq
+                a[p * n + q] = 0.0
+                a[q * n + p] = 0.0
+                her k 0..n içinde
+                    sabit y = v.d[k * n + p]
+                    sabit z = v.d[k * n + q]
+                    v.d[k * n + p] = c * y - s * z
+                    v.d[k * n + q] = s * y + c * z
+                son
+            son
+        son
+        eğer dönen == 0 ise
+            dur
+        son
+    son
+    değişken sıra: dizi<tam> = 0..n
+    sıra.sırala((i, j) => a[i * n + i] < a[j * n + j])
+    değişken w = sıfır(n, n)
+    her j 0..n içinde
+        her i 0..n içinde
+            w.d[i * n + j] = v.d[i * n + sıra[j]]
+        son
+    son
+    döndür Özdeğerler(sıra.dönüştür((i) => a[i * n + i] / g), w)
+son

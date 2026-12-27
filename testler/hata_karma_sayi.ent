@@ -1,0 +1,8 @@
+değişken x: ondalık = 9007199254740993
+eşle x
+    9007199254740995 => yaz("a")
+    yoksa => yaz("b")
+son
+//! hata: 9007199254740993 ondalıkta aynen yok
+//! hata: en yakın ondalık 9007199254740992.0
+//! hata: 9007199254740995 ondalıkta aynen yok

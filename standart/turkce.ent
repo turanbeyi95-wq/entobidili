@@ -3,6 +3,7 @@
 // Kullanım:
 //   kullan standart/türkçe
 //   yaz(türkçe.yazıyla(1250))              // bin iki yüz elli
+//   yaz(türkçe.tutarYazıyla(12.50<TL>))    // on iki lira elli kuruş
 //   yaz(türkçe.yönelme("Ayşe"))            // Ayşe'ye
 //   yaz(türkçe.ayrılma("2026"))            // 2026'dan
 //
@@ -56,6 +57,22 @@ açık fonksiyon yazıyla(n: tam, bitişik: mantık = yanlış) -> metin
     döndür (eğer n < 0 ise "eksi " yoksa "" son) + s.birleştir(eğer bitişik ise "" yoksa " " son)
 son
 
+// Tutarın okunuşu: "bin iki yüz kırk dokuz lira doksan kuruş"; `bitişik: doğru` (çek, senet): "altıyüzelliTL,otuzbeşkr."
+açık fonksiyon tutarYazıyla(x: para, bitişik: mantık = yanlış) -> metin
+    // İki basamak ayrı ayrı mutlak değere çevrilir: en küçük `para`nın artısı yoktur.
+    sabit n = x.kuruş()
+    sabit kr = eğer n < 0 ise (100 - n % 100) % 100 yoksa n % 100 son
+    sabit lira = eğer n < 0 ise -(n / 100) - (eğer kr > 0 ise 1 yoksa 0 son) yoksa n / 100 son
+    değişken s: dizi<metin> = []
+    eğer lira > 0 veya kr == 0 ise
+        s.ekle(yazıyla(lira, bitişik) + (eğer bitişik ise "TL" yoksa " lira" son))
+    son
+    eğer kr > 0 ise
+        s.ekle(yazıyla(kr, bitişik) + (eğer bitişik ise "kr." yoksa " kuruş" son))
+    son
+    döndür (eğer n < 0 ise "eksi " yoksa "" son) + s.birleştir(eğer bitişik ise "," yoksa " " son)
+son
+
 // `i` ile biten `n` basamaktan biri sıfırdan farklı mı?
 fonksiyon öbekDoluMu(m: dizi<bayt>, i: tam, n: tam) -> mantık
     her j enBüyük(0, i - n + 1)..=i içinde
@@ -64,6 +81,22 @@ fonksiyon öbekDoluMu(m: dizi<bayt>, i: tam, n: tam) -> mantık
         son
     son
     döndür yanlış
+son
+
+// ==================================================================== harfler
+
+// Ayrık yazılmış Türkçe harfler (öneri 038): "c" ile U+0327 → "ç". macOS dosya adları ve PDF'ten kopyalanan metin böyledir.
+açık fonksiyon harfleriBirleştir(m: metin) -> metin
+    değişken y = m
+    her işaret, çiftler ["\u{327}": "cçsşCÇSŞ", "\u{306}": "gğGĞ", "\u{307}": "Iİ", "\u{308}": "oöuüOÖUÜ", "\u{302}": "aâiîuûAÂIÎUÛ"] içinde
+        eğer değil y.içerir(işaret) ise
+            devam
+        son
+        her i 0..çiftler.uzunluk() / 2 içinde
+            y = y.değiştir(çiftler[2 * i] + işaret, çiftler[2 * i + 1])
+        son
+    son
+    döndür y
 son
 
 // ==================================================================== ekler

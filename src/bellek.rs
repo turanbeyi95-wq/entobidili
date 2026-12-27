@@ -568,6 +568,10 @@ impl Heap {
     }
 
     #[inline]
+    pub fn allocated(&self) -> usize {
+        self.allocated
+    }
+
     pub fn alloc(&mut self, obj: Obj) -> Val {
         let size = obj.approx_size();
         self.alloc_sized(obj, size)

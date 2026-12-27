@@ -6,10 +6,12 @@
 use super::ara::{Bin, Bit, FBin, FCc, Func, Op, Piece, Prog, V};
 use super::cekirdek;
 use super::deger::{ARGS, FIX, HEAP_WORDS, IN_TASK, LIVE, SEED, SELF, START, TEXT, TID};
+use super::dongu;
 use super::elf::{self, CODE_OFF, Layout, Sym};
 use super::ondalik;
 use super::x86::{Alu, Asm, Cc, Label, O, R, Sse};
 use super::yazmac::{self, Alloc};
+use super::yerine::{self, SITE};
 use super::yontem;
 use crate::matematik::Table;
 
@@ -98,6 +100,20 @@ pub struct Gen<'a> {
 }
 
 pub fn emit(p: &mut Prog) -> Vec<u8> {
+    let (inlined, mut folded) = (yerine::expand(p), 0);
+    let mut fast = [0; 3];
+    for f in &mut p.funcs {
+        folded += yerine::fold(f);
+        fast.iter_mut().zip(dongu::speed_up(f)).for_each(|(x, n)| *x += n);
+        if std::env::var("ENTOBI_ARA").is_ok_and(|x| x == f.name) {
+            f.code.iter().for_each(|o| eprintln!("{o:?}"));
+        }
+    }
+    if std::env::var_os("ENTOBI_ISTATISTIK").is_some() {
+        eprintln!("yerine açılan çağrı: {inlined} (yuvaya çevrilen {folded})");
+        eprintln!("hızlı döngü: {} (kalan {})", fast[0], fast[1]);
+        eprintln!("silinen yineleme: {}", fast[2]);
+    }
     let allocs: Vec<Alloc> = p.funcs.iter_mut().map(yazmac::alloc).collect();
     let p = &*p;
     if p.console.is_none() {
@@ -861,6 +877,37 @@ impl Gen<'_> {
         }
     }
 
+    /// rsi → rdi, rcx tane sekiz bayt (`words`) ya da bayt; ileri doğru. `rep movs` her seferinde 25-30 çevrim başlangıç bedeli alır:
+    /// kısa kopya döngüyle yapılır.
+    fn copy(&mut self, n: V, words: bool) {
+        let rep: &[u8] = if words { &[0xf3, 0x48, 0xa5] } else { &[0xf3, 0xa4] };
+        if matches!(n, V::K(33..)) {
+            return self.a.b(rep);
+        }
+        let (long, done) = (self.a.label(), self.a.label());
+        self.a.alu_i(Alu::Cmp, O::R(R::Cx), 32);
+        self.a.jcc(Cc::A, long);
+        // rsi ve rdi sona, rcx eksiye: sayaç aynı zamanda sıradır.
+        let (end, load, store): (&[u8], &[u8], &[u8]) = match words {
+            // lea rsi, [rsi+rcx*8] ; lea rdi, [rdi+rcx*8] — mov rax, [rsi+rcx*8] — mov [rdi+rcx*8], rax
+            true => (&[0x48, 0x8d, 0x34, 0xce, 0x48, 0x8d, 0x3c, 0xcf], &[0x48, 0x8b, 0x04, 0xce], &[0x48, 0x89, 0x04, 0xcf]),
+            // add rsi, rcx ; add rdi, rcx — movzx eax, byte [rsi+rcx] — mov [rdi+rcx], al
+            false => (&[0x48, 0x01, 0xce, 0x48, 0x01, 0xcf], &[0x0f, 0xb6, 0x04, 0x0e], &[0x88, 0x04, 0x0f]),
+        };
+        self.a.b(end);
+        self.a.b(&[0x48, 0xf7, 0xd9]); // neg rcx
+        self.a.jcc(Cc::E, done);
+        let top = self.a.here();
+        self.a.b(load);
+        self.a.b(store);
+        self.a.b(&[0x48, 0xff, 0xc1]); // inc rcx
+        self.a.jcc(Cc::Ne, top);
+        self.a.jmp(done);
+        self.a.bind(long);
+        self.a.b(rep);
+        self.a.bind(done);
+    }
+
     /// Çağrı argümanları: çerçevenin altına.
     fn args(&mut self, args: &[V]) {
         for (i, v) in args.iter().enumerate() {
@@ -954,6 +1001,25 @@ impl Gen<'_> {
                 };
                 self.overflow(what, *x, *y, *line);
                 self.set(*d, r);
+            }
+            Op::Try(b, d, x, y, l) => {
+                self.get(R::Ax, *x);
+                match b {
+                    Bin::Add => self.alu(Alu::Add, R::Ax, *y),
+                    Bin::Sub => self.alu(Alu::Sub, R::Ax, *y),
+                    _ => {
+                        let o = match *y {
+                            V::R(q) => self.int_place(R::Cx, q),
+                            V::K(k) => {
+                                self.a.imm(R::Cx, k);
+                                O::R(R::Cx)
+                            }
+                        };
+                        self.a.imul(R::Ax, o);
+                    }
+                }
+                self.a.jcc(Cc::O, labels[*l as usize]);
+                self.set(*d, R::Ax);
             }
             Op::Neg(d, x, line) => {
                 self.get(R::Ax, *x);
@@ -1087,6 +1153,15 @@ impl Gen<'_> {
                 self.a.lea8(r, b, i);
                 self.set(*d, r);
             }
+            Op::LoadX(d, b, i) => {
+                let (b, i, r) = (self.reg(R::Cx, *b), self.reg(R::Ax, *i), self.dst_any(*d, R::Ax));
+                self.a.move8(r, b, i, false);
+                self.set(*d, r);
+            }
+            Op::StoreX(b, i, v) => {
+                let (b, i, r) = (self.reg(R::Cx, *b), self.reg(R::Ax, *i), self.reg_any(R::Dx, *v));
+                self.a.move8(r, b, i, true);
+            }
             Op::Wrap(b, d, x, y) => {
                 // Toplama ve çarpmada sıra önemsiz: hedefte duran işlenen öne alınır.
                 let r = self.dst(*d, R::Ax);
@@ -1118,7 +1193,7 @@ impl Gen<'_> {
                 self.get(R::Di, *d);
                 self.get(R::Si, *s);
                 self.get(R::Cx, *n);
-                self.a.b(&[0xf3, 0x48, 0xa5]); // rep movsq
+                self.copy(*n, true);
             }
             Op::Class(d, x) => {
                 self.get(R::Ax, *x);
@@ -1385,7 +1460,7 @@ impl Gen<'_> {
                 self.get(R::Di, *d);
                 self.get(R::Si, *s);
                 self.get(R::Cx, *n);
-                self.a.b(&[0xf3, 0xa4]); // rep movsb
+                self.copy(*n, false);
             }
             Op::Chars(d) => {
                 self.a.lea(R::Ax, self.rt.chars);
@@ -1552,21 +1627,37 @@ impl Gen<'_> {
 
     fn stack_entry(&mut self, ret: Label, f: &Func, line: u32) {
         let k = self.text(self.stack_line(f, line));
-        let short = (self.p.tasks.is_some() && f.name != "<görev>").then(|| self.text(format!(" ← {}, satır {line}", f.name)));
+        let short = (self.p.tasks.is_some() && f.name != "<görev>").then(|| self.text(self.short_line(f, line)));
         self.calls.push((ret, k, short));
     }
 
+    /// Çağrı yığınının satırları: yerine açılmışsa önce açılan fonksiyonunki, sonra onu çağıranlarınki.
     fn stack_line(&self, f: &Func, line: u32) -> String {
-        let name = if f.is_main { "ana program" } else { &f.name };
-        format!("  {name}  ({}:{line})\n", self.p.sources[f.source as usize].name)
+        let row = |name: &str, source: u32, line: u32| format!("  {name}  ({}:{line})\n", self.p.sources[source as usize].name);
+        if line & SITE != 0 {
+            let s = &f.sites[(line & !SITE) as usize];
+            return row(&s.name, s.source, s.line) + &self.stack_line(f, s.outer);
+        }
+        row(if f.is_main { "ana program" } else { &f.name }, f.source, line)
+    }
+
+    /// Aynısı, görevin tek satırlık izinde.
+    fn short_line(&self, f: &Func, line: u32) -> String {
+        if line & SITE != 0 {
+            let s = &f.sites[(line & !SITE) as usize];
+            return format!(" ← {}, satır {}{}", s.name, s.line, self.short_line(f, s.outer));
+        }
+        format!(" ← {}, satır {line}", f.name)
     }
 
     /// Sanal makineninkiyle aynı ileti: başlık, kaynak satırı, çağrı yığını.
     fn panic(&mut self, c: &Cold, f: &Func) {
-        let src = &self.p.sources[f.source as usize];
-        let pad = " ".repeat(c.line.to_string().len());
-        let mut tail = format!("\n{pad}--> {}:{}\n{pad} |\n{} | {}\n{pad} |\n", src.name, c.line, c.line, src.line_text(c.line as usize));
-        if !f.is_main {
+        let inner = (c.line & SITE != 0).then(|| &f.sites[(c.line & !SITE) as usize]);
+        let (source, line) = inner.map_or((f.source, c.line), |s| (s.source, s.line));
+        let src = &self.p.sources[source as usize];
+        let pad = " ".repeat(line.to_string().len());
+        let mut tail = format!("\n{pad}--> {}:{line}\n{pad} |\n{line} | {}\n{pad} |\n", src.name, src.line_text(line as usize));
+        if !f.is_main || inner.is_some() {
             tail += "çağrı yığını (en son çağrı en üstte):\n";
             tail += &self.stack_line(f, c.line);
         }
@@ -1611,7 +1702,7 @@ impl Gen<'_> {
         self.a.jmp(if f.is_main { self.rt.die } else { self.rt.trace });
         self.a.bind(inside);
         if task {
-            let own = self.lit(format!(" ({}, satır {}", f.name, c.line));
+            let own = self.lit(format!(" ({}", self.short_line(f, c.line).trim_start_matches(" ← ")));
             self.write(&[own], &[]);
             self.a.jmp(self.rt.trace_task);
         }

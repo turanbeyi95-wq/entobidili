@@ -7,6 +7,8 @@
 //! 288 kesir bitli sabit noktalı kesin hesap, sonucun iki komşunun ortasının hangi yanında olduğunu söyler.
 
 mod cizelge;
+mod temel;
+mod toplam;
 
 use cizelge::*;
 use std::cell::Cell;
@@ -43,10 +45,11 @@ pub enum Table {
     TwoPi,
     HalfPi,
     Ln2,
+    Ln10,
 }
 
 impl Table {
-    pub const ALL: [Table; 6] = [Table::Sin, Table::Exp, Table::Log, Table::TwoPi, Table::HalfPi, Table::Ln2];
+    pub const ALL: [Table; 7] = [Table::Sin, Table::Exp, Table::Log, Table::TwoPi, Table::HalfPi, Table::Ln2, Table::Ln10];
 
     pub fn words(self) -> &'static [u64] {
         match self {
@@ -56,11 +59,12 @@ impl Table {
             Table::TwoPi => &IKI_PI,
             Table::HalfPi => &YARIM_PI,
             Table::Ln2 => &LN2,
+            Table::Ln10 => &LN10,
         }
     }
 }
 
-/// Yordamlar. İlk beşi dışarıya açıktır (bağımsız değişkenler ve sonuç ondalığın bitleri); kalanlar kesin aşamanındır.
+/// Yordamlar. `Acos`a kadar olanlar dışarıya açıktır (bağımsız değişkenler ve sonuç ondalığın bitleri); kalanlar kesin aşamanındır.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Sub {
     Sin,
@@ -68,12 +72,24 @@ pub enum Sub {
     Tan,
     Log,
     Pow,
+    // `temel.rs`
+    Expo,
+    Log2,
+    Log10,
+    /// (y, x)
+    Angle,
+    Asin,
+    Acos,
     /// (|x|, alttaki komşu, 0 sin / 1 cos / 2 tan) → gerçek değer ortanın üstünde mi.
     SlowTrig,
-    /// (x, h, l, alttaki komşu)
+    /// (x, ln x: h, l, alttaki komşu, taban: 0 e / 1 iki / 2 on)
     SlowLog,
     /// (x, y, orta M, orta üssü, ln x: h, l, y ln x): M · 2^e ile karşılaştırma; 2: tam ortada.
     SlowPow,
+    /// (x, orta M, orta üssü)
+    SlowExp,
+    /// (alttaki komşu m, c, a, b): c + a cos m - b sin m > 0 mı.
+    SlowAngle,
     /// (alan, hedef, M, e): M · 2^e.
     Place,
     /// (alan, a, b, hedef)
@@ -90,16 +106,19 @@ pub enum Sub {
     Exp,
     /// (alan, x, h, l, hedef): ln x, h + l yaklaşığından.
     BigLog,
+    /// (öğeler, sayısı, d): toplamın d'de biri (`toplam.rs`).
+    Sum,
+    SlowSum,
 }
 
 impl Sub {
     pub fn arity(self) -> u32 {
         match self {
-            Sub::Sin | Sub::Cos | Sub::Tan | Sub::Log => 1,
-            Sub::Pow => 2,
-            Sub::SlowTrig | Sub::Div | Sub::Exp => 3,
-            Sub::SlowLog | Sub::Place | Sub::Mul | Sub::Shift | Sub::Series => 4,
-            Sub::Add | Sub::BigLog => 5,
+            Sub::Sin | Sub::Cos | Sub::Tan | Sub::Log | Sub::Expo | Sub::Log2 | Sub::Log10 | Sub::Asin | Sub::Acos => 1,
+            Sub::Pow | Sub::Angle => 2,
+            Sub::SlowTrig | Sub::SlowExp | Sub::Div | Sub::Exp | Sub::Sum | Sub::SlowSum => 3,
+            Sub::SlowAngle | Sub::Place | Sub::Mul | Sub::Shift | Sub::Series => 4,
+            Sub::SlowLog | Sub::Add | Sub::BigLog => 5,
             Sub::SlowPow => 7,
         }
     }
@@ -120,6 +139,7 @@ pub trait Mat: Sized {
     fn fmul(&mut self, a: Self::F, b: Self::F) -> Self::F;
     fn fdiv(&mut self, a: Self::F, b: Self::F) -> Self::F;
     fn fabs(&mut self, a: Self::F) -> Self::F;
+    fn fsqrt(&mut self, a: Self::F) -> Self::F;
     fn add(&mut self, a: Self::I, b: Self::I) -> Self::I;
     fn sub(&mut self, a: Self::I, b: Self::I) -> Self::I;
     fn mul(&mut self, a: Self::I, b: Self::I) -> Self::I;
@@ -150,6 +170,10 @@ pub trait Mat: Sized {
     fn either(&mut self, c: Self::C, yes: impl FnOnce(&mut Self), no: impl FnOnce(&mut Self));
     /// i = 0..n (n ≥ 1).
     fn count(&mut self, n: i64, body: impl FnMut(&mut Self, Self::I));
+    /// i = 0..n (n ≥ 0).
+    fn upto(&mut self, n: Self::I, body: impl FnMut(&mut Self, Self::I));
+    /// Dizinin i. öğesi.
+    fn item(&mut self, p: Self::I, i: Self::I) -> Self::F;
     fn table(&mut self, t: Table, i: Self::I) -> Self::I;
     /// Bu yordamın çerçevesinde `WORK` sözcüklük alan.
     fn work(&mut self) -> Self::I;
@@ -627,16 +651,11 @@ fn slow_trig<M: Mat>(m: &mut M, x: M::I, lo: M::I, kind: M::I) -> M::I {
     m.either(c, |m| m.big(Sub::Add, w, &[T1, T0, T0, 0]), |m| m.big(Sub::Add, w, &[T0, T1, T0, 1]));
     copy_table(m, w, Table::HalfPi, T1);
     m.big(Sub::Mul, w, &[T0, T1, T2]);
-    m.big(Sub::Mul, w, &[T2, T2, T3]);
     let odd = m.xor(r[11], half);
     let odd = m.andk(odd, 1);
-    // T4 = sin y, T5 = cos y; tek çeyrekte yer değiştirir.
+    // Tek çeyrekte sinüsle kosinüs yer değiştirir.
     let one = m.i(1);
-    let zero = m.i(0);
-    let (t3, t5) = (m.i(T3), m.i(T5));
-    m.call(Sub::Series, &[w, t3, t5, one]);
-    m.big(Sub::Mul, w, &[T5, T2, T4]);
-    m.call(Sub::Series, &[w, t3, t5, zero]);
+    sin_cos(m, w);
     let tan = m.eqk(kind, 2);
     let (f, e) = middle(m, lo);
     let res = m.ivar();
@@ -683,6 +702,15 @@ fn slow_trig<M: Mat>(m: &mut M, x: M::I, lo: M::I, kind: M::I) -> M::I {
     let v = m.xor(s, one);
     m.set(&res, v);
     m.get(&res)
+}
+
+/// T4 = sin y, T5 = cos y; y = T2, 0 ≤ y ≤ π/4 (T3 bozulur).
+fn sin_cos<M: Mat>(m: &mut M, w: M::I) {
+    let (t3, t5, one, zero) = (m.i(T3), m.i(T5), m.i(1), m.i(0));
+    m.big(Sub::Mul, w, &[T2, T2, T3]);
+    m.call(Sub::Series, &[w, t3, t5, one]);
+    m.big(Sub::Mul, w, &[T5, T2, T4]);
+    m.call(Sub::Series, &[w, t3, t5, zero]);
 }
 
 // ---- logaritma ve üs ----
@@ -785,8 +813,8 @@ fn log<M: Mat>(m: &mut M, x: M::I) -> M::I {
             let (h, l) = log_dd(m, x);
             let err = log_error(m, h);
             let v = round(m, (h, l), err, |m, lo| {
-                let (h, l) = (m.bits(h), m.bits(l));
-                m.call(Sub::SlowLog, &[x, h, l, lo])
+                let (h, l, kind) = (m.bits(h), m.bits(l), m.i(0));
+                m.call(Sub::SlowLog, &[x, h, l, lo, kind])
             });
             m.set(&r, v);
         },
@@ -795,13 +823,25 @@ fn log<M: Mat>(m: &mut M, x: M::I) -> M::I {
     m.get(&r)
 }
 
-/// |ln x| ortanın üstünde mi.
-fn slow_log<M: Mat>(m: &mut M, x: M::I, h: M::I, l: M::I, lo: M::I) -> M::I {
+/// x'in logaritması (mutlak değeri) ortanın üstünde mi; 2 ve 10 tabanında orta, tabanın doğal logaritmasıyla çarpılır.
+fn slow_log<M: Mat>(m: &mut M, x: M::I, h: M::I, l: M::I, lo: M::I, kind: M::I) -> M::I {
     let w = m.work();
     let (t4, t5) = (m.i(T4), m.i(T5));
     m.call(Sub::BigLog, &[w, x, h, l, t4]);
     let (f, e) = middle(m, lo);
     m.call(Sub::Place, &[w, t5, f, e]);
+    let c = m.eqk(kind, 0);
+    m.either(
+        c,
+        |_| {},
+        |m| {
+            let c = m.eqk(kind, 1);
+            m.either(c, |m| copy_table(m, w, Table::Ln2, T1), |m| copy_table(m, w, Table::Ln10, T1));
+            m.big(Sub::Mul, w, &[T5, T1, T2]);
+            let (t2, s) = (m.i(T2), m.i(0));
+            m.call(Sub::Shift, &[w, t2, t5, s]);
+        },
+    );
     let neg = m.shrk(h, 63);
     let c = m.eqk(neg, 0);
     m.either(c, |m| m.big(Sub::Add, w, &[T4, T5, T6, 1]), |m| m.big(Sub::Add, w, &[T4, T5, T6, 0]));
@@ -1085,9 +1125,17 @@ fn pow_error<M: Mat>(m: &mut M, lh: M::F, y: M::I, t: M::F) -> M::F {
 }
 
 fn pow_round<M: Mat>(m: &mut M, x: M::I, y: M::I, lg: Dd<M>, t: Dd<M>) -> M::I {
+    let err = pow_error(m, lg.0, y, t.0);
+    exp_round(m, t, err, |m, f, e| {
+        let (h, l, th) = (m.bits(lg.0), m.bits(lg.1), m.bits(t.0));
+        m.call(Sub::SlowPow, &[x, y, f, e, h, l, th])
+    })
+}
+
+/// e^t (-746 ≤ t < 710), normalaltı ve taşma dahil doğru yuvarlanışı. `slow(M, e)`: gerçek değer M · 2^e'nin üstünde mi, 2: eşit.
+fn exp_round<M: Mat>(m: &mut M, t: Dd<M>, err: M::F, above: impl Fn(&mut M, M::I, M::I) -> M::I) -> M::I {
     let r = m.fvar();
     let (k, v) = exp_dd(m, t);
-    let err = pow_error(m, lg.0, y, t.0);
     let normal = m.ivar();
     let c = m.ltk(k, -1022);
     let sub = m.bit(c);
@@ -1100,8 +1148,7 @@ fn pow_round<M: Mat>(m: &mut M, x: M::I, y: M::I, lg: Dd<M>, t: Dd<M>) -> M::I {
     m.set(&normal, sub);
     let slow = |m: &mut M, f: M::I, e: M::I, lo: M::I| {
         let e = m.add(e, k);
-        let (h, l, th) = (m.bits(lg.0), m.bits(lg.1), m.bits(t.0));
-        let v = m.call(Sub::SlowPow, &[x, y, f, e, h, l, th]);
+        let v = above(m, f, e);
         // Tam ortada: çift olan.
         let (o, r) = (m.andk(lo, 1), m.ivar());
         m.set(&r, v);
@@ -1148,7 +1195,7 @@ fn slow_pow<M: Mat>(m: &mut M, a: &[M::I]) -> M::I {
     let (x, y, f, e, h, l, th) = (a[0], a[1], a[2], a[3], a[4], a[5], a[6]);
     let w = m.work();
     let one = m.i(1);
-    let (t0, t1, t2, t4) = (m.i(T0), m.i(T1), m.i(T2), m.i(T4));
+    let (t0, t2, t4) = (m.i(T0), m.i(T2), m.i(T4));
     m.call(Sub::BigLog, &[w, x, h, l, t4]);
     // T1 = |ln x|
     let neg = m.shrk(h, 63);
@@ -1164,16 +1211,9 @@ fn slow_pow<M: Mat>(m: &mut M, a: &[M::I]) -> M::I {
     let s = m.addk(ey, 60);
     let t3 = m.i(T3);
     m.call(Sub::Shift, &[w, t3, t0, s]);
-    // T1 = y ln x - k ln 2 ∈ [0,2 ln 2; 1,3 ln 2)
     let sy = m.shrk(sy, 63);
     let tneg = m.xor(sy, neg);
-    let k = floor_ln2(m, th);
-    take_ln2(m, w, tneg, k, T0, T1);
-    let t5 = m.i(T5);
-    m.call(Sub::Exp, &[w, t1, t5]);
-    let e = m.sub(e, k);
-    m.call(Sub::Place, &[w, t0, f, e]);
-    m.big(Sub::Add, w, &[T5, T0, T6, 1]);
+    against_exp(m, w, tneg, th, f, e);
     // İlk 192 kesir biti eşitse gerçek sonuç tam ortadadır (dyadik).
     let s = negative(m, w, T6);
     let want = m.mulk(s, M32);
@@ -1201,6 +1241,17 @@ fn slow_pow<M: Mat>(m: &mut M, a: &[M::I]) -> M::I {
         |_| {},
     );
     m.get(&r)
+}
+
+/// T6 = (e^t - M · 2^e) / 2^k; |t| = T0, `th` yaklaşığı, k = `floor_ln2(th)`.
+fn against_exp<M: Mat>(m: &mut M, w: M::I, neg: M::I, th: M::I, f: M::I, e: M::I) {
+    // T1 = t - k ln 2 ∈ [0,2 ln 2; 1,3 ln 2)
+    let k = floor_ln2(m, th);
+    take_ln2(m, w, neg, k, T0, T1);
+    m.big(Sub::Exp, w, &[T1, T5]);
+    let (t0, e) = (m.i(T0), m.sub(e, k));
+    m.call(Sub::Place, &[w, t0, f, e]);
+    m.big(Sub::Add, w, &[T5, T0, T6, 1]);
 }
 
 /// ⌊t / ln 2 - 1/4⌋ (t ondalığın bitleri)
@@ -1500,8 +1551,16 @@ pub fn run<M: Mat>(m: &mut M, s: Sub, a: &[M::I]) -> M::I {
         Sub::Sin | Sub::Cos | Sub::Tan => return trig(m, s, a[0]),
         Sub::Log => return log(m, a[0]),
         Sub::Pow => return pow(m, a[0], a[1]),
+        Sub::Expo => return temel::exp(m, a[0]),
+        Sub::Log2 | Sub::Log10 => return temel::log_base(m, s, a[0]),
+        Sub::Angle => return temel::angle(m, a[0], a[1]),
+        Sub::Asin | Sub::Acos => return temel::arc(m, s, a[0]),
+        Sub::SlowExp => return temel::slow_exp(m, a[0], a[1], a[2]),
+        Sub::SlowAngle => return temel::slow_angle(m, a[0], a[1], a[2], a[3]),
+        Sub::Sum => return toplam::sum(m, a[0], a[1], a[2]),
+        Sub::SlowSum => return toplam::slow_sum(m, a[0], a[1], a[2]),
         Sub::SlowTrig => return slow_trig(m, a[0], a[1], a[2]),
-        Sub::SlowLog => return slow_log(m, a[0], a[1], a[2], a[3]),
+        Sub::SlowLog => return slow_log(m, a[0], a[1], a[2], a[3], a[4]),
         Sub::SlowPow => return slow_pow(m, a),
         Sub::Place => place(m, a[0], a[1], a[2], a[3]),
         Sub::Mul => big_mul(m, a[0], a[1], a[2], a[3]),
@@ -1519,11 +1578,13 @@ pub fn run<M: Mat>(m: &mut M, s: Sub, a: &[M::I]) -> M::I {
 
 /// Sanal makinenin yolu. Alan yalnız kesin aşamada ayrılır; sayıların yeri alandaki sıradır.
 #[derive(Default)]
-struct Direct {
+struct Direct<'a> {
     mem: Vec<i64>,
+    /// Toplanan dizi.
+    items: &'a [u64],
 }
 
-impl Mat for Direct {
+impl Mat for Direct<'_> {
     type F = f64;
     type I = i64;
     type C = bool;
@@ -1557,6 +1618,10 @@ impl Mat for Direct {
     #[inline(always)]
     fn fabs(&mut self, a: f64) -> f64 {
         a.abs()
+    }
+    #[inline(always)]
+    fn fsqrt(&mut self, a: f64) -> f64 {
+        a.sqrt()
     }
     #[inline(always)]
     fn add(&mut self, a: i64, b: i64) -> i64 {
@@ -1663,6 +1728,14 @@ impl Mat for Direct {
         (0..n).for_each(|i| body(self, i));
     }
     #[inline(always)]
+    fn upto(&mut self, n: i64, mut body: impl FnMut(&mut Self, i64)) {
+        (0..n).for_each(|i| body(self, i));
+    }
+    #[inline(always)]
+    fn item(&mut self, _: i64, i: i64) -> f64 {
+        f64::from_bits(self.items[i as usize])
+    }
+    #[inline(always)]
     fn table(&mut self, t: Table, i: i64) -> i64 {
         t.words()[i as usize] as i64
     }
@@ -1684,38 +1757,48 @@ impl Mat for Direct {
     }
 }
 
-/// `Sin`, `Cos`, `Tan`, `Log` (x > 0).
+/// Tek bağımsız değişkenli işlevler (logaritmalarda x > 0).
 pub fn unary(s: Sub, x: f64) -> f64 {
     f64::from_bits(run(&mut Direct::default(), s, &[x.to_bits() as i64]) as u64)
 }
 
 pub fn power(x: f64, y: f64) -> f64 {
-    f64::from_bits(run(&mut Direct::default(), Sub::Pow, &[x.to_bits() as i64, y.to_bits() as i64]) as u64)
+    binary(Sub::Pow, x, y)
+}
+
+/// `Pow` (x, y) ya da `Angle` (y, x).
+pub fn binary(s: Sub, x: f64, y: f64) -> f64 {
+    f64::from_bits(run(&mut Direct::default(), s, &[x.to_bits() as i64, y.to_bits() as i64]) as u64)
+}
+
+/// Ondalık öğelerin (bitleri) toplamının d'de biri.
+pub fn sum(items: &[u64], d: i64) -> f64 {
+    f64::from_bits(run(&mut Direct { items, ..Direct::default() }, Sub::Sum, &[0, items.len() as i64, d]) as u64)
 }
 
 #[cfg(test)]
 mod testler {
     use super::*;
 
-    struct Rng(u64);
+    pub struct Rng(u64);
     impl Rng {
-        fn next(&mut self) -> u64 {
+        pub fn next(&mut self) -> u64 {
             self.0 ^= self.0 << 13;
             self.0 ^= self.0 >> 7;
             self.0 ^= self.0 << 17;
             self.0
         }
-        fn unit(&mut self) -> f64 {
+        pub fn unit(&mut self) -> f64 {
             (self.next() >> 11) as f64 / 2f64.powi(53)
         }
         /// 2^a … 2^b, üsleri eşit dağılmış.
-        fn spread(&mut self, a: f64, b: f64) -> f64 {
+        pub fn spread(&mut self, a: f64, b: f64) -> f64 {
             (a + (b - a) * self.unit()).exp2()
         }
     }
 
     /// Alandaki işaretli sayı (kesin aşama bitince).
-    fn value(m: &Direct, at: i64) -> f64 {
+    pub fn value(m: &Direct, at: i64) -> f64 {
         let d = &m.mem[at as usize..(at + N) as usize];
         let neg = d[N as usize - 1] >> 31 == 1;
         let (mut v, mut carry) = (0.0, neg as i64);
@@ -1728,7 +1811,7 @@ mod testler {
     }
 
     /// h + l ile gerçek değerin farkı; `above`: gerçek değer - |h| ile üst komşusunun ortası.
-    fn gap(h: f64, l: f64, above: f64) -> f64 {
+    pub fn gap(h: f64, l: f64, above: f64) -> f64 {
         let (h, l) = (h.abs(), if h < 0.0 { -l } else { l });
         let half = (f64::from_bits(h.to_bits() + 1) - h) / 2.0;
         l - half - above
@@ -1745,6 +1828,7 @@ mod testler {
             *w = w.max(ratio);
         };
         for i in 0..n {
+            temel::sina::errors(&mut r, i, &mut note);
             let x = match i % 4 {
                 0 => r.spread(-27.0, 0.0),
                 1 => r.unit() * 200.0,
@@ -1780,7 +1864,7 @@ mod testler {
             let (mut m, xb) = (Direct::default(), x.to_bits() as i64);
             let (h, l) = log_dd(&mut m, xb);
             let err = log_error(&mut m, h);
-            slow_log(&mut m, xb, h.to_bits() as i64, l.to_bits() as i64, h.abs().to_bits() as i64);
+            slow_log(&mut m, xb, h.to_bits() as i64, l.to_bits() as i64, h.abs().to_bits() as i64, 0);
             let above = if h < 0.0 { -value(&m, T6) } else { value(&m, T6) };
             // Eksi logaritmada T6 = ln x + orta = -(|ln x| - orta).
             note(if h.abs() < 1.0 / 256.0 { "log, 1 dolayı" } else { "log" }, gap(h, l, above).abs() / err, format!("{x:?}"));

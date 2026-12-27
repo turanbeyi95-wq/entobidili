@@ -1,0 +1,449 @@
+// Kök, integral, diferansiyel denklem (öneri 035).
+//
+// Söz: sonuç ya yazılan hassasiyette ya hata. Sınırların tam metni öneride.
+
+// İntegralin ucu sonsuzsa: `integral(f, 0.0, sayısal.sonsuz())`; eksi sonsuz `-sayısal.sonsuz()`.
+açık fonksiyon sonsuz() -> ondalık
+    döndür 1.0e308 * 10.0
+son
+
+açık çeşit SayısalHata uygula HataTürü
+    İşaretAynı(fa: ondalık, fb: ondalık)
+    Kutup(x: ondalık)
+    SonluDeğil(x: ondalık)
+    Yakınsamadı(x: ondalık)
+    Güvenilmez(t: ondalık)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            İşaretAynı(fa, fb) => döndür "kök aranamaz: fonksiyonun iki uçtaki değeri ({fa} ve {fb}) aynı işaretli"
+            Kutup(x) => döndür "{x} dolayında fonksiyon sıfırdan geçmiyor, sonsuza gidiyor: orada kök yok"
+            SonluDeğil(x) => döndür "{x} noktasında fonksiyonun değeri sonsuz ya da SayıDeğil"
+            Yakınsamadı(x) => döndür "istenen hassasiyete ulaşılamadı: {x} dolayında fonksiyon çok hızlı değişiyor ya da integral sonsuz"
+            Güvenilmez(t) => döndür "{t} anından sonra çözüm güvenilmez: çok küçük yuvarlama farkları sonucu değiştiriyor"
+        son
+    son
+son
+
+fonksiyon sonluMu(x: ondalık) -> mantık
+    döndür x - x == 0.0
+son
+
+// Ondalıkların küçükten büyüğe sırası; bitişik iki ondalığın sırası bir ayrıdır. 0 ile -0 aynı sıradadır.
+fonksiyon sırası(x: ondalık) -> tam
+    eğer x < 0.0 ise
+        döndür -(-x).bitleri().tam()
+    son
+    döndür x.mutlak().bitleri().tam()
+son
+
+fonksiyon sıradaki(n: tam) -> ondalık
+    eğer n < 0 ise
+        döndür -(-n).doğal64().bitlerdenOndalık()
+    son
+    döndür n.doğal64().bitlerdenOndalık()
+son
+
+// f'nin a ile b arasında işaret değiştirdiği yer (Chandrupatla 1997, aralığın küçülmesi güvenceli).
+açık fonksiyon kök(f: fonksiyon(ondalık) -> ondalık, a: ondalık, b: ondalık) -> ondalık fırlatır SayısalHata
+    ister sonluMu(a) ve sonluMu(b)
+    // x1 en son bakılan nokta, x2 işareti ayrı olan uç, x3 ondan önceki.
+    değişken x1 = a
+    değişken x2 = b
+    değişken f1 = f(a)
+    değişken f2 = f(b)
+    eğer değil sonluMu(f1) ise
+        fırlat SayısalHata.SonluDeğil(a)
+    son
+    eğer değil sonluMu(f2) ise
+        fırlat SayısalHata.SonluDeğil(b)
+    son
+    eğer f1 == 0.0 ise
+        döndür a
+    son
+    eğer f2 == 0.0 ise
+        döndür b
+    son
+    eğer (f1 < 0.0) == (f2 < 0.0) ise
+        fırlat SayısalHata.İşaretAynı(f1, f2)
+    son
+    sabit başta = enBüyük(f1.mutlak(), f2.mutlak())
+    değişken x3 = x1
+    değişken f3 = f1
+    değişken t = 0.5
+    değişken adım = 1
+    değişken tur = 0
+    döngü
+        sabit s1 = sırası(x1)
+        sabit s2 = sırası(x2)
+        eğer s1 - 1 <= s2 ve s2 <= s1 + 1 ise
+            dur
+        son
+        tur += 1
+        değişken x = 0.0
+        eğer tur % 3 == 0 ise
+            // Sıraların ortası: 0 ile 1e300 arasında da en çok 64 yarılama.
+            x = sıradaki(s1 / 2 + s2 / 2 + (s1 % 2 + s2 % 2) / 2)
+        yoksa
+            // Uca değecek kadar küçük adım büyütülür: kök öteki yandaysa aralık bir anda kapanır.
+            sabit s = sırası(x1 + t * (x2 - x1))
+            sabit k = eğer s1 < s2 ise enKüçük(enBüyük(s, s1 + adım), s2 - 1) yoksa enBüyük(enKüçük(s, s1 - adım), s2 + 1) son
+            x = sıradaki(k)
+        son
+        sabit fx = f(x)
+        eğer fx != fx ise
+            fırlat SayısalHata.SonluDeğil(x)
+        son
+        eğer değil sonluMu(fx) ise
+            fırlat SayısalHata.Kutup(x)
+        son
+        eğer fx == 0.0 ise
+            döndür x
+        son
+        eğer (fx < 0.0) == (f1 < 0.0) ise
+            x3 = x1
+            f3 = f1
+            adım = enKüçük(adım * 8, 1_000_000_000)
+        yoksa
+            x3 = x2
+            f3 = f2
+            x2 = x1
+            f2 = f1
+            adım = 1
+        son
+        x1 = x
+        f1 = fx
+        // Üç nokta düzgün bir eğri üzerindeyse ters ikinci derece eğri, değilse yarılama.
+        t = 0.5
+        sabit ksi = (x1 - x2) / (x3 - x2)
+        sabit fi = (f1 - f2) / (f3 - f2)
+        eğer fi * fi < ksi ve (1.0 - fi) * (1.0 - fi) < 1.0 - ksi ise
+            sabit y = f1 / (f2 - f1) * (f3 / (f2 - f3)) + (x3 - x1) / (x2 - x1) * (f1 / (f3 - f1)) * (f2 / (f3 - f2))
+            eğer y > 0.0 ve y < 1.0 ise
+                t = y
+            son
+        son
+    son
+    eğer enKüçük(f1.mutlak(), f2.mutlak()) > başta ise
+        fırlat SayısalHata.Kutup(x1)
+    son
+    döndür eğer f1.mutlak() <= f2.mutlak() ise x1 yoksa x2 son
+son
+
+// Aralığın bir parçası: 15 noktalı kuralın değeri, hata sınırı, |f|'nin integrali; fa ve fb iki uçtaki değer, uç
+// asıl aralığın ucuysa SayıDeğil (fonksiyon orada tanımsız olabilir).
+yapı Parça
+    a: ondalık
+    b: ondalık
+    fa: ondalık
+    fb: ondalık
+    değer: ondalık
+    hata: ondalık
+    boy: ondalık
+son
+
+// Kuralların noktaları ve ağırlıkları; sinav/deney/sayisal_katsayi.py üretir ve denetler.
+yapı Kural
+    düğüm: dizi<ondalık>
+    kronrod: dizi<ondalık>
+    gauss: dizi<ondalık>
+    uzatma: dizi<ondalık>
+son
+
+fonksiyon kural() -> Kural
+    sabit düğüm = [0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.7415311855993945, 0.5860872354676911, 0.4058451513773972, 0.20778495500789848, 0.0]
+    sabit kronrod = [0.022935322010529224, 0.06309209262997856, 0.10479001032225019, 0.14065325971552592, 0.1690047266392679, 0.19035057806478542, 0.20443294007529889, 0.20948214108472782]
+    sabit gauss = [0.1294849661688697, 0.27970539148927664, 0.3818300505051189, 0.4179591836734694]
+    // On beş noktadan geçen eğrinin sağ uçtaki değeri bu ağırlıklarla bulunur; sol uç için ters sırayla.
+    sabit uzatma = [1.4539837311033124, -0.7066739934045738, 0.4200471997208829, -0.2914186959199906, 0.22117597022489272, -0.17457035156224132, 0.13978343178290836, -0.11292917291898148, 0.09168729684857096, -0.07377897964426246, 0.057719118618911436, -0.04325081597817398, 0.030438309530367934, -0.01845157704696343, 0.006238528645340283]
+    döndür Kural(düğüm, kronrod, gauss, uzatma)
+son
+
+// Hatanın iki ölçüsü: iki kuralın farkı; iç sınırda fonksiyonun değeri ile eğrinin oraya uzatılmışının farkı (sınıra
+// çok yakın bir sıçramayı hiçbir nokta görmez). On kat pay, ucunda sonsuza giden fonksiyonlar (1/x^0,95) içindir: orada
+// fark gerçek hatadan küçüktür.
+fonksiyon parça(f: fonksiyon(ondalık) -> ondalık, c: Kural, a: ondalık, b: ondalık, fa: ondalık, fb: ondalık) -> Parça fırlatır SayısalHata
+    sabit orta = a + (b - a) * 0.5
+    sabit yarı = (b - a) * 0.5
+    değişken k = 0.0
+    değişken g = 0.0
+    değişken m = 0.0
+    değişken sol = 0.0
+    değişken sağ = 0.0
+    her i 0..15 içinde
+        sabit n = enKüçük(i, 14 - i)
+        sabit x = eğer i < 7 ise orta + yarı * c.düğüm[n] yoksa orta - yarı * c.düğüm[n] son
+        sabit y = f(x)
+        eğer değil sonluMu(y) ise
+            fırlat SayısalHata.SonluDeğil(x)
+        son
+        k += c.kronrod[n] * y
+        m += c.kronrod[n] * y.mutlak()
+        eğer n % 2 == 1 ise
+            g += c.gauss[n / 2] * y
+        son
+        sağ += c.uzatma[i] * y
+        sol += c.uzatma[14 - i] * y
+    son
+    değişken hata = (k - g).mutlak()
+    eğer sonluMu(fa) ise
+        hata = enBüyük(hata, (fa - sol).mutlak() * (1.0 - c.düğüm[0]))
+    son
+    eğer sonluMu(fb) ise
+        hata = enBüyük(hata, (fb - sağ).mutlak() * (1.0 - c.düğüm[0]))
+    son
+    döndür Parça(a, b, fa, fb, k * yarı, 10.0 * hata * yarı.mutlak(), m * yarı.mutlak())
+son
+
+// Parçayı ikiye böler. Üçüncü ölçü: bütünün, yarılarının toplamından farkı. Basamaklı fonksiyonda iki kural rastlantıyla
+// aynı sayıyı verebilir; üçünün birden yanılması gerekir.
+fonksiyon böl(f: fonksiyon(ondalık) -> ondalık, c: Kural, p: Parça) -> dizi<Parça> fırlatır SayısalHata
+    sabit orta = p.a + (p.b - p.a) * 0.5
+    eğer orta == p.a veya orta == p.b ise
+        fırlat SayısalHata.Yakınsamadı(p.a)
+    son
+    sabit fo = f(orta)
+    değişken sol = dene parça(f, c, p.a, orta, p.fa, fo)
+    değişken sağ = dene parça(f, c, orta, p.b, fo, p.fb)
+    sabit fark = 10.0 * (p.değer - sol.değer - sağ.değer).mutlak()
+    sol.hata = enBüyük(sol.hata, fark)
+    sağ.hata = enBüyük(sağ.hata, fark)
+    döndür [sol, sağ]
+son
+
+// Bir uçtan sonsuza: [2^k, 2^(k+1)] aralıkları, katkısı bitene kadar. Azalmıyorsa integral yoktur.
+fonksiyon sonsuzaKadar(f: fonksiyon(ondalık) -> ondalık, c: Kural, a: ondalık, yön: ondalık, değiştir d: dizi<Parça>) fırlatır SayısalHata
+    değişken u = 9.5367431640625e-7
+    değişken toplam = 0.0
+    değişken az = 0
+    değişken x = a + yön * u
+    değişken fx = f(x)
+    d.ekle(dene parça(f, c, a, x, sonsuz() - sonsuz(), fx))
+    her k -20..1000 içinde
+        // Tepelerin beklendiği orta büyüklüklerde daha sık.
+        sabit n = eğer k >= -4 ve k < 14 ise 16 yoksa 2 son
+        değişken o = 0.0
+        her i 0..n içinde
+            sabit y = a + yön * (u + u * (i + 1).ondalık() / n.ondalık())
+            sabit fy = f(y)
+            sabit p = dene parça(f, c, x, y, fx, fy)
+            x = y
+            fx = fy
+            o += p.boy
+            eğer p.boy > 0.0 ise
+                d.ekle(p)
+            son
+        son
+        toplam += o
+        az = eğer o <= toplam * 1.0e-17 ise az + 1 yoksa 0 son
+        eğer k >= 20 ve az >= 6 ise
+            döndür
+        son
+        u *= 2.0
+    son
+    fırlat SayısalHata.Yakınsamadı(yön * sonsuz())
+son
+
+// a'dan b'ye integral. Hata en çok `hassasiyet × ∫|f|`; uçlar `±sonsuz()` olabilir.
+açık fonksiyon integral(f: fonksiyon(ondalık) -> ondalık, a: ondalık, b: ondalık, hassasiyet: ondalık = 1.0e-10) -> ondalık fırlatır SayısalHata
+    ister a == a ve b == b
+    ister hassasiyet >= 1.0e-13 ve hassasiyet <= 0.1
+    eğer a == b ise
+        döndür 0.0
+    son
+    eğer a > b ise
+        döndür -(dene integral(f, b, a, hassasiyet))
+    son
+    sabit c = kural()
+    değişken d: dizi<Parça> = []
+    sabit sol = değil sonluMu(a)
+    sabit sağ = değil sonluMu(b)
+    eğer sol ise
+        dene sonsuzaKadar(f, c, eğer sağ ise 0.0 yoksa b son, -1.0, değiştir d)
+    son
+    eğer sağ ise
+        dene sonsuzaKadar(f, c, eğer sol ise 0.0 yoksa a son, 1.0, değiştir d)
+    son
+    eğer değil sol ve değil sağ ise
+        sabit boy = (b - a) / 128.0
+        değişken x = a
+        değişken fx = sonsuz() - sonsuz()
+        her i 1..129 içinde
+            sabit y = eğer i == 128 ise b yoksa a + boy * i.ondalık() son
+            eğer y > x ise
+                sabit fy = eğer i == 128 ise sonsuz() - sonsuz() yoksa f(y) son
+                d.ekle(dene parça(f, c, x, y, fx, fy))
+                x = y
+                fx = fy
+            son
+        son
+    son
+    // İlk parçaların bütünü yok; hepsi bir kez bölünsün diye hataları en büyük sayılır.
+    her i 0..d.uzunluk() içinde
+        d[i].hata = d[i].boy
+    son
+    değişken bakılan = d.uzunluk()
+    döngü
+        değişken hata = 0.0
+        değişken toplam = 0.0
+        değişken enKötü = 0
+        her i 0..d.uzunluk() içinde
+            hata += d[i].hata
+            toplam += d[i].boy
+            eğer d[i].hata > d[enKötü].hata ise
+                enKötü = i
+            son
+        son
+        eğer değil sonluMu(toplam) veya bakılan > 400_000 ise
+            fırlat SayısalHata.Yakınsamadı(d[enKötü].a)
+        son
+        sabit hedef = toplam * hassasiyet
+        eğer hata <= hedef ise
+            // Eksi sonsuza giden parçalar ters yönde hesaplandı: a > b.
+            döndür d.dönüştür((p) => eğer p.a > p.b ise -p.değer yoksa p.değer son).toplam()
+        son
+        // Payına düşenden çok hatası olan her parça ikiye bölünür.
+        sabit pay = hedef / (2 * d.uzunluk()).ondalık()
+        her i 0..d.uzunluk() içinde
+            sabit p = d[i]
+            eğer p.hata > pay ise
+                sabit yarılar = dene böl(f, c, p)
+                d[i] = yarılar[0]
+                d.ekle(yarılar[1])
+                bakılan += 2
+            son
+        son
+    son
+son
+
+// y' = f(t, y) denkleminin `zamanlar`daki çözümü; ilk satır başlangıcın kendisidir. Hassasiyet sonuç içindir:
+// her bileşenin yol boyunca en büyük değerine göre.
+açık fonksiyon difDenklem(f: fonksiyon(ondalık, dizi<ondalık>) -> dizi<ondalık>, y0: dizi<ondalık>, zamanlar: dizi<ondalık>, hassasiyet: ondalık = 1.0e-8) -> dizi<dizi<ondalık>> fırlatır SayısalHata
+    ister zamanlar.uzunluk() > 0
+    ister hassasiyet >= 1.0e-11 ve hassasiyet <= 0.1
+    her i 2..zamanlar.uzunluk() içinde
+        eğer (zamanlar[i] - zamanlar[i - 1]) * (zamanlar[1] - zamanlar[0]) <= 0.0 ise
+            panik("zamanlar hep artmalı ya da hep azalmalı: {i}. sırada {zamanlar[i]}, öncesinde {zamanlar[i - 1]}")
+        son
+    son
+    sabit n = y0.uzunluk()
+    değişken ince = hassasiyet * 0.01
+    değişken en = y0.dönüştür((x) => x.mutlak())
+    değişken kaba = dene yürü(f, y0, zamanlar, ince, değiştir en)
+    döngü
+        ince *= 0.03
+        değişken en2 = y0.dönüştür((x) => x.mutlak())
+        sabit iyi = dene yürü(f, y0, zamanlar, ince, değiştir en2)
+        değişken ilk = -1
+        her i 0..zamanlar.uzunluk() içinde
+            her j 0..n içinde
+                eğer ilk < 0 ve değil ((iyi[i][j] - kaba[i][j]).mutlak() <= hassasiyet * en2[j]) ise
+                    ilk = i
+                son
+            son
+        son
+        eğer ilk < 0 ise
+            döndür iyi
+        son
+        eğer ince < 1.0e-15 ise
+            fırlat SayısalHata.Güvenilmez(zamanlar[ilk - 1])
+        son
+        kaba = iyi
+    son
+son
+
+// Dormand-Prince 5(4); her adımın hatası, bileşenin o ana kadarki en büyük değerinin `ince` katını geçmez.
+fonksiyon yürü(f: fonksiyon(ondalık, dizi<ondalık>) -> dizi<ondalık>, y0: dizi<ondalık>, zamanlar: dizi<ondalık>, ince: ondalık, değiştir en: dizi<ondalık>) -> dizi<dizi<ondalık>> fırlatır SayısalHata
+    sabit n = y0.uzunluk()
+    değişken sonuç = [y0]
+    değişken t = zamanlar[0]
+    değişken y = y0
+    değişken k1 = dene türev(f, t, y, n)
+    // İlk adım küçük başlar; yanlışsa hata tahmini düzeltir.
+    değişken h = 0.0
+    değişken adım = 0
+    her s 1..zamanlar.uzunluk() içinde
+        sabit son_ = zamanlar[s]
+        eğer h == 0.0 ise
+            h = (son_ - t) * 1.0e-3
+        son
+        döngü
+            sabit kalan = son_ - t
+            sabit biter = h.mutlak() >= kalan.mutlak() * 0.999999
+            sabit b = eğer biter ise kalan yoksa h son
+            değişken z = y
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (1.0 / 5.0))
+            son
+            sabit k2 = dene türev(f, t + b * (1.0 / 5.0), z, n)
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (3.0 / 40.0) + k2[i] * (9.0 / 40.0))
+            son
+            sabit k3 = dene türev(f, t + b * (3.0 / 10.0), z, n)
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (44.0 / 45.0) - k2[i] * (56.0 / 15.0) + k3[i] * (32.0 / 9.0))
+            son
+            sabit k4 = dene türev(f, t + b * (4.0 / 5.0), z, n)
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (19372.0 / 6561.0) - k2[i] * (25360.0 / 2187.0) + k3[i] * (64448.0 / 6561.0) - k4[i] * (212.0 / 729.0))
+            son
+            sabit k5 = dene türev(f, t + b * (8.0 / 9.0), z, n)
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (9017.0 / 3168.0) - k2[i] * (355.0 / 33.0) + k3[i] * (46732.0 / 5247.0) + k4[i] * (49.0 / 176.0) - k5[i] * (5103.0 / 18656.0))
+            son
+            sabit k6 = dene türev(f, t + b, z, n)
+            her i 0..n içinde
+                z[i] = y[i] + b * (k1[i] * (35.0 / 384.0) + k3[i] * (500.0 / 1113.0) + k4[i] * (125.0 / 192.0) - k5[i] * (2187.0 / 6784.0) + k6[i] * (11.0 / 84.0))
+            son
+            sabit k7 = dene türev(f, t + b, z, n)
+            değişken oran = 0.0
+            her i 0..n içinde
+                sabit e = b * (k1[i] * (71.0 / 57600.0) - k3[i] * (71.0 / 16695.0) + k4[i] * (71.0 / 1920.0) - k5[i] * (17253.0 / 339200.0) + k6[i] * (22.0 / 525.0) - k7[i] * (1.0 / 40.0))
+                sabit ölçü = enBüyük(en[i], z[i].mutlak())
+                eğer e != 0.0 ise
+                    oran = enBüyük(oran, eğer ölçü == 0.0 ise 1.0e10 yoksa e.mutlak() / (ölçü * ince) son)
+                son
+            son
+            adım += 1
+            eğer adım > 5_000_000 ise
+                fırlat SayısalHata.Yakınsamadı(t)
+            son
+            // Hata adımın beşinci kuvvetiyle değişir.
+            sabit kat = eğer oran == 0.0 ise 5.0 yoksa enKüçük(5.0, enBüyük(0.2, 0.9 * üs(oran, -0.2))) son
+            eğer oran <= 1.0 ise
+                t = eğer biter ise son_ yoksa t + b son
+                y = z
+                k1 = k7
+                her i 0..n içinde
+                    en[i] = enBüyük(en[i], y[i].mutlak())
+                son
+                // İstenen ana yetişmek için kısaltılan adım, sonraki adımın boyunu küçültmez.
+                h = eğer biter ise (eğer (b * kat).mutlak() > h.mutlak() ise b * kat yoksa h son) yoksa b * kat son
+                eğer biter ise
+                    dur
+                son
+            yoksa
+                h = b * kat
+            son
+            sabit ileri = t + h
+            eğer ileri == t ise
+                fırlat SayısalHata.Yakınsamadı(t)
+            son
+        son
+        sonuç.ekle(y)
+    son
+    döndür sonuç
+son
+
+fonksiyon türev(f: fonksiyon(ondalık, dizi<ondalık>) -> dizi<ondalık>, t: ondalık, y: dizi<ondalık>, n: tam) -> dizi<ondalık> fırlatır SayısalHata
+    sabit k = f(t, y)
+    eğer k.uzunluk() != n ise
+        panik("denklem {k.uzunluk()} türev verdi, başlangıçta {n} bileşen var")
+    son
+    her x k içinde
+        eğer değil sonluMu(x) ise
+            fırlat SayısalHata.SonluDeğil(t)
+        son
+    son
+    döndür k
+son

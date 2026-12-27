@@ -1,16 +1,22 @@
 # Entobi — VS Code eklentisi
 
 `.ent` dosyaları için Visual Studio Code (ve VSCodium, Code - OSS gibi türevleri) desteği. npm bağımlılığı yoktur;
-derleyiciyi (`entobi`) çağıran küçük bir `extension.js` içerir.
+derleyicinin dil sunucusuyla (`entobi sunucu`) konuşan küçük bir `extension.js` içerir.
 
 ## Ne yapar
 
-- **Anlık Türkçe hata gösterimi**: yazarken (300 ms sonra) ve kaydederken `entobi denetle --json --stdin` çağrılır;
-  tip, ad ve sözdizimi hataları kodun altında çizilir, not ve öneriler fareyle üstüne gelince görünür.
-- **Biçimlendirme**: "Belgeyi Biçimlendir" (Shift+Alt+F) `entobi biçimle --stdin` kullanır: girintiyi ve satır içi boşlukları düzeltir. Her kaydedişte kendiliğinden olması için VS Code ayarlarında `editor.formatOnSave` açılır.
+- **Anlık Türkçe hata gösterimi**: yazarken hatalar ve uyarılar kodun altında çizilir, not ve öneriler fareyle üstüne
+  gelince görünür. Kesin düzeltmesi olanın yanında ampul çıkar (Ctrl+.): tek tıkla düzeltilir.
+- **Ad tamamlama**: yazarken ya da noktadan sonra o yerde gerçekten kullanılabilen adlar, alanlar, yöntemler, modüller
+  önerilir; açıklamaları yanındadır. `yok` olabilen değerde nokta kendiliğinden `?.` olur.
+- **Açıklama ve parametreler**: adın üstüne gelince tipi ve tanımının üstündeki yorum; `(` yazınca parametreler görünür.
+- **Tanıma gitme** (F12), **kullanıldığı yerler** (Shift+F12), **dosyanın içindekiler** (Ctrl+Shift+O).
+- **Ad değiştirme** (F2): adı projenin bütün dosyalarında değiştirir. Program değişince derlenmeyecekse ya da bir ad
+  başka bir şeyi gösterir olacaksa hiçbir şeye dokunmaz, nedenini söyler.
+- **Biçimlendirme**: "Belgeyi Biçimlendir" (Shift+Alt+F) girintiyi ve satır içi boşlukları düzeltir. Her kaydedişte kendiliğinden olması için VS Code ayarlarında `editor.formatOnSave` açılır.
 - **Komut**: "Entobi: Dosyayı çalıştır" dosyayı kaydedip terminalde çalıştırır.
 - **Ayarlar**: `entobi.yol` (derleyici PATH'te değilse tam yolu, örn. `…/entobi/target/release/entobi`),
-  `entobi.anlıkDenetim` (kapalıysa yalnız kaydederken denetler).
+  `entobi.anlıkDenetim` (kapalıysa hatalar yalnız kaydederken yenilenir). `entobi sunucu` komutu olan bir derleyici gerekir (0.4.0 ve sonrası).
 
 - **Sözdizimi renklendirme** (`syntaxes/entobi.tmLanguage.json`, kapsam adı `source.entobi`):
   - Anahtar kelimeler görevine göre ayrı renklenir: koşul/döngü/akış (`eğer ise yoksa son döngü iken her içinde
@@ -35,29 +41,23 @@ derleyiciyi (`entobi`) çağıran küçük bir `extension.js` içerir.
   `her-sıra`, `döngü`, `döngü-iken`, `fonksiyon`, `fonksiyon-isimsiz`, `yapı`, `çeşit`, `eşle`, `yakala`, `dene`,
   `arayüz`, `uygula`, `değişken`, `yaz`. Önekin ilk harflerini yazıp listeden seçin, Tab ile alanlar arasında gezin.
 
-## Kurulum (yerel, internet gerekmez)
+## Kurulum (internet gerekmez; Windows, Linux, macOS)
 
-Klasörü VS Code'un eklenti klasörüne bağlayın ya da kopyalayın, sonra VS Code'u yeniden başlatın:
+İndirdiğiniz Entobi paketinde `entobi-vscode.vsix` dosyası vardır.
 
-```sh
-ln -s ~/Gelistirme/Projelerim/entobi/editor/vscode ~/.vscode/extensions/entobi
-```
+1. VS Code'da soldaki **Uzantılar** (Extensions) bölümünü açın (Ctrl+Shift+X).
+2. Üstteki **…** düğmesinden **VSIX'ten Yükle…** (Install from VSIX…) seçeneğini seçip dosyayı gösterin.
+3. Bir `.ent` dosyası açın.
 
-Bağlantı (symlink) kullanırsanız klasördeki değişiklikler VS Code yeniden yüklenince (`Developer: Reload Window`)
-hemen görünür. VSCodium için klasör `~/.vscode-oss/extensions/` olur. Kaldırmak için bağlantıyı silmeniz yeterlidir.
+Komut satırından aynısı: `code --install-extension entobi-vscode.vsix`
 
-### İsteğe bağlı: .vsix paketi
+"Entobi derleyicisi çalıştırılamadı" uyarısı çıkarsa VS Code derleyiciyi bulamıyordur: Ayarlar'da (Ctrl+,) `entobi.yol` yazıp
+derleyicinin tam yolunu verin; Windows'ta örneğin `C:\Entobi\entobi.exe`.
 
-Başka bir makineye dağıtmak için paket üretilebilir. Bunun için `@vscode/vsce` aracı gerekir (internetten
-indirilir); yerel kullanım için **gerekli değildir**:
+Pakette `.vsix` yoksa (0.3.0): Ctrl+Shift+P ile **Developer: Install Extension from Location…** komutunu çalıştırıp paketin içindeki
+`editor/vscode` klasörünü gösterin. Eklenti o klasörden çalışır: klasörü silmeyin, taşımayın. Klasörü VS Code'un eklenti klasörüne elle kopyalamak çoğu bilgisayarda işe yaramaz; VS Code onu görmez.
 
-```sh
-cd editor/vscode
-npx @vscode/vsce package --readme-path BENIOKU.md   # entobi-0.2.0.vsix üretir
-code --install-extension entobi-0.2.0.vsix
-```
-
-`vsce` eksik `repository` alanı ya da LICENSE dosyası için onay sorabilir; yerel paket için "y" demek yeterlidir.
+Eklentiyi geliştirenler: `python3 surum/vsix.py --dene` kurulum dosyasını `target/surum/` altına üretir ve dener.
 
 ## Denemek
 
@@ -75,4 +75,15 @@ code --install-extension entobi-0.2.0.vsix
 - Büyük harfle başlayan her ad tip sayılır (Entobi'de tip ve çeşit durumları büyük harfle yazılır).
 - Girinti kuralları satır kalıbına bakar: `arayüz` içindeki gövdesiz `fonksiyon ses(öz) -> metin` satırından sonra
   da girinti artar; birden çok satırlık `eşle` kolundan sonraki kolun girintisini elle geri almanız gerekir.
-- Hata gösterme, tamamlama, tanıma gitme gibi özellikler için bir dil sunucusu (LSP) gerekir; bu eklentide yoktur.
+- Hata gösterme, tamamlama ve ötekiler yalnız diske kaydedilmiş dosyada çalışır (adsız yeni belgede değil).
+
+## Başka düzenleyiciler
+
+LSP (Language Server Protocol) bilen her düzenleyici bağlanabilir: komut `entobi`, argüman `sunucu`, dosya türü `*.ent`,
+iletişim standart girdi/çıktı üzerinden. Örnek (Neovim 0.11):
+
+```lua
+vim.filetype.add({ extension = { ent = "entobi" } })
+vim.lsp.config.entobi = { cmd = { "entobi", "sunucu" }, filetypes = { "entobi" }, root_markers = { "entobi.paket" } }
+vim.lsp.enable("entobi")
+```

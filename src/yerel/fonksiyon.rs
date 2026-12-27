@@ -56,7 +56,7 @@ impl Lower<'_> {
                 self.places.insert(id, l);
                 continue;
             }
-            if t == Ty::Float {
+            if t.is_float() {
                 self.f.floats.insert(id);
             }
             self.put(Op::Load(id, V::R(env), 8 * at as i32));

@@ -1,0 +1,77 @@
+// Öneri 008: `ister` her çalışmada denetlenir; `sağlar` yalnız `entobi sına`da (tests/sozlesme.rs).
+fonksiyon böl(toplam: tam, kişi: tam) -> dizi<tam>
+    // Açıklama ve boş satır araya girebilir.
+    ister kişi > 0
+
+    ister (toplam) >= 0
+    sağlar sonuç.toplam() == toplam
+    sağlar sonuç.uzunluk() == kişi
+    değişken r: dizi<tam> = []
+    her i 0..kişi içinde
+        r.ekle(toplam / kişi + (eğer i < toplam % kişi ise 1 yoksa 0 son))
+    son
+    döndür r
+son
+
+// Tutmayan söz olağan çalışmada denetlenmez.
+fonksiyon yalan(x: tam) -> tam
+    sağlar sonuç == x + 1
+    döndür x
+son
+
+yapı Hesap
+    para: tam
+    fonksiyon çek(değiştir öz, tutar: tam) fırlatır Hata
+        ister tutar > 0 ve öz.para >= 0
+        sağlar öz.para == önce(öz.para) - tutar
+        eğer tutar > öz.para ise
+            fırlat Hata("yetersiz")
+        son
+        öz.para -= tutar
+    son
+son
+
+fonksiyon enÇok<T: Sıralanabilir>(d: dizi<T>) -> T
+    ister değil d.boşMu()
+    sağlar d.hepsiMi((x) => x <= sonuç)
+    değişken r = d[0]
+    her x d içinde
+        eğer x > r ise
+            r = x
+        son
+    son
+    döndür r
+son
+
+// Bu adlar başka yerde sıradan addır.
+fonksiyon ister(sağlar: tam) -> tam
+    döndür sağlar * 2
+son
+fonksiyon önce(sonuç: tam) -> tam
+    ister sonuç > 0
+    değişken x = ister(sonuç)
+    x += sonuç
+    döndür x
+son
+
+değişken sağlar = 0
+fonksiyon sıradan(x: tam) -> tam
+    sağlar = 5
+    sağlar += x
+    ister(3)
+    döndür sağlar + ister(x)
+son
+
+yaz(sıradan(4))
+yaz(böl(10, 3), yalan(4), enÇok([3, 9, 2]), enÇok(["a", "ş", "s"]), önce(5))
+değişken h = Hesap(para: 100)
+dene h.çek(30)
+h.çek(500) yakala e => yaz(e.mesaj, h.para)
+yaz(h)
+h.çek(0) yakala _ => yok
+
+//> 17
+//> [4, 3, 3] 4 9 ş 15
+//> yetersiz 70
+//> Hesap(para: 70)
+//! hata: panik: 'çek' çağrılamaz: ister tutar > 0 ve öz.para >= 0 (tutar = 0)

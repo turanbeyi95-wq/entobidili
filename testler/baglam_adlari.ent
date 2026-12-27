@@ -1,0 +1,11 @@
+// Bağlama duyarlı sözcükler başka yerde sıradan addır.
+yapı A yerleşim: tam; genişler: tam; son
+çeşit B; genişler; bitler; açık; son
+sabit a = A(1, 2)
+sabit değiştir = 3
+sabit taşı = 4
+sabit ister = 5
+yaz(a.yerleşim + a.genişler, değiştir + taşı * ister)
+yaz(B.genişler, B.bitler, B.açık)
+//> 3 23
+//> genişler bitler açık

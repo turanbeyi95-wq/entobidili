@@ -1,0 +1,68 @@
+// Öneri 032: iletide büyüklüğün adı.
+yaz(1<m> + 1<m2>)
+yaz(1<m2> + 1<m3>)
+yaz(1<m3> + 1<kg>)
+yaz(1<kg> + 1<sn>)
+yaz(1<sn> + 1<m/sn>)
+yaz(1<m/sn> + 1<m/sn2>)
+yaz(1<m/sn2> + 1<N>)
+yaz(1<N> + 1<kg*m/sn>)
+yaz(1<kg*m/sn> + 1<J>)
+yaz(1<J> + 1<W>)
+yaz(1<W> + 1<Pa>)
+yaz(1<Pa> + 1<kg/m3>)
+yaz(1<kg/m3> + 1<1/sn>)
+yaz(1<1/sn> + 1<K>)
+yaz(1<K> + 1<A>)
+yaz(1<A> + 1<C>)
+yaz(1<C> + 1<V>)
+yaz(1<V> + 1<ohm>)
+yaz(1<ohm> + 1<m>)
+yaz(1<m>.çevir<1>(), 1.0.çevir<m>(), "a".çevir<m>(), 1.0.çevir<g>())
+
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m>' ve 'ondalık<m2>'
+//! hata: = not: uzunluk ile alan ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m2>' ve 'ondalık<m3>'
+//! hata: = not: alan ile hacim ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m3>' ve 'ondalık<kg>'
+//! hata: = not: hacim ile kütle ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<kg>' ve 'ondalık<sn>'
+//! hata: = not: kütle ile süre ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<sn>' ve 'ondalık<m/sn>'
+//! hata: = not: süre ile hız ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m/sn>' ve 'ondalık<m/sn2>'
+//! hata: = not: hız ile ivme ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m/sn2>' ve 'ondalık<N>'
+//! hata: = not: ivme ile kuvvet ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<N>' ve 'ondalık<kg*m/sn>'
+//! hata: = not: kuvvet ile momentum ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<kg*m/sn>' ve 'ondalık<J>'
+//! hata: = not: momentum ile enerji ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<J>' ve 'ondalık<W>'
+//! hata: = not: enerji ile güç ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<W>' ve 'ondalık<Pa>'
+//! hata: = not: güç ile basınç ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<Pa>' ve 'ondalık<kg/m3>'
+//! hata: = not: basınç ile yoğunluk ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<kg/m3>' ve 'ondalık<1/sn>'
+//! hata: = not: yoğunluk ile sıklık ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<1/sn>' ve 'ondalık<K>'
+//! hata: = not: sıklık ile sıcaklık ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<K>' ve 'ondalık<A>'
+//! hata: = not: sıcaklık ile elektrik akımı ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<A>' ve 'ondalık<C>'
+//! hata: = not: elektrik akımı ile elektrik yükü ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<C>' ve 'ondalık<V>'
+//! hata: = not: elektrik yükü ile gerilim ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<V>' ve 'ondalık<ohm>'
+//! hata: = not: gerilim ile direnç ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<ohm>' ve 'ondalık<m>'
+//! hata: = not: direnç ile uzunluk ayrı büyüklüklerdir
+//! hata: hata[T134]: 'm' birimi 'radyan' birimine çevrilemez
+//! hata: = not: uzunluk ile birimsiz sayı ayrı büyüklüklerdir
+//! hata: hata[T134]: 'çevir' birimli sayı ister, 'ondalık' bulundu
+//! hata: = öneri: önce birimini verin: x * 1<m>
+//! hata: hata[T134]: 'çevir' birimli sayı ister, 'metin' bulundu
+//! hata: hata[T134]: 'çevir' birimli sayı ister, 'ondalık' bulundu
+//! hata: = öneri: önce birimini verin: x * 1<g>
+//! hata sayısı: 23

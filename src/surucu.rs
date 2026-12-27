@@ -27,7 +27,7 @@ pub struct Session {
     /// Yüklenmiş modüller: kimlik anahtarı (kanonik yol ya da `<standart>/ad`) → modül.
     loaded: HashMap<PathBuf, ModuleId>,
     /// `SAYI` yüklendi mi?
-    numbers_loaded: bool,
+    parts_loaded: [bool; PARTS.len()],
     /// Yüklenmekte olan modüller (döngü tespiti, D002): (anahtar, görünen ad).
     loading: Vec<(PathBuf, String)>,
     /// Proje kökü (öneri 002, 4.1): `kullan "yol"` buna göre çözülür.
@@ -38,6 +38,21 @@ pub struct Session {
     pub main_module: Option<ModuleId>,
     /// `entobi düzelt` için tanılardaki makine düzeltmeleri: (dosya, aralık, yeni metin).
     pub fixes: Vec<(String, Span, String)>,
+    /// Dil sunucusu (öneri 040); olağan derlemede boş.
+    pub service: Option<Service>,
+}
+
+/// Dil sunucusunun derlemeden istedikleri.
+#[derive(Default)]
+pub struct Service {
+    /// Düzenleyicide açık, kaydedilmemiş olabilen metinler (gerçek yoluyla).
+    pub open: HashMap<PathBuf, String>,
+    /// Çizilmeden toplanan tanılar.
+    pub found: std::cell::RefCell<Vec<(std::sync::Arc<Source>, Diagnostic)>>,
+    /// Ana dosyada tamamlanacak yer.
+    pub probe: Option<u32>,
+    /// Ana dosyanın kaynağı.
+    pub main: Option<u32>,
 }
 
 /// Derleme biriminin rolü.
@@ -66,14 +81,25 @@ struct Resolved {
     dir: Option<PathBuf>,
 }
 
+/// Kurtarması tam olan söz dizimi hatası: ağaç yazılması gerekenin aynısıdır.
+fn recovered(d: &Diagnostic) -> bool {
+    matches!(d.code, "S018" | "S024" | "S028")
+}
+
+/// Programların kullanabildiği standart modüller.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn public_modules() -> impl Iterator<Item = &'static str> {
+    STANDART.iter().map(|(k, _)| *k).filter(|k| !k.starts_with(INTERNAL))
+}
+
 /// Ad bir Entobi tanımlayıcısı mı (erişim adı olabilir mi)?
-fn is_ident(s: &str) -> bool {
+pub(crate) fn is_ident(s: &str) -> bool {
     let (toks, errs) = sozcuk::lex(s);
     errs.is_empty() && matches!(toks.first().map(|t| &t.tok), Some(sozcuk::Tok::Ident(n)) if n == s)
 }
 
 /// Proje kökü: `start`tan yukarı doğru `entobi.paket` bulunan ilk klasör, yoksa `start`.
-fn find_root(start: &Path) -> PathBuf {
+pub(crate) fn find_root(start: &Path) -> PathBuf {
     let start = if start.as_os_str().is_empty() { Path::new(".") } else { start };
     let abs = crate::ortam::real_path(start).unwrap_or_else(|_| start.to_path_buf());
     for a in abs.ancestors() {
@@ -134,11 +160,12 @@ impl Session {
             json_warnings: String::new(),
             loaded: HashMap::new(),
             loading: Vec::new(),
-            numbers_loaded: false,
+            parts_loaded: [false; PARTS.len()],
             root: find_root(Path::new(".")),
             repl_module: None,
             main_module: None,
             fixes: Vec::new(),
+            service: None,
         };
         // Giriş modülü (Sonuç, HataTürü): her programdan önce, çalıştırılacak kodu yok.
         s.loaded.insert(PathBuf::from("<standart>/giriş"), PRELUDE);
@@ -170,7 +197,10 @@ impl Session {
         sorted.sort_by_key(|d| (d.severity == Severity::Warning, d.source, d.span.start));
         for d in sorted {
             let src = self.diag_source(d, src);
-            if self.json {
+            if let Some(v) = &self.service {
+                let of = self.vm.prog.sources.iter().find(|s| std::ptr::eq(&***s, src));
+                v.found.borrow_mut().extend(of.map(|s| (s.clone(), d.clone())));
+            } else if self.json {
                 out.push_str(&diag_json(d, src));
             } else {
                 out.push_str(&d.render(src, self.color));
@@ -187,9 +217,16 @@ impl Session {
     fn parse(&mut self, src: &Source) -> Result<(Vec<Stmt>, Vec<Diagnostic>), String> {
         let (tokens, mut errs) = sozcuk::lex(&src.text);
         let (prog, perrs) = cozumleyici::parse(tokens);
+        if cozumleyici::unknown_edition(&perrs) {
+            errs.clear();
+        }
         errs.extend(perrs);
         // Kurtarması tam olan sözdizimi hataları denetimi durdurmaz (S028: düz süslü parantez olarak okunur).
-        if errs.iter().all(|e| e.severity == Severity::Warning || matches!(e.code, "S018" | "S024" | "S028")) {
+        if errs.iter().all(|e| e.severity == Severity::Warning || recovered(e)) {
+            return Ok((prog, errs));
+        }
+        // Dil sunucusu yarım programda da tamamlama yapar.
+        if self.service.is_some() {
             return Ok((prog, errs));
         }
         // Denetim burada durur; sözdizimi düzeltmeleri yine `entobi düzelt`e gider.
@@ -216,9 +253,19 @@ impl Session {
         self.compile_main(&path.display().to_string(), path, &text)
     }
 
+    /// Standart modülü ana program gibi derler (sözleşmelerini sınamak için).
+    fn compile_standard(&mut self, name: &str) -> CompileResult {
+        let mut mains = Vec::new();
+        let text = standart_modul(name).expect("iç hata: standart modül yok");
+        let show = (format!("<standart>/{name}.ent"), format!("standart/{name}"));
+        let short = name.rsplit('/').next().unwrap_or(name);
+        self.main_module = Some(self.compile_unit(&show.0, text, None, Role::Main, None, (&show.1, short), &mut mains)?);
+        Ok(mains)
+    }
+
     /// Ana dosya (yolu `path`, içeriği `text`; editörde kaydedilmemiş olabilir). `name`: kaynağın
     /// görünen adı (hata gösterimi ve hata izi).
-    fn compile_main(&mut self, name: &str, path: &Path, text: &str) -> CompileResult {
+    pub(crate) fn compile_main(&mut self, name: &str, path: &Path, text: &str) -> CompileResult {
         let mut mains = Vec::new();
         let dir = path.parent().map(|d| if d.as_os_str().is_empty() { Path::new(".") } else { d });
         self.root = find_root(dir.unwrap_or(Path::new(".")));
@@ -351,7 +398,8 @@ impl Session {
                         .fix(path_span, format!("\"{fixed}\"")));
                 }
                 let display = inside.with_extension("").to_string_lossy().replace('\\', "/");
-                let text = std::fs::read_to_string(&p).map_err(|e| {
+                let open = self.service.as_ref().and_then(|v| v.open.get(&canon).cloned());
+                let text = open.map_or_else(|| std::fs::read_to_string(&p), Ok).map_err(|e| {
                     Diagnostic::error("D001", format!("'{}' okunamadı: {}", p.display(), crate::hata::io_hata(&e)), path_span)
                 })?;
                 let short = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
@@ -380,12 +428,23 @@ impl Session {
         mains: &mut Vec<FuncId>,
     ) -> Result<ModuleId, String> {
         let (sid, src) = self.add_source(name, text);
-        if !self.numbers_loaded && (NUMBER_WORDS.iter().any(|w| src.text.contains(w)) || reads_in_base(&src.text)) {
-            self.numbers_loaded = true;
-            let (path, names) = ("<standart>/sayı.ent", ("standart/giriş", "giriş"));
-            self.compile_unit(path, SAYI, None, Role::Prelude, Some(PRELUDE), names, mains)?;
+        if let (Some(v), Role::Main) = (&mut self.service, role) {
+            v.main = Some(sid);
+            self.checker.notes = Some(Default::default());
+            // Giriş modülü notlardan önce derlendi: tanımlarının yeri şimdi alınır.
+            for (i, s) in self.vm.prog.sources[..sid as usize].iter().enumerate() {
+                self.checker.note_program(&cozumleyici::parse(sozcuk::lex(&s.text).0).0, i as u32, PRELUDE);
+            }
+            self.checker.notes.as_mut().unwrap().probe = v.probe.map(|p| (sid, p));
         }
-        let (prog, syntax_errs) = self.parse(&src)?;
+        for (i, (path, part, wanted)) in PARTS.iter().enumerate() {
+            if !matches!(role, Role::Prelude) && !self.parts_loaded[i] && wanted(&src.text) {
+                self.parts_loaded[i] = true;
+                self.compile_unit(path, part, None, Role::Prelude, Some(PRELUDE), ("standart/giriş", "giriş"), mains)?;
+            }
+        }
+        let (mut prog, syntax_errs) = self.parse(&src)?;
+        crate::sozlesme::fill(&mut prog, &src.text);
         // Rolü yazar işaretler: en dış düzeyde en az bir `açık` bildirim kütüphane yapar (4.5).
         let library = prog.iter().any(|s| match s {
             Stmt::Fn(d) => d.public,
@@ -401,6 +460,9 @@ impl Session {
         };
         let nerr = self.checker.errors.len();
         let nwarn = self.checker.warnings.len();
+        // Dil sunucusu alınamayan modülü (tanısı verildi) atlayıp ana dosyayı yine denetler: tamamlama sürer.
+        let lenient = self.service.is_some() && role == Role::Main;
+        let mut skipped = false;
         // Önce kullanılan modüller (her biri bir kez yüklenir; döngü D002).
         for s in &prog {
             let Stmt::Import { path, path_span, alias, span } = s else { continue };
@@ -411,7 +473,12 @@ impl Session {
                     for (sp, t) in &d.fixes {
                         self.fixes.push((src.name.clone(), *sp, t.clone()));
                     }
-                    return Err(self.render(&[d], &src));
+                    let e = self.render(&[d], &src);
+                    if lenient {
+                        skipped = true;
+                        continue;
+                    }
+                    return Err(e);
                 }
             };
             if let Some(i) = self.loading.iter().position(|(k, _)| *k == r.key) {
@@ -429,7 +496,13 @@ impl Session {
                     let res =
                         self.compile_unit(&r.source_name, &r.text, r.dir.as_deref(), Role::Imported, None, (&r.display, &r.short), mains);
                     self.loading.pop();
-                    let m = res?;
+                    let m = match res {
+                        Err(_) if lenient => {
+                            skipped = true;
+                            continue;
+                        }
+                        r => r?,
+                    };
                     self.loaded.insert(r.key.clone(), m);
                     m
                 }
@@ -443,7 +516,11 @@ impl Session {
             }
             let alias_name = match alias {
                 Some(a) => Some(a.clone()),
-                None if is_ident(&r.short) => Some(Name { text: r.short.clone(), span: *path_span }),
+                // Tırnaklı yolda ad kapanan tırnaktan önce biter.
+                None if is_ident(&r.short) => {
+                    let quote = u32::from(!matches!(path, ImportPath::Package(_)));
+                    Some(Name { text: r.short.clone(), span: Span { start: path_span.start, end: path_span.end - quote } })
+                }
                 None => {
                     let d = Diagnostic::error("D005", format!("'{}' bir ad olamaz; modüle erişim adı verin", r.short), *path_span)
                         .suggest(format!("kullan {} olarak uygunAd", path.display()));
@@ -451,17 +528,31 @@ impl Session {
                 }
             };
             if let Some(a) = alias_name {
+                self.checker.source = sid;
                 self.checker.add_import(mid, &a, target, *span);
             }
         }
         let from = self.checker.funcs.len();
+        self.checker.trying = self.checker.test_mode && role == Role::Main;
         let main = self.checker.check_program(&prog, sid, mid, role == Role::Imported);
+        if self.checker.test_mode && role == Role::Main && self.checker.errors.len() == nerr {
+            self.checker.add_trials(mid, &src.text);
+        }
         crate::sahiplik::check(&mut self.checker, from);
         let mut errs: Vec<Diagnostic> = self.checker.errors.drain(nerr..).collect();
         let (syntax_warns, syntax_errs): (Vec<_>, Vec<_>) = syntax_errs.into_iter().partition(|d| d.severity == Severity::Warning);
+        // Kurtarılamayan söz dizimi hatasında ağaç eksiktir: denetçinin söyledikleri onun sonucudur.
+        if skipped || self.service.is_some() && !syntax_errs.iter().all(recovered) {
+            errs.clear();
+        }
         errs.extend(syntax_errs);
         let mut warns: Vec<Diagnostic> = self.checker.warnings.drain(nwarn..).collect();
         warns.extend(syntax_warns);
+        // Şüpheli kod (öneri 031). Kabukta tanımlar sonraki girdide kullanılabilir.
+        if errs.is_empty() && self.warnings && !self.checker.repl {
+            warns.extend(crate::supheli::check(&prog, &src.text, &self.checker.owner_lets));
+        }
+        self.checker.owner_lets.clear();
         // "Değiştirilen kopya" uyarısı (U014, öneri 005 D1).
         if errs.is_empty() && crate::bellek::value_mode() {
             warns.extend(crate::kopya_uyarisi::check(&self.checker, from));
@@ -476,7 +567,7 @@ impl Session {
                 self.fixes.push((file.clone(), *sp, t.clone()));
             }
         }
-        if !errs.is_empty() {
+        if !errs.is_empty() || skipped {
             let mut all = errs;
             if self.warnings {
                 all.extend(warns);
@@ -641,7 +732,11 @@ pub fn run_tests(path: &Path, color: bool) -> Result<TestReport, String> {
     let (green, red, reset) = if color { ("\x1b[32;1m", "\x1b[31;1m", "\x1b[0m") } else { ("", "", "") };
     let mut s = Session::new(Box::new(std::io::stdout()));
     s.color = color;
-    let mains = s.compile_file(path)?;
+    s.checker.test_mode = true;
+    let mains = match standard_name(path) {
+        Some(name) => s.compile_standard(&name)?,
+        None => s.compile_file(path)?,
+    };
     // Yalnız verilen dosyanın testleri (kullanılan modüllerinki değil; öneri 002, 4.9).
     let own = s.main_module;
     let tests: Vec<(u32, String)> = s
@@ -684,7 +779,9 @@ pub fn run_tests(path: &Path, color: bool) -> Result<TestReport, String> {
         .map(|sig| sig.name.clone())
         .collect();
     let mut rep = TestReport { passed: 0, failed: 0 };
-    println!("{}: {} test", path.display(), tests.len());
+    let contracts = std::mem::take(&mut s.checker.contracts);
+    let extra = if contracts.is_empty() { String::new() } else { format!(", {} sözleşme", contracts.len()) };
+    println!("{}: {} test{extra}", path.display(), tests.len());
     for name in skipped {
         println!("  ! {name}: parametre aldığı için test sayılmadı (testler parametresiz olmalı)");
     }
@@ -721,14 +818,41 @@ pub fn run_tests(path: &Path, color: bool) -> Result<TestReport, String> {
             }
         }
     }
+    for c in &contracts {
+        let t0 = crate::ortam::Instant::now();
+        let r = crate::deneme::trial(&mut s.vm, &s.checker, c);
+        match r.ok {
+            Some(true) => {
+                rep.passed += 1;
+                println!("  {green}✓{reset} {} ({:.1} ms)", r.text, t0.elapsed().as_secs_f64() * 1000.0);
+            }
+            Some(false) => {
+                rep.failed += 1;
+                println!("  {red}✗{reset} {}", r.text);
+            }
+            None => println!("  ! {}", r.text),
+        }
+        r.notes.iter().for_each(|n| println!("      {n}"));
+    }
     Ok(rep)
 }
 
 /// Derleyiciye gömülü standart kütüphane modülleri (Entobi ile yazılmıştır).
 /// Her programdan önce yüklenen giriş modülü.
 const GIRIS: &str = include_str!("../standart/giris.ent");
-/// Giriş modülünün tam sayı yöntemleri parçası: açılışı uzatmasın diye yalnız adları anılınca yüklenir.
-const SAYI: &str = include_str!("../standart/sayi.ent");
+type Part = (&'static str, &'static str, fn(&str) -> bool);
+/// Giriş modülünün parçaları: açılışı uzatmasın diye yalnız adları anılınca yüklenir.
+const PARTS: [Part; 3] = [
+    ("<standart>/sayı.ent", include_str!("../standart/sayi.ent"), |t| NUMBER_WORDS.iter().any(|w| t.contains(w)) || reads_in_base(t)),
+    ("<standart>/uçlar.ent", include_str!("../standart/uclar.ent"), |t| {
+        ["enBüyük", "enKüçük", "ortalama", "yakınMı"].iter().any(|w| t.match_indices(w).any(|(i, _)| t[..i].trim_end().ends_with('.')))
+    }),
+    ("<standart>/para.ent", include_str!("../standart/para.ent"), |t| {
+        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        t.contains("TL")
+            || t.match_indices("para").any(|(i, w)| !letter(t[..i].chars().next_back()) && !letter(t[i + w.len()..].chars().next()))
+    }),
+];
 const NUMBER_WORDS: [&str; 10] =
     ["oğal64", "doyumlu", "birSayısı", "baştakiSıfır", "sondakiSıfır", "baytlarıÇevir", "bitDöndür", "onaltılı", "ikili", "_tabanda"];
 
@@ -759,12 +883,21 @@ pub const STANDART: &[(&str, &str)] = &[
     ("json", include_str!("../standart/json.ent")),
     ("özet", include_str!("../standart/ozet.ent")),
     ("sıkıştırma", include_str!("../standart/sikistirma.ent")),
+    ("matematik", include_str!("../standart/matematik.ent")),
+    ("matris", include_str!("../standart/matris.ent")),
+    ("sayısal", include_str!("../standart/sayisal.ent")),
     ("türkçe", include_str!("../standart/turkce.ent")),
     ("veritabanı", include_str!("../standart/veritabani.ent")),
     ("şifre", include_str!("../standart/sifre.ent")),
     ("zaman", include_str!("../standart/zaman.ent")),
     ("web", include_str!("../standart/web.ent")),
 ];
+
+/// `entobi sına standart/matematik`: diskte böyle bir dosya yoksa derleyicinin içindeki modül.
+pub fn standard_name(path: &Path) -> Option<String> {
+    let name = path.to_str()?.strip_prefix("standart/")?;
+    (!path.exists() && standart_modul(name).is_some()).then(|| name.to_string())
+}
 
 fn standart_modul(name: &str) -> Option<&'static str> {
     let n = name.strip_suffix(".ent").unwrap_or(name);

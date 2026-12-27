@@ -27,5 +27,5 @@ fn yapay_zeka_rehberi() {
         kosulan += 1;
     }
     let _ = std::fs::remove_dir_all(&d);
-    assert_eq!(kosulan, 6, "örnek sayısı değiştiyse buradaki sayıyı da değiştirin");
+    assert_eq!(kosulan, 7, "örnek sayısı değiştiyse buradaki sayıyı da değiştirin");
 }

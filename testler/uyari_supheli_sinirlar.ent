@@ -1,0 +1,189 @@
+// Öneri 031: uyarıların sınırları. Her kuralın uyarılan ve hemen yanındaki uyarılmayan hâli.
+yapı K
+    ad: metin
+    adet: tam
+    fonksiyon aynı(öz) -> mantık
+        döndür öz.adet == öz.adet
+    son
+    fonksiyon başka(öz, k: K) -> mantık
+        döndür öz.adet == k.adet
+    son
+son
+çeşit Ş
+    A(x: tam)
+    B(x: tam)
+son
+fonksiyon bozulur(n: tam) -> tam fırlatır Hata
+    eğer n > 2 ise
+        fırlat "büyük"
+        yaz("ölü")
+    son
+    döndür n
+son
+sabit k = K("a", 1)
+sabit d = [1, 1]
+sabit t = 1
+sabit m = doğru
+// Aynı ifade: alan, öğe, eksi, değil, ayraç.
+yaz(k.aynı(), k.başka(k), k.ad == k.ad, k.adet == t)
+yaz(d[0] == d[0], d[0] == d[1], (t) == t, -t == -t, -t == t, t + 1 == t + 1, t + 1 == t - 1, t + 1 == t + 2)
+yaz(m ve m, (değil m) veya (değil m), m ve değil m, 3 == 3, doğru ve doğru)
+// Zincirde sabit içeren koşullar.
+fonksiyon zincir(x: ondalık, b: mantık) -> tam
+    eğer x > 1.5 ise
+        döndür 1
+    yoksa eğer x > 2.5 ise
+        döndür 2
+    yoksa eğer x > 1.5 ise
+        döndür 3
+    yoksa eğer b == doğru ise
+        döndür 4
+    yoksa eğer b == yanlış ise
+        döndür 5
+    yoksa eğer b == doğru ise
+        döndür 6
+    son
+    döndür 7
+son
+yaz(zincir(0.5, yanlış))
+// Kalıplar: dışlayan ve kapsayan aralık, uçlar, eksik örtüşme, ters aralık.
+fonksiyon aralık(x: tam) -> tam
+    eşle x
+        1..5 => döndür 1
+        5 => döndür 2
+        4 => döndür 3
+        6..=9 => döndür 4
+        9 => döndür 5
+        8..12 => döndür 6
+        0..5 => döndür 7
+        7..=9 => döndür 8
+        yoksa => döndür 0
+    son
+son
+yaz(aralık(5), aralık(10), aralık(0))
+// Kalıp, yakalama, döngü ve fonksiyon adları okunmayabilir.
+eğer t == 1 ise
+    fonksiyon hiçÇağrılmaz() -> tam
+        döndür 1
+    son
+    değişken p: Ş = A(1)
+    eşle p
+        A(x) => yaz("A")
+        B(x) => yaz("B")
+    son
+    yaz(bozulur(5) yakala h => -1)
+    değişken seçilen = eğer t == 1 ise 5 yoksa 6 son
+    yaz(seçilen)
+    değişken iş = başlat zincir(2.0, doğru)
+son
+değişken enDışta = 1
+// Ödünç ad yazmak içindir.
+fonksiyon sıfırla(değiştir k: K)
+    değiştir a = k.adet
+    a = 0
+son
+değişken kk = K("b", 4)
+sıfırla(değiştir kk)
+yaz(kk.adet)
+// Virgül: yalnız bitişik iki düz sayı.
+yaz(3,14)
+yaz(3, 14)
+yaz(1,2,3)
+yaz(1,22, 5)
+yaz(5, 1,22)
+yaz(5, 6, 1,22)
+yaz(0x3,14)
+yaz(3,0x14)
+yaz(t,14)
+yaz(3,t)
+yaz(33,144)
+// Üs sanılan.
+yaz(2 ^ 3, 10 ^ 2, 5 ^ 3, 7 ^ 10, 0x2 ^ 10, 2 ^ 0xa, t ^ 2, t ^ 3, t ^ 4, 2 ^ t, 10 ^ t, t ^ (3))
+yaz(-t ^ 2)
+// Yazılıp okunmayan ve yalnız kendi atamasında okunan.
+fonksiyon yazılır(n: tam) -> tam
+    değişken a = 0
+    değişken b = 0
+    değişken c = [0]
+    a = n
+    b = b + n
+    c[0] = n
+    döndür n
+son
+yaz(yazılır(1))
+sabit u = 2
+yaz(-t == -u, 0 - t == -t)
+çeşit H uygula HataTürü
+    Yok(ad: metin)
+    Dolu
+    fonksiyon mesaj(öz) -> metin
+        döndür "h"
+    son
+son
+fonksiyon ara(n: tam) -> tam fırlatır H
+    eğer n == 0 ise
+        fırlat Yok("a")
+    yoksa eğer n == 1 ise
+        fırlat Dolu
+    son
+    döndür n
+son
+fonksiyon ele(n: tam) -> tam
+    döndür ara(n) yakala
+        Yok(ad) => -1
+        Dolu => -2
+    son
+son
+yaz(ele(0), ele(1), ele(2))
+
+//> doğru doğru doğru doğru
+//> doğru doğru doğru doğru yanlış doğru yanlış yanlış
+//> doğru yanlış yanlış doğru doğru
+//> 5
+//> 2 6 7
+//> A
+//> -1
+//> 5
+//> 0
+//> 3 14
+//> 3 14
+//> 1 2 3
+//> 1 22 5
+//> 5 1 22
+//> 5 6 1 22
+//> 3 14
+//> 3 20
+//> 1 14
+//> 3 1
+//> 33 144
+//> 1 8 6 13 8 8 3 2 5 3 11 2
+//> -3
+//> 1
+//> yanlış doğru
+//> -1 -2 2
+//! uyarı: "satir":6,"sutun":16,"bitis_satir":6,"bitis_sutun":34,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":19,"sutun":9,"bitis_satir":19,"bitis_sutun":19,"duzey":"uyari","kod":"U018","mesaj":"bu satır hiç çalışmaz","etiket":null,"notlar":[],"oneri":"satırı silin ya da bloğu bitiren deyimin önüne alın"
+//! uyarı: "satir":28,"sutun":27,"bitis_satir":28,"bitis_sutun":39,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":29,"sutun":5,"bitis_satir":29,"bitis_sutun":17,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":29,"sutun":33,"bitis_satir":29,"bitis_sutun":41,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":29,"sutun":43,"bitis_satir":29,"bitis_sutun":51,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":29,"sutun":62,"bitis_satir":29,"bitis_sutun":76,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":30,"sutun":5,"bitis_satir":30,"bitis_sutun":11,"duzey":"uyari","kod":"U019","mesaj":"'ve' işlecinin iki yanında aynı koşul var","etiket":null,"notlar":[],"oneri":"koşullardan biri yanlış yazılmış olabilir"
+//! uyarı: "satir":30,"sutun":13,"bitis_satir":30,"bitis_sutun":37,"duzey":"uyari","kod":"U019","mesaj":"'veya' işlecinin iki yanında aynı koşul var","etiket":null,"notlar":[],"oneri":"koşullardan biri yanlış yazılmış olabilir"
+//! uyarı: "satir":37,"sutun":16,"bitis_satir":37,"bitis_sutun":23,"duzey":"uyari","kod":"U019","mesaj":"bu koşul yukarıda denendi, bu kol hiç çalışmaz","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":43,"sutun":16,"bitis_satir":43,"bitis_sutun":26,"duzey":"uyari","kod":"U019","mesaj":"bu koşul yukarıda denendi, bu kol hiç çalışmaz","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":54,"sutun":9,"bitis_satir":54,"bitis_sutun":10,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":56,"sutun":9,"bitis_satir":56,"bitis_sutun":10,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":59,"sutun":9,"bitis_satir":59,"bitis_sutun":14,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":89,"sutun":5,"bitis_satir":89,"bitis_sutun":9,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 3.14; iki ayrı değer için virgülden sonra boşluk bırakın: 3, 14"
+//! uyarı: "satir":92,"sutun":5,"bitis_satir":92,"bitis_sutun":9,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 1.22; iki ayrı değer için virgülden sonra boşluk bırakın: 1, 22"
+//! uyarı: "satir":93,"sutun":8,"bitis_satir":93,"bitis_sutun":12,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 1.22; iki ayrı değer için virgülden sonra boşluk bırakın: 1, 22"
+//! uyarı: "satir":94,"sutun":11,"bitis_satir":94,"bitis_sutun":15,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 1.22; iki ayrı değer için virgülden sonra boşluk bırakın: 1, 22"
+//! uyarı: "satir":99,"sutun":5,"bitis_satir":99,"bitis_sutun":11,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 33.144; iki ayrı değer için virgülden sonra boşluk bırakın: 33, 144"
+//! uyarı: "satir":101,"sutun":5,"bitis_satir":101,"bitis_sutun":10,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: 2.üs(3); bit işlemi kastediliyorsa sayıyı onaltılı yazın: 2 ^ 0x3"
+//! uyarı: "satir":101,"sutun":12,"bitis_satir":101,"bitis_sutun":18,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: 10.üs(2); bit işlemi kastediliyorsa sayıyı onaltılı yazın: 10 ^ 0x2"
+//! uyarı: "satir":101,"sutun":54,"bitis_satir":101,"bitis_sutun":59,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: t.üs(2); bit işlemi kastediliyorsa sayıyı onaltılı yazın: t ^ 0x2"
+//! uyarı: "satir":101,"sutun":61,"bitis_satir":101,"bitis_sutun":66,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: t.üs(3); bit işlemi kastediliyorsa sayıyı onaltılı yazın: t ^ 0x3"
+//! uyarı: "satir":101,"sutun":90,"bitis_satir":101,"bitis_sutun":97,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: t.üs(3); bit işlemi kastediliyorsa sayıyı onaltılı yazın: t ^ 0x3"
+//! uyarı: "satir":102,"sutun":5,"bitis_satir":102,"bitis_sutun":11,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: x.üs(2); bit işlemi kastediliyorsa sayıyı onaltılı yazın: -t ^ 0x2"
+//! uyarı: "satir":105,"sutun":14,"bitis_satir":105,"bitis_sutun":15,"duzey":"uyari","kod":"U017","mesaj":"'a' adlı değişkene değer veriliyor ama hiç okunmuyor","etiket":null,"notlar":["yazım yanlışı ya da unutulmuş bir adım olabilir; dıştaki aynı adlı değişkene değer vermek için 'değişken' yazılmaz"],"oneri":"gerekmiyorsa satırı silin; bilerek duruyorsa adı '_' ile başlatın: _a"

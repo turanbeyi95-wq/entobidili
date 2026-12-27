@@ -1,0 +1,97 @@
+// Öneri 032: birim hataları.
+yaz(1<km> + 1<m>)
+yaz(1<m> + 1<sn>)
+yaz(1<m> + 1)
+yaz(1<m> < 2.0)
+yaz(5<s>, 5<Metre>, 5<kn>, 5<m1>, 5<dakika>)
+sabit x: ondalık<km> = 5<m>
+sabit y: ondalık<km> = 5
+sabit z: ondalık = 5<m>
+yaz(sin(90<derece>))
+yaz(karekök(5<m>), karekök("a"), karekök())
+yaz(5<m>.çevir<sn>(), 5.çevir<m>(), 5<m>.çevir(), 5<m>.yuvarla(), 5<m>.foo())
+yaz(5<m> ve doğru, değil 5<m>, 5<m> & 1, 5<m> + "a", 5<m> * "a")
+yaz(enBüyük(5<m>, 5), [1<m>, 2<km>])
+değişken a = 5<m>
+a *= 2<m>
+a += 1
+sabit t: tam = 5<m>
+sabit h: harita<ondalık<m>, tam> = [:]
+yaz(üs(5<m>, 2.0), 1<m>)
+fonksiyon f(a: ondalık<tam>) -> tam<m>
+    döndür 1
+son
+yaz(9007199254740993<m>, 1<Tkm>)
+
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<km>' ve 'ondalık<m>'
+//! hata: = öneri: önce çevirin: x.çevir<m>()
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m>' ve 'ondalık<sn>'
+//! hata: = not: uzunluk ile süre ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m>' ve 'tam'
+//! hata: = öneri: sayıya birimini verin: 5<m>, değişkende x * 1<m>
+//! hata: hata[T134]: '<' aynı birimi ister: 'ondalık<m>' ve 'ondalık'
+//! hata: = öneri: sayıya birimini verin: 5<m>, değişkende x * 1<m>
+//! hata: hata[T133]: 's' adında bir birim yok
+//! hata: = öneri: saniye 'sn', saat 'saat' yazılır: m/sn, km/saat
+//! hata: hata[T133]: 'Metre' adında bir birim yok
+//! hata: = öneri: metre: 'm'
+//! hata: hata[T133]: 'kn' adında bir birim yok
+//! hata: = not: üs, birimin ardına yazılan rakamdır: m2, sn2
+//! hata: hata[T133]: 'm1' adında bir birim yok
+//! hata: = not: üs, birimin ardına yazılan rakamdır: m2, sn2
+//! hata: hata[T133]: 'dakika' adında bir birim yok
+//! hata: = öneri: dakika: 'dk'
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: önce çevirin: x.çevir<km>()
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: sayıya birimini verin: 5<km>, değişkende x * 1<km>
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: birimden ayırın: x / 1<m>
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: açı radyan olmalı: x.çevir<radyan>()
+//! hata: hata[T134]: 'm' biriminin karekökü yok
+//! hata: = not: kök alınınca üsler yarılanır; her üs çift olmalı (m2 → m)
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: metni ondalık sayıya çevirmek için .ondalık() kullanın
+//! hata: hata[T065]: 'karekök' çağrısında eksik argüman: 1. argüman
+//! hata: = not: imza: karekök(ondalık)
+//! hata: hata[T134]: 'm' birimi 'sn' birimine çevrilemez
+//! hata: = not: uzunluk ile süre ayrı büyüklüklerdir
+//! hata: hata[T134]: 'çevir' birimli sayı ister, 'tam' bulundu
+//! hata: = öneri: önce birimini verin: x * 1<m>
+//! hata: hata[T067]: 'ondalık<m>' tipinin 'çevir' yöntemi yok
+//! hata: = öneri: hedef birimi yazın: x.çevir<m>()
+//! hata: hata[T067]: 'ondalık<m>' tipinin 'yuvarla' yöntemi yok
+//! hata: = not: sonuç hangi birimin sayısı olduğunu yitirirdi
+//! hata: = öneri: önce birimden ayırın: (x / 1<m>).yuvarla()
+//! hata: hata[T067]: 'ondalık<m>' tipinin 'foo' yöntemi yok
+//! hata: = not: yöntemleri: çevir<birim>(), mutlak(), yakınMı(y), metin(), biçimle(basamak), yerelBiçim(basamak)
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: hata[T051]: 'değil' mantık değeri ister, 'ondalık<m>' bulundu
+//! hata: hata[T057]: '&' işlemi 'ondalık<m>' ve 'tam' için tanımlı değil
+//! hata: hata[T057]: '*' işlemi 'ondalık<m>' ve 'metin' için tanımlı değil
+//! hata: = not: metinlerde yalnız '+' (birleştirme) kullanılır
+//! hata: = öneri: metni tekrarlamak için m.tekrarla(n) kullanın
+//! hata: hata[T134]: 'enBüyük' aynı birimi ister: 'ondalık<m>' ve 'tam'
+//! hata: = öneri: sayıya birimini verin: 5<m>, değişkende x * 1<m>
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: önce çevirin: x.çevir<m>()
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = not: alan ile uzunluk ayrı büyüklüklerdir
+//! hata: hata[T134]: '+' aynı birimi ister: 'ondalık<m>' ve 'tam'
+//! hata: = öneri: sayıya birimini verin: 5<m>, değişkende x * 1<m>
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: birimden ayırın: x / 1<m>
+//! hata: hata[T015]: 'ondalık<m>' harita anahtarı olamaz
+//! hata: = not: harita anahtarı tam, metin ya da mantık olabilir
+//! hata: hata[T002]: tip uyuşmazlığı
+//! hata: = öneri: birimden ayırın: x / 1<m>
+//! hata: hata[T133]: 'tam' adında bir birim yok
+//! hata: = not: üs, birimin ardına yazılan rakamdır: m2, sn2
+//! hata: hata[T001]: 'tam' tip parametresi almaz
+//! hata: hata[T131]: 9007199254740993 ondalıkta aynen yok
+//! hata: = not: ondalık, 2^53'ten (9007199254740992) büyük tam sayıların hepsini tutamaz
+//! hata: = öneri: değer değişmesin istiyorsanız tipi 'tam' yapın; en yakını yeterliyse sonuna '.0' yazın
+//! hata: hata[T133]: 'Tkm' adında bir birim yok
+//! hata: = not: üs, birimin ardına yazılan rakamdır: m2, sn2
+//! hata sayısı: 36

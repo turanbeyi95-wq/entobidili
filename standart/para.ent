@@ -1,0 +1,307 @@
+// Para tipinin yöntem gövdeleri (öneri 036). Giriş modülünün parçasıdır; yalnız `para` ya da `<TL>` yazan programa yüklenir
+// (surucu.rs `PARTS`). Derleyici çağırır: x.çarp(0.2) → _paraÇarp(x, 0.2). Hesap kuruşun büyüklüğüyle yapılır, işaret sonda konur.
+
+fonksiyon _büyüklük(k: tam) -> doğal64
+    döndür eğer k < 0 ise (-(k + 1)).doğal64() + 1 yoksa k.doğal64() son
+son
+
+fonksiyon _işaretli(q: doğal64, eksi: mantık) -> para
+    eğer eksi ve q > 0 ise
+        döndür (-(q - 1).tam() - 1) * 0.01<TL>
+    son
+    döndür q.tam() * 0.01<TL>
+son
+
+yapı _Bölüm
+    bölüm: doğal64
+    kalan: doğal64
+son
+
+// a · b / d; ara çarpım 64 bite sığmasa da kesin. 0 < d ≤ 2⁶³. Bölüm sığmazsa taşma.
+fonksiyon _çarpBöl(a: doğal64, b: doğal64, d: doğal64) -> _Bölüm
+    eğer b == 0 veya a <= 18446744073709551615 / b ise
+        döndür _Bölüm(a * b / d, a * b % d)
+    son
+    // a'nın bitleri üstten alta: q · d + r = (a'nın okunan bitleri) · b.
+    sabit qb = b / d
+    sabit rb = b % d
+    değişken q: doğal64 = 0
+    değişken r: doğal64 = 0
+    her i 0..64 içinde
+        q *= 2
+        r *= 2
+        eğer r >= d ise
+            r -= d
+            q += 1
+        son
+        eğer (a >> (63 - i)) & 1 == 1 ise
+            q += qb
+            r += rb
+            eğer r >= d ise
+                r -= d
+                q += 1
+            son
+        son
+    son
+    döndür _Bölüm(q, r)
+son
+
+// En yakın tam sayı, yarımda yukarı.
+fonksiyon _çarpBölYakın(a: doğal64, b: doğal64, d: doğal64) -> doğal64
+    sabit s = _çarpBöl(a, b, d)
+    döndür eğer s.kalan >= d - s.kalan ise s.bölüm + 1 yoksa s.bölüm son
+son
+
+fonksiyon _onÜs(n: tam) -> doğal64
+    değişken r: doğal64 = 1
+    her _i 0..n içinde
+        r *= 10
+    son
+    döndür r
+son
+
+// Oranın 15 anlamlı basamağı: sayı · 10⁻ᵉ, sayı < 10¹⁵.
+yapı _Oran
+    sayı: doğal64
+    e: tam
+son
+
+fonksiyon _oran(r: ondalık) -> _Oran
+    sabit x = r.mutlak()
+    eğer değil (x <= 1.7976931348623157e308) ise
+        panik("para oranı sonlu bir sayı olmalı, {r} verildi")
+    son
+    // Yazılmış oranların hepsi buradan çıkar. n / 10ᵉ doğru yuvarlanır; x'e eşitse ve n < 10¹⁵ ise aranan ondalık odur.
+    eğer x < 1e15 ise
+        değişken p = 1.0
+        her e 0..9 içinde
+            sabit n = x * p
+            eğer n < 999999999999999.0 ise
+                sabit t = n.yuvarla()
+                sabit geri = t.ondalık() / p
+                eğer geri == x ise
+                    döndür _Oran(t.doğal64(), e)
+                son
+            son
+            p *= 10.0
+        son
+    son
+    döndür _oranYazıdan(x.metin())
+son
+
+fonksiyon _oranYazıdan(yazı: metin) -> _Oran
+    değişken n: doğal64 = 0
+    değişken alınan = 0
+    değişken e = 0
+    değişken kesirde = yanlış
+    sabit b = yazı.baytlar()
+    değişken i = 0
+    döngü i < b.uzunluk() ve b[i] != 101 iken          // 'e'
+        eğer b[i] == 46 ise                            // '.'
+            kesirde = doğru
+        yoksa
+            sabit d = b[i] - 48
+            eğer alınan < 15 ise
+                n = n * 10 + d.doğal64()
+                eğer n > 0 ise
+                    alınan += 1
+                son
+                eğer kesirde ise
+                    e += 1
+                son
+            yoksa
+                eğer alınan == 15 ise
+                    eğer d >= 5 ise
+                        n += 1
+                    son
+                    alınan = 16
+                son
+                eğer değil kesirde ise
+                    e -= 1
+                son
+            son
+        son
+        i += 1
+    son
+    eğer i < b.uzunluk() ise
+        e -= yazı.parça(i + 1, b.uzunluk()).tam() yakala _ => 0
+    son
+    döndür _Oran(n, e)
+son
+
+fonksiyon _paraÇarp(p: para, r: ondalık) -> para
+    sabit o = _oran(r)
+    sabit a = _büyüklük(p.kuruş())
+    eğer a == 0 veya o.sayı == 0 veya o.e > 34 ise
+        döndür 0<TL>                                   // a · sayı < 10³⁴
+    son
+    sabit eksi = (p.kuruş() < 0) != (r < 0.0)
+    eğer o.e <= 0 ise
+        döndür _işaretli(a * (o.sayı * _onÜs(-o.e)), eksi)
+    son
+    eğer o.e <= 18 ise
+        döndür _işaretli(_çarpBölYakın(a, o.sayı, _onÜs(o.e)), eksi)
+    son
+    sabit yarım = _onÜs(o.e - 18) / 2
+    döndür _işaretli((_çarpBöl(a, o.sayı, _onÜs(18)).bölüm / yarım + 1) / 2, eksi)
+son
+
+fonksiyon _paraBöl(p: para, r: ondalık) -> para
+    sabit o = _oran(r)
+    eğer o.sayı == 0 ise
+        panik("para sıfıra bölünemez")
+    son
+    sabit a = _büyüklük(p.kuruş())
+    eğer a == 0 veya r.mutlak() >= 1.9e19 ise
+        döndür 0<TL>                                   // a ≤ 2⁶³ < bölenin yarısı
+    son
+    sabit eksi = (p.kuruş() < 0) != (r < 0.0)
+    eğer o.e < 0 ise
+        sabit yarım = o.sayı * 5 * _onÜs(-o.e - 1)
+        döndür _işaretli((a / yarım + 1) / 2, eksi)
+    son
+    eğer o.e <= 18 ise
+        döndür _işaretli(_çarpBölYakın(a, _onÜs(o.e), o.sayı), eksi)
+    son
+    döndür _işaretli(_çarpBölYakın(a * _onÜs(o.e - 18), _onÜs(18), o.sayı), eksi)
+son
+
+fonksiyon _paraBölTam(p: para, n: tam) -> para
+    eğer n == 0 ise
+        panik("para sıfıra bölünemez")
+    son
+    sabit d = _büyüklük(n)
+    sabit a = _büyüklük(p.kuruş())
+    sabit kalan = a % d
+    sabit q = a / d
+    döndür _işaretli(eğer kalan >= d - kalan ise q + 1 yoksa q son, (p.kuruş() < 0) != (n < 0))
+son
+
+fonksiyon _paraPaylaştır(p: para, n: tam) -> dizi<para>
+    eğer n < 1 ise
+        panik("paylaştır: parça sayısı en az 1 olmalı, {n} verildi")
+    son
+    sabit a = _büyüklük(p.kuruş())
+    sabit eksi = p.kuruş() < 0
+    sabit d = n.doğal64()
+    sabit artan = (a % d).tam()
+    sabit küçük = _işaretli(a / d, eksi)
+    sabit büyük = eğer artan > 0 ise _işaretli(a / d + 1, eksi) yoksa küçük son
+    değişken r = _doldur(küçük, n)
+    her i 0..artan içinde
+        r[i] = büyük
+    son
+    döndür r
+son
+
+fonksiyon _paraPaylaştırPay(p: para, paylar: dizi<tam>) -> dizi<para>
+    değişken hepsi: doğal64 = 0
+    her w paylar içinde
+        eğer w < 0 ise
+            panik("paylaştır: pay eksi olamaz")
+        son
+        hepsi += w.doğal64()
+    son
+    eğer hepsi == 0 ise
+        panik("paylaştır: payların toplamı sıfır")
+    son
+    eğer hepsi > 9223372036854775807 ise
+        panik("paylaştır: payların toplamı çok büyük")
+    son
+    sabit a = _büyüklük(p.kuruş())
+    sabit eksi = p.kuruş() < 0
+    değişken q: dizi<doğal64> = []
+    değişken k: dizi<doğal64> = []
+    değişken artan = a
+    her w paylar içinde
+        sabit s = _çarpBöl(a, w.doğal64(), hepsi)
+        q.ekle(s.bölüm)
+        k.ekle(s.kalan)
+        artan -= s.bölüm
+    son
+    eğer artan > 0 ise
+        değişken sıra: dizi<tam> = []
+        her i 0..k.uzunluk() içinde
+            sıra.ekle(i)
+        son
+        sıra.sırala((x, y) => k[x] > k[y] veya k[x] == k[y] ve x < y)
+        her i 0..artan.tam() içinde
+            q[sıra[i]] += 1
+        son
+    son
+    değişken r: dizi<para> = []
+    her x q içinde
+        r.ekle(_işaretli(x, eksi))
+    son
+    döndür r
+son
+
+// 1249.90; birimsiz. `metin()` ardına TL ekler.
+fonksiyon _paraYazı(p: para) -> metin
+    sabit a = _büyüklük(p.kuruş())
+    sabit k = a % 100
+    döndür (eğer p.kuruş() < 0 ise "-" yoksa "" son) + "{a / 100}." + (eğer k < 10 ise "0" yoksa "" son) + "{k}"
+son
+
+fonksiyon _paraYerel(p: para) -> metin
+    sabit y = _paraYazı(p)
+    sabit eksi = eğer p.kuruş() < 0 ise 1 yoksa 0 son
+    değişken r = y.parça(0, eksi)
+    sabit son_ = y.uzunluk() - 3
+    her i eksi..son_ içinde
+        eğer i > eksi ve (son_ - i) % 3 == 0 ise
+            r += "."
+        son
+        r += y[i]
+    son
+    döndür r + "," + y.parça(son_ + 1, y.uzunluk()) + " TL"
+son
+
+// Kesir ayracı nokta ya da virgül. İkiden çok kesir basamağı, sıfır da olsa, okunmaz: "1.250" bin iki yüz elli demek olabilir.
+fonksiyon _paraOku(m: metin) -> para fırlatır SayıHatası
+    değişken y = m.kırp()
+    eğer y.ileBiter("TL") ise
+        y = y.parça(0, y.uzunluk() - 2).kırp()
+    son
+    eğer y.boşMu() ise
+        fırlat SayıHatası.Boş
+    son
+    sabit b = y.baytlar()
+    sabit eksi = b[0] == 45
+    değişken v: doğal64 = 0
+    değişken rakam = 0
+    değişken kesir = -1                                // ayraçtan sonraki basamak sayısı; -1: ayraç görülmedi
+    değişken taştı = yanlış
+    her i (eğer eksi veya b[0] == 43 ise 1 yoksa 0 son)..b.uzunluk() içinde
+        sabit c = b[i]
+        eğer (c == 46 veya c == 44) ve kesir < 0 ve rakam > 0 ise
+            kesir = 0
+            devam
+        son
+        eğer c < 48 veya c > 57 veya kesir == 2 ise
+            fırlat SayıHatası.Geçersiz(m, "en çok iki ondalık basamaklı")
+        son
+        rakam += 1
+        eğer kesir >= 0 ise
+            kesir += 1
+        son
+        taştı = taştı veya v > 1844674407370955160
+        eğer değil taştı ise
+            v = v * 10 + (c - 48).doğal64()
+        son
+    son
+    eğer rakam == 0 veya kesir == 0 ise
+        fırlat SayıHatası.Geçersiz(m, "en çok iki ondalık basamaklı")
+    son
+    her _i enBüyük(kesir, 0)..2 içinde
+        taştı = taştı veya v > 1844674407370955160
+        eğer değil taştı ise
+            v *= 10
+        son
+    son
+    sabit sınır: doğal64 = eğer eksi ise 9223372036854775808 yoksa 9223372036854775807 son
+    eğer taştı veya v > sınır ise
+        fırlat SayıHatası.Taşma(m)
+    son
+    döndür _işaretli(v, eksi)
+son

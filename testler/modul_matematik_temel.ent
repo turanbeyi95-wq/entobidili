@@ -1,0 +1,17 @@
+// Öneri 030: üstel, logaritmalar, küpkök, ters açılar (hepsi gerçek değere en yakın ondalık; hakem MPFR: matematik_bulanik.py).
+kullan standart/matematik
+sabit sonsuz = 1.0e308 * 10.0
+yaz(matematik.üstel(1.0), matematik.üstel(-sonsuz), matematik.üstel(sonsuz), matematik.üstel(710.0), matematik.üstel(-745.0), matematik.üstel(-746.0), matematik.üstel(-800.0))
+yaz(matematik.log2(8.0), matematik.log2(0.125), matematik.log2(5.0e-324), matematik.log2(3.0), matematik.log10(1000.0), matematik.log10(1.0e22), matematik.log10(0.001))
+yaz(matematik.küpkök(1000.0), matematik.küpkök(-27.0), matematik.küpkök(2.0), matematik.küpkök(5.0e-324), matematik.küpkök(1.7976931348623157e308), üs(1000.0, 1.0 / 3.0))
+yaz(matematik.arcsin(1.0), matematik.arcsin(-0.5), matematik.arccos(-1.0), matematik.arccos(1.0), matematik.arccos(0.0), matematik.arctan(1.0), matematik.arctan(sonsuz))
+yaz(matematik.açı(1.0, 1.0), matematik.açı(-1.0, 1.0), matematik.açı(-1.0, -1.0), matematik.açı(1.0, -1.0), matematik.açı(0.0, 0.0), matematik.açı(-2.0, 0.0), matematik.açı(-2.0, -0.0))
+yaz(matematik.açı(0.0, 3.0), matematik.açı(sonsuz, sonsuz), matematik.açı(-sonsuz, 1.0), matematik.açı(1.0e300, 1.0e-300), matematik.açı(2.0, 1.5e-323), matematik.derece(matematik.açı(x: 3.0, y: 4.0)))
+yaz(matematik.arcsin(1.1))
+//> 2.718281828459045 0.0 sonsuz sonsuz 5e-324 0.0 0.0
+//> 3.0 -3.0 -1074.0 1.584962500721156 3.0 22.0 -3.0
+//> 10.0 -3.0 1.2599210498948732 1.7031839360032603e-108 5.643803094122362e+102 9.999999999999998
+//> 1.5707963267948966 -0.5235987755982989 3.141592653589793 0.0 1.5707963267948966 0.7853981633974483 1.5707963267948966
+//> 0.7853981633974483 2.356194490192345 -2.356194490192345 -0.7853981633974483 0.0 3.141592653589793 -3.141592653589793
+//> 1.5707963267948966 0.7853981633974483 3.141592653589793 0.0 5e-324 53.13010235415597
+//! hata: panik: 'arcsin' çağrılamaz: ister değil (x.mutlak() > 1.0) (x = 1.1)

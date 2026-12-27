@@ -1,0 +1,5 @@
+// 2×3 matriste sütunlar 0, 1, 2'dir: sütun(3), bir sonraki satırlardan toplanan yanlış bir sütun vermez.
+//! hata: panik: 'sütun' çağrılamaz
+kullan standart/matris
+sabit a = matris.kur([[1, 2, 3], [4, 5, 6]])
+yaz(a.sütun(3))

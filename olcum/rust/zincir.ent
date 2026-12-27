@@ -1,0 +1,7 @@
+// Geri çağrılı dizi yöntemleri.
+değişken s = 0
+sabit d = [3; 1000]
+her i 0..20000 içinde
+    s += d.dönüştür((x) => x * i % 7).süz((x) => x > 2).indirge(0, (t, x) => t + x)
+son
+yaz(s)

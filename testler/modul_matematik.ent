@@ -1,0 +1,22 @@
+// Öneri 029: standart/matematik.
+kullan standart/matematik
+yaz(matematik.ebob(12, -18), matematik.ebob(0, 0), matematik.ekok(4, 6), matematik.ekok(0, 5))
+yaz(matematik.tamKarekök(9223372036854775807), matematik.tamKarekök(9223372030926249000), matematik.tamKarekök(9223372030926249001))
+yaz(matematik.üsKalan(3, 1000000, 1000000007), matematik.üsKalan(-2, 3, 5), matematik.üsKalan(7, 9223372036854775807, 1000000000000000000))
+yaz(matematik.asalMı(1), matematik.asalMı(2), matematik.asalMı(3215031751), matematik.asalMı(3825123056546413051), matematik.asalMı(9223372036854775783))
+yaz(matematik.asalÇarpanlar(1), matematik.asalÇarpanlar(360), matematik.asalÇarpanlar(4611686014132420609), matematik.asalÇarpanlar(9223372036854775807))
+yaz(matematik.faktöriyel(0), matematik.faktöriyel(20), matematik.permütasyon(5, 2), matematik.kombinasyon(66, 33), matematik.kombinasyon(3, 5))
+yaz(matematik.ortanca([5, 1, 4, 2]), matematik.ortanca([2.5]), matematik.varyans([1, 2, 3, 4]), matematik.standartSapma([70, 80, 90]), matematik.örneklemSapması([70, 80, 90]))
+yaz(matematik.örneklemVaryansı([1000000001.0, 1000000002.0, 1000000003.0]), matematik.standartSapma([1.0e200, 3.0e200]), matematik.standartSapma([0.1, 0.1, 0.1]))
+yaz(matematik.hipotenüs(3.0, 4.0), matematik.hipotenüs(3.0e200, 4.0e200), matematik.radyan(180.0) == PI, matematik.derece(PI))
+yaz(matematik.kombinasyon(67, 33))
+//> 6 0 12 0
+//> 3037000499 3037000498 3037000499
+//> 64935414 2 176685583628463543
+//> yanlış doğru yanlış yanlış doğru
+//> [] [2, 2, 2, 3, 3, 5] [2147483647, 2147483647] [7, 7, 73, 127, 337, 92737, 649657]
+//> 1 2432902008176640000 20 7219428434016265740 0
+//> 3.0 2.5 1.25 8.16496580927726 10.0
+//> 1.0 1e+200 0.0
+//> 5.0 4.9999999999999995e+200 doğru 180.0
+//! hata: panik: tam sayı taşması (çarpma)

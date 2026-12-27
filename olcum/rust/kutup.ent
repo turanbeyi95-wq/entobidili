@@ -1,0 +1,19 @@
+// Mandelbrot: ondalık, iç içe döngü, erken çıkış.
+değişken s = 0
+her py 0..800 içinde
+    her px 0..800 içinde
+        sabit a = px.ondalık() / 400.0 - 1.5
+        sabit b = py.ondalık() / 400.0 - 1.0
+        değişken x = 0.0
+        değişken y = 0.0
+        değişken k = 0
+        döngü k < 200 ve x * x + y * y <= 4.0 iken
+            sabit t = x * x - y * y + a
+            y = 2.0 * x * y + b
+            x = t
+            k += 1
+        son
+        s += k
+    son
+son
+yaz(s)

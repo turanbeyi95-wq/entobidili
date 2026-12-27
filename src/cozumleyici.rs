@@ -26,13 +26,22 @@ pub struct Parser {
 const MAX_DEPTH: u32 = 1000;
 const MAX_CHAIN: usize = 10_000;
 
+/// Bu derleyicinin bildiği en yeni dil sürümü (öneri 037); satırı olmayan dosya 1. sürümdür.
+const EDITION: i64 = 1;
+const EDITION_CODE: &str = "S039";
+
 /// Ayrıştırma sırasında oluşan, satır atlayarak toparlanacak hata.
 struct Bail;
 type PResult<T> = Result<T, Bail>;
 
+/// Dosya bilinmeyen bir dil sürümüyle mi yazılmış? Öyleyse sözcük hataları dahil öteki tanıların anlamı yoktur.
+pub fn unknown_edition(errors: &[Diagnostic]) -> bool {
+    matches!(errors, [d] if d.code == EDITION_CODE)
+}
+
 pub fn parse(tokens: Vec<Token>) -> (Vec<Stmt>, Vec<Diagnostic>) {
     let (prog, errors, mut again) = parse_tokens(tokens);
-    if errors.is_empty() {
+    if errors.is_empty() || unknown_edition(&errors) {
         return (prog, errors);
     }
     // Başka dilin deyim sözcüğü (`if`, `let`) varsa asıl hata odur; ondan sonraki yapı hataları onun yankısıdır.
@@ -228,7 +237,16 @@ impl Parser {
                     .suggest(format!("'{word}_değeri' ya da '{word}1' gibi farklı bir ad deneyin"));
                 self.errors.push(d);
                 self.advance();
-                Err(Bail)
+                // Ardından tanımın gerisi geliyorsa sözcük ad sayılıp okunur: gövde ve 'son' yankı hatası vermez.
+                let named = match ctx {
+                    "fonksiyon adı" | "yöntem adı" => matches!(self.peek(), Tok::LParen | Tok::Lt),
+                    "değişken adı" | "sabit adı" => matches!(self.peek(), Tok::Colon | Tok::Assign),
+                    "parametre adı" | "alan adı" => self.at(&Tok::Colon),
+                    "yapı adı" | "çeşit adı" | "arayüz adı" => matches!(self.peek(), Tok::Newline | Tok::Lt | Tok::LParen),
+                    "alan ya da yöntem adı" => true,
+                    _ => false,
+                };
+                if named { Ok(Name { text: word.to_string(), span }) } else { Err(Bail) }
             }
             _ => {
                 let found = self.peek().describe();
@@ -265,7 +283,17 @@ impl Parser {
                 }
                 let found = self.peek().describe();
                 let d = self.error_here(format!("deyim burada bitmeliydi, {found} bulundu"));
-                let d = d.note("her deyim ayrı satıra yazılır (aynı satırda ayırmak için ';')");
+                // `değişken x = 3,14`
+                let near = |i: usize| self.tokens.get(i).filter(|t| matches!(t.tok, Tok::Int(_)));
+                let comma = self.tokens[self.pos].span;
+                let decimal = matches!(self.peek(), Tok::Comma)
+                    && self.pos.checked_sub(1).and_then(near).is_some_and(|t| t.span.end == comma.start)
+                    && near(self.pos + 1).is_some_and(|t| t.span.start == comma.end);
+                let d = if decimal {
+                    d.suggest("ondalık sayı virgülle değil noktayla yazılır (3.14)").fix(comma, ".")
+                } else {
+                    d.note("her deyim ayrı satıra yazılır (aynı satırda ayırmak için ';')")
+                };
                 self.errors.push(d);
                 Err(Bail)
             }
@@ -337,6 +365,10 @@ impl Parser {
     fn program(&mut self) -> Vec<Stmt> {
         let mut out = Vec::new();
         self.skip_newlines();
+        if self.at_edition() && !self.edition() {
+            return out;
+        }
+        self.skip_newlines();
         while !self.at(&Tok::Eof) {
             if self.at_kw(Kw::Son) {
                 let d = Diagnostic::error("S012", "fazladan 'son'", self.span())
@@ -354,6 +386,33 @@ impl Parser {
             self.skip_newlines();
         }
         out
+    }
+
+    /// `entobi 1` (öneri 037): `entobi` yalnız ardında sayı varken özeldir.
+    fn at_edition(&self) -> bool {
+        matches!(self.peek(), Tok::Ident(n) if n == "entobi")
+            && matches!(self.peek_at(1), Tok::Int(_) | Tok::Float(_))
+            && matches!(self.peek_at(2), Tok::Newline | Tok::Semi | Tok::Eof)
+    }
+
+    /// Dil sürümü satırını okur. Bilinmeyen sürümde `false`: dosyanın geri kalanı bu derleyicinin kurallarıyla okunmaz.
+    fn edition(&mut self) -> bool {
+        let start = self.advance().span;
+        let n = self.advance();
+        if n.tok == Tok::Int(EDITION) {
+            return true;
+        }
+        let sp = start.to(n.span);
+        self.errors.push(match n.tok {
+            Tok::Int(v) if v > EDITION => Diagnostic::error(EDITION_CODE, format!("dosya Entobi dilinin {v}. sürümüyle yazılmış"), sp)
+                .label(format!("bu derleyici {EDITION}. sürüme kadar bilir"))
+                .suggest("Entobi'yi yenileyin"),
+            _ => Diagnostic::error(EDITION_CODE, "dil sürümü 1'den başlayan bir tam sayıdır", sp)
+                .label("Entobi'nin yayın numarası değil, dilin sürümü yazılır")
+                .suggest(format!("'entobi {EDITION}' yazın ya da satırı silin"))
+                .fix(sp, format!("entobi {EDITION}")),
+        });
+        false
     }
 
     /// `closers` içindeki kelimelerden biri görülene kadar deyim okur.
@@ -431,6 +490,18 @@ impl Parser {
         matches!(self.peek_at(n), Tok::Ident(w) if w == "güvensiz") && matches!(self.peek_at(n + 1), Tok::Kw(Kw::Fonksiyon))
     }
 
+    /// `ister koşul` / `sağlar koşul` (öneri 008). Bağlama duyarlıdır: ardından ifade başlar; `ister(x)` çağrıdır, `ister (x) > 0` değil.
+    fn at_contract(&self) -> bool {
+        let gap = self.tokens[self.pos].span.end < self.tokens[(self.pos + 1).min(self.tokens.len() - 1)].span.start;
+        matches!(self.peek(), Tok::Ident(w) if w == "ister" || w == "sağlar")
+            && match self.peek_at(1) {
+                Tok::Ident(_) | Tok::Int(_) | Tok::Float(_) | Tok::Str(_) => true,
+                Tok::Kw(k) => matches!(k, Kw::Degil | Kw::Dogru | Kw::Yanlis | Kw::Oz | Kw::Eger),
+                Tok::LParen => gap,
+                _ => false,
+            }
+    }
+
     /// `fonksiyon …` ya da `güvensiz fonksiyon …` bildirimi.
     fn any_fn_decl(&mut self, method: bool) -> PResult<FnDecl> {
         let unsafe_ = self.at_unsafe_fn(0);
@@ -483,6 +554,13 @@ impl Parser {
             return self.public_decl();
         }
         let start = self.span();
+        if self.at_edition() {
+            self.advance();
+            let sp = start.to(self.advance().span);
+            let d = Diagnostic::error("S040", "dil sürümü dosyanın ilk satırında yazılır", sp).suggest("satırı en başa taşıyın");
+            self.errors.push(d);
+            return Err(Bail);
+        }
         if self.at_bits(0) {
             return self.bits_decl();
         }
@@ -656,6 +734,13 @@ impl Parser {
                 };
                 let span = value.as_ref().map_or(start, |v| start.to(v.span));
                 Stmt::Return(value, span)
+            }
+            Tok::Ident(w) if self.at_contract() => {
+                let ensures = w == "sağlar";
+                self.advance();
+                let cond = self.expr()?;
+                let span = start.to(cond.span);
+                Stmt::Contract { ensures, cond, text: String::new(), span }
             }
             Tok::Kw(Kw::Fonksiyon) if matches!(self.peek_at(1), Tok::Ident(_) | Tok::Kw(_)) => Stmt::Fn(self.fn_decl(false)?),
             Tok::Ident(_) if self.at_unsafe_fn(0) => Stmt::Fn(self.any_fn_decl(false)?),
@@ -892,6 +977,21 @@ impl Parser {
             if inout || moved {
                 self.advance();
             }
+            if self.at_kw(Kw::Oz) && matches!(self.peek_at(1), Tok::Comma | Tok::RParen) {
+                // Hata yazılır, 'öz' yokmuş gibi sürer.
+                let d = Diagnostic::error("S011", "'öz' yalnız bir tipin yöntemlerinde ve ilk sırada yazılır", self.span())
+                    .label("burada hangi değeri göstereceği belli değil")
+                    .note("yöntem, 'yapı', 'çeşit' ya da 'arayüz' bloğunun içine yazılan fonksiyondur")
+                    .suggest("fonksiyonu tipin içine taşıyın ya da parametreye ad ve tip verin: a: TipAdı");
+                self.errors.push(d);
+                self.advance();
+                self.nl();
+                if !self.eat(&Tok::Comma) {
+                    break;
+                }
+                self.nl();
+                continue;
+            }
             let name = self.ident("parametre adı")?;
             if matches!(self.peek(), Tok::Comma | Tok::RParen | Tok::Assign) {
                 // Tip yazılmış gibi sürer: gövde ve 'son' yankı hatası vermez (S010 denetimi zaten durdurur).
@@ -1089,7 +1189,8 @@ impl Parser {
 
     /// `yerleşim 16`: yapının bayt olarak boyu. Bağlama duyarlıdır; `yerleşim` başka yerde sıradan addır.
     fn layout_size(&mut self, name: &Name) -> PResult<Option<(i64, Span)>> {
-        if !matches!(self.peek(), Tok::Ident(w) if w == "yerleşim") {
+        // `yapı A yerleşim: tam`: satır atlanmamış, adı 'yerleşim' olan alan.
+        if !matches!(self.peek(), Tok::Ident(w) if w == "yerleşim") || *self.peek_at(1) == Tok::Colon {
             return Ok(None);
         }
         let at = self.advance().span;
@@ -1208,13 +1309,13 @@ impl Parser {
         let (type_params, bounds) = self.type_params()?;
         let mut grows = self.grows();
         let interfaces = self.implements()?;
-        if grows.is_none() && !interfaces.is_empty() {
-            grows = self.grows();
-            if let Some(at) = grows {
-                let d = Diagnostic::error("S010", "'genişler' 'uygula'dan önce yazılır", at)
-                    .suggest(format!("çeşit {} genişler uygula {}", name.text, interfaces[0].text));
-                self.errors.push(d);
-            }
+        if !interfaces.is_empty()
+            && let Some(at) = self.grows()
+        {
+            grows = Some(at);
+            let d = Diagnostic::error("S010", "'genişler' 'uygula'dan önce yazılır", at)
+                .suggest(format!("çeşit {} genişler uygula {}", name.text, interfaces[0].text));
+            self.errors.push(d);
         }
         let mut variants = Vec::new();
         let mut methods = Vec::new();
@@ -1583,7 +1684,10 @@ impl Parser {
                 let t = self.ident("tip adı")?;
                 name = Name { text: format!("{}.{}", name.text, t.text), span: name.span.to(t.span) };
             }
-            if self.eat(&Tok::Lt) {
+            if name.text == "ondalık" && self.units_end(0).is_some() {
+                let u = self.units();
+                TypeExpr::Generic(name, vec![TypeExpr::Unit(u)], start.to(self.prev_span()))
+            } else if self.eat(&Tok::Lt) {
                 let mut args = Vec::new();
                 loop {
                     // Dizinin boyu: `dizi<bayt, 16>`.
@@ -2073,8 +2177,16 @@ impl Parser {
         let r = self.coalesce_expr()?;
         let e = self.bin(op, l, r);
         if matches!(self.peek(), Tok::EqEq | Tok::NotEq | Tok::Lt | Tok::Le | Tok::Gt | Tok::Ge) {
-            let d = Diagnostic::error("S019", "karşılaştırmalar zincirlenemez", self.span())
-                .suggest("iki karşılaştırmayı 've' ile bağlayın: 0 < x ve x < 10");
+            let d = Diagnostic::error("S019", "karşılaştırmalar zincirlenemez", self.span());
+            // `5 <m>`: sonuncu `sayı < ad >`.
+            let d = match &e.kind {
+                ExprKind::Binary(BinOp::Lt, a, b)
+                    if matches!((&a.kind, &b.kind), (ExprKind::Int(_) | ExprKind::Float(_), ExprKind::Ident(_))) && self.at(&Tok::Gt) =>
+                {
+                    d.suggest("birimse sayıya bitişik yazılır: 5<m>; karşılaştırmaysa 've' ile bağlanır: 0 < x ve x < 10")
+                }
+                _ => d.suggest("iki karşılaştırmayı 've' ile bağlayın: 0 < x ve x < 10"),
+            };
             self.errors.push(d);
             return Err(Bail);
         }
@@ -2084,7 +2196,13 @@ impl Parser {
     fn coalesce_expr(&mut self) -> PResult<Expr> {
         let l = self.range_expr()?;
         if self.eat(&Tok::QuestionQuestion) {
-            let r = self.coalesce_expr()?;
+            let r = if matches!(self.peek(), Tok::Kw(Kw::Dondur | Kw::Firlat | Kw::Dur | Kw::Devam)) {
+                let start = self.span();
+                let ArmBody::Stmt(s) = self.arm_value(false)? else { unreachable!() };
+                Expr { kind: ExprKind::Leave(s), span: start.to(self.prev_span()) }
+            } else {
+                self.coalesce_expr()?
+            };
             return Ok(self.bin(BinOp::Coalesce, l, r));
         }
         Ok(l)
@@ -2258,12 +2376,62 @@ impl Parser {
         Ok(e)
     }
 
+    /// `i` uzaklığındaki `<` bir ölçü birimini mi açıyor (`<km/saat>`, `<1/sn>`)? Kapatan `>`in uzaklığı.
+    fn units_end(&self, mut i: usize) -> Option<usize> {
+        if *self.peek_at(i) != Tok::Lt {
+            return None;
+        }
+        if *self.peek_at(i + 1) == Tok::Int(1) && *self.peek_at(i + 2) == Tok::Slash {
+            i += 2;
+        }
+        loop {
+            if !matches!(self.peek_at(i + 1), Tok::Ident(_)) {
+                return None;
+            }
+            match self.peek_at(i + 2) {
+                Tok::Star | Tok::Slash => i += 2,
+                Tok::Gt => return Some(i + 2),
+                _ => return None,
+            }
+        }
+    }
+
+    /// `units_end`in tanıdığı birim.
+    fn units(&mut self) -> UnitExpr {
+        let open = self.advance().span;
+        let (mut parts, mut sign) = (Vec::new(), 1);
+        loop {
+            let t = self.advance();
+            match t.tok {
+                Tok::Ident(text) => parts.push((Name { text, span: t.span }, sign)),
+                Tok::Star => sign = 1,
+                Tok::Slash => sign = -1,
+                Tok::Gt => return UnitExpr { parts, span: Span::new(open.end as usize, t.span.start as usize) },
+                _ => {}
+            }
+        }
+    }
+
     fn postfix(&mut self) -> PResult<Expr> {
         let mut e = self.primary()?;
+        // `9.81<m/sn2>`: sayıya bitişik `<birim>` (öneri 032). Öteki okunuşu zincir karşılaştırmadır, o da hatadır.
+        if matches!(e.kind, ExprKind::Int(_) | ExprKind::Float(_)) && self.span().start == e.span.end && self.units_end(0).is_some() {
+            let u = self.units();
+            let span = e.span.to(self.prev_span());
+            e = Expr { kind: ExprKind::Quantity(Box::new(e), u), span };
+        }
         loop {
             match self.peek() {
                 Tok::LParen => {
                     e = self.call_args(e)?;
+                }
+                Tok::Lt
+                    if matches!(&e.kind, ExprKind::Field(_, n) if n.text == "çevir")
+                        && (self.units_end(0).is_some() || (self.peek_at(1), self.peek_at(2)) == (&Tok::Int(1), &Tok::Gt)) =>
+                {
+                    let u = self.units();
+                    let span = e.span.to(self.prev_span());
+                    e = Expr { kind: ExprKind::TypeArgs(Box::new(e), vec![TypeExpr::Unit(u)]), span };
                 }
                 Tok::Lt if matches!(e.kind, ExprKind::Ident(_) | ExprKind::Field(..)) && self.at_type_args() => {
                     self.advance();
@@ -2331,8 +2499,14 @@ impl Parser {
         let (mut angle, mut comma, mut typeish) = (0, false, true);
         // Açık `fonksiyon(`lardaki `<` derinliği: `f<fonksiyon(dizi<tam>) -> tam>(…)`.
         let mut parens = Vec::new();
+        let mut skip = 0;
         for i in 0..200 {
+            if i < skip {
+                continue;
+            }
             match self.peek_at(i) {
+                // `ondalık<km/saat>`
+                Tok::Ident(t) if t == "ondalık" && self.units_end(i + 1).is_some() => skip = self.units_end(i + 1).unwrap() + 1,
                 Tok::Lt => angle += 1,
                 Tok::Gt if parens.last() == Some(&angle) => return false,
                 Tok::Gt => {
@@ -2744,7 +2918,7 @@ fn empty_value(t: &TypeExpr) -> Option<&'static str> {
             "harita" => Some("[:]"),
             _ => None,
         },
-        TypeExpr::Func(..) | TypeExpr::Bits(..) | TypeExpr::Len(..) | TypeExpr::Big(..) => None,
+        TypeExpr::Func(..) | TypeExpr::Unit(..) | TypeExpr::Bits(..) | TypeExpr::Len(..) | TypeExpr::Big(..) => None,
     }
 }
 

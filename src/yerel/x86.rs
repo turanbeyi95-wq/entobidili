@@ -279,6 +279,17 @@ impl Asm {
         self.b(&[0x48 | (r >> 3) << 2 | (i >> 3) << 1 | base >> 3, 0x8d, 0x44 | (r & 7) << 3, 0xc0 | (i & 7) << 3 | base & 7, 0]);
     }
 
+    /// `mov r, [base + i*8]` ya da `movsd`; `store` tersi.
+    pub fn move8(&mut self, r: R, base: R, i: R, store: bool) {
+        let (x, r, base, i) = (r.is_x(), r as u8 & 15, base as u8, i as u8);
+        let rex = 0x40 | (r >> 3) << 2 | (i >> 3) << 1 | base >> 3;
+        match x {
+            true => self.b(&[0xf2, rex, 0x0f, 0x10 | store as u8]),
+            false => self.b(&[rex | 8, if store { 0x89 } else { 0x8b }]),
+        }
+        self.b(&[0x44 | (r & 7) << 3, 0xc0 | (i & 7) << 3 | base & 7, 0]);
+    }
+
     pub fn store_i(&mut self, base: R, d: i32, v: i32) {
         self.rm(&[0xc7], 0, O::M(base, d));
         self.i32(v);
@@ -479,7 +490,8 @@ impl Asm {
         }
         self.b(&[0x05 | reg << 3]);
         let next = self.at.base + CODE_OFF + (self.buf.len() + 4 + tail) as u64;
-        self.i32((self.at.bss + off as u64 - next) as i32);
+        // Çekirdeğin yalnız boy ölçülen ilk geçişinde veri koddan önce kalabilir: fark işaretlidir.
+        self.i32((self.at.bss + off as u64).wrapping_sub(next) as i32);
     }
 
     /// Görevli programda `fs` ön eki (REX'ten önce).

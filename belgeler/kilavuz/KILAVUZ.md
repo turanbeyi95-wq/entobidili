@@ -117,6 +117,7 @@ yaz("1'den 100'e kadar toplam: {toplam}")
 - Bloğun içini 4 boşluk içeri yazmak gelenektir. Girinti zorunlu değildir ama okumayı kolaylaştırır; `entobi biçimle` girintiyi ve boşlukları kendisi düzeltir (2. bölüm).
 - Bir satır işleçle (`+`, `ve`, `=` gibi), virgülle ya da açık parantezle bitiyorsa komut sonraki satırda sürer. `.` ile başlayan satır da bir önceki satırın devamıdır.
 - `//` satırın kalanını, `/* … */` aradaki her şeyi yorum yapar. `/* */` yorumları iç içe olabilir.
+- Dosyanın ilk satırına dil sürümü yazılabilir: `entobi 1`. Yazmazsanız 1 sayılır; dil ileride değişse de bugünkü programınız aynı anlama gelir.
 - Büyük ve küçük harf farklıdır: `Ad` ile `ad` iki ayrı addır. Adlarda Türkçe harfler kullanılabilir.
 
 ```entobi
@@ -153,6 +154,7 @@ Bu bölüm `entobi` aracının bütün komutlarını ve bayraklarını anlatır.
 | `entobi düzelt dosya.ent` | tanıların otomatik düzeltmelerini dosyaya uygular |
 | `entobi sına dosya.ent` ya da `klasör/` | adı `sına` ile başlayan fonksiyonları test olarak çalıştırır |
 | `entobi sök dosya.ent` | üretilen bayt kodunu gösterir |
+| `entobi sunucu` | düzenleyicilerin konuştuğu dil sunucusunu açar; elle çalıştırılmaz |
 | `entobi sürüm` | sürümü yazar |
 | `entobi yardım` | kısa kullanım metnini yazar |
 | `entobi` | etkileşimli kabuğu açar |
@@ -586,6 +588,8 @@ Bu bölüm Entobi dilinin bütün anahtar sözcüklerini ve yapılarını örnek
 | `taşı` | kopyasız bir değeri yeni sahibine verir (`f(taşı d)`); parametrede "sahipliği alır" | Tek sahipli değerler |
 | `bitler` | bir sayının içindeki alanlara ad veren bir tip tanımlar | Bir sayının içindeki alanlar |
 | `bit` | `bitler` içinde alanın genişliği (`4 bit`) | Bir sayının içindeki alanlar |
+| `ister` | fonksiyonun ilk satırlarında: çağıranın sağlaması gereken koşul (`ister n > 0`) | Test yazma |
+| `sağlar` | fonksiyonun ilk satırlarında: fonksiyonun sözü (`sağlar sonuç >= 0`) | Test yazma |
 | `yerleşim` | `yapı` satırında: alanların baytlardaki yeri sabittir, sayı toplam bayttır | Baytlardaki yeri belli yapı |
 | `büyükUçlu` | yerleşimli yapının alanında: yüksek bayt önde durur | Baytlardaki yeri belli yapı |
 | `genişler` | `çeşit` satırında: ileride durum eklenebilir, başka modülde `eşle` `yoksa =>` kolu ister | Çeşitler ve eşle |
@@ -639,6 +643,7 @@ Ad kuralları: ad bir harf ya da `_` ile başlar, harf, rakam ve `_` içerebilir
 | `tam` | tam sayı (64 bit: yaklaşık ±9,2 × 10¹⁸) | `42`, `-7`, `1_000_000`, `0xff`, `0b1010` |
 | `bayt`, `tam8`, `tam16`, `tam32`, `doğal16`, `doğal32`, `doğal64` | dar ve işaretsiz tam sayılar | `değişken b: bayt = 0xff` |
 | `ondalık` | ondalık sayı (64 bit kayan noktalı) | `3.14`, `2.5e-3`, `100.0` |
+| `para` | kesin tutar, Türk lirası | `12.50<TL>` |
 | `mantık` | doğru ya da yanlış | `doğru`, `yanlış` |
 | `metin` | yazı (UTF-8) | `"merhaba"` |
 | `dizi<T>` | sıralı öğe listesi; bütün öğeler T tipinde | `[1, 2, 3]` |
@@ -652,6 +657,8 @@ Ad kuralları: ad bir harf ya da `_` ile başlar, harf, rakam ve `_` içerebilir
 ### Sayılar
 
 İki tam sayı arasındaki işlemin sonucu tam sayıdır. İşlemlerden birinde ondalık sayı varsa sonuç ondalıktır. Ondalıktan tama geçiş hiçbir zaman kendiliğinden olmaz; `.tam()`, `.yuvarla()`, `.taban()` ya da `.tavan()` yazmanız gerekir.
+
+Tam sayı ondalık bir yere kendiliğinden geçer, ama değeri değişmeyecekse: ondalık sayılar 9007199254740992'den büyük tam sayıların hepsini tutamaz. Değer değişecekse program durur; en yakını yeterliyse `n.ondalık()` yazın. Karşılaştırma ise her zaman kesindir: `9007199254740993 == 9007199254740992.0` yanlıştır.
 
 ```entobi
 yaz(7 + 2, 7 - 2, 7 * 2, 7 / 2, 7 % 2)      // tam sayılar: bölme tam bölmedir
@@ -1495,11 +1502,36 @@ son
 yaz(uzunluğu("merhaba"), uzunluğu(yok))
 ```
 
-`!= yok` ya da `== yok` denetiminden sonra Entobi değişkenin o kolda `yok` olmadığını bilir ve tipini **daraltır**. Denetim `ve` ile birleşen koşullarda ve döngü koşullarında da çalışır. Denetlemeden kullanmak derleme hatasıdır:
+`!= yok` ya da `== yok` denetiminden sonra Entobi değerin o kolda `yok` olmadığını bilir ve tipini **daraltır**. Denetim `ve` ile birleşen koşullarda, döngü koşullarında, alanlarda (`k.ad`) ve öğelerde (`d[i]`) de çalışır. `yok` olmayan bir değer yazmak da yeter:
+
+```entobi
+fonksiyon toplam(a: tam?, b: tam) -> tam
+    değişken x = a
+    eğer x == yok ise
+        x = 0
+    son
+    döndür x + b                        // buradan sonra x: tam
+son
+yaz(toplam(yok, 5), toplam(2, 5))       // → 5 7
+```
+
+Değer değişince bu bilgi unutulur. Fonksiyonların değiştirdiği küresel değişkende araya giren her çağrı da unutturur; önce bir ada alın: `sabit y = oturum`. Hata iletisi bilginin nerede yitirildiğini gösterir.
+
+Denetlemeden kullanmak derleme hatasıdır:
 
 ```entobi-hata
 değişken takma: metin? = yok
 yaz(takma.uzunluk())
+```
+
+`yok` gelince fonksiyondan ya da döngüden çıkmak için `??`nin sağına `döndür`, `fırlat`, `dur` ya da `devam` yazılır:
+
+```entobi
+fonksiyon anahtar(satır: metin) -> metin?
+    sabit i = satır.bul("=") ?? döndür yok
+    döndür satır.parça(0, i)
+son
+yaz(anahtar("renk=mavi"), anahtar("boş"))   // → renk yok
 ```
 
 **Güvenli zincir** `?.`: değer `yok` ise sonuç `yok` olur, değilse alana ya da yönteme erişilir. `??` ile birlikte sık kullanılır:
@@ -1903,7 +1935,8 @@ Tip çıkarılamıyorsa (örneğin `Yığın()` tek başına yazıldığında) t
 | (yok) | saklamak, geçirmek, döndürmek, yazdırmak (`"{x}"`) | hepsi |
 | `Eşitlenebilir` | `==`, `!=`, dizide `içerir` ve `bul` | fonksiyon taşımayan her tip |
 | `Anahtar` | harita anahtarı; eşitlik de | tam sayılar, `metin`, `mantık` |
-| `Sıralanabilir` | `<`, `<=`, `>`, `>=`, dizide `sırala()`; eşitlik de | tam sayılar, `ondalık`, `metin` |
+| `Sıralanabilir` | `<`, `<=`, `>`, `>=`, dizide `sırala()`; eşitlik de | tam sayılar, `ondalık`, `para`, `metin` |
+| `Sayı` | `x.ondalık()`, dizide `ortalama()`, `enBüyük()`, `enKüçük()`; `Sıralanabilir`in verdikleri de | tam sayılar, `ondalık` |
 | `Yerleşimli` | boyu yazılı dizinin öğesi (`dizi<T, 4>`); eşitlik de | tam sayılar, `bitler`, yerleşimli yapılar ve bunların boyu yazılı dizileri |
 | `Aktarılabilir` | `başlat` ile göreve geçmek | göreve geçebilen tipler |
 | `Kaydedilebilir` | veriye çevrilmek ve veriden kurulmak (`json.yaz`, `json.oku<T>`) | sayılar, `mantık`, `metin`; `uygula Kaydedilebilir` yazan yapı ve çeşitler; bunların `T?`, dizi ve haritaları |
@@ -2502,6 +2535,7 @@ yaz(adres.baytlarıÇevir().onaltılı(8), adres.sarmalıBayt(), adres.sarmalıT
 | `taban` | `x.taban() -> tam` | aşağı yuvarlar: `-3.2` → `-4` |
 | `tavan` | `x.tavan() -> tam` | yukarı yuvarlar: `3.2` → `4` |
 | `mutlak` | `x.mutlak() -> ondalık` | mutlak değer |
+| `yakınMı` | `x.yakınMı(y: ondalık, pay: ondalık) -> mantık` | iki sayı neredeyse eşit mi; fark, büyük olanın `pay` katını geçmez (yazılmazsa milyarda bir) |
 | `biçimle` | `x.biçimle(basamak: tam) -> metin` | noktadan sonra tam `basamak` hane yazar; yarımı sıfırdan uzağa yuvarlar |
 | `yerelBiçim` | `x.yerelBiçim(basamak: tam) -> metin` | Türkçe yazım: binlik ayracı nokta, ondalık ayracı virgül |
 | `bitleri` | `x.bitleri() -> doğal64` | sayının bellekteki 64 biti (IEEE 754); ikili dosya ve ağ biçimleri için. Tersi: `b.bitlerdenOndalık()` |
@@ -2513,11 +2547,95 @@ yaz(fiyat.tam(), fiyat.yuvarla(), fiyat.taban(), fiyat.tavan())
 yaz((-3.7).tam(), (-3.2).taban(), 2.5.yuvarla(), (-2.5).yuvarla())
 yaz(fiyat.biçimle(2), fiyat.yerelBiçim(2), 0.125.biçimle(2), (-4.25).mutlak())
 yaz("Tutar: {fiyat.yerelBiçim(2)} TL")
+sabit onda = 0.1
+yaz((onda + 0.2).yakınMı(0.3), 98.0.yakınMı(100.0, pay: 0.05))
 ```
+
+Ondalık hesap son basamakta yuvarlanır, bu yüzden `0.1 + 0.2 == 0.3` yanlıştır. Hesapladığınız ondalığı `==` ile değil `yakınMı` ile karşılaştırın (derleyici uyarır, U023). 0'a yakınlık için `x.mutlak() < 0.001` yazın: hiçbir sayı 0'a oranla yakın sayılmaz.
 
 <!-- kapsam-son -->
 
 <!-- kapsam: yerleşik-metin -->
+
+## Ölçü birimleri
+
+Metreyle saniyeyi toplamak ya da kilometreyi metre sanmak derlemede yakalanır: sayının birimini yazın, gerisini derleyici izler.
+
+| Yazım | Anlamı |
+|---|---|
+| `5<m>`, `9.81<m/sn2>` | birimli sayı; `<` sayıya bitişiktir |
+| `ondalık<km/saat>` | birimli sayının tipi |
+| `x.çevir<m/sn>()` | aynı büyüklüğün başka birimine çevirir |
+| `x * 1<kg>` | birimsiz sayıya birim verir |
+| `x / 1<kg>` | birimden ayırır, düz `ondalık` kalır |
+
+```entobi
+fonksiyon düşüşHızı(yükseklik: ondalık<m>) -> ondalık<m/sn>
+    döndür karekök(2 * 9.81<m/sn2> * yükseklik)
+son
+sabit v = düşüşHızı(20<m>)
+yaz(v)
+yaz(v.çevir<km/saat>().biçimle(1))
+yaz(70<kg> * 9.81<m/sn2>)
+yaz(sin(30<derece>.çevir<radyan>()).biçimle(2))
+yaz([180<cm>, 165<cm>].ortalama().çevir<m>())
+```
+
+<!-- çıktıda: 71.3 km/saat -->
+
+Birimler tutmuyorsa program derlenmez:
+
+```entobi-hata
+sabit yol = 2<km> + 500<m>
+```
+
+Doğrusu: `2<km>.çevir<m>() + 500<m>`.
+
+- Temel birimler `m`, `kg`, `sn`, `A`, `K`, `mol`, `cd`. Türetilmişler `N`, `Pa`, `J`, `W`, `V`, `C`, `ohm`, `F`, `H`, `T`, `Wb`, `Hz`. Günlük olanlar `g`, `ton`, `L`, `dk`, `saat`, `gün`, `inç`, `bar`, `atm`, `eV`, `derece`, `radyan`.
+- Ön ek alabilirler: `p`, `n`, `µ`, `m` küçültür; `k`, `M`, `G`, `T` büyütür. `km`, `mm`, `cm`, `msn`, `mg`, `mL`, `kN`, `MW`, `GHz`.
+- Üs ardına yazılan rakamdır: `m2`, `cm3`, `sn2`.
+- Saniye `sn` yazılır, `s` yoktur: "km/s" yazısı günlük dilde kilometre bölü saat diye de okunur, arada 3600 kat fark vardır.
+- Sıcaklık kelvindir. Santigrat için `(c + 273.15) * 1<K>`.
+- Birimli sayı `json` ve `veritabanı` ile saklanmaz; sayıyı ayırıp birimi alanın adına yazın (`hızKmSaat`).
+
+## Para
+
+Fiyat, tutar ve bakiye için `para` tipi vardır. Kuruşu kuruşuna doğrudur; `ondalık` ise son basamakta yuvarlanır ve kimi tutarda bir kuruş şaşar.
+
+| Yazım | Anlamı |
+|---|---|
+| `12.50<TL>` | para; `<` sayıya bitişiktir |
+| `x + y`, `x - y`, `x * 3` | kesin hesap |
+| `x.çarp(oran)`, `x.böl(sayı)` | en yakın kuruşa yuvarlar, yarım kuruş yukarı |
+| `x.paylaştır(3)`, `x.paylaştır([70, 30])` | parçalara böler; toplamları her zaman `x` |
+| `x / y` | iki tutarın oranı, `ondalık` |
+| `n * 1<TL>`, `x.kuruş()`, `m.para()` | sayıdan paraya, paradan kuruş sayısına, metinden paraya |
+| `x.yerelBiçim()` | `1.249,90 TL` |
+
+```entobi
+sabit ara = 1249.90<TL> * 3
+sabit indirim = ara.çarp(0.15)
+sabit ödenecek = ara - indirim
+sabit matrah = ödenecek.böl(1.2)
+yaz("ara toplam {ara.yerelBiçim()}")
+yaz("indirim    {indirim.yerelBiçim()}")
+yaz("ödenecek   {ödenecek.yerelBiçim()}, KDV'si {(ödenecek - matrah).yerelBiçim()}")
+yaz(100<TL>.paylaştır(3))
+```
+
+<!-- çıktıda: ödenecek   3.187,24 TL, KDV'si 531,21 TL -->
+
+Yuvarlanan hesap işleçle yazılmaz, bu yüzden yuvarlama nerede olduysa kodda görünür:
+
+```entobi-hata
+sabit kdv = 100<TL> * 0.2
+```
+
+Doğrusu: `100<TL>.çarp(0.2)`.
+
+- Metinden okurken en çok iki kesir basamağı kabul edilir; `"1.250"` hatadır, çünkü bin iki yüz elli demek olabilir.
+- `para` `json`, `csv` ve `veritabanı` ile saklanır.
+- Yalnız Türk lirası vardır; dolar gibi başka para birimleri `ondalık` tutulur.
 
 ## metin yöntemleri
 
@@ -2525,7 +2643,7 @@ Metin yöntemleri metni değiştirmez, yeni bir metin verir. "Harf sırası" 0'd
 
 | Yöntem | İmza | Açıklama |
 |---|---|---|
-| `uzunluk` | `m.uzunluk() -> tam` | harf sayısı |
+| `uzunluk` | `m.uzunluk() -> tam` | harf sayısı; birleşik emoji birden çok sayılır |
 | `boşMu` | `m.boşMu() -> mantık` | metin boş mu (`""`) |
 | `büyükHarf` | `m.büyükHarf() -> metin` | büyük harfe çevirir (Türkçe: `i → İ`) |
 | `küçükHarf` | `m.küçükHarf() -> metin` | küçük harfe çevirir (Türkçe: `I → ı`) |
@@ -2547,6 +2665,7 @@ Metin yöntemleri metni değiştirmez, yeni bir metin verir. "Harf sırası" 0'd
 | `tam` | `m.tam() -> tam fırlatır SayıHatası` | metni tam sayıya çevirir (baştaki ve sondaki boşluk yok sayılır; `"1_000"` olur) |
 | `tam` (tabanlı) | `m.tam(taban: tam) -> tam fırlatır SayıHatası` | 2 ile 16 arasında bir tabanda yazılmış sayıyı okur: `"ff".tam(16)` → `255` |
 | `ondalık` | `m.ondalık() -> ondalık fırlatır SayıHatası` | metni en yakın ondalığa çevirir; virgül de olur: `"3,5"`; sınırı aşan sayı `Taşma` hatasıdır |
+| `para` | `m.para() -> para fırlatır SayıHatası` | tutarı okur: `"12,50"`, `"12.50 TL"`; en çok iki kesir basamağı |
 | `metin` | `m.metin() -> metin` | metnin kendisi |
 | `m[i]` | `m[i] -> metin` | i. harf; eksi sayı sondan sayar |
 
@@ -2593,7 +2712,10 @@ yaz("çay".baytlar(), "çay".uzunluk())
 | `kopya` | `d.kopya() -> dizi<T>` | dizinin ayrı bir kopyası |
 | `birleştir` | `d.birleştir(ayraç: metin) -> metin` | öğeleri aralarına ayraç koyarak metinde birleştirir |
 | `metneÇevir` | `d.metneÇevir() -> metin fırlatır MetinHatası` | yalnız `dizi<bayt>`ta: UTF-8 baytlarını metne çevirir; geçersiz bayt hatadır |
-| `toplam` | `d.toplam() -> T` | öğelerin toplamı; yalnız tam ve ondalık dizilerinde |
+| `toplam` | `d.toplam() -> T` | öğelerin toplamı; yalnız sayı dizilerinde. Ondalıkta gerçek toplama en yakın sayıdır (on tane `0.1` → `1.0`) |
+| `ortalama` | `d.ortalama() -> ondalık` | öğelerin ortalaması, tam sayılarda da ondalık (`[1, 2]` → `1.5`); yalnız sayı dizilerinde, boş dizide panik |
+| `enBüyük` | `d.enBüyük() -> T` | en büyük öğe; yalnız sayı dizilerinde, boş dizide panik |
+| `enKüçük` | `d.enKüçük() -> T` | en küçük öğe; yalnız sayı dizilerinde, boş dizide panik |
 | `dönüştür` | `d.dönüştür(f: fonksiyon(T) -> U) -> dizi<U>` | her öğeye f'yi uygular, sonuçlardan yeni dizi yapar |
 | `süz` | `d.süz(f: fonksiyon(T) -> mantık) -> dizi<T>` | f'nin `doğru` dediği öğelerden yeni dizi |
 | `varMı` | `d.varMı(f: fonksiyon(T) -> mantık) -> mantık` | f en az bir öğeye `doğru` diyor mu; ilk uyanda durur, boş dizide `yanlış` |
@@ -2615,6 +2737,7 @@ d.sırala()
 yaz(d, d.dilim(1, 3), d.birleştir(" < "))
 d.ters()
 yaz(d, [1, 2] + [3], [1.5, 2.25].toplam())
+yaz([80, 95].ortalama(), [80, 95].enBüyük(), [80, 95].enKüçük())
 değişken k = d.kopya()
 k.temizle()
 yaz(k, d)
@@ -2697,7 +2820,10 @@ Entobi'nin standart kütüphanesi Entobi ile yazılmış modüllerden oluşur ve
 | `standart/ekran` | işletim sistemsiz programda ekran: renk, imleç, silme |
 | `standart/istek` | başka bilgisayardaki sayfa ve servislerden veri alma, veri gönderme (HTTP) |
 | `standart/json` | JSON metnini okuma ve yazma |
+| `standart/matematik` | ebob, asal sayılar, kombinasyon, ortanca, standart sapma, logaritma, ters açılar |
+| `standart/matris` | denklem takımı çözme, matris çarpımı, verilere doğru ve eğri uydurma |
 | `standart/özet` | verinin parmak izi (SHA-256), imza, base64 ve onaltılı yazım |
+| `standart/sayısal` | denklemin kökü, eğri altındaki alan (integral), zamanla değişen sistemler (diferansiyel denklem) |
 | `standart/şifre` | parola saklama, veriyi anahtarla kilitleme, güvenli rastgele |
 | `standart/sıkıştırma` | `.gz` ve `.zip` dosyalarını açma, yapma |
 | `standart/türkçe` | sayının yazıyla okunuşu, özel ada doğru ek |
@@ -3263,6 +3389,154 @@ yaz(selam("127.0.0.1", 1) yakala h => h.mesaj())
 - Süresi dolan yazma yarıda kalmış olabilir: o bağlantıya bir daha yazılamaz, gelmiş veri okunabilir.
 - `bağlan` veriyi şifrelemez; aradaki herkes okuyabilir ve değiştirebilir. İnternet üzerinden `güvenliBağlan` kullanın; yöntemleri aynıdır.
 
+<!-- kapsam: modül-matematik -->
+
+## matematik
+
+Okulda ve mühendislikte sık geçen hesaplar. Ortalama, toplam, en büyük ve en küçük dizinin kendi yöntemleridir (`d.ortalama()`); `sin`, `karekök` gibi fonksiyonlar modülsüz kullanılır.
+
+| Ad | İmza | Açıklama |
+|---|---|---|
+| `matematik.ebob` | `matematik.ebob(a: tam, b: tam) -> tam` | en büyük ortak bölen |
+| `matematik.ekok` | `matematik.ekok(a: tam, b: tam) -> tam` | en küçük ortak kat |
+| `matematik.tamKarekök` | `matematik.tamKarekök(n: tam) -> tam` | karesi `n`yi aşmayan en büyük tam sayı |
+| `matematik.üsKalan` | `matematik.üsKalan(taban: tam, üs: tam, bölen: tam) -> tam` | kuvvetin bölümden kalanı; kuvvet ne kadar büyük olursa olsun |
+| `matematik.asalMı` | `matematik.asalMı(n: tam) -> mantık` | sayı asal mı; her büyüklükte kesindir |
+| `matematik.asalÇarpanlar` | `matematik.asalÇarpanlar(n: tam) -> dizi<tam>` | asal çarpanlar, küçükten büyüğe: `12` → `[2, 2, 3]` |
+| `matematik.faktöriyel` | `matematik.faktöriyel(n: tam) -> tam` | `1 * 2 * … * n`; en çok 20 |
+| `matematik.permütasyon` | `matematik.permütasyon(n: tam, k: tam) -> tam` | `n` öğeden `k` tanesi kaç türlü sıralanır |
+| `matematik.kombinasyon` | `matematik.kombinasyon(n: tam, k: tam) -> tam` | `n` öğeden `k` tanesi kaç türlü seçilir |
+| `matematik.ortanca` | `matematik.ortanca(d: dizi<T>) -> ondalık` | sıralanınca ortada kalan değer |
+| `matematik.varyans` | `matematik.varyans(d: dizi<T>) -> ondalık` | ortalamadan uzaklıkların karelerinin ortalaması |
+| `matematik.standartSapma` | `matematik.standartSapma(d: dizi<T>) -> ondalık` | varyansın karekökü |
+| `matematik.örneklemVaryansı` | `matematik.örneklemVaryansı(d: dizi<T>) -> ondalık` | varyans, `n - 1`e bölerek |
+| `matematik.örneklemSapması` | `matematik.örneklemSapması(d: dizi<T>) -> ondalık` | standart sapma, `n - 1`e bölerek |
+| `matematik.üstel` | `matematik.üstel(x: ondalık) -> ondalık` | e'nin x'inci kuvveti |
+| `matematik.log2` | `matematik.log2(x: ondalık) -> ondalık` | 2 tabanında logaritma |
+| `matematik.log10` | `matematik.log10(x: ondalık) -> ondalık` | 10 tabanında logaritma |
+| `matematik.küpkök` | `matematik.küpkök(x: ondalık) -> ondalık` | küpü `x` olan sayı; eksi sayıda da vardır |
+| `matematik.açı` | `matematik.açı(x: ondalık, y: ondalık) -> ondalık` | (x, y) noktasına giden doğrunun yatay eksenle açısı, radyan |
+| `matematik.arcsin` | `matematik.arcsin(x: ondalık) -> ondalık` | sinüsü `x` olan açı |
+| `matematik.arccos` | `matematik.arccos(x: ondalık) -> ondalık` | kosinüsü `x` olan açı |
+| `matematik.arctan` | `matematik.arctan(x: ondalık) -> ondalık` | tanjantı `x` olan açı |
+| `matematik.hipotenüs` | `matematik.hipotenüs(a: ondalık, b: ondalık) -> ondalık` | dik üçgenin en uzun kenarı |
+| `matematik.radyan` | `matematik.radyan(derece: ondalık) -> ondalık` | dereceden radyana |
+| `matematik.derece` | `matematik.derece(radyan: ondalık) -> ondalık` | radyandan dereceye |
+
+```entobi
+kullan standart/matematik
+
+yaz(matematik.ebob(12, 18), matematik.ekok(4, 6), matematik.asalÇarpanlar(360))
+yaz("Sayısal Loto'da", matematik.kombinasyon(49, 6), "ayrı kupon vardır.")
+
+sabit notlar = [70, 85, 90, 45]
+yaz("ortalama", notlar.ortalama(), "ortanca", matematik.ortanca(notlar))
+yaz("sapma", matematik.standartSapma(notlar).biçimle(2))
+
+yaz(matematik.hipotenüs(3.0, 4.0), sin(matematik.radyan(30.0)).biçimle(3))
+
+// 4 metre yatayda, 3 metre yukarıda duran lambaya bakış açısı
+yaz(matematik.derece(matematik.açı(4.0, 3.0)).biçimle(1), "derece")
+yaz(matematik.log10(1000.0), matematik.küpkök(27.0), matematik.üstel(1.0))
+```
+
+- Tam sayılarla yapılan hesaplar kesindir. Sonuç `tam`a sığmıyorsa program panikle durur, yanlış sayı vermez.
+- **Hangi sapma?** Elinizde incelediğiniz topluluğun tamamı varsa (sınıfın bütün notları) `standartSapma`. Elinizdeki veri daha büyük bir topluluktan alınmış bir örnekse (bin kişilik anket) `örneklemSapması`.
+- Sıfırın ve eksi sayının logaritması, sinüsü 1'den büyük açı yoktur: panik. Doğal logaritma için modülsüz `log`u kullanın.
+- `açı` önce `x`i, sonra `y`yi alır; başka dillerdeki `atan2(y, x)` ters sıradadır.
+- `T` her sayı tipi olabilir: `dizi<tam>` da `dizi<ondalık>` da verilir. Boş dizide panik.
+
+<!-- kapsam: modül-matris -->
+
+## matris
+
+Matris, satır ve sütunlara dizilmiş sayı tablosudur. En sık işi birden çok bilinmeyenli denklemleri birlikte çözmektir: elektrik devresi, dengedeki köprü, karışım hesabı, ölçümlere en yakın doğru.
+
+| Ad | İmza | Açıklama |
+|---|---|---|
+| `matris.kur` | `matris.kur(satırlar: dizi<dizi<ondalık>>) -> Matris` | satırlardan matris |
+| `matris.sıfır` | `matris.sıfır(m: tam, n: tam) -> Matris` | `m` satır, `n` sütun, hepsi 0 |
+| `matris.birim` | `matris.birim(n: tam) -> Matris` | köşegeni 1, ötekiler 0; çarpınca değiştirmez |
+| `al` | `a.al(i: tam, j: tam) -> ondalık` | `i`. satırın `j`. sayısı (0'dan sayılır) |
+| `koy` | `a.koy(i: tam, j: tam, x: ondalık)` | o sayıyı değiştirir |
+| `satır`, `sütun` | `a.satır(i: tam) -> dizi<ondalık>` | bir satır, bir sütun |
+| `satırlar` | `a.satırlar() -> dizi<dizi<ondalık>>` | bütün satırlar |
+| `satırSayısı`, `sütunSayısı` | `a.satırSayısı() -> tam` | boyu |
+| `topla`, `çıkar` | `a.topla(b: Matris) -> Matris` | aynı boydaki iki matris |
+| `katı` | `a.katı(k: ondalık) -> Matris` | bütün sayıların `k` katı |
+| `çarp` | `a.çarp(b: Matris) -> Matris` | matris çarpımı |
+| `vektörleÇarp` | `a.vektörleÇarp(v: dizi<ondalık>) -> dizi<ondalık>` | matris ile sütun çarpımı |
+| `devrik` | `a.devrik() -> Matris` | satırlarla sütunlar yer değiştirir |
+| `belirteç` | `a.belirteç() -> ondalık` | belirteç (determinant); 0 ise tek bir çözüm yoktur |
+| `çöz` | `a.çöz(b: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası` | denklem takımının çözümü |
+| `tersi` | `a.tersi() -> Matris fırlatır MatrisHatası` | ters matris |
+| `enKüçükKareler` | `a.enKüçükKareler(b: dizi<ondalık>) -> dizi<ondalık> fırlatır MatrisHatası` | denklem bilinmeyenden çoksa hepsine en yakın çözüm |
+| `özdeğerler` | `a.özdeğerler() -> Özdeğerler fırlatır MatrisHatası` | bakışımlı matrisin özdeğerleri (`değerler`) ve özvektörleri (`vektörler`in sütunları) |
+
+```entobi
+kullan standart/matris
+
+// 2 çay + 1 simit = 50 lira, 1 çay + 3 simit = 75 lira
+sabit a = matris.kur([[2.0, 1.0], [1.0, 3.0]])
+sabit fiyat = dene a.çöz([50.0, 75.0])
+yaz("çay", fiyat[0], "simit", fiyat[1])
+
+// Dört ölçüme en yakın doğru: y = p + q * x
+sabit ölçüm = matris.kur([[1.0, 1.0], [1.0, 2.0], [1.0, 3.0], [1.0, 4.0]])
+sabit doğru_ = dene ölçüm.enKüçükKareler([6.0, 5.0, 7.0, 10.0])
+yaz("y =", doğru_[0], "+", doğru_[1], "* x")
+
+// İkinci denklem birincinin iki katı: tek bir çözüm yok
+sabit t = matris.kur([[1.0, 2.0], [2.0, 4.0]])
+sabit x = t.çöz([3.0, 6.0]) yakala h => []
+yaz(t.belirteç(), x.uzunluk())
+```
+
+- Her satır bir denklemdir, her sütun bir bilinmeyen. `çöz`e eşitliğin sağındaki sayılar verilir.
+- `çöz` ya doğru sonuç verir ya hata: yanılma, sonuçtaki en büyük sayının son basamağı kadardır. Sonuçta ondan çok daha küçük bir sayı varsa onun son birkaç basamağı doğru olmayabilir. Denklemlerden biri ötekilerden çıkarılabiliyorsa (tekil matris) tek bir çözüm yoktur; birçok hesap aracı burada uyarmadan çok büyük ve anlamsız sayılar verir.
+- Boyları uymayan matrisler toplanmaz, çarpılmaz: panik, iletide iki boy da yazar.
+- `matris.MatrisHatası` iki durumludur: `Tekil` (tek bir çözüm yok) ve `SonluDeğil` (verilen sayılar arasında sonsuz ya da `SayıDeğil` var). `h.mesaj()` Türkçe açıklamasını verir.
+- Denklem çözmek için `tersi` alınmaz: `çöz` daha hızlı ve daha doğrudur.
+
+<!-- kapsam: modül-sayisal -->
+
+## sayısal
+
+Formülle çözülemeyen üç hesap: bir fonksiyonun nerede sıfır olduğu, eğrinin altındaki alan, zamanla değişen bir sistemin ilerideki hâli.
+
+| Ad | İmza | Açıklama |
+|---|---|---|
+| `sayısal.kök` | `sayısal.kök(f: fonksiyon(ondalık) -> ondalık, a: ondalık, b: ondalık) -> ondalık fırlatır SayısalHata` | `f`nin `a` ile `b` arasında sıfır olduğu yer; iki uçta işareti ayrı olmalı |
+| `sayısal.integral` | `sayısal.integral(f, a: ondalık, b: ondalık, hassasiyet: ondalık = 1.0e-10) -> ondalık fırlatır SayısalHata` | `a`dan `b`ye eğrinin altındaki alan |
+| `sayısal.sonsuz` | `sayısal.sonsuz() -> ondalık` | integralin ucu olarak sonsuz; eksi sonsuz `-sayısal.sonsuz()` |
+| `sayısal.difDenklem` | `sayısal.difDenklem(f, y0: dizi<ondalık>, zamanlar: dizi<ondalık>, hassasiyet: ondalık = 1.0e-8) -> dizi<dizi<ondalık>> fırlatır SayısalHata` | değişim hızı bilinen sistemin istenen anlardaki değerleri |
+
+```entobi
+kullan standart/sayısal
+
+// Hangi sayının kosinüsü kendisidir?
+yaz((dene sayısal.kök((x) => cos(x) - x, 0.0, 1.0)).biçimle(6))
+
+// Hızı 3t² olan araç ilk 2 saniyede kaç metre gider?
+yaz((dene sayısal.integral((t) => 3.0 * t * t, 0.0, 2.0)).biçimle(3), "metre")
+
+// 20 metreden bırakılan top, hava direnciyle: y[0] yükseklik, y[1] hız.
+// Fonksiyon ikisinin değişim hızını verir: yüksekliğinki hızdır, hızınki ivmedir.
+fonksiyon düşüş(t: ondalık, y: dizi<ondalık>) -> dizi<ondalık>
+    döndür [y[1], -9.81 + 0.05 * y[1] * y[1]]
+son
+sabit zamanlar = [0.0, 0.5, 1.0, 1.5]
+sabit yol = dene sayısal.difDenklem(düşüş, [20.0, 0.0], zamanlar)
+her i 0..4 içinde
+    yaz(zamanlar[i], "sn:", yol[i][0].biçimle(2), "m")
+son
+```
+
+- **Kök:** aralığın bir ucunda fonksiyon artı, öteki ucunda eksi olmalı. `1/x` gibi sıfırdan geçmeyip sonsuza sıçrayan yerler kök sayılmaz, hata verilir.
+- **İntegral:** hesabın hatası `hassasiyet`i aşacaksa sayı değil hata alırsınız; sonsuz büyüyen alan da böyledir. Aralığa göre çok dar bir tepe (2000'de birinden dar) görülmeyebilir: yerini biliyorsanız aralığı orada ikiye bölün.
+- **Diferansiyel denklem:** ilk satır başlangıçtır. Program sistemi iki ayrı incelikte çözüp karşılaştırır. Hava durumu gibi, en küçük farkın büyüdüğü sistemlerde bir süre sonrası hesaplanamaz; o zaman `Güvenilmez` hatası gelir ve hangi andan sonrasının güvenilmez olduğunu söyler.
+- `sayısal.SayısalHata` durumları: `İşaretAynı`, `Kutup`, `SonluDeğil`, `Yakınsamadı`, `Güvenilmez`. `h.mesaj()` Türkçe açıklamasını verir.
+
 <!-- kapsam: modül-turkce -->
 
 ## türkçe
@@ -3272,6 +3546,8 @@ Türkçe yazan programın iki sık işi: sayıyı okunduğu gibi yazmak ve ada d
 | Ad | İmza | Açıklama |
 |---|---|---|
 | `türkçe.yazıyla` | `türkçe.yazıyla(n: tam, bitişik: mantık = yanlış) -> metin` | sayının okunuşu; çek, senet ve para işlemlerinde `bitişik: doğru` |
+| `türkçe.tutarYazıyla` | `türkçe.tutarYazıyla(x: para, bitişik: mantık = yanlış) -> metin` | tutarın okunuşu: `on iki lira elli kuruş`; `bitişik: doğru` ile `onikiTL,ellikr.` |
+| `türkçe.harfleriBirleştir` | `türkçe.harfleriBirleştir(m: metin) -> metin` | iki parça yazılmış Türkçe harfi (`c` + çengel) tek harf yapar; macOS dosya adları ve PDF'ten kopyalanan metin için |
 | `türkçe.belirtme` | `türkçe.belirtme(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin` | -i: `Ayşe'yi`, `Can'ı`, `5'i` |
 | `türkçe.yönelme` | `türkçe.yönelme(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin` | -e: `Ayşe'ye`, `Can'a`, `5'e` |
 | `türkçe.bulunma` | `türkçe.bulunma(ad: metin, okunuş: metin = "", tamlama: mantık? = yok, kesme: mantık = doğru) -> metin` | -de: `Ayşe'de`, `Umut'ta`, `5'te` |
@@ -3283,9 +3559,8 @@ Türkçe yazan programın iki sık işi: sayıyı okunduğu gibi yazmak ve ada d
 kullan standart/türkçe
 
 yaz(türkçe.yazıyla(1250))
-sabit lira = 650
-sabit kuruş = 35
-yaz("{türkçe.yazıyla(lira, bitişik: doğru)}TL,{türkçe.yazıyla(kuruş, bitişik: doğru)}kr.")
+yaz(türkçe.tutarYazıyla(650.35<TL>))
+yaz(türkçe.tutarYazıyla(650.35<TL>, bitişik: doğru))      // çek ve senette
 
 her ad ["Ayşe", "Can", "Umut", "Kemal"] içinde
     yaz("{türkçe.yönelme(ad)} mektup var, {türkçe.ayrılma(ad)} yanıt bekleniyor.")
@@ -3895,6 +4170,86 @@ $ entobi sına sepet.ent
 - biri bile başarısızsa ya da dosya derlenemezse 1 ile biter; otomatik denetimlerde (sürekli tümleştirme) bu kullanılır;
 - parametre alan ya da `fırlatır Hata` dışında bir hata tipi bildiren `sına…` fonksiyonunu test saymaz ve bunu bir notla söyler.
 
+## Sözleşme: ister ve sağlar
+
+Testte denenen örnekleri siz seçersiniz; aklınıza gelmeyen durum denenmez. **Sözleşme** ise fonksiyonun kuralını yazar, örnekleri Entobi üretir:
+
+- `ister`: çağıranın uyması gereken koşul,
+- `sağlar`: fonksiyonun verdiği söz. İçinde `sonuç`, dönen değerdir.
+
+```entobi-dosya hesap.ent
+fonksiyon paylaştır(toplam: tam, kişi: tam) -> dizi<tam>
+    ister toplam >= 0 ve kişi > 0
+    sağlar sonuç.uzunluk() == kişi
+    sağlar sonuç.toplam() == toplam
+    değişken paylar: dizi<tam> = []
+    her _ 0..kişi içinde
+        paylar.ekle(toplam / kişi)
+    son
+    döndür paylar
+son
+```
+
+Bu fonksiyon `paylaştır(10, 2)` için doğru çalışır, ama kalanı kaybeder. Test yazmadan bulunur:
+
+```kabuk
+$ entobi sına hesap.ent  #! çıkış=1
+```
+
+<!-- çıktıda: ✗ paylaştır(1, 2) -->
+
+Entobi 1000 girdi dener, sözü tutmayan bulunca onu en küçüğüne indirir: 1 lirayı 2 kişiye bölmek. Düzeltilmişi:
+
+```entobi-dosya hesap.ent
+fonksiyon paylaştır(toplam: tam, kişi: tam) -> dizi<tam>
+    ister toplam >= 0 ve kişi > 0
+    sağlar sonuç.uzunluk() == kişi
+    sağlar sonuç.toplam() == toplam
+    değişken paylar: dizi<tam> = []
+    her i 0..kişi içinde
+        // Artan, baştakilere birer birer dağıtılır.
+        paylar.ekle(toplam / kişi + (eğer i < toplam % kişi ise 1 yoksa 0 son))
+    son
+    döndür paylar
+son
+```
+
+```kabuk
+$ entobi sına hesap.ent
+```
+
+<!-- çıktıda: ✓ paylaştır: 1000 girdide denendi -->
+
+`ister`, program çalışırken de her çağrıda denetlenir. Yanlış çağrı, yanlış sonuç üretmeden durur:
+
+```entobi-panik
+fonksiyon karşılıklıHız(yol: ondalık<km>, süre: ondalık<saat>) -> ondalık<km/saat>
+    ister süre > 0<saat>
+    döndür yol / süre
+son
+yaz(karşılıklıHız(100<km>, 0<saat>))
+```
+
+`değiştir` parametresinin eski hâli `önce(…)` ile yazılır:
+
+```entobi
+fonksiyon sonaEkle(değiştir liste: dizi<metin>, ad: metin)
+    sağlar liste.uzunluk() == önce(liste.uzunluk()) + 1
+    sağlar liste.sonuncu() == ad
+    liste.ekle(ad)
+son
+değişken adlar = ["Ayşe"]
+sonaEkle(değiştir adlar, "Can")
+yaz(adlar)
+```
+
+- Koşullar fonksiyonun ilk satırlarında, gövdeden önce durur. İsimsiz fonksiyonda yazılmaz.
+- `sağlar` yalnız `entobi sına` ile denetlenir; programı yavaşlatmaz.
+- Küçük bir girdide panik, sayı taşması ya da bitmeyen çağrı da hata sayılır. Fonksiyon o girdiyi kabul etmiyorsa `ister` ile söyleyin: `ister n >= 0 ve n <= 20`.
+- Dosya, ağ, ekran ya da saat kullanan, küresel değişken değiştiren ve fonksiyon alan fonksiyonlar denenmez; komut nedenini yazar. Genel fonksiyon iki tiple denenir: `enÇok<tam>`, `enÇok<metin>`.
+- 1000 girdi ispat değildir: söz, denenmeyen bir girdide tutmayabilir. Olası girdisi az olan fonksiyonda (`bayt`, `mantık` parametreler) hepsi denenir; "olası 256 girdinin hepsi denendi" yazıyorsa söz kesindir.
+- Entobi'nin matematik ve tarih kütüphaneleri de sözleriyle yazılmıştır: `entobi sına standart/matematik`.
+
 # Hata ve uyarı mesajları
 
 Entobi'nin hata ve uyarı mesajlarına **tanı** denir. Tanı, sorunun ne olduğunu, nerede olduğunu ve çoğu zaman nasıl düzeltileceğini söyler.
@@ -3961,7 +4316,7 @@ Uyarı, programın çalışmasını engellemez ama büyük olasılıkla istemedi
 | Kod | Ne zaman |
 |---|---|
 | U001 | bir ifadenin değeri hiçbir yerde kullanılmıyor (`x + 1` tek başına bir satırda) |
-| U002 | `eşle`de bir kol hiç çalışamaz, çünkü aynı durum daha önce ele alındı |
+| U002 | `eşle`de bir kol hiç çalışamaz, çünkü aynı durum ya da değer daha önce ele alındı |
 | U003 | `??` gereksiz: sol taraf hiçbir zaman `yok` olamaz |
 | U004 | `?.` gereksiz: değer hiçbir zaman `yok` olamaz |
 | U005 | bir değişken ya da fonksiyon adı bir çeşit durumunu gölgeliyor |
@@ -3973,6 +4328,15 @@ Uyarı, programın çalışmasını engellemez ama büyük olasılıkla istemedi
 | U013 | `//` yorum başlatıyor ama Python'daki tam bölme işleci gibi kullanılmış görünüyor |
 | U014 | bir kabın ya da yapının içinden alınan kopya değiştiriliyor ama geri yazılmıyor; kaynak değişmez |
 | U015 | `genişler` yazılı çeşit `açık` değil; işaret gereksiz |
+| U016 | yalnız değer veren bir yerleşiğin sonucu kullanılmıyor (`s.büyükHarf()` tek başına); doğrusu `s = s.büyükHarf()` |
+| U017 | bir yerel değişken hiç okunmuyor; bilerek duruyorsa adı `_` ile başlatılır |
+| U018 | satır hiç çalışmaz: üstünde `döndür`, `fırlat`, `dur` ya da `devam` var |
+| U019 | aynı koşul ikinci kez yazılmış, ya da bir değer kendisiyle karşılaştırılıyor veya kendisine veriliyor |
+| U020 | `-5.mutlak()`: eksi, yöntemin sonucuna uygulanır (-5); doğrusu `(-5).mutlak()` |
+| U021 | `2 ^ 10`: `^` üs almaz, bit işlemidir; kuvvet `2.üs(10)` ile alınır |
+| U022 | `yaz(3,14)`: virgül iki ayrı değer yazar; ondalık sayı `3.14` yazılır |
+| U023 | `a + b == 0.3`: ondalık hesap yuvarlanır; `(a + b).yakınMı(0.3)` yazılır |
+| U024 | `x == yok` ya da `x != yok` yeniden sınanıyor; sonuç önceki sınamadan belli |
 
 U013'ün yakaladığı tuzak sessiz bir yanlıştır: Python'da `a // 2` bölme işlemidir, Entobi'de `//` yorum başlatır ve satırın kalanı yok sayılır:
 
@@ -4206,17 +4570,15 @@ Entobi'nin kullandığı dosyalar:
 | `entobi.paket` | bulunduğu klasörü proje kökü yapar; `kullan "yol"` buna göre çözülür. İçeriği bugün kullanılmaz |
 | `~/.entobi_gecmisi` | etkileşimli kabuğun girdi geçmişi |
 
-Editör desteği: depodaki `editor/vscode/` klasöründe VS Code eklentisi vardır (renklendirme, girinti, kod parçacıkları); kurulumu o klasörün BENIOKU dosyasındadır. Eklenti tanıları `entobi denetle --json --stdin` ile alır.
+Editör desteği: depodaki `editor/vscode/` klasöründe VS Code eklentisi vardır; kurulumu o klasörün BENIOKU dosyasındadır. Yazarken hataları gösterir ve düzeltir, adları tamamlar, fonksiyonun açıklamasını ve parametrelerini gösterir, tanıma gider, bir adı kullanıldığı her yerde değiştirir. Bunları derleyicinin içindeki dil sunucusundan (`entobi sunucu`) alır; LSP bilen başka düzenleyiciler de aynı komutla bağlanır.
 
 <!-- kapsam-son -->
 
-# Ek C. Bilinen sınırlar (0.3.0)
+# Ek C. Bilinen sınırlar (0.4.0)
 
 Entobi gelişmekte olan bir dil. Bu sürümde bilinen ve dikkat edilmesi gereken noktalar:
 
 - **Metinden sayıya çevirme gevşek**: `"1_000".tam()` 1000, `"+5".tam()` 5 verir. Girdiyi sıkı denetlemeniz gerekiyorsa çevirmeden önce kendiniz denetleyin.
-- **`uzunluk()` harf değil kod noktası sayar**: renk değiştiricili bir emoji (`"👍🏽"`) 2 sayılır.
-- **Çok büyük tam sayılar ondalığa çevrilirken** (2⁵³'ten büyükler) son basamaklar kaybolabilir.
 - **Kapanışlar dıştaki değişkene atama yapamaz** (T026); değişen durum için yapı ya da dizi kullanın.
 - **`zaman` kalıbında bitişik yazım**: `biçimle` kalıbı sözcük sözcük okunduğu için `"yyyy-aa-ggTss:dd:sn"` gibi bitişik bir kalıp beklendiği gibi çalışmaz; ISO biçimi için `iso()` kullanın.
 - **Biçimleyici ve yorumlar**: `entobi biçimle`, `eşle` kollarının altındaki yorum satırlarını bir düzey sola alabilir.

@@ -1,0 +1,52 @@
+yapı Cisim
+    x: ondalık
+    y: ondalık
+    z: ondalık
+    vx: ondalık
+    vy: ondalık
+    vz: ondalık
+    m: ondalık
+son
+fonksiyon enerji(c: dizi<Cisim>) -> ondalık
+    değişken e = 0.0
+    her i, a c içinde
+        e += 0.5 * a.m * (a.vx * a.vx + a.vy * a.vy + a.vz * a.vz)
+        her j i + 1..c.uzunluk() içinde
+            sabit dx = a.x - c[j].x
+            sabit dy = a.y - c[j].y
+            sabit dz = a.z - c[j].z
+            e -= a.m * c[j].m / karekök(dx * dx + dy * dy + dz * dz)
+        son
+    son
+    döndür e
+son
+fonksiyon ilerlet(değiştir c: dizi<Cisim>, dt: ondalık)
+    her i 0..c.uzunluk() içinde
+        her j i + 1..c.uzunluk() içinde
+            sabit dx = c[i].x - c[j].x
+            sabit dy = c[i].y - c[j].y
+            sabit dz = c[i].z - c[j].z
+            sabit u = dx * dx + dy * dy + dz * dz
+            sabit g = dt / (u * karekök(u))
+            sabit mi = c[i].m * g
+            sabit mj = c[j].m * g
+            c[i].vx -= dx * mj
+            c[i].vy -= dy * mj
+            c[i].vz -= dz * mj
+            c[j].vx += dx * mi
+            c[j].vy += dy * mi
+            c[j].vz += dz * mi
+        son
+    son
+    her değiştir a c içinde
+        a.x += dt * a.vx
+        a.y += dt * a.vy
+        a.z += dt * a.vz
+    son
+son
+değişken c = [Cisim(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 39.47), Cisim(4.84, -1.16, -0.10, 0.6, 2.8, -0.02, 0.037), Cisim(8.34, 4.12, -0.4, -1.01, 1.82, 0.008, 0.011), Cisim(12.89, -15.11, -0.22, 1.08, 0.86, -0.01, 0.0017), Cisim(15.37, -25.9, 0.179, 0.979, 0.594, -0.034, 0.002)]
+yaz(enerji(c).biçimle(9))
+her _i 0..2000000 içinde
+    ilerlet(değiştir c, 0.01)
+son
+yaz(enerji(c).biçimle(9))

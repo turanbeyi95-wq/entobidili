@@ -1,0 +1,19 @@
+// Yinelenen durum adı atlanır; ondan sonraki durumların sırası kaymaz (derleyici iç hata veriyordu).
+çeşit K
+    A
+    A
+    B(x: tam)
+son
+yaz(B(1), K.B(2))
+// Fonksiyon bekleyen yöntem boş ayraçla: iç hata değil tanı.
+değişken d = [1, 2]
+yaz(d.süz())
+d.herBiri()
+yaz(d.dönüştür(), d.varMı(), d.hepsiMi())
+// Bit döndürmenin miktarı yazılmamış.
+yaz(5.bitDöndürSola())
+//! hata sayısı: 7
+//! hata: 'bitDöndürSola' çağrısında eksik argüman
+//! hata: 'A' durumu iki kez tanımlanmış
+//! hata: 'süz' 1 argüman (fonksiyon) alır, 0 verildi
+//! hata: 'herBiri' 1 argüman (fonksiyon) alır, 0 verildi

@@ -7,7 +7,7 @@ python3 sinav/deney/windows_sina.py [ad parçası]     EXE=target/surum/entobi.e
 Windows kurulmaz: kurulum diskinin kendi küçük ortamı (Windows PE) QEMU'da açılır, programlar orada koşar, makine kapanır; hiçbir şey kalıcı olmaz.
 Koşulacak dosyalar ikinci bir (FAT) diskle gider, sonuç aynı diskten okunur.
 """
-import glob, itertools, os, re, socket, subprocess, sys, tempfile, time
+import glob, itertools, json, os, re, socket, subprocess, sys, tempfile, time, urllib.parse
 
 KOK = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ENTOBI = os.path.abspath(os.environ.get("ENTOBI", os.path.join(KOK, "target/release/entobi")))
@@ -43,7 +43,11 @@ exit /b
 cd \is
 if "%~1"=="dosya.ent" cd bos
 if "%~1"=="KUR" goto kur
+if "%~1"=="SUNUCU" goto sunucu
 W:\is\entobi.exe %~1 >>X:\sonuc.txt 2>&1 <nul
+goto son
+:sunucu
+W:\is\entobi.exe sunucu >>X:\sonuc.txt 2>&1 <W:\is\oturum.txt
 goto son
 :kur
 mkdir "W:\Kullanıcı Adı\ek"
@@ -118,6 +122,45 @@ def windowsta(satirlar, dosyalar, sure=SURE, ag=False, exe=EXE):
     return cikti
 
 
+# VS Code sürücüyü böyle yazar: küçük harf, iki nokta kaçışlı.
+BELGE = "file:///w%3A/is/sunucu/%C3%B6rnek/ana.ent"
+
+
+def oturum():
+    """Dil sunucusuna yollanacak hazır oturum (öneri 040): Windows yolları, klasörler arası `kullan`."""
+    ana = 'kullan "ortak/para"\nyaz(para.topla(1, 2))\n'
+    para = "açık fonksiyon topla(a: tam, b: tam) -> tam\n    döndür a + b\nson\n"
+    yer = {"textDocument": {"uri": BELGE}, "position": {"line": 1, "character": 10}}
+    iletiler = [
+        {"id": 1, "method": "initialize", "params": {}},
+        {"method": "textDocument/didOpen", "params": {"textDocument": {"uri": BELGE, "version": 1, "text": ana}}},
+        {"id": 2, "method": "textDocument/definition", "params": yer},
+        {"id": 3, "method": "textDocument/rename", "params": {**yer, "newName": "ekle"}},
+        {"id": 4, "method": "shutdown"},
+        {"method": "exit"},
+    ]
+    b = b""
+    for i in iletiler:
+        v = json.dumps({"jsonrpc": "2.0", **i}, ensure_ascii=False).encode()
+        b += b"Content-Length: %d\r\n\r\n" % len(v) + v
+    return {"oturum.txt": b, "sunucu/entobi.paket": b"", "sunucu/örnek/ana.ent": ana.encode(), "sunucu/ortak/para.ent": para.encode()}
+
+
+def oturum_kusuru(sonuc):
+    kod, cikti = sonuc
+    y = {m["id"]: m.get("result") for m in map(json.loads, re.findall(r"Content-Length: \d+\s+(\{.*?\})(?=Content-Length|\s*$)", cikti, re.S)) if "id" in m}
+    yol = lambda u: urllib.parse.unquote(u).lower()
+    para = "file:///w:/is/sunucu/ortak/para.ent"
+    try:
+        # Açık belge düzenleyicinin yazdığı adresle anılmalı; yoksa ikinci bir belge sanılır.
+        tamam = kod == 0 and yol(y[2]["uri"]) == para and {k if k == BELGE else yol(k): len(v) for k, v in y[3]["changes"].items()} == {BELGE: 1, para: 1}
+    except (KeyError, TypeError):
+        tamam = False
+    if not tamam:
+        print(f"=== dil sunucusu: çıkış {kod}\n{cikti[-3000:]}")
+    return int(not tamam)
+
+
 def main():
     desen = sys.argv[1] if len(sys.argv) > 1 else ""
     if desen == "--ağ":
@@ -127,13 +170,15 @@ def main():
     programlar = sorted(f for f in (os.path.relpath(x, KOK) for x in glob.glob(os.path.join(KOK, "testler/*.ent"))) if desen in f)
     izlenen = subprocess.run(["git", "ls-files", "-coz", "--exclude-standard", "testler"], capture_output=True, text=True, check=True, cwd=KOK).stdout.split("\0")
     dosyalar = {f: open(os.path.join(KOK, f), "rb").read() for f in izlenen if f}
+    if desen in "SUNUCU":
+        dosyalar |= oturum()
     # Dosya oluşturup silen program kendi boş klasöründe koşar; Linux'ta kapalı kutuda.
     if desen in DOSYA:
         programlar.append("dosya.ent")
         dosyalar["bos/dosya.ent"] = open(os.path.join(KOK, DOSYA), "rb").read()
     bas = time.time()
-    w = windowsta(programlar, dosyalar)
-    fark = 0
+    w = windowsta([*programlar, *(["SUNUCU"] if desen in "SUNUCU" else [])], dosyalar)
+    fark = 0 if desen not in "SUNUCU" else oturum_kusuru(w.get("SUNUCU", (None, "")))
     for p in programlar:
         k = [ENTOBI, p]
         if p == "dosya.ent":

@@ -175,7 +175,7 @@ impl Flow {
                 let x = self.expr(c, at);
                 self.maybe_loop(b, x)
             }
-            S::Loop(b) => {
+            S::Loop(b, _) => {
                 let save = self.brk.take();
                 self.depth += 1;
                 self.block(b, at);

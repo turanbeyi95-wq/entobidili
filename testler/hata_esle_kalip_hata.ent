@@ -1,0 +1,29 @@
+// Genel `Hata` eşlemesinde bozuk kalıp tek hata verir; iki tip birlikte ada bağlanamaz.
+yapı A uygula HataTürü
+    k: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "a"
+    son
+son
+yapı B uygula HataTürü
+    k: tam
+    fonksiyon mesaj(öz) -> metin
+        döndür "b"
+    son
+son
+fonksiyon f(h: Hata) -> tam
+    eşle h
+        5 => döndür 1
+    son
+    döndür 0
+son
+fonksiyon k(h: Hata) -> tam
+    eşle h
+        A(x), B(x) => döndür 1
+        yoksa => döndür 2
+    son
+son
+//! hata: T041
+//! hata: T045
+//! hata: T045
+//! hata sayısı: 3

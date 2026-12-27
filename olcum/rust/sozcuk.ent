@@ -1,0 +1,17 @@
+// Sözcük sayımı: metin bölme, harita.
+değişken parçalar: dizi<metin> = []
+değişken x = 42
+her _i 0..1000000 içinde
+    x = (x * 1103515245 + 12345) % 2147483648
+    parçalar.ekle("söz{x / 65536 % 50000}")
+son
+sabit yazı = parçalar.birleştir(" ")
+değişken h: harita<metin, tam> = [:]
+her s yazı.böl(" ") içinde
+    h[s] = (h.al(s) ?? 0) + 1
+son
+değişken enÇok = 0
+her _k, v h içinde
+    enÇok = enBüyük(enÇok, v)
+son
+yaz(h.uzunluk(), enÇok, yazı.uzunluk())

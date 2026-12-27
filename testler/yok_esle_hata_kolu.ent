@@ -1,0 +1,10 @@
+fonksiyon f(s: metin, z0: tam?) -> tam
+    değişken z = z0
+    eşle s.tam()
+        Tamam(n) => z = n
+        Hatalı(h) => z = h.mesaj().uzunluk()
+    son
+    döndür z + 1
+son
+yaz(f("4", yok), f("x", yok))
+//> 5 26

@@ -1,0 +1,44 @@
+// Fonksiyon alan yerleşik kullanıcı kodu çalıştırır; aynı koşulda sınamadan sonra koşan çağrı da bilgiyi unutturur (öneri 039).
+değişken g: tam? = 3
+fonksiyon sil(x: tam) -> mantık
+    g = yok
+    döndür doğru
+son
+fonksiyon süzerek() -> tam
+    eğer g != yok ise
+        yaz([1, 2].süz(sil))
+        döndür g + 1
+    son
+    döndür 0
+son
+fonksiyon koşulda() -> tam
+    eğer g != yok ve sil(1) ise
+        döndür g + 1
+    son
+    döndür 0
+son
+fonksiyon yerleşik() -> tam
+    eğer g != yok ise
+        yaz([1, 2].toplam(), "a".büyükHarf())
+        döndür g + 1
+    son
+    döndür 0
+son
+fonksiyon öğeler(d: dizi<tam?>) -> tam
+    değişken e = d
+    eğer e[0] != yok ve e[1] != yok ise
+        e[1] = yok
+        değişken n = e[0] + 1
+        e[1] = 4
+        e[0] = yok
+        n += e[1]
+        e[-1] = yok
+        döndür n + e[1]
+    son
+    döndür 0
+son
+yaz(süzerek(), koşulda(), yerleşik(), öğeler([1, 2]))
+//! hata: yok_geri_cagri_hata.ent:10:16
+//! hata: yok_geri_cagri_hata.ent:16:16
+//! hata: yok_geri_cagri_hata.ent:36:16
+//! hata sayısı: 3

@@ -1,0 +1,13 @@
+// Yinelenen denetimin silinmesi, sabit sırayla: aynı sırayı denetleyen ilk erişim kalmalı, ikincisi silinse de olur.
+fonksiyon ilkİkisi(değiştir a: dizi<tam>) -> tam
+    sabit x = a[0]
+    a[0] = x + 1
+    döndür a[0] * 10 + a[1]
+son
+
+değişken a = [4, 5]
+yaz(ilkİkisi(değiştir a), a)
+değişken b = [7]
+yaz(ilkİkisi(değiştir b))
+//> 55 [5, 5]
+//! hata: panik: dizi sınırı aşıldı: indeks 1, dizinin uzunluğu 1

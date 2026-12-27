@@ -264,6 +264,7 @@ impl Checker {
                 x.close();
                 x.write(u, "x");
             }
+            Ty::Money => x.line("y.yazPara(_paraYazı(x))"),
             Ty::Array(u, 0) if **u == Ty::Num(Num::U8) => x.line("y.yazBaytlar(x)"),
             Ty::Array(u, _) => {
                 x.line("y.diziAç(x.uzunluk())");
@@ -366,6 +367,10 @@ impl Checker {
                 x.line(&format!("yoksa => fırlat bilinmeyenDurum(durum, \"{}\")", names.join(", ")));
                 x.close();
             }
+            Ty::Money => {
+                x.line("sabit s = dene o.okuPara()");
+                x.line("döndür s.para() yakala _ => fırlat tutarDeğil(s)");
+            }
             _ => {
                 let (call, conv) = x.read(t);
                 x.line(&format!("sabit s = dene {call}"));
@@ -377,9 +382,10 @@ impl Checker {
     /// Kaydedilmesini engelleyen iç tip; kaydedilebiliyorsa `None`. Kısıtı olmayan tip parametreleri `open`a eklenir.
     pub(crate) fn save_blocker(&self, t: &Ty, open: &mut Vec<u32>, seen: &mut HashSet<Ty>) -> Option<Ty> {
         match t {
-            Ty::Int | Ty::Num(_) | Ty::Float | Ty::Bool | Ty::Str | Ty::Unknown => None,
+            Ty::Int | Ty::Num(_) | Ty::Money | Ty::Float | Ty::Bool | Ty::Str | Ty::Unknown => None,
             Ty::Array(..) if crate::dilim::is_slice(t) => Some(t.clone()),
             Ty::Array(x, _) | Ty::Optional(x) => self.save_blocker(x, open, seen),
+            Ty::Map(k, _) if **k == Ty::Money => Some(Ty::Money),
             Ty::Map(_, v) => self.save_blocker(v, open, seen),
             Ty::Struct(id) => {
                 let s = &self.structs[*id as usize];
@@ -522,6 +528,17 @@ impl Checker {
 
     /// Kaydedilemeyen tip için ne yapılacağı.
     pub(crate) fn save_hint(&self, b: &Ty, d: Diagnostic) -> Diagnostic {
+        if let Ty::Unit(u) = b {
+            let n = crate::birim::name(u);
+            return d
+                .note("yazılan sayının birimini okuyan bilemez")
+                .suggest(format!("birimi alanın adına yazıp sayıyı saklayın: x / 1<{n}>, okurken x * 1<{n}>"));
+        }
+        if *b == Ty::Money {
+            return d
+                .note("para değer olarak kaydedilir, harita anahtarı olarak kaydedilmez")
+                .suggest("anahtarı kuruş tutun: harita<tam, …>, k.kuruş()");
+        }
         let tn = self.tn(b);
         if let Some(d) = self.foreign_hint(b, &d) {
             return if matches!(b, Ty::Enum(_)) && tn == "json.Değer" {

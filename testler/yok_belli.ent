@@ -1,0 +1,32 @@
+// U024: sınanan şey zaten biliniyor. Atamadan gelen bilgi uyarı vermez: değeri sonradan değiştirecek biri sınamayı koyabilir.
+fonksiyon f(x: tam?) -> tam
+    eğer x == yok ise
+        döndür 0
+    son
+    eğer x != yok ise
+        döndür x
+    son
+    değişken y: tam? = 4
+    eğer y == yok ise
+        döndür 1
+    son
+    döndür y
+son
+// İki yolun ikisinde de sınanmış.
+fonksiyon g(k: mantık, x: tam?) -> tam
+    eğer k ise
+        eğer x == yok ise
+            döndür 1
+        son
+    yoksa eğer x == yok ise
+        döndür 2
+    son
+    eğer x != yok ise
+        döndür x
+    son
+    döndür 0
+son
+yaz(f(3), g(doğru, 5), g(yanlış, yok))
+//! uyarı: "satir":6,"sutun":10,"bitis_satir":6,"bitis_sutun":18,"duzey":"uyari","kod":"U024"
+//! uyarı: "satir":24,"sutun":10,"bitis_satir":24,"bitis_sutun":18,"duzey":"uyari","kod":"U024"
+//> 3 5 2

@@ -1,0 +1,74 @@
+// Öneri 036: kesin para. Beklenenler sinav/deney/para_bulanik.py'deki modelle aynı.
+sabit fiyat = 1249.90<TL>
+sabit ara = fiyat * 3
+sabit indirim = ara.çarp(0.15)
+sabit ödenecek = ara - indirim
+sabit matrah = ödenecek.böl(1.2)
+yaz(ara, indirim, ödenecek, matrah, ödenecek - matrah)
+yaz(matrah + (ödenecek - matrah) == ödenecek)
+
+// Bir kuruş yitmez.
+yaz(100<TL>.paylaştır(3), (-100<TL>).paylaştır(3))
+yaz(100<TL>.paylaştır([70, 0, 31]), 59.90<TL>.paylaştır([120<TL>, 80<TL>, 45.50<TL>]))
+yaz(0.05<TL>.paylaştır([1, 1, 1]), 0.02<TL>.paylaştır([1, 2, 1]))
+
+// Yarım kuruş sıfırdan uzağa; oran 15 basamakla okunur.
+yaz(0.15<TL>.çarp(0.3), (-0.15<TL>).çarp(0.3), 0.05<TL>.çarp(1 - 0.9), 0.01<TL>.böl(2), 0.01<TL>.böl(3))
+yaz(1<TL>.çarp(34.5512 * 20), 10<TL>.çarp(3), 10<TL>.böl(-3))
+
+yaz(-fiyat, fiyat / 2.5<TL>, 7<TL> % 0.75<TL>, 3 * 0.10<TL> == 0.30<TL>, fiyat > 0<TL>)
+yaz(fiyat.kuruş(), 124990 * 0.01<TL>, (-5<TL>).mutlak(), "{fiyat}".uzunluk())
+yaz((-1234567.05<TL>).yerelBiçim(), 0.05<TL>.yerelBiçim(), 999<TL>.yerelBiçim(), 1000<TL>.yerelBiçim())
+yaz((-9223372036854775807 - 1) * 0.01<TL>, 92233720368547758<TL>)
+
+yaz((9223372036854775807 * 0.01<TL>).paylaştır(1), (9223372036854775807 * 0.01<TL>).çarp(1.0))
+
+sabit boş: dizi<para> = []
+değişken sepet = [12.50<TL>, 3<TL>, -0.75<TL>]
+sepet[1] += 0.25<TL>
+sepet.sırala()
+yaz(sepet, sepet.toplam(), sepet.enBüyük(), sepet.enKüçük(), enKüçük(1<TL>, 2<TL>))
+yaz(sepet.toplam().böl(sepet.uzunluk()), sepet.bul(3.25<TL>), boş.toplam())
+sabit adet: harita<para, tam> = [5<TL>: 2, 0.10<TL>: 1]
+yaz(adet[5<TL>], adet)
+
+fonksiyon oku_(m: metin) -> metin
+    döndür "{m.para() yakala h => döndür h.mesaj()}"
+son
+her m ["1249.9", "-0.07 TL", "+5", " 3TL", "1.250", "2.505", "1,5", "1.249,90", "", "1.", ".5", "92233720368547758.08"] içinde
+    yaz(oku_(m))
+son
+
+fonksiyon enÇok<T: Sıralanabilir>(a: T, b: T) -> T
+    döndür eğer a > b ise a yoksa b son
+son
+sabit belki: para? = 4<TL>
+yaz(enÇok(2<TL>, 1.99<TL>), belki == 4<TL>, belki ?? 0<TL>, [yok, 1<TL>])
+//> 3749.70 TL 562.46 TL 3187.24 TL 2656.03 TL 531.21 TL
+//> doğru
+//> [33.34 TL, 33.33 TL, 33.33 TL] [-33.34 TL, -33.33 TL, -33.33 TL]
+//> [69.31 TL, 0.00 TL, 30.69 TL] [29.28 TL, 19.52 TL, 11.10 TL]
+//> [0.02 TL, 0.02 TL, 0.01 TL] [0.01 TL, 0.01 TL, 0.00 TL]
+//> 0.05 TL -0.05 TL 0.01 TL 0.01 TL 0.00 TL
+//> 691.02 TL 30.00 TL -3.33 TL
+//> -1249.90 TL 499.96 0.25 TL doğru doğru
+//> 124990 1249.90 TL 5.00 TL 10
+//> -1.234.567,05 TL 0,05 TL 999,00 TL 1.000,00 TL
+//> -92233720368547758.08 TL 92233720368547758.00 TL
+//> [92233720368547758.07 TL] 92233720368547758.07 TL
+//> [-0.75 TL, 3.25 TL, 12.50 TL] 15.00 TL 12.50 TL -0.75 TL 1.00 TL
+//> 5.00 TL 1 0.00 TL
+//> 2 [5.00 TL: 2, 0.10 TL: 1]
+//> 1249.90 TL
+//> -0.07 TL
+//> 5.00 TL
+//> 3.00 TL
+//> "1.250" en çok iki ondalık basamaklı sayıya çevrilemez
+//> "2.505" en çok iki ondalık basamaklı sayıya çevrilemez
+//> 1.50 TL
+//> "1.249,90" en çok iki ondalık basamaklı sayıya çevrilemez
+//> boş metin sayıya çevrilemez
+//> "1." en çok iki ondalık basamaklı sayıya çevrilemez
+//> ".5" en çok iki ondalık basamaklı sayıya çevrilemez
+//> "92233720368547758.08" sayı sınırını aşıyor
+//> 2.00 TL doğru 4.00 TL [yok, 1.00 TL]

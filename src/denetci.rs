@@ -17,6 +17,7 @@ use crate::kutuphane::imzalar::{self, Native};
 use crate::sozcuk::KEYWORDS;
 use crate::tip::*;
 use crate::yerlesim::LayFn;
+use crate::yok_bilgisi::{Exits, Facts, Key, Levels, Why, root_name};
 
 #[derive(Clone, Debug)]
 pub(crate) enum Item {
@@ -64,7 +65,7 @@ pub struct ModuleInfo {
     /// ya da program: geçiş döneminde bütün adları başka dosyalardan görünür (bölüm 5).
     pub library: bool,
     /// Modülün (ilk) kaynağı: başka modülden gelen kod denetlenirken şu anki kaynak buna çevrilir.
-    source: Option<u32>,
+    pub source: Option<u32>,
 }
 
 #[derive(Clone, Debug)]
@@ -86,6 +87,13 @@ pub(crate) struct Generic {
 }
 
 impl Generic {
+    pub(crate) fn span(&self) -> Span {
+        match &self.kind {
+            GKind::Fn(d) => d.span,
+            GKind::Struct(d) => d.span,
+            GKind::Enum(d) => d.span,
+        }
+    }
     pub(crate) fn type_params(&self) -> &[Name] {
         match &self.kind {
             GKind::Fn(d) => &d.type_params,
@@ -142,6 +150,7 @@ fn idents_in_expr(e: &Expr, out: &mut Vec<(String, Span)>) {
         ExprKind::Unary(_, x)
         | ExprKind::Paren(x)
         | ExprKind::TypeArgs(x, _)
+        | ExprKind::Quantity(x, _)
         | ExprKind::Try(x)
         | ExprKind::Move(x)
         | ExprKind::Field(x, _)
@@ -223,15 +232,11 @@ pub struct FnSig {
 
 #[derive(Clone, Debug)]
 pub(crate) struct LocalVar {
-    id: LocalId,
+    pub(crate) id: LocalId,
     pub(crate) ty: Ty,
     constant: bool,
     /// Dış fonksiyondan yakalanmış (kapanışta değiştirilemez).
     pub(crate) captured: bool,
-    /// `x != yok` sonrası daraltılmış görünüm: her kullanımda açılır (Unwrap).
-    narrowed: bool,
-    /// Küresel değişkenin 'eğer' kontrolü için alınmış kopyası.
-    snapshot: bool,
     /// Ödünç bağlama (`her değiştir x`, `değiştir m = yer`): ad bir yerin adıdır; her kullanımda o yer
     /// açılır. İkinci öğe `FnCtx::borrows` sırası.
     alias: Option<(Rc<E>, usize)>,
@@ -239,6 +244,8 @@ pub(crate) struct LocalVar {
     result_at: Option<ResultAt>,
     /// Görev tutamacı (`başlat`) ise sonucunun tipi, tanımlandığı döngü derinliği ve yeri (öneri 007).
     task: Option<(Ty, u32, Span)>,
+    /// Tanımdaki adın yeri; derleyicinin kendi adlarında boş.
+    at: Span,
 }
 
 /// `Sonuç` tutan bir değişkenin tanımı: (kaynak, adın başlangıcı). Genel gövde ve isimsiz fonksiyon birden
@@ -286,13 +293,28 @@ struct Borrow {
 
 #[derive(Clone)]
 pub(crate) struct FnCtx {
-    scopes: Vec<HashMap<String, LocalVar>>,
+    pub(crate) scopes: Vec<HashMap<String, LocalVar>>,
+    /// `yok` olmadığı bilinen yerler, `scopes` ile aynı derinlikte (`yok_bilgisi.rs`, öneri 039).
+    pub(crate) known: Levels,
+    /// Kapanışın yakaladığı kopyalar için aynısı; kopya değişmez.
+    pub(crate) capture_known: Facts,
+    /// Denetlenen `yer == yok` karşılaştırmaları: konum → yer.
+    pub(crate) nil_tests: HashMap<(u32, u32), Key>,
+    pub(crate) exits: Vec<Exits>,
+    /// Kopyasız değer kullanıldı: kapanışı görünmeyen bir yerde koşar (`Checker::ran`).
+    pub(crate) closes: bool,
+    /// Tek bir değerin hesaplandığı yer (varsayılan değer, sözleşme): buradan fonksiyondan çıkılamaz.
+    pub(crate) value_of: Option<&'static str>,
+    /// Unutulan yerler ve nerede unutuldukları; yalnız hata iletisi için.
+    pub(crate) lost: HashMap<Key, (Span, &'static str)>,
     /// Salt okunur yereller: kimlik → (tür, ad, ad konumu).
     ro: HashMap<LocalId, (Ro, String, Span)>,
     borrows: Vec<Borrow>,
+    /// `sağlar` satırları (öneri 008).
+    pub(crate) promises: crate::sozlesme::Promises,
     next_local: u32,
     ret: Ty,
-    loops: u32,
+    pub(crate) loops: u32,
     is_main: bool,
     /// Kapanış (isimsiz fonksiyon) mı? Yalnız kapanışlar dış yerelleri yakalar.
     is_lambda: bool,
@@ -329,8 +351,16 @@ impl FnCtx {
     fn new(ret: Ty, is_main: bool, is_lambda: bool) -> FnCtx {
         FnCtx {
             scopes: vec![HashMap::new()],
+            known: vec![Facts::new()],
+            capture_known: Facts::new(),
+            nil_tests: HashMap::new(),
+            closes: false,
+            value_of: None,
+            lost: HashMap::new(),
+            exits: Vec::new(),
             ro: HashMap::new(),
             borrows: Vec::new(),
+            promises: Default::default(),
             next_local: 0,
             searches: HashSet::new(),
             ret,
@@ -384,6 +414,8 @@ pub struct Checker {
     /// Çağrılan ad: bilinmiyorsa değişken değil fonksiyon önerilir.
     called: Span,
     pub warnings: Vec<Diagnostic>,
+    /// Kopyasız değer tutan yerel adların yeri (öneri 031): okunmasa da bloğun sonunda kapanır.
+    pub owner_lets: HashSet<u32>,
     pub structs: Vec<StructInfo>,
     pub enums: Vec<EnumInfo>,
     pub ifaces: Vec<IfaceInfo>,
@@ -401,6 +433,11 @@ pub struct Checker {
     pub acc_lambdas: HashSet<FuncId>,
     /// `başlat` yerleri (öneri 007).
     pub task_starts: Vec<crate::gorev_denetimi::TaskStart>,
+    /// Sözleşmeli fonksiyonlar (öneri 008); `test_mode`: `sağlar` da denetlenir (`entobi sına`).
+    pub contracts: Vec<crate::sozlesme::Contract>,
+    pub test_mode: bool,
+    /// Denetlenen modülün sözleşmeleri denenecek (`entobi sına`nın verilen dosyası).
+    pub trying: bool,
     /// Sıradaki isimsiz fonksiyon `indirge`'nin geri çağrısı: ilk parametresi `değiştir` olabilir.
     acc_lambda_ok: bool,
     /// Sıradaki ifade bir dilim adı olabilir (indis, yöntem, döngü ya da `dilim<T>` argümanı); her ifade girişinde söner.
@@ -428,13 +465,19 @@ pub struct Checker {
     /// Kaynak (dosya ya da kabuk girdisi) → modül. Şu anki modül şu anki kaynaktan bulunur;
     /// başka modülün kodu (genel örnek, varsayılan değer) denetlenirken kaynak da o modülünkidir.
     src_module: HashMap<u32, ModuleId>,
-    ctx: Vec<FnCtx>,
+    pub(crate) ctx: Vec<FnCtx>,
     pub(crate) source: u32,
+    /// Dil sunucusu için tutulan notlar (notlar.rs); olağan derlemede boş.
+    pub notes: Option<Box<crate::notlar::Notes>>,
     /// Etkileşimli kabukta: son ifadenin değerini yazdır, yeniden tanıma izin ver.
     pub repl: bool,
     /// Fonksiyon gövdelerinde geçen adlar: en dış düzeyde bu adlarla tanımlanan
     /// değişkenler küresel olur, diğerleri ana programın yazmaçlarında kalır.
     fn_names: HashSet<String>,
+    /// Fonksiyonların yazabildiği en dış düzey adlar.
+    fn_writes: HashSet<String>,
+    /// Fonksiyonların yazmadığı küreseller.
+    pub(crate) steady: HashSet<GlobalId>,
     /// Denetlenen dosya `kullan` ile yüklenen bir modül mü? Öyleyse en dış düzey
     /// değişkenlerin hepsi küreseldir: başka dosyalar onları okuyabilir.
     module: bool,
@@ -518,7 +561,8 @@ impl TypeNames for Checker {
 }
 
 pub(crate) const BUILTIN_TYPES: &[&str] = &[
-    "tam", "tam8", "tam16", "tam32", "bayt", "doğal16", "doğal32", "doğal64", "ondalık", "mantık", "metin", "yok", "dizi", "harita", "Hata",
+    "tam", "tam8", "tam16", "tam32", "bayt", "doğal16", "doğal32", "doğal64", "ondalık", "para", "mantık", "metin", "yok", "dizi",
+    "harita", "Hata",
 ];
 
 impl Checker {
@@ -527,6 +571,7 @@ impl Checker {
             errors: Vec::new(),
             called: Span::default(),
             warnings: Vec::new(),
+            owner_lets: HashSet::new(),
             structs: Vec::new(),
             enums: Vec::new(),
             ifaces: Vec::new(),
@@ -538,6 +583,9 @@ impl Checker {
             sigs: Vec::new(),
             acc_lambdas: HashSet::new(),
             task_starts: Vec::new(),
+            contracts: Vec::new(),
+            trying: false,
+            test_mode: false,
             acc_lambda_ok: false,
             slice_ok: false,
             moved: HashSet::new(),
@@ -552,9 +600,12 @@ impl Checker {
             modules: Vec::new(),
             src_module: HashMap::new(),
             ctx: Vec::new(),
+            notes: None,
             source: 0,
             repl: false,
             fn_names: HashSet::new(),
+            fn_writes: HashSet::new(),
+            steady: HashSet::new(),
             module: false,
             generics: Vec::new(),
             bounds_ready: true,
@@ -639,6 +690,9 @@ impl Checker {
     pub(crate) fn cx(&mut self) -> &mut FnCtx {
         self.ctx.last_mut().expect("bağlam yok")
     }
+    pub(crate) fn here(&self) -> &FnCtx {
+        self.ctx.last().expect("bağlam yok")
+    }
 
     // =====================================================================
     // Modüller (belgeler/oneriler/002-moduller.md)
@@ -653,6 +707,7 @@ impl Checker {
 
     /// `kullan` satırını kaydeder: erişim adı → modül.
     pub fn add_import(&mut self, mid: ModuleId, alias: &Name, target: ModuleId, stmt_span: Span) {
+        self.mark(&alias.text, alias.span, crate::notlar::To::Module(target));
         let m = &mut self.modules[mid as usize];
         if let Some(old) = m.imports.get(&alias.text) {
             let d = if old.module == target {
@@ -681,11 +736,11 @@ impl Checker {
     }
 
     /// Şu anki modülün kendi ad tablosu.
-    fn own_items(&self) -> &HashMap<String, Item> {
+    pub(crate) fn own_items(&self) -> &HashMap<String, Item> {
         &self.modules[self.cur() as usize].items
     }
 
-    fn own_items_mut(&mut self) -> &mut HashMap<String, Item> {
+    pub(crate) fn own_items_mut(&mut self) -> &mut HashMap<String, Item> {
         let c = self.cur() as usize;
         &mut self.modules[c].items
     }
@@ -734,11 +789,14 @@ impl Checker {
         let c = self.cur() as usize;
         let r = self.modules[c].imports.get_mut(n)?;
         r.used = true;
-        Some(r.module)
+        let m = r.module;
+        self.mark(n, e.span, crate::notlar::To::Module(m));
+        Some(m)
     }
 
     /// Nitelikli ad `m.ad`: `m` modülünün açık tanımı. Durum adları burada aranmaz (tipiyle yazılır).
     fn member(&mut self, m: ModuleId, name: &Name) -> Option<Item> {
+        self.probe_module(m, name.span);
         let mi = &self.modules[m as usize];
         let mname = mi.name.clone();
         let short = self.alias_for(m).unwrap_or_else(|| mi.short.clone());
@@ -769,6 +827,7 @@ impl Checker {
                     );
                     return None;
                 }
+                self.mark_item(m, &name.text, name.span, &it);
                 Some(it)
             }
             None => {
@@ -795,9 +854,11 @@ impl Checker {
                 if self.lookup_local(n).is_some() {
                     return None;
                 }
-                self.find(n).filter(|i| {
+                let it = self.find(n).filter(|i| {
                     matches!(i, Item::Struct(_) | Item::Enum(_) | Item::Iface(_) | Item::GenericStruct(_) | Item::GenericEnum(_))
-                })
+                })?;
+                self.mark_name(n, e.span, &it);
+                Some(it)
             }
             ExprKind::Field(obj, tname) => {
                 let m = self.module_alias(obj)?;
@@ -820,7 +881,7 @@ impl Checker {
     }
 
     /// Yöntem bu dosyadan çağrılabilir mi? Arayüzü karşılayan yöntem açık arayüzle birlikte açıktır.
-    fn method_visible(&self, oty: &Ty, mname: &str, s: &FnSig) -> bool {
+    pub(crate) fn method_visible(&self, oty: &Ty, mname: &str, s: &FnSig) -> bool {
         if !self.member_hidden(s.module, s.public) {
             return true;
         }
@@ -897,6 +958,9 @@ impl Checker {
             );
             return None;
         };
+        let head = n.text.len() - rest.len() - 1;
+        let at = Span { start: n.span.start, end: n.span.start + head as u32 };
+        self.mark(&n.text[..head], at, crate::notlar::To::Module(m));
         let name = Name { text: rest, span: n.span };
         let it = self.member(m, &name)?;
         if matches!(it, Item::Struct(_) | Item::Enum(_) | Item::Iface(_) | Item::GenericStruct(_) | Item::GenericEnum(_)) {
@@ -983,11 +1047,14 @@ impl Checker {
         }
         self.module = module;
         self.collect_public(prog);
+        self.note_program(prog, source, mid);
         let (sig_start, struct_start) = (self.sigs.len(), self.structs.len());
         self.fn_names.clear();
         for s in prog {
             names_in_fns(s, false, &mut self.fn_names);
         }
+        // Yazılan adlar `=ad` diye işaretlidir (`fv_write`).
+        self.fn_writes = self.fn_names.iter().filter_map(|n| n.strip_prefix('=')).map(String::from).collect();
         let gen_start = self.generics.len();
         self.bounds_ready = false;
         // 1) Tip adları
@@ -1149,18 +1216,20 @@ impl Checker {
         }
         for (id, d) in &enum_ids {
             let mut variants = Vec::new();
-            for (i, v) in d.variants.iter().enumerate() {
+            for v in &d.variants {
+                // Yinelenen durum atlanır: sıra, listedeki yeridir.
+                let tag = variants.len() as u32;
                 if variants.iter().any(|x: &VariantInfo| x.name == v.name.text) {
                     self.err(Diagnostic::error("A002", format!("'{}' durumu iki kez tanımlanmış", v.name.text), v.name.span));
                     continue;
                 }
                 let fields = v.fields.iter().map(|p| (p.name.text.clone(), self.resolve_type(&p.ty))).collect();
                 variants.push(VariantInfo { name: v.name.text.clone(), fields, wraps: v.wraps });
-                self.variant_names.entry(v.name.text.clone()).or_default().push((*id, i as u32));
+                self.variant_names.entry(v.name.text.clone()).or_default().push((*id, tag));
                 // Niteliksiz kullanım (Daire(2.0)) için ad, dosyada çakışma yoksa. Giriş modülünün aynı
                 // adlı durumu ayrı tablodadır; bu ad onu kapsam kuralıyla gölgeler (öneri 002, 4.3).
                 if !self.own_items().contains_key(&v.name.text) {
-                    self.own_items_mut().insert(v.name.text.clone(), Item::Variant(*id, i as u32));
+                    self.own_items_mut().insert(v.name.text.clone(), Item::Variant(*id, tag));
                 }
             }
             self.enums[*id as usize].variants = variants;
@@ -1301,6 +1370,9 @@ impl Checker {
         });
         // 6) Fonksiyon gövdeleri (genel örnekler bu sırada kuyruğa eklenebilir)
         self.check_templates(gen_start);
+        if self.trying {
+            self.sample_generics(gen_start);
+        }
         self.queue.extend(pending);
         while let Some(p) = self.queue.pop_front() {
             self.run_pending(p);
@@ -1857,7 +1929,7 @@ impl Checker {
     /// Argümanlardan tip çıkarımı. Dar sayı varsa yazılı sayılar sona kalır, sığdıkları tipi değiştirmez: `f(a, 5)` → `bayt`.
     fn infer_args(&self, tps: &[Name], items: &[(&TypeExpr, &E)], b: &mut [Option<Ty>]) {
         for (p, e) in items.iter().filter(|(_, e)| self.untyped_int(e).is_none()) {
-            self.infer_bind(tps, p, &e.ty, b);
+            self.infer_bind(tps, p, self.declared_ty(e), b);
         }
         for (p, e) in items {
             let Some(n) = self.untyped_int(e) else { continue };
@@ -1871,21 +1943,30 @@ impl Checker {
 
     /// `[a, 5]`: yazılı sayı yanındaki dar tipe sığıyorsa tipi belirlemez (öneri 009, 4.5).
     fn join_items(&self, es: &[E]) -> Ty {
+        self.join_typed(es, |x| &x.ty)
+    }
+
+    /// `join_items`, ama atamayla bilinen yer (`değişken a: tam? = 3`) yazılmış tipiyle katılır: `[a]` bir `dizi<tam?>`dır.
+    fn join_declared(&self, es: &[E]) -> Ty {
+        self.join_typed(es, |x| self.declared_ty(x))
+    }
+
+    fn join_typed<'e>(&self, es: &'e [E], ty: impl Fn(&'e E) -> &'e Ty) -> Ty {
         if es.iter().any(|x| matches!(x.ty, Ty::Num(_))) {
-            let t = join_types(es.iter().filter(|x| self.untyped_int(x).is_none()).map(|x| &x.ty));
+            let t = join_types(es.iter().filter(|x| self.untyped_int(x).is_none()).map(&ty));
             if let Some((lo, hi)) = int_range(&t)
                 && es.iter().filter_map(|x| self.untyped_int(x)).all(|n| lo <= n && n <= hi)
             {
                 return t;
             }
         }
-        join_types(es.iter().map(|x| &x.ty))
+        join_types(es.iter().map(ty))
     }
 
     /// Kalıp tipi `pat` ile gerçek tip `actual` karşılaştırılarak tip parametreleri bağlanır.
     fn infer_bind(&self, tps: &[Name], pat: &TypeExpr, actual: &Ty, b: &mut [Option<Ty>]) {
         match pat {
-            TypeExpr::Bits(..) | TypeExpr::Len(..) | TypeExpr::Big(..) => {}
+            TypeExpr::Unit(..) | TypeExpr::Bits(..) | TypeExpr::Len(..) | TypeExpr::Big(..) => {}
             TypeExpr::Named(n) => {
                 let Some(i) = tps.iter().position(|t| t.text == n.text) else { return };
                 if matches!(actual, Ty::Unknown | Ty::Never | Ty::Nil) || contains_unknown(actual) {
@@ -1894,6 +1975,8 @@ impl Checker {
                 match &b[i] {
                     None => b[i] = Some(actual.clone()),
                     Some(Ty::Int) if *actual == Ty::Float => b[i] = Some(Ty::Float),
+                    // `f("x", y)`, `y: metin?`: ortak tip `metin?`.
+                    Some(t) if matches!(actual, Ty::Optional(x) if **x == *t) => b[i] = Some(actual.clone()),
                     Some(t) if t.is_integer() && actual.is_integer() => b[i] = crate::dar_sayi::join_int(t, actual).or(b[i].take()),
                     _ => {}
                 }
@@ -2051,7 +2134,7 @@ impl Checker {
     /// Tip parametresi adları: yinelenemez, yerleşik tip adı olamaz (`f<tam>` yerleşik tipi gölgelerdi).
     fn check_type_params(&mut self, tps: &[Name]) {
         for (i, t) in tps.iter().enumerate() {
-            if matches!(t.text.as_str(), "tam" | "ondalık" | "mantık" | "metin" | "yok" | "dizi" | "harita") {
+            if matches!(t.text.as_str(), "tam" | "ondalık" | "para" | "mantık" | "metin" | "yok" | "dizi" | "harita") {
                 self.err(
                     Diagnostic::error("T080", format!("'{}' yerleşik bir tip adı; tip parametresi olamaz", t.text), t.span)
                         .suggest("tip parametresine T, U gibi bir ad verin: fonksiyon f<T>(x: T) -> T"),
@@ -2111,7 +2194,13 @@ impl Checker {
     /// `f<T>(…)`, `modül.Yapı<T>(…)`: tipleri yazılmış çağrı (öneri 022). `sp`: bütün çağrı, `asp`: `f<T>`.
     fn typed_call(&mut self, callee: &Expr, asp: Span, ts: &[TypeExpr], args: &[Arg], sp: Span) -> E {
         let (name, item) = match &callee.kind {
-            ExprKind::Ident(n) if self.lookup_local(n).is_none() => (n.as_str(), self.find(n)),
+            ExprKind::Ident(n) if self.lookup_local(n).is_none() => {
+                let it = self.find(n);
+                if let Some(it) = &it {
+                    self.mark_name(n, callee.span, it);
+                }
+                (n.as_str(), it)
+            }
             ExprKind::Field(o, m) => match self.module_alias(o) {
                 Some(id) => match self.member(id, m) {
                     Some(it) => (m.text.as_str(), Some(it)),
@@ -2200,6 +2289,7 @@ impl Checker {
                 None => return Self::mk(EK::Nil, Ty::Unknown, sp),
             },
         };
+        self.mark_args(fid, args);
         let sig = self.sigs[fid as usize].clone();
         let mut out = Vec::new();
         let mut places = Vec::new();
@@ -2405,6 +2495,7 @@ impl Checker {
     }
 
     fn declare_fn_sig(&mut self, d: &FnDecl, self_ty: Option<&Ty>) -> FuncId {
+        self.note_params(self.sigs.len() as FuncId, d);
         let mut params = Vec::new();
         let mut names = Vec::new();
         if let Some(st) = self_ty {
@@ -2950,9 +3041,9 @@ impl Checker {
         let okl = self.new_local();
         self.push_scope();
         let res_name = format!("\u{0}yakala{tmp}");
-        let res = self.declare_local_named(&res_name, ok.clone(), false);
+        let res = self.declare_local_named(&res_name, Span::default(), ok.clone(), false);
         let err_name = c.var.as_ref().map_or_else(|| format!("\u{0}hata{tmp}"), |n| n.text.clone());
-        let errl = self.declare_local_named(&err_name, h.clone(), true);
+        let errl = self.declare_local_named(&err_name, c.var.as_ref().map_or(Span::default(), |n| n.span), h.clone(), true);
         let to_stmt = |b: &ArmBody| -> Block {
             match b {
                 // `yakala _ => yok`: bilerek yok sayma, kol boştur.
@@ -2975,6 +3066,7 @@ impl Checker {
                 c.arms.iter().map(|a| MatchArm { patterns: a.patterns.clone(), body: to_stmt(&a.body), span: a.span }).collect();
             let default = c.default.as_ref().map(|b| to_stmt(b));
             let subject = Expr { kind: ExprKind::Ident(err_name.clone()), span: c.subject.span };
+            self.note_made(subject.span);
             let prev = std::mem::replace(&mut self.cx().catch_arms, true);
             self.match_stmt(&subject, &arms, default.as_ref(), sp, &mut handler);
             self.cx().catch_arms = prev;
@@ -3012,18 +3104,12 @@ impl Checker {
     /// görüldükten sonra belli olur; kollardaki yazmalar o zaman dönüştürülür.
     fn choice(&mut self, s: &Stmt, sp: Span, expect: Option<&Ty>) -> E {
         let res = self.new_local();
-        let before = self.narrow_snapshot();
         self.push_scope();
         self.cx().gives.push((res, expect.cloned()));
         let mut out = vec![S::Let(res, Self::mk(EK::Nil, Ty::Unknown, sp))];
         self.stmt(s, &mut out);
         self.cx().gives.pop();
         self.pop_scope();
-        // Bu ifade hiç çalışmamış olabilir (`a ve …`): kazandığı daraltma dışarı çıkmaz, bozduğu çıkar.
-        let lost: Vec<LocalId> = before.iter().map(|(_, _, v)| v.id).filter(|id| !self.id_narrowed(*id)).collect();
-        self.narrow_restore(&before);
-        lost.into_iter().for_each(|id| self.invalidate_narrowing(id));
-
         let mut slots = Vec::new();
         gives_mut(&mut out[1..], res, &mut slots);
         if slots.is_empty() {
@@ -3040,7 +3126,7 @@ impl Checker {
         let int = |t: &Ty| t.is_integer() || matches!(t, Ty::Optional(u) if u.is_integer());
         let fits = |x: &E, t: &Ty| self.assignable(&x.ty, t) || x.ty.is_integer() && int(t);
         let want = expect.filter(|t| !contains_unknown(t) && items.iter().any(|x| fits(x, t)));
-        let ty = want.cloned().unwrap_or_else(|| self.join_items(&items));
+        let ty = want.cloned().unwrap_or_else(|| self.join_declared(&items));
         let first = items[0].span;
         for (slot, x) in slots.into_iter().zip(items) {
             let at = x.span;
@@ -3080,6 +3166,7 @@ impl Checker {
         };
         let place = if kind == "yapısı" { "yapıya" } else { "çeşide" };
         for (mname, mty) in &iface.methods {
+            self.note_conforms(&owner, &Ty::Iface(iid), mname);
             match methods.iter().find(|(n, _)| n == mname) {
                 None => {
                     let sig = self.tn(&Ty::Func(mty.clone()));
@@ -3193,7 +3280,12 @@ impl Checker {
             }
             let inout = sig.inout.get(i).copied().unwrap_or(false);
             if inout || self.moved.contains(&(fid, i as u32)) {
-                self.declare_local_named(name, ty, false);
+                let at = if name == "öz" {
+                    d.self_span
+                } else {
+                    d.params.iter().find(|p| p.name.text == *name).map_or(Span::default(), |p| p.name.span)
+                };
+                self.declare_local_named(name, at, ty, false);
             } else if i == 0 && name == "öz" && self_ty.is_some() {
                 self.declare_local_ro(&Name { text: name.clone(), span: d.self_span }, ty, Ro::SelfParam);
             } else {
@@ -3202,7 +3294,11 @@ impl Checker {
             }
         }
         let mut body = Vec::new();
-        self.block_in_scope(&d.body, &mut body, false);
+        let rest = self.enter_contract(fid, d, &ok_ty, &mut body);
+        self.block_in_scope(rest, &mut body, false);
+        if ok_ty == Ty::Nil && !returns(&body) {
+            self.keep_promises(Self::mk(EK::Nil, Ty::Nil, d.span), d.span, &mut body);
+        }
         self.implicit_ok_return(&sig.ret, &ok_ty, &mut body);
         if ok_ty != Ty::Nil && !matches!(ok_ty, Ty::Unknown) && !returns(&body) {
             let r = self.tn(&ok_ty);
@@ -3261,11 +3357,14 @@ impl Checker {
         if n.text.contains('.') {
             return self.qualified_type_item(n);
         }
-        self.find(&n.text)
+        let it = self.find(&n.text)?;
+        self.mark_name(&n.text, n.span, &it);
+        Some(it)
     }
 
     /// `uygula` listesindeki arayüz adı.
     pub(crate) fn iface_item(&mut self, n: &Name) -> Option<Item> {
+        self.probe_iface(n);
         self.type_name_item(n)
     }
 
@@ -3290,10 +3389,12 @@ impl Checker {
     pub(crate) fn resolve_type(&mut self, t: &TypeExpr) -> Ty {
         let param = std::mem::take(&mut self.param_ty);
         match t {
+            TypeExpr::Named(n) if self.probe_type(n) => Ty::Unknown,
             TypeExpr::Named(n) => match n.text.as_str() {
                 "tam" => Ty::Int,
                 n if Num::parse(n).is_some() => Ty::Num(Num::parse(n).unwrap()),
                 "ondalık" => Ty::Float,
+                "para" => Ty::Money,
                 "mantık" => Ty::Bool,
                 "metin" => Ty::Str,
                 "yok" => Ty::Nil,
@@ -3307,7 +3408,9 @@ impl Checker {
                 }
                 "dilim" if self.type_name_item(n).is_none() => self.slice_type_here(n.span, 0),
                 name if self.type_env.iter().any(|(k, _)| k == name) => {
-                    self.type_env.iter().rev().find(|(k, _)| k == name).map(|x| x.1.clone()).unwrap()
+                    let t = self.type_env.iter().rev().find(|(k, _)| k == name).map(|x| x.1.clone()).unwrap();
+                    self.mark_param(n, &t);
+                    t
                 }
                 name => match self.type_name_item(n) {
                     Some(Item::GenericStruct(_)) | Some(Item::GenericEnum(_)) => {
@@ -3346,6 +3449,7 @@ impl Checker {
                     }
                 },
             },
+            TypeExpr::Generic(n, ..) if self.probe_type(n) => Ty::Unknown,
             TypeExpr::Generic(n, args, span) if n.text != "dizi" && n.text != "harita" && self.generic_type_named(&n.text) => {
                 let item = self.type_name_item(n);
                 let targs: Vec<Ty> = args.iter().map(|a| self.resolve_type(a)).collect();
@@ -3359,6 +3463,10 @@ impl Checker {
                 }
             }
             TypeExpr::Generic(n, args, span) => match (n.text.as_str(), args.len()) {
+                ("ondalık", 1) if matches!(args[0], TypeExpr::Unit(_)) => {
+                    let TypeExpr::Unit(u) = &args[0] else { unreachable!() };
+                    self.unit_type(u)
+                }
                 ("dizi", 1) => Ty::array(self.resolve_type(&args[0])),
                 ("dizi", 2) => self.fixed_type(&args[0], &args[1]),
                 ("dilim", k) => {
@@ -3417,7 +3525,7 @@ impl Checker {
                 self.resolve_type(x);
                 Ty::Unknown
             }
-            TypeExpr::Bits(..) => Ty::Unknown, // ayrıştırıcı yalnız `bitler` alanında üretir
+            TypeExpr::Unit(..) | TypeExpr::Bits(..) => Ty::Unknown, // ayrıştırıcı yalnız `bitler` alanında üretir
         }
     }
 
@@ -3443,8 +3551,63 @@ impl Checker {
         }
     }
 
+    fn lossy_literal(&mut self, n: i64, sp: Span) {
+        self.err(
+            Diagnostic::error("T131", format!("{n} ondalıkta aynen yok"), sp)
+                .label(format!("en yakın ondalık {}", crate::kutuphane::uygulama::fstr(n as f64)))
+                .note("ondalık, 2^53'ten (9007199254740992) büyük tam sayıların hepsini tutamaz")
+                .suggest("değer değişmesin istiyorsanız tipi 'tam' yapın; en yakını yeterliyse sonuna '.0' yazın"),
+        );
+    }
+
+    /// Tam sayının en yakın ondalığı (hesap işleneni ya da hep sığan dar tip).
+    fn widen(e: E) -> E {
+        let sp = e.span;
+        let kind = match e.kind {
+            EK::Int(n) => EK::Float(n as f64),
+            _ if e.ty == Ty::Float => return e,
+            _ => EK::IntToFloat(Box::new(e)),
+        };
+        E { kind, ty: Ty::Float, span: sp }
+    }
+
+    /// `tam` ile `ondalık` karşılaştırması: gerçek değerlerle (öneri 025). Tam taraf ondalığa aynen sığıyorsa düz ondalık karşılaştırma.
+    fn compare_mixed(&mut self, op: BinOp, l: E, r: E, sp: Span) -> E {
+        use IrBin::*;
+        let (int, flip) = if l.ty == Ty::Float { (&r, true) } else { (&l, false) };
+        let exact = if let EK::Int(n) = int.kind { exact_float(n) } else { int.ty != Ty::Int };
+        let bin = |k: IrBin, l: E, r: E, t: Ty| Self::mk(EK::Bin(k, Box::new(l), Box::new(r)), t, sp);
+        if exact {
+            let k = match op {
+                BinOp::Eq => EqFloat,
+                BinOp::Ne => NeFloat,
+                BinOp::Lt => LtFloat,
+                BinOp::Le => LeFloat,
+                BinOp::Gt => GtFloat,
+                _ => GeFloat,
+            };
+            return bin(k, Self::widen(l), Self::widen(r), Ty::Bool);
+        }
+        let n = |n: i64| Self::mk(EK::Int(n), Ty::Int, sp);
+        let c = bin(if flip { CmpFI } else { CmpIF }, l, r, Ty::Int);
+        // Sıra -1, 0, 1; `SayıDeğil`de 2: `!=` dışında hepsi yanlış olmalı.
+        match op {
+            BinOp::Eq => bin(EqInt, c, n(0), Ty::Bool),
+            BinOp::Ne => bin(NeInt, c, n(0), Ty::Bool),
+            BinOp::Lt => bin(LtInt, c, n(0), Ty::Bool),
+            BinOp::Le => bin(LeInt, c, n(0), Ty::Bool),
+            BinOp::Gt => bin(EqInt, c, n(1), Ty::Bool),
+            _ => bin(EqInt, bin(BitAnd, c, n(2), Ty::Int), n(0), Ty::Bool),
+        }
+    }
+
     /// Değeri hedef tipe uydurur ya da hata verir.
     pub(crate) fn coerce(&mut self, e: E, to: &Ty, span: Span) -> E {
+        // `yok` olmadığı bilinen yer `T?` olarak isteniyor: açıp yeniden sarmadan verilir.
+        let e = match e {
+            E { kind: EK::Unwrap(x), .. } if matches!(to, Ty::Optional(_)) && x.ty == *to => return *x,
+            e => e,
+        };
         if e.ty == *to || to.is_unknown() || e.ty.is_unknown() || e.ty == Ty::Never {
             return e;
         }
@@ -3479,6 +3642,10 @@ impl Checker {
                 (Ty::Array(x, 0), Ty::Array(y, n)) if *n > 0 && x == y => {
                     d.note("boyu tipte yazılı diziye yalnız aynı boylu dizi ya da öğeleri yazılmış dizi konur")
                 }
+                (Ty::Money, _) | (_, Ty::Money) if *to != Ty::Str && !matches!(e.ty, Ty::Optional(_) | Ty::Nil) => {
+                    self.money_advice(&e.ty, to, d)
+                }
+                (Ty::Unit(_), _) | (_, Ty::Unit(_)) => self.unit_advice(&e.ty, to, d),
                 (Ty::Str, Ty::Int) => d.suggest("metni tam sayıya çevirmek için .tam() kullanın"),
                 (Ty::Str, Ty::Float) => d.suggest("metni ondalık sayıya çevirmek için .ondalık() kullanın"),
                 (Ty::Num(Num::U64), Ty::Float) => d.note("büyük 'doğal64' ondalığa tam sığmaz").suggest("açıkça çevirin: .ondalık()"),
@@ -3492,9 +3659,11 @@ impl Checker {
                     .note("değer 'yok' olabilir")
                     .suggest("varsayılan vermek için '?? \"\"' kullanın ya da önce 'eğer x != yok ise' ile kontrol edin"),
                 (_, Ty::Str) => d.suggest("değeri metne çevirmek için .metin() kullanın ya da \"{x}\" yazın"),
-                (Ty::Optional(inner), t) if **inner == *t => d
-                    .note("değer 'yok' olabilir")
-                    .suggest("varsayılan vermek için '?? değer' kullanın ya da önce 'eğer x != yok ise' ile kontrol edin"),
+                (Ty::Optional(inner), t) if **inner == *t => self.forgotten(
+                    &e,
+                    d.note("değer 'yok' olabilir")
+                        .suggest("varsayılan vermek için '?? değer' kullanın ya da önce 'eğer x != yok ise' ile kontrol edin"),
+                ),
                 (Ty::Struct(s), Ty::Iface(i)) => {
                     let (sn, iname) = (self.structs[*s as usize].name.clone(), self.ifaces[*i as usize].name.clone());
                     d.suggest(format!("yapı tanımına ekleyin: yapı {sn} uygula {iname}"))
@@ -3513,11 +3682,17 @@ impl Checker {
                 if !self.unifying {
                     self.warn_int_division(&e);
                 }
-                if let EK::Int(n) = e.kind {
-                    return E { kind: EK::Float(n as f64), ty: Ty::Float, span: e.span };
+                if let EK::Int(n) = e.kind
+                    && !exact_float(n)
+                {
+                    self.lossy_literal(n, e.span);
                 }
-                let sp = e.span;
-                E { kind: EK::IntToFloat(Box::new(e)), ty: Ty::Float, span: sp }
+                // `tam`ın değeri aynen sığmalı; dar tipler hep sığar.
+                if e.ty == Ty::Int && !matches!(e.kind, EK::Int(_)) {
+                    let sp = e.span;
+                    return E { kind: EK::Fit(Box::new(e)), ty: Ty::Float, span: sp };
+                }
+                Self::widen(e)
             }
             (Ty::Nil, Ty::Optional(_)) => E { ty: to.clone(), ..e },
             (_, Ty::Optional(inner)) => {
@@ -3576,7 +3751,7 @@ impl Checker {
     /// kesir genişlemeden önce atılır (7 / 2 → 3.0). Anlam değişmez; uyarı, öneri ve bir tarafa
     /// `.ondalık()` ekleyen makine düzeltmesi (U012; zincirde ilk bölmeye, işlenende başka tam bölme varsa
     /// düzeltme yok). Taban isteyen `(x / y).ondalık()` yazar.
-    fn warn_int_division(&mut self, e: &E) {
+    pub(crate) fn warn_int_division(&mut self, e: &E) {
         // Ondalığa giden tam işlem zincirinin içindeki bölme de (`t / n * 100`, `t / n + 1`): kesir orada atılır.
         // `%` içine inilmez: bölmeyi ondalığa çevirmek kalanın anlamını değiştirirdi.
         match &e.kind {
@@ -3679,19 +3854,23 @@ impl Checker {
         );
     }
 
-    fn declare_local_named(&mut self, name: &str, ty: Ty, constant: bool) -> LocalId {
+    fn declare_local_named(&mut self, name: &str, at: Span, ty: Ty, constant: bool) -> LocalId {
         let id = self.new_local();
+        self.mark_local(name, at, at);
+        self.note_type(name, at, &ty);
         self.cx().names.insert(id, name.to_string());
-        self.cx().scopes.last_mut().unwrap().insert(
-            name.to_string(),
-            LocalVar { id, ty, constant, captured: false, narrowed: false, snapshot: false, alias: None, result_at: None, task: None },
-        );
+        self.cx()
+            .scopes
+            .last_mut()
+            .unwrap()
+            .insert(name.to_string(), LocalVar { id, ty, constant, captured: false, alias: None, result_at: None, task: None, at });
         id
     }
 
     /// Salt okunur yerel (öneri 005): sabit, döngü değişkeni, eşle bağlaması, okunur parametre.
     fn declare_local_ro(&mut self, name: &Name, ty: Ty, ro: Ro) -> LocalId {
-        let id = self.declare_local_named(&name.text, ty, !matches!(ro, Ro::Param | Ro::LambdaParam | Ro::AccParam | Ro::SelfParam));
+        let id =
+            self.declare_local_named(&name.text, name.span, ty, !matches!(ro, Ro::Param | Ro::LambdaParam | Ro::AccParam | Ro::SelfParam));
         self.cx().ro.insert(id, (ro, name.text.clone(), name.span));
         id
     }
@@ -3715,6 +3894,10 @@ impl Checker {
     /// argümanı ya da `değiştir öz` yöntemin alıcısı. Yer olmayan değere yazmak serbesttir (geçicidir),
     /// ama `değiştir` bir yer ister.
     fn require_mutable(&mut self, e: &E, sp: Span, how: Mut) {
+        if !matches!(how, Mut::Write) {
+            self.still_there(e);
+            self.changed(e);
+        }
         let Some((root, _)) = place_path(e) else {
             match how {
                 // Hatalı ifadenin kendi tanısı var; eski başvuru anlamında yazma paylaşılan nesneye ulaşır.
@@ -3862,16 +4045,17 @@ impl Checker {
         let parents: Vec<usize> = self.cx().borrows.iter().enumerate().filter(|(_, b)| from(b)).map(|x| x.0).collect();
         self.cx().borrows.push(Borrow { name: name.text.clone(), path, uses, parents, writes: HashSet::new(), scope });
         let id = self.new_local();
+        self.mark_local(&name.text, name.span, name.span);
+        self.note_type(&name.text, name.span, &place.ty);
         let v = LocalVar {
             id,
             ty: place.ty.clone(),
             constant: false,
             captured: false,
-            narrowed: false,
-            snapshot: false,
             alias: Some((Rc::new(place), bi)),
             result_at: None,
             task: None,
+            at: name.span,
         };
         self.cx().scopes.last_mut().unwrap().insert(name.text.clone(), v);
     }
@@ -3949,6 +4133,8 @@ impl Checker {
     /// Bir `değiştir` argümanı, `değiştir öz` alıcısı ya da değiştiren yerleşiğin alıcısı: aynı çağrıdaki iki
     /// değiştirilen yer örtüşemez (T102).
     fn check_inout_overlap(&mut self, places: &[(&E, Span)]) {
+        // Sonraki argümanlar da hesaplandı: verilen yer hâlâ orada mı?
+        places.iter().for_each(|(e, _)| self.still_there(e));
         for (i, (a, asp)) in places.iter().enumerate() {
             let Some(pa) = place_path(a) else { continue };
             for (b, bsp) in &places[i + 1..] {
@@ -3980,14 +4166,44 @@ impl Checker {
             && (e.ty == Ty::Nil || place_path(r).is_some())
         {
             self.require_mutable(r, r.span, Mut::Write);
+            self.still_there(r);
+            self.changed(r);
         }
     }
 
-    fn push_scope(&mut self) {
-        self.cx().scopes.push(HashMap::new());
+    pub(crate) fn scope_depth(&self) -> usize {
+        self.ctx.last().unwrap().scopes.len()
     }
-    fn pop_scope(&mut self) {
+    /// `depth`ten içerideki kapsamları kaldırır (`show_scopes` geri koyar).
+    pub(crate) fn hide_scopes(&mut self, depth: usize) -> Hidden {
+        // Orada yazılan koşul her `döndür`de aynı biçimde denetlenir: o ana özgü bilgi kullanılmaz.
+        let known = std::mem::replace(&mut self.cx().known, vec![Facts::new(); depth]);
+        Hidden(self.cx().scopes.split_off(depth), known)
+    }
+    pub(crate) fn show_scopes(&mut self, h: Hidden) {
+        self.cx().scopes.extend(h.0);
+        self.cx().known = h.1;
+    }
+    /// Bu bağlamdaki yerelin değeri.
+    pub(crate) fn param_value(&mut self, name: &str, sp: Span) -> Option<E> {
+        let v = self.lookup_local(name)?;
+        Some(self.local_expr(&v, sp))
+    }
+    pub(crate) fn declare_fixed(&mut self, name: &str, ty: Ty) -> LocalId {
+        self.declare_local_named(name, Span::default(), ty, true)
+    }
+    /// Yöntemin ait olduğu tipin adı.
+    pub(crate) fn method_owner(&self, f: FuncId) -> Option<&str> {
+        let s = self.structs.iter().map(|x| (&x.name, &x.methods));
+        s.chain(self.enums.iter().map(|x| (&x.name, &x.methods))).find(|(_, ms)| ms.iter().any(|m| m.1 == f)).map(|x| x.0.as_str())
+    }
+    pub(crate) fn push_scope(&mut self) {
+        self.cx().scopes.push(HashMap::new());
+        self.cx().known.push(Facts::new());
+    }
+    pub(crate) fn pop_scope(&mut self) {
         self.cx().scopes.pop();
+        self.cx().known.pop();
     }
 
     /// Main'in en dış kapsamında mıyız? (Orada tanımlananlar küreseldir.)
@@ -4025,10 +4241,9 @@ impl Checker {
         let c = &mut self.ctx[level];
         let id = c.next_local;
         c.next_local += 1;
-        // Daraltılmış görünüm yakalanırsa dış değer olduğu gibi (sarılı) kopyalanır.
-        let outer_ty = if outer.narrowed { Ty::optional(outer.ty.clone()) } else { outer.ty.clone() };
-        c.capture_exprs.push(alias_capture.unwrap_or(E { kind: EK::Local(outer.id), ty: outer_ty, span: Span::default() }));
+        c.capture_exprs.push(alias_capture.unwrap_or(E { kind: EK::Local(outer.id), ty: outer.ty.clone(), span: Span::default() }));
         c.capture_locals.push(id);
+        self.capture_facts(level, outer.id, id);
         if let Some(n) = self.ctx[level - 1].lits.get(&outer.id).copied() {
             self.ctx[level].lits.insert(id, n);
         }
@@ -4038,53 +4253,14 @@ impl Checker {
             ty: outer.ty.clone(),
             constant: true,
             captured: true,
-            narrowed: outer.narrowed,
-            snapshot: false,
             alias: None,
             result_at: outer.result_at,
             task: outer.task.clone(),
+            at: outer.at,
         };
         c.capture_names.insert(name.to_string(), v.clone());
         c.ro.insert(id, (Ro::Capture, name.to_string(), Span::default()));
         Some(v)
-    }
-
-    /// Etkin fonksiyonda daraltılmış (değiştirilebilir) yerel kayıtları: (kapsam sırası, ad, kayıt).
-    fn narrow_snapshot(&self) -> Vec<(usize, String, LocalVar)> {
-        let mut v = Vec::new();
-        for (i, sc) in self.ctx.last().unwrap().scopes.iter().enumerate() {
-            for (n, lv) in sc {
-                if lv.narrowed && !lv.captured && !lv.snapshot {
-                    v.push((i, n.clone(), lv.clone()));
-                }
-            }
-        }
-        v
-    }
-
-    /// Bir dalda bozulan daraltmaları geri koyar (kapsam yığını aynı derinlikte olmalı).
-    fn narrow_restore(&mut self, snap: &[(usize, String, LocalVar)]) {
-        for (i, n, lv) in snap {
-            self.cx().scopes[*i].insert(n.clone(), lv.clone());
-        }
-    }
-
-    /// `id` kimlikli yerel herhangi bir kapsamda hâlâ daraltılmış mı?
-    fn id_narrowed(&self, id: LocalId) -> bool {
-        self.ctx.last().unwrap().scopes.iter().any(|sc| sc.values().any(|lv| lv.id == id && lv.narrowed))
-    }
-
-    /// Daraltmayı tüm kapsamlarda kaldırır: değişken yeniden `T?` olur.
-    fn invalidate_narrowing(&mut self, id: LocalId) {
-        for sc in self.cx().scopes.iter_mut() {
-            for lv in sc.values_mut() {
-                if lv.id == id && lv.narrowed {
-                    lv.narrowed = false;
-                    lv.ty = Ty::optional(lv.ty.clone());
-                    lv.constant = false;
-                }
-            }
-        }
     }
 
     pub(crate) fn local_lit(&self, id: LocalId) -> Option<i64> {
@@ -4108,6 +4284,35 @@ impl Checker {
         v.extend(self.modules[self.cur() as usize].imports.keys().cloned());
         v.extend(imzalar::GLOBAL_NAMES.iter().map(|s| s.to_string()));
         v.extend(KEYWORDS.iter().map(|(k, _)| k.to_string()));
+        v
+    }
+
+    /// Görünen yereller, içten dışa: ad, tip, sabit mi, tanımın yeri.
+    pub(crate) fn visible_locals(&self) -> Vec<(String, Ty, bool, Span)> {
+        let mut out = Vec::new();
+        for c in self.ctx.iter().rev() {
+            for s in c.scopes.iter().rev() {
+                let mut v: Vec<_> = s.iter().map(|(n, l)| (n.clone(), l.ty.clone(), l.constant, l.at)).collect();
+                v.sort_by(|a, b| a.0.cmp(&b.0));
+                out.extend(v);
+            }
+            if !c.is_lambda {
+                break;
+            }
+        }
+        out
+    }
+    pub(crate) fn module_items(&self, m: ModuleId) -> impl Iterator<Item = (&String, &Item)> {
+        self.modules[m as usize].items.iter()
+    }
+    pub(crate) fn is_public(&self, m: ModuleId, name: &str) -> bool {
+        let m = &self.modules[m as usize];
+        !m.library || m.public.contains(name)
+    }
+    /// Bu dosyanın modül erişim adları.
+    pub(crate) fn aliases(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.modules[self.cur() as usize].imports.keys().cloned().collect();
+        v.sort();
         v
     }
 
@@ -4149,7 +4354,12 @@ impl Checker {
             return;
         }
         let called = self.called == span;
-        if let Some(h) = crate::yabanci::hint(name).or_else(|| crate::yabanci::call_hint(name).filter(|_| called)) {
+        if called && matches!(name, "ister" | "sağlar" | "önce") {
+            d = d.suggest(match name {
+                "önce" => "'önce(x)' yalnız 'sağlar' satırında yazılır: sağlar d.uzunluk() == önce(d.uzunluk())".to_string(),
+                _ => format!("sözleşme ayraçsız, fonksiyonun ilk satırlarında yazılır: {name} n > 0"),
+            });
+        } else if let Some(h) = crate::yabanci::hint(name).or_else(|| crate::yabanci::call_hint(name).filter(|_| called)) {
             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}"));
             if called && h == crate::yabanci::PRINT && !matches!(name, "printf" | "console") {
                 d = d.fix(span, "yaz");
@@ -4177,7 +4387,7 @@ impl Checker {
     // Deyimler
     // =====================================================================
 
-    fn block_in_scope(&mut self, b: &Block, out: &mut Vec<S>, new_scope: bool) {
+    pub(crate) fn block_in_scope(&mut self, b: &[Stmt], out: &mut Vec<S>, new_scope: bool) {
         if new_scope {
             self.push_scope();
         }
@@ -4191,58 +4401,8 @@ impl Checker {
         }
     }
 
-    fn block(&mut self, b: &Block) -> Vec<S> {
-        let mut out = Vec::new();
-        self.block_in_scope(b, &mut out, true);
-        out
-    }
-
-    /// Döngü deyimi. Gövde, döngü öncesinde daraltılmış bir değişkene 'yok' olabilen değer
-    /// atıyorsa ikinci turda daraltma geçersizdir (geri dönüş kenarı). O zaman döngü bu
-    /// değişkenler baştan `T?` sayılarak yeniden denetlenir; küme her turda küçüldüğü için biter.
-    fn loop_stmt(&mut self, s: &Stmt, out: &mut Vec<S>) {
-        let mut watch: Vec<LocalId> = self.narrow_snapshot().into_iter().map(|(_, _, v)| v.id).collect();
-        loop {
-            let (ne, nw) = (self.errors.len(), self.warnings.len());
-            let mut tmp = Vec::new();
-            self.loop_once(s, &mut tmp);
-            let lost: Vec<LocalId> = watch.iter().copied().filter(|id| !self.id_narrowed(*id)).collect();
-            if lost.is_empty() {
-                out.extend(tmp);
-                return;
-            }
-            watch.retain(|id| !lost.contains(id));
-            self.errors.truncate(ne);
-            self.warnings.truncate(nw);
-        }
-    }
-
-    fn loop_once(&mut self, s: &Stmt, out: &mut Vec<S>) {
+    pub(crate) fn for_once(&mut self, s: &Stmt, out: &mut Vec<S>) {
         match s {
-            Stmt::While { cond, body, .. } => {
-                let c = self.expr(cond, Some(&Ty::Bool));
-                let c = self.coerce(c, &Ty::Bool, cond.span);
-                // Koşul her turda yeniden sınandığı için gövdede daraltma geçerlidir
-                // (gövdede 'yok' olabilen değer atanırsa o noktadan sonra geçersizleşir).
-                let (then_n, _) = self.narrowing(cond);
-                self.push_scope();
-                for (n, v) in then_n {
-                    if !v.snapshot {
-                        self.cx().scopes.last_mut().unwrap().insert(n, v);
-                    }
-                }
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
-                self.pop_scope();
-                out.push(S::While(c, b));
-            }
-            Stmt::Loop { body, .. } => {
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
-                out.push(S::Loop(b));
-            }
             Stmt::For { index, var, iter, body, inout: true, .. } => self.for_inout(index.as_ref(), var, iter, body, out),
             Stmt::For { index, var, iter, body, .. } => self.for_stmt(index.as_ref(), var, iter, body, out),
             _ => unreachable!("döngü deyimi bekleniyordu"),
@@ -4348,7 +4508,7 @@ impl Checker {
             self.err(Diagnostic::error("A002", format!("'{}' bu blokta zaten tanımlı", name.text), name.span));
         }
         self.alias_shadow(name);
-        if constant { self.declare_local_ro(name, ty, Ro::Const) } else { self.declare_local_named(&name.text, ty, false) }
+        if constant { self.declare_local_ro(name, ty, Ro::Const) } else { self.declare_local_named(&name.text, name.span, ty, false) }
     }
 
     /// Bloktan çıkışta yapılacak iş: görev beklenir. `loops`: en az bu döngü derinliğinde tanımlananlar.
@@ -4437,7 +4597,7 @@ impl Checker {
         out.push(S::Return(v));
     }
 
-    fn stmt(&mut self, s: &Stmt, out: &mut Vec<S>) {
+    pub(crate) fn stmt(&mut self, s: &Stmt, out: &mut Vec<S>) {
         self.stmt_inner(s, out);
         if matches!(s, Stmt::Return(..) | Stmt::Throw(..)) && matches!(out.last(), Some(S::Return(_))) {
             self.close_tasks_before_return(out);
@@ -4457,6 +4617,8 @@ impl Checker {
                     return;
                 }
                 let bit = crate::bitler::is_bit_read(&e);
+                // Ad, yazılmış tipiyle bağlanır (`T?`); o an dolu olduğu bilgisi yanında gelir ve ada yazılınca güncellenir.
+                let (e, why) = self.unviewed(e);
                 let Some(place) = self.borrow_place(e, out) else {
                     if bit {
                         self.no_bit_borrow(init.span);
@@ -4465,7 +4627,11 @@ impl Checker {
                     self.require_mutable(&Self::mk(EK::Nil, Ty::Unknown, init.span), init.span, Mut::Inout);
                     return;
                 };
-                self.require_mutable(&place, init.span, Mut::Inout);
+                if let Some(why) = why {
+                    self.assume(&place, why);
+                }
+                // Bağlamak yazma değildir: bilinenler ada yazılınca unutulur.
+                self.require_mutable(&place, init.span, Mut::Write);
                 self.alias_shadow(name);
                 let depth = self.cx().scopes.len();
                 let start = out.len();
@@ -4494,9 +4660,15 @@ impl Checker {
                     Err(e) => e,
                 };
                 let known = if *constant && want.is_none() { self.const_of(&e) } else { None };
+                let given = e.ty.clone();
                 let e = match &want {
                     Some(w) => self.coerce(e, w, init.span),
-                    None => e,
+                    // `değişken a: tam? = 3`ten sonra `değişken b = a`: tipi `a`nınki gibi `tam?`dır, o an dolu olduğu da bilinir.
+                    None => match self.unviewed(e) {
+                        (raw, Some(Why::Write)) => raw,
+                        (raw, Some(Why::Test)) => self.view(raw),
+                        (e, None) => e,
+                    },
                 };
                 let vty = match &want {
                     Some(w) => w.clone(),
@@ -4528,7 +4700,7 @@ impl Checker {
                     let id = if *constant {
                         self.declare_local_ro(name, vty, Ro::Const)
                     } else {
-                        self.declare_local_named(&name.text, vty, false)
+                        self.declare_local_named(&name.text, name.span, vty, false)
                     };
                     if let Some(v) = self.cx().scopes.last_mut().unwrap().get_mut(&name.text) {
                         v.result_at = result_at;
@@ -4539,7 +4711,9 @@ impl Checker {
                     if self.is_search(&e) {
                         self.cx().searches.insert(id);
                     }
+                    let place = E { kind: EK::Local(id), ty: self.local_ty(id), span: name.span };
                     out.push(S::Let(id, e));
+                    self.wrote(&place, &given);
                 } else if as_global {
                     if BUILTIN_TYPES.contains(&name.text.as_str()) {
                         self.declare_item(name, Item::Global(0));
@@ -4553,6 +4727,14 @@ impl Checker {
                     {
                         self.result_globals.insert(gid, at);
                     }
+                    // Fonksiyonların yazmadığı ad yerel gibidir: çağrı onu değiştiremez.
+                    let shared =
+                        self.repl || self.modules[self.cur() as usize].public.contains(&name.text) || self.fn_writes.contains(&name.text);
+                    if *constant || !shared {
+                        self.steady.insert(gid);
+                    }
+                    let place = E { kind: EK::Global(gid), ty: vty.clone(), span: name.span };
+                    self.note_type(&name.text, name.span, &vty);
                     self.globals.push(GlobalInfo { name: name.text.clone(), ty: vty, constant: *constant });
                     if let Some(n) = known {
                         self.global_lits.insert(gid, n);
@@ -4562,6 +4744,7 @@ impl Checker {
                     }
                     if self.declare_item(name, Item::Global(gid)) {
                         out.push(S::SetGlobal(gid, e));
+                        self.wrote(&place, &given);
                     }
                 } else {
                     if self.ctx.last().unwrap().scopes.last().unwrap().contains_key(&name.text) {
@@ -4575,7 +4758,7 @@ impl Checker {
                     let id = if *constant {
                         self.declare_local_ro(name, vty, Ro::Const)
                     } else {
-                        self.declare_local_named(&name.text, vty, false)
+                        self.declare_local_named(&name.text, name.span, vty, false)
                     };
                     if let Some(v) = self.cx().scopes.last_mut().unwrap().get_mut(&name.text) {
                         v.result_at = result_at;
@@ -4586,7 +4769,9 @@ impl Checker {
                     if self.is_search(&e) {
                         self.cx().searches.insert(id);
                     }
+                    let place = E { kind: EK::Local(id), ty: self.local_ty(id), span: name.span };
                     out.push(S::Let(id, e));
+                    self.wrote(&place, &given);
                 }
             }
             Stmt::Assign { target, op, value, span } => self.assign(target, *op, value, *span, out),
@@ -4613,6 +4798,30 @@ impl Checker {
                 let e = if let ExprKind::Unsafe(_, x) = &e.kind { x } else { e };
                 let call = |x: &Expr| matches!(x.kind, ExprKind::Call(..));
                 let is_call = call(e) || matches!(&e.kind, ExprKind::Try(x) if call(x));
+                if let EK::Native(id, args) = &ex.kind
+                    && let Some(n) = Native::ALL.get(*id as usize)
+                    && crate::kutuphane::imzalar::only_value(*n)
+                {
+                    let name = n.name();
+                    let mut d = Diagnostic::warning("U016", format!("'{name}' yeni değer verir, sonucu kullanılmıyor"), e.span).note(
+                        if matches!(n, Native::DiziDonustur | Native::DiziSuz) {
+                            "diziyi değiştirmez; her öğeyle bir iş yapılacaksa 'her x dizi içinde' döngüsü yazılır"
+                        } else {
+                            "yazıldığı değeri değiştirmez; bu satırın etkisi yok"
+                        },
+                    );
+                    if let ExprKind::Call(f, _) = &e.kind
+                        && let ExprKind::Field(x, _) = &f.kind
+                        && let ExprKind::Ident(v) = &x.kind
+                        && args.first().is_some_and(|a| a.ty == ex.ty)
+                    {
+                        let list = if args.len() == 1 { "" } else { "..." };
+                        d = d.suggest(format!("değişken güncellenecekse: {v} = {v}.{name}({list})"));
+                    } else {
+                        d = d.suggest("sonucu bir değişkene verin ya da yaz(...) ile yazdırın");
+                    }
+                    self.warnings.push(d);
+                }
                 if !is_call && !no_value && !crate::aygit::is_register(&ex) {
                     self.warnings.push(
                         Diagnostic::warning("U001", "ifadenin değeri kullanılmıyor", e.span)
@@ -4623,90 +4832,34 @@ impl Checker {
             }
             Stmt::If { branches, otherwise, .. } => {
                 let mut brs = Vec::new();
-                let mut else_narrow: Vec<(String, LocalVar)> = Vec::new();
-                let mut paths: Vec<Vec<(String, LocalVar)>> = Vec::new();
-                // `eğer g != yok ise` (g küresel): kontrol ve kullanım aynı kopya üzerinden.
+                let mut ends = Vec::new();
                 self.push_scope();
-                for (cond, _) in branches {
-                    self.snapshot_globals(cond, out);
-                }
-                // Dallar birbirinden bağımsız denetlenir: bir dalda 'yok' atanması kardeş dalın
-                // daraltmasını bozmaz. Her daldan sonra eğer öncesindeki daraltmalar geri konur;
-                // dalda bozulanlar, o dal fonksiyondan çıkmıyorsa 'eğer'den sonra da bozuk sayılır.
-                let before = self.narrow_snapshot();
-                let mut lost: Vec<LocalId> = Vec::new();
-                let branch_end = |this: &mut Self, b: &[S], lost: &mut Vec<LocalId>| {
-                    if !leaves_fn(b) {
-                        lost.extend(before.iter().map(|(_, _, v)| v.id).filter(|id| !this.id_narrowed(*id)));
-                    }
-                    this.narrow_restore(&before);
-                };
                 for (cond, body) in branches {
-                    // Önceki dalların "değilse" daraltmaları bu dalın koşulunda ve gövdesinde geçerli:
-                    //   eğer x == yok ise ... yoksa eğer x > 0 ise   (burada x: T)
-                    self.push_scope();
-                    for (n, v) in &else_narrow {
-                        self.cx().scopes.last_mut().unwrap().insert(n.clone(), v.clone());
-                    }
+                    // Önceki koşulların tutmadığı bilinir: eğer x == yok ise … yoksa eğer x > 0 ise (burada x: T).
                     let c = self.expr(cond, Some(&Ty::Bool));
                     let c = self.coerce(c, &Ty::Bool, cond.span);
-                    let (then_n, else_n) = self.narrowing(cond);
-                    for (n, v) in &then_n {
-                        self.cx().scopes.last_mut().unwrap().insert(n.clone(), v.clone());
-                    }
-                    let mut b = Vec::new();
-                    self.block_in_scope(body, &mut b, false);
-                    // Bu dal normal biterse sonrasında geçerli daraltmalar: dal sonunda hâlâ
-                    // daraltılmış olanlar (gövdede 'yok' atananlar düşer).
-                    let still: Vec<(String, LocalVar)> =
-                        else_narrow.iter().chain(then_n.iter()).filter(|(_, v)| self.id_narrowed(v.id)).cloned().collect();
-                    self.pop_scope();
-                    if !diverges(&b) {
-                        paths.push(still);
-                    }
-                    branch_end(self, &b, &mut lost);
+                    let (yes, no) = self.narrowing(cond);
+                    let tested = self.levels();
+                    let (b, end) = self.branch(yes, body);
+                    ends.extend(end);
+                    self.set_levels(tested);
+                    self.learn_all(no);
                     brs.push((c, b));
-                    else_narrow.extend(else_n);
                 }
-                let els = otherwise.as_ref().map(|b| {
-                    self.push_scope();
-                    for (n, v) in &else_narrow {
-                        self.cx().scopes.last_mut().unwrap().insert(n.clone(), v.clone());
+                let els = match otherwise {
+                    Some(b) => {
+                        let (b, end) = self.branch(Vec::new(), b);
+                        ends.extend(end);
+                        Some(b)
                     }
-                    let mut o = Vec::new();
-                    self.block_in_scope(b, &mut o, false);
-                    let still: Vec<(String, LocalVar)> = else_narrow.iter().filter(|(_, v)| self.id_narrowed(v.id)).cloned().collect();
-                    self.pop_scope();
-                    (o, still)
-                });
-                if let Some((o, _)) = &els {
-                    branch_end(self, o, &mut lost);
-                }
-                // Örtük ya da açık 'yoksa' yolu
-                match &els {
-                    None => paths.push(else_narrow.clone()),
-                    Some((o, still)) if !diverges(o) => paths.push(still.clone()),
-                    _ => {}
-                }
-                let els = els.map(|(o, _)| o);
-                for id in lost {
-                    self.invalidate_narrowing(id);
-                }
+                    None => {
+                        ends.push(self.facts());
+                        None
+                    }
+                };
                 self.pop_scope();
+                self.join(ends);
                 out.push(S::If(brs, els));
-                // Erken çıkışla daraltma: normal biten her yolda daraltılmış olan yerel
-                // değişkenler 'eğer'den sonra da daraltılmış kalır:
-                //   eğer x == yok ise döndür son   →   sonrasında x: T
-                if let Some((first, rest)) = paths.split_first() {
-                    for (n, v) in first {
-                        if v.snapshot {
-                            continue;
-                        }
-                        if rest.iter().all(|p| p.iter().any(|(m, w)| m == n && w.id == v.id)) {
-                            self.cx().scopes.last_mut().unwrap().insert(n.clone(), v.clone());
-                        }
-                    }
-                }
             }
             Stmt::While { .. } | Stmt::Loop { .. } | Stmt::For { .. } => self.loop_stmt(s, out),
             Stmt::Give(x) => {
@@ -4719,9 +4872,18 @@ impl Checker {
                     let w = if matches!(s, Stmt::Break(_)) { "dur" } else { "devam" };
                     self.err(Diagnostic::error("T020", format!("'{w}' yalnızca döngü içinde kullanılabilir"), *sp));
                 }
+                self.note_exit(matches!(s, Stmt::Break(_)));
                 let loops = self.cx().loops;
                 out.extend(self.open_tasks(loops));
                 out.push(if matches!(s, Stmt::Break(_)) { S::Break } else { S::Continue });
+            }
+            Stmt::Return(_, sp) | Stmt::Throw(_, sp) if self.here().value_of.is_some() => {
+                let (at, w) = (self.here().value_of.unwrap(), if matches!(s, Stmt::Return(..)) { "döndür" } else { "fırlat" });
+                self.err(
+                    Diagnostic::error("S041", format!("{at} içinde '{w}' yazılmaz"), *sp)
+                        .note("orada yalnız bir değer hesaplanır; fonksiyondan çıkılamaz")
+                        .suggest("çıkış yerine bir değer yazın: x ?? 0"),
+                );
             }
             Stmt::Return(v, sp) => {
                 if self.ctx.last().unwrap().is_main {
@@ -4780,6 +4942,7 @@ impl Checker {
                             self.move_here(e)
                         }
                     };
+                    let val = self.keep_promises(val, *sp, out);
                     let r = self.result_value(&ret, 0, val, *sp);
                     out.push(S::Return(Some(r)));
                     return;
@@ -4792,6 +4955,7 @@ impl Checker {
                                 Diagnostic::error("T022", format!("'döndür' bir '{r}' değeri vermeli"), *sp).suggest("örnek: döndür sonuç"),
                             );
                         }
+                        self.keep_promises(Self::mk(EK::Nil, Ty::Nil, *sp), *sp, out);
                         out.push(S::Return(None));
                     }
                     Some(v) => {
@@ -4806,16 +4970,19 @@ impl Checker {
                                         .suggest(format!("fonksiyon imzasına dönüş tipi ekleyin: ... -> {got}")),
                                 );
                             }
+                            let e = self.keep_promises(e, *sp, out);
                             out.push(S::Return(Some(e)));
                         } else {
                             let e = self.expr(v, Some(&ret));
                             let e = self.coerce(e, &ret, v.span);
                             let e = self.move_here(e);
+                            let e = self.keep_promises(e, *sp, out);
                             out.push(S::Return(Some(e)));
                         }
                     }
                 }
             }
+            Stmt::Contract { ensures, span, .. } => self.misplaced_contract(*ensures, *span),
             Stmt::Fn(d) => {
                 // İç fonksiyon: kapanış olarak yerel sabite bağlanır.
                 let lambda = Expr { kind: ExprKind::Lambda(Box::new(d.clone())), span: d.span };
@@ -4824,7 +4991,7 @@ impl Checker {
                     // check_program bunları zaten ele aldı; buraya yalnız iç bloklardan gelinir.
                     return;
                 }
-                let id = self.declare_local_named(&d.name.text, e.ty.clone(), true);
+                let id = self.declare_local_named(&d.name.text, d.name.span, e.ty.clone(), true);
                 out.push(S::Let(id, e));
             }
             Stmt::Struct(d) => self.not_top(d.span, "yapı"),
@@ -4908,86 +5075,16 @@ impl Checker {
         }
     }
 
-    /// Koşuldaki `g != yok` / `g == yok` (g küresel, T? tipinde) için kopya alır.
-    fn snapshot_globals(&mut self, cond: &Expr, out: &mut Vec<S>) {
-        match &cond.kind {
-            ExprKind::Binary(BinOp::Ne | BinOp::Eq, l, r) => {
-                let name = match (&l.kind, &r.kind) {
-                    (ExprKind::Ident(n), ExprKind::Nil) | (ExprKind::Nil, ExprKind::Ident(n)) => n,
-                    _ => return,
-                };
-                if self.lookup_local(name).is_some() {
-                    return;
-                }
-                if let Some(Item::Global(g)) = self.find(name) {
-                    let ty = self.globals[g as usize].ty.clone();
-                    if matches!(ty, Ty::Optional(_)) {
-                        let id = self.new_local();
-                        out.push(S::Let(id, E { kind: EK::Global(g), ty: ty.clone(), span: cond.span }));
-                        let v = LocalVar {
-                            id,
-                            ty,
-                            constant: true,
-                            captured: false,
-                            narrowed: false,
-                            snapshot: true,
-                            alias: None,
-                            result_at: None,
-                            task: None,
-                        };
-                        self.cx().scopes.last_mut().unwrap().insert(name.clone(), v);
-                    }
-                }
-            }
-            ExprKind::Binary(BinOp::And | BinOp::Or, l, r) => {
-                self.snapshot_globals(l, out);
-                self.snapshot_globals(r, out);
-            }
-            ExprKind::Paren(e) | ExprKind::Unary(UnOp::Not, e) => self.snapshot_globals(e, out),
-            _ => {}
-        }
-    }
-
-    /// `x != yok` → (dal içinde x: T, değilse dalında —), `x == boş` → tersi.
-    fn narrowing(&mut self, cond: &Expr) -> (Vec<(String, LocalVar)>, Vec<(String, LocalVar)>) {
-        let mut then_n = Vec::new();
-        let mut else_n = Vec::new();
-        match &cond.kind {
-            ExprKind::Binary(op @ (BinOp::Ne | BinOp::Eq), l, r) => {
-                let name = match (&l.kind, &r.kind) {
-                    (ExprKind::Ident(n), ExprKind::Nil) | (ExprKind::Nil, ExprKind::Ident(n)) => Some(n.clone()),
-                    _ => None,
-                };
-                if let Some(n) = name {
-                    if let Some(v) = self.lookup_local(&n) {
-                        if let Ty::Optional(inner) = &v.ty {
-                            let nv = LocalVar { ty: (**inner).clone(), constant: true, narrowed: true, ..v };
-                            if *op == BinOp::Ne {
-                                then_n.push((n, nv));
-                            } else {
-                                else_n.push((n, nv));
-                            }
-                        }
-                    }
-                }
-            }
-            ExprKind::Binary(BinOp::And, l, r) => {
-                let (a, _) = self.narrowing(l);
-                let (b, _) = self.narrowing(r);
-                then_n.extend(a);
-                then_n.extend(b);
-            }
-            ExprKind::Binary(BinOp::Or, l, r) => {
-                // 'a veya b' yanlışsa ikisi de yanlıştır.
-                let (_, a) = self.narrowing(l);
-                let (_, b) = self.narrowing(r);
-                else_n.extend(a);
-                else_n.extend(b);
-            }
-            ExprKind::Paren(e) => return self.narrowing(e),
-            _ => {}
-        }
-        (then_n, else_n)
+    /// Yere yazılacak değer ve dönüştürülmeden önceki tipi. `read`: yerin okunuşu (`yok` olmadığı biliniyorsa `T`).
+    fn assigned(&mut self, place: &E, read: E, op: Option<BinOp>, value: &Expr, span: Span) -> (E, Ty) {
+        let Some(op) = op else {
+            let e = self.expr(value, Some(&place.ty));
+            let given = e.ty.clone();
+            return (self.coerce(e, &place.ty, value.span), given);
+        };
+        let ty = read.ty.clone();
+        let e = self.compound(op, read, value, &ty, span);
+        (self.coerce(e, &place.ty, span), ty)
     }
 
     fn assign(&mut self, target: &Expr, op: Option<BinOp>, value: &Expr, span: Span, out: &mut Vec<S>) {
@@ -4995,15 +5092,10 @@ impl Checker {
             ExprKind::Ident(name) if self.lookup_local(name).is_some_and(|v| v.alias.is_some()) => {
                 // Ödünç adına atama yere yazar: `x = v` → `d[i] = v`.
                 let v = self.lookup_local(name).unwrap();
-                let place = self.local_expr(&v, target.span);
-                let ty = place.ty.clone();
-                let rhs = match op {
-                    None => {
-                        let e = self.expr(value, Some(&ty));
-                        self.coerce(e, &ty, value.span)
-                    }
-                    Some(op) => self.compound(op, place.clone(), value, &ty, span),
-                };
+                self.mark_local(name, target.span, v.at);
+                let read = self.local_expr(&v, target.span);
+                let place = self.unviewed(read.clone()).0;
+                let (rhs, given) = self.assigned(&place, read, op, value, span);
                 let at = rhs.span;
                 if let Some((_, bi)) = v.alias {
                     self.each_borrow(bi, |b| b.writes.insert((at.start, at.end)));
@@ -5011,6 +5103,7 @@ impl Checker {
                 if let Some(s) = place_setter(&place, rhs) {
                     out.push(s);
                 }
+                self.wrote(&place, &given);
             }
             ExprKind::Ident(name)
                 if crate::bellek::value_mode()
@@ -5024,77 +5117,40 @@ impl Checker {
                     }) =>
             {
                 let v = self.lookup_local(name).unwrap();
+                self.mark_local(name, target.span, v.at);
                 let e = self.local_expr(&v, target.span);
                 self.require_mutable(&e, target.span, Mut::Write);
                 let _ = self.expr(value, None);
             }
             ExprKind::Ident(name) => {
-                let (read, ty, constant, captured, write): (E, Ty, bool, bool, Box<dyn Fn(E) -> S>) =
-                    if let Some(v) = self.lookup_local(name) {
-                        let id = v.id;
-                        (self.local_expr(&v, target.span), v.ty, v.constant, v.captured, Box::new(move |e| S::SetLocal(id, e)))
-                    } else {
-                        match self.find_at(name, target.span) {
-                            Some(Item::Global(g)) => {
-                                let gi = self.globals[g as usize].clone();
-                                (
-                                    E { kind: EK::Global(g), ty: gi.ty.clone(), span: target.span },
-                                    gi.ty,
-                                    gi.constant,
-                                    false,
-                                    Box::new(move |e| S::SetGlobal(g, e)),
-                                )
-                            }
-                            Some(_) => {
-                                self.err(Diagnostic::error("T025", format!("'{name}' bir değişken değil, değer atanamaz"), target.span));
-                                return;
-                            }
-                            None => {
-                                self.unknown_target(name, target.span, op.is_none());
-                                return;
-                            }
+                self.probe_names(name, target.span, None);
+                let (read, constant, captured, write): (E, bool, bool, Box<dyn Fn(E) -> S>) = if let Some(v) = self.lookup_local(name) {
+                    self.mark_local(name, target.span, v.at);
+                    let id = v.id;
+                    (self.local_expr(&v, target.span), v.constant, v.captured, Box::new(move |e| S::SetLocal(id, e)))
+                } else {
+                    match self.find_at(name, target.span) {
+                        Some(Item::Global(g)) => {
+                            self.mark_name(name, target.span, &Item::Global(g));
+                            let gi = self.globals[g as usize].clone();
+                            (
+                                self.view(E { kind: EK::Global(g), ty: gi.ty.clone(), span: target.span }),
+                                gi.constant,
+                                false,
+                                Box::new(move |e| S::SetGlobal(g, e)),
+                            )
                         }
-                    };
-                let local = self.lookup_local(name);
-                let snapshot = local.as_ref().is_some_and(|v| v.snapshot);
-                if let Some(v) = local.as_ref().filter(|v| v.narrowed && !v.captured && !v.snapshot) {
-                    // Daraltılmış yerel: T değeri atanırsa daraltma sürer; T? atanırsa
-                    // daraltma bu noktadan sonra (tüm kapsamlarda) geçersizleşir.
-                    let inner = v.ty.clone();
-                    let full = Ty::optional(inner.clone());
-                    if op.is_none() {
-                        let e = self.expr(value, Some(&full));
-                        if matches!(e.ty, Ty::Optional(_) | Ty::Nil) {
-                            let e = self.coerce(e, &full, value.span);
-                            out.push(S::SetLocal(v.id, e));
-                            self.invalidate_narrowing(v.id);
+                        Some(_) => {
+                            self.err(Diagnostic::error("T025", format!("'{name}' bir değişken değil, değer atanamaz"), target.span));
                             return;
                         }
-                        let e = self.coerce(e, &inner, value.span);
-                        let sp = e.span;
-                        out.push(S::SetLocal(v.id, E { kind: EK::Wrap(Box::new(e)), ty: full, span: sp }));
-                        return;
+                        None => {
+                            self.unknown_target(name, target.span, op.is_none());
+                            return;
+                        }
                     }
-                    let rhs = match op {
-                        None => unreachable!(),
-                        Some(op) => self.compound(op, read, value, &inner, span),
-                    };
-                    let sp = rhs.span;
-                    let wrapped = E { kind: EK::Wrap(Box::new(rhs)), ty: Ty::optional(inner), span: sp };
-                    out.push(S::SetLocal(v.id, wrapped));
-                    return;
-                }
-                if snapshot {
-                    self.err(
-                        Diagnostic::error(
-                            "T028",
-                            format!("'{name}' bu 'eğer' bloğunda yok olup olmadığı kontrol edildiği için değiştirilemez"),
-                            target.span,
-                        )
-                        .note("küresel değişkenler kontrol anındaki değerleriyle kullanılır")
-                        .suggest(format!("önce yerel bir kopya alın: değişken {name}2 = {name}")),
-                    );
-                } else if captured {
+                };
+                if captured {
                     self.err(
                         Diagnostic::error("T026", format!("'{name}' dış fonksiyondan yakalandı, değiştirilemez"), target.span)
                             .note("isimsiz fonksiyonlar dıştaki değişkenlerin kopyasını görür")
@@ -5110,14 +5166,10 @@ impl Checker {
                             .suggest(format!("değişmesi gerekiyorsa 'sabit' yerine 'değişken' ile tanımlayın")),
                     );
                 }
-                let rhs = match op {
-                    None => {
-                        let e = self.expr(value, Some(&ty));
-                        self.coerce(e, &ty, value.span)
-                    }
-                    Some(op) => self.compound(op, read, value, &ty, span),
-                };
+                let place = self.unviewed(read.clone()).0;
+                let (rhs, given) = self.assigned(&place, read, op, value, span);
                 out.push(write(rhs));
+                self.wrote(&place, &given);
             }
             ExprKind::Index(obj, idx) => {
                 let (o, big) = self.index_base(obj);
@@ -5136,9 +5188,11 @@ impl Checker {
                 let (o, i) = self.slice_index(o, i);
                 match op {
                     None => {
-                        let v = self.expr(value, Some(&vty));
-                        let v = self.coerce(v, &vty, value.span);
-                        out.push(S::SetIndex(o, i, v, kind));
+                        let place = E { kind: EK::Index(Box::new(o), Box::new(i), kind), ty: vty, span: target.span };
+                        let (v, given) = self.assigned(&place, place.clone(), None, value, span);
+                        self.still_there(&place);
+                        self.wrote(&place, &given);
+                        out.extend(place_setter(&place, v));
                     }
                     Some(op) => {
                         // a[i] op= v  →  t1 = a; t2 = i; t1[t2] = t1[t2] op v
@@ -5148,12 +5202,14 @@ impl Checker {
                         let t2 = self.stable(i, out);
                         let lo = |sp| E { span: sp, ..t1.clone() };
                         let li = |sp| E { span: sp, ..t2.clone() };
-                        let read = E {
+                        let place = E {
                             kind: EK::Index(Box::new(lo(target.span)), Box::new(li(target.span)), kind),
                             ty: vty.clone(),
                             span: target.span,
                         };
-                        let b = self.compound(op, read, value, &vty, span);
+                        let (b, given) = self.assigned(&place, self.view(place.clone()), Some(op), value, span);
+                        self.still_there(&place);
+                        self.wrote(&place, &given);
                         out.push(S::SetIndex(lo(target.span), li(target.span), b, kind));
                     }
                 }
@@ -5174,16 +5230,20 @@ impl Checker {
                 let Some((idx, fty)) = self.field_of(&o, fname) else { return };
                 match op {
                     None => {
-                        let v = self.expr(value, Some(&fty));
-                        let v = self.coerce(v, &fty, value.span);
-                        out.push(S::SetField(o, idx, v));
+                        let place = E { kind: EK::Field(Box::new(o), idx), ty: fty, span: target.span };
+                        let (v, given) = self.assigned(&place, place.clone(), None, value, span);
+                        self.still_there(&place);
+                        self.wrote(&place, &given);
+                        out.extend(place_setter(&place, v));
                     }
                     Some(op) => {
                         let t1 = self.stable_place(o, out);
                         self.mark_borrow_use(t1.span, target.span);
                         let lo = || E { span: target.span, ..t1.clone() };
-                        let read = E { kind: EK::Field(Box::new(lo()), idx), ty: fty.clone(), span: target.span };
-                        let b = self.compound(op, read, value, &fty, span);
+                        let place = E { kind: EK::Field(Box::new(lo()), idx), ty: fty.clone(), span: target.span };
+                        let (b, given) = self.assigned(&place, self.view(place.clone()), Some(op), value, span);
+                        self.still_there(&place);
+                        self.wrote(&place, &given);
                         out.push(S::SetField(lo(), idx, b));
                     }
                 }
@@ -5226,6 +5286,8 @@ impl Checker {
     }
 
     pub(crate) fn field_of(&mut self, o: &E, fname: &Name) -> Option<(u32, Ty)> {
+        self.probe_members(&o.ty, fname.span);
+        self.mark_member(&o.ty, fname);
         match &o.ty {
             Ty::Struct(sid) | Ty::Bits(sid, _) => {
                 let st = &self.structs[*sid as usize];
@@ -5284,10 +5346,9 @@ impl Checker {
             }
             Ty::Unknown => None,
             Ty::Optional(_) => {
-                self.err(
-                    Diagnostic::error("T031", "'yok' olabilen değerin alanına erişilemez", o.span)
-                        .suggest("önce kontrol edin: eğer x != yok ise ... son"),
-                );
+                let d = Diagnostic::error("T031", "'yok' olabilen değerin alanına erişilemez", o.span)
+                    .suggest("önce kontrol edin: eğer x != yok ise ... son");
+                self.err(self.forgotten(&o, d));
                 None
             }
             t => {
@@ -5346,7 +5407,7 @@ impl Checker {
             self.require_mutable(&Self::mk(EK::Nil, Ty::Unknown, iter.span), iter.span, Mut::Inout);
             return;
         };
-        self.require_mutable(&place, iter.span, Mut::Inout);
+        self.require_mutable(&place, iter.span, Mut::Write);
         let sp = iter.span;
         self.push_scope();
         match ty {
@@ -5361,9 +5422,7 @@ impl Checker {
                 );
                 self.alias_shadow(var);
                 self.open_borrow(var, elem, None);
-                self.cx().loops += 1;
-                let mut b = self.block(body);
-                self.cx().loops -= 1;
+                let mut b = self.loop_body(Vec::new(), body);
                 self.close_borrow(&b);
                 self.pop_scope();
                 if let Some((lo, hi)) = range {
@@ -5394,9 +5453,7 @@ impl Checker {
                 );
                 self.alias_shadow(var);
                 self.open_borrow(var, elem, None);
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
+                let b = self.loop_body(Vec::new(), body);
                 self.close_borrow(&b);
                 self.pop_scope();
                 let keys = Self::mk(EK::Native(Native::HaritaAnahtarlar as u16, vec![place]), Ty::array((*k).clone()), sp);
@@ -5419,14 +5476,13 @@ impl Checker {
         let Ty::Array(t, _) = d.ty.clone() else { return };
         let sp = d.span;
         let EK::Local(id) = d.kind else { return };
-        let fixed = matches!(*t, Ty::Int | Ty::Num(_) | Ty::Float | Ty::Bool | Ty::Bits(..)) && self.cx().ro.contains_key(&id);
+        let fixed = matches!(*t, Ty::Int | Ty::Num(_) | Ty::Money | Ty::Float | Ty::Unit(_) | Ty::Bool | Ty::Bits(..))
+            && self.cx().ro.contains_key(&id);
         self.push_scope();
         self.alias_shadow(var);
         let ix = index.map(|n| self.declare_loop_var(n, Ty::Int));
         let v = self.declare_loop_var(var, (*t).clone());
-        self.cx().loops += 1;
-        let mut b = self.block(body);
-        self.cx().loops -= 1;
+        let mut b = self.loop_body(Vec::new(), body);
         self.pop_scope();
         if !fixed {
             let arr = self.slice_snapshot(d);
@@ -5460,10 +5516,7 @@ impl Checker {
             self.push_scope();
             self.alias_shadow(var);
             let v = self.declare_loop_var(var, Ty::Int);
-            self.cx().loops += 1;
-            let mut b = Vec::new();
-            self.block_in_scope(body, &mut b, true);
-            self.cx().loops -= 1;
+            let b = self.loop_body(Vec::new(), body);
             self.pop_scope();
             out.push(S::ForRange { var: v, lo: l, hi: h, inclusive: *incl, body: b });
             return;
@@ -5478,9 +5531,7 @@ impl Checker {
             Ty::Array(t, _) => {
                 let ix = index.map(|n| self.declare_loop_var(n, Ty::Int));
                 let v = self.declare_loop_var(var, (*t).clone());
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
+                let b = self.loop_body(Vec::new(), body);
                 S::ForArray { var: v, index: ix, arr: it, body: b }
             }
             Ty::Map(k, val) => {
@@ -5490,17 +5541,13 @@ impl Checker {
                 };
                 let key = self.declare_loop_var(key_name, (*k).clone());
                 let value = val_name.map(|n| self.declare_loop_var(n, (*val).clone()));
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
+                let b = self.loop_body(Vec::new(), body);
                 S::ForMap { key, value, map: it, body: b }
             }
             Ty::Str => {
                 let ix = index.map(|n| self.declare_loop_var(n, Ty::Int));
                 let v = self.declare_loop_var(var, Ty::Str);
-                self.cx().loops += 1;
-                let b = self.block(body);
-                self.cx().loops -= 1;
+                let b = self.loop_body(Vec::new(), body);
                 S::ForStr { var: v, index: ix, s: it, body: b }
             }
             Ty::Unknown => {
@@ -5572,7 +5619,7 @@ impl Checker {
     }
 
     /// Kalıpta durum adının önü: başka modülün çeşidinde `json.Değer.`, kendi ve giriş modülünde boş.
-    fn variant_prefix(&self, eid: EnumId) -> String {
+    pub(crate) fn variant_prefix(&self, eid: EnumId) -> String {
         let en = &self.enums[eid as usize];
         if en.module == self.cur() || en.module == PRELUDE {
             return String::new();
@@ -5626,6 +5673,7 @@ impl Checker {
         let mut covered: Vec<u32> = Vec::new();
         // Hatalı kalıp varsa "eksik durum" hatası yazılmaz (zincirleme hata olurdu).
         let mut bad_pattern = false;
+        let (tested, mut ends) = (self.levels(), Vec::new());
         for arm in arms {
             let mut pats = Vec::new();
             self.push_scope();
@@ -5648,10 +5696,17 @@ impl Checker {
             }
             let mut b = Vec::new();
             self.block_in_scope(&arm.body, &mut b, false);
+            ends.extend(self.path_end(&b));
             self.pop_scope();
+            self.set_levels(tested.clone());
             ir_arms.push((pats, b));
         }
-        let def = default.map(|b| self.block(b));
+        let def = default.map(|b| {
+            let (b, end) = self.branch(Vec::new(), b);
+            ends.extend(end);
+            self.set_levels(tested.clone());
+            b
+        });
         let mut exhaustive = def.is_some();
         if let Ty::Enum(eid) = &sty {
             let en = &self.enums[*eid as usize];
@@ -5690,6 +5745,10 @@ impl Checker {
                 );
             }
         }
+        if !exhaustive {
+            ends.push(self.facts());
+        }
+        self.join(ends);
         out.push(S::Match { subject: subj, tmp, arms: ir_arms, default: def, exhaustive });
     }
 
@@ -5705,6 +5764,7 @@ impl Checker {
         out.push(S::Let(asil, Self::mk(EK::Field(Box::new(hv), 1), Ty::Unknown, sp)));
         let mut branches = Vec::new();
         let mut bad = false;
+        let (tested, mut ends) = (self.levels(), Vec::new());
         for arm in arms {
             self.push_scope();
             let mut tests = Vec::new();
@@ -5719,12 +5779,20 @@ impl Checker {
                 }
             }
             self.block_in_scope(&arm.body, &mut body, false);
+            ends.extend(self.path_end(&body));
             self.pop_scope();
+            self.set_levels(tested.clone());
             if let Some(cond) = tests.into_iter().reduce(|a, b| Self::mk(EK::Or(Box::new(a), Box::new(b)), Ty::Bool, sp)) {
                 branches.push((cond, body));
             }
         }
-        let def = default.map(|b| self.block(b));
+        let def = default.map(|b| {
+            let (b, end) = self.branch(Vec::new(), b);
+            ends.extend(end);
+            self.set_levels(tested);
+            b
+        });
+        self.join(ends);
         if def.is_none() && !bad {
             self.err(
                 Diagnostic::error("T040", "genel 'Hata' üzerinde eşlemede 'yoksa =>' kolu gerekli", span)
@@ -5760,6 +5828,7 @@ impl Checker {
         };
         let type_pat = qual.is_none() || module_type.is_some();
         let tname = if type_pat { name } else { qual.as_ref().unwrap() };
+        self.probe_error_types(tname);
         let found = match (qual, module_type) {
             (Some(q), Some(m)) => {
                 self.mark_alias_used(&q.text);
@@ -5768,6 +5837,9 @@ impl Checker {
             (Some(q), None) if q.text.contains('.') => self.qualified_type_item(q),
             _ => self.find_at(&tname.text, tname.span),
         };
+        if let Some(it) = found.as_ref().filter(|_| !tname.text.contains('.') && module_type.is_none()) {
+            self.mark_name(&tname.text, tname.span, it);
+        }
         if found.is_none() && (module_type.is_some() || tname.text.contains('.')) {
             return None; // hata verildi
         }
@@ -5870,6 +5942,8 @@ impl Checker {
             self.err(Diagnostic::error("T041", format!("'{}' bir yapı; durumu yok", q.text), sp).suggest(format!("{}(h) => ...", q.text)));
             return None;
         };
+        self.probe_enum(eid, name.span);
+        self.mark_variant(eid, name);
         let en = self.enums[eid as usize].clone();
         let Some(tag) = en.variants.iter().position(|v| v.name == name.text) else {
             let mut d = Diagnostic::error("T043", format!("'{}' seçeneğinde '{}' durumu yok", en.name, name.text), name.span);
@@ -6073,7 +6147,11 @@ impl Checker {
                 }
                 let r = match (&ex.kind, sty) {
                     (EK::Int(n), Ty::Int) => IrPat::Int(*n),
-                    (EK::Int(n), Ty::Float) => IrPat::Float(*n as f64),
+                    (EK::Int(n), Ty::Float) => {
+                        // Aynen sığan yazılı sayı buraya ondalık olarak gelir.
+                        self.lossy_literal(*n, ex.span);
+                        return None;
+                    }
                     (EK::Int(n), t @ Ty::Num(_)) if ex.ty == *t => IrPat::Int(*n),
                     (EK::Float(f), Ty::Float) => IrPat::Float(*f),
                     (EK::Str(s), Ty::Str) => IrPat::Str(s.clone()),
@@ -6135,9 +6213,13 @@ impl Checker {
                     }
                     return None;
                 };
+                self.probe_enum(*eid, name.span);
+                self.mark_variant(*eid, name);
                 let en = self.enums[*eid as usize].clone();
                 if qual.is_none() {
                     self.warn_foreign_variant(*eid, name);
+                } else if let Some(q) = qual {
+                    self.mark_qual(q, *eid);
                 }
                 if let Some(q) = qual {
                     let base = en.name.split('<').next().unwrap_or("");
@@ -6247,7 +6329,7 @@ impl Checker {
         E { kind, ty, span }
     }
 
-    fn to_str(&mut self, e: E) -> E {
+    pub(crate) fn to_str(&mut self, e: E) -> E {
         if e.ty == Ty::Str {
             return e;
         }
@@ -6323,12 +6405,26 @@ impl Checker {
     }
 
     /// Sonucu kullanılmayan ifade (deyim olarak çağrı): değer üretmemesi serbest.
-    fn expr_void_ok(&mut self, e: &Expr, expect: Option<&Ty>) -> E {
+    pub(crate) fn expr_void_ok(&mut self, e: &Expr, expect: Option<&Ty>) -> E {
+        let x = self.expr_kind(e, expect);
+        if self.notes.is_some() {
+            match &e.kind {
+                ExprKind::Ident(n) => self.note_type(n, e.span, &x.ty),
+                ExprKind::SelfRef => self.note_type("öz", e.span, &x.ty),
+                ExprKind::Field(_, n) | ExprKind::OptChain(_, n, None) => self.note_type(&n.text, n.span, &x.ty),
+                _ => {}
+            }
+        }
+        self.ran(e, &x);
+        x
+    }
+
+    fn expr_kind(&mut self, e: &Expr, expect: Option<&Ty>) -> E {
         let sp = e.span;
         let slice_ok = std::mem::take(&mut self.slice_ok);
         match &e.kind {
             ExprKind::Int(n) => match expect {
-                Some(Ty::Float) => Self::mk(EK::Float(*n as f64), Ty::Float, sp),
+                Some(Ty::Float) if exact_float(*n) => Self::mk(EK::Float(*n as f64), Ty::Float, sp),
                 _ => Self::mk(EK::Int(*n), Ty::Int, sp),
             },
             ExprKind::Big(n) => {
@@ -6406,7 +6502,7 @@ impl Checker {
                 let inferred = want_elem.is_none();
                 let elem = match want_elem {
                     Some(t) => t,
-                    None => self.join_items(&es),
+                    None => self.join_declared(&es),
                 };
                 es = es
                     .into_iter()
@@ -6432,7 +6528,7 @@ impl Checker {
                 }
                 let inferred = wv.is_none();
                 let kt = wk.unwrap_or_else(|| ks[0].ty.clone());
-                let vt = wv.unwrap_or_else(|| self.join_items(&vs));
+                let vt = wv.unwrap_or_else(|| self.join_declared(&vs));
                 self.need(&kt, Need::Key, "harita anahtarı", pairs[0].0.span);
                 if !kt.is_hashable() && self.param_of(&kt).is_none() {
                     let kn = self.tn(&kt);
@@ -6440,6 +6536,17 @@ impl Checker {
                         Diagnostic::error("T015", format!("'{kn}' harita anahtarı olamaz"), pairs[0].0.span)
                             .note("harita anahtarı tam, metin ya da mantık olabilir"),
                     );
+                }
+                for (i, (k, _)) in pairs.iter().enumerate() {
+                    if matches!(k.kind, ExprKind::Int(_) | ExprKind::Str(_) | ExprKind::Bool(_))
+                        && let Some((first, _)) = pairs[..i].iter().find(|(x, _)| crate::supheli::same(x, k))
+                    {
+                        self.err(
+                            Diagnostic::error("T132", "haritada aynı anahtar iki kez yazılmış", k.span)
+                                .secondary(first.span, "ilk değeri burada verildi")
+                                .note("ikinci değer birincisini sessizce silerdi"),
+                        );
+                    }
                 }
                 let mut out = Vec::new();
                 for ((k, v), (ka, va)) in ks.into_iter().zip(vs).zip(pairs) {
@@ -6471,11 +6578,9 @@ impl Checker {
                         let le = self.expr(l, Some(&Ty::Bool));
                         let le = self.coerce(le, &Ty::Bool, l.span);
                         // `x != yok ve x > 3`: sağ taraf daraltılmış x'i görür.
-                        let narrowed = if *op == BinOp::And { self.narrowing(l).0 } else { self.narrowing(l).1 };
+                        let (yes, no) = self.narrowing(l);
                         self.push_scope();
-                        for (n, v) in narrowed {
-                            self.cx().scopes.last_mut().unwrap().insert(n, v);
-                        }
+                        self.learn_all(if *op == BinOp::And { yes } else { no });
                         let re = self.expr(r, Some(&Ty::Bool));
                         self.pop_scope();
                         let re = self.coerce(re, &Ty::Bool, r.span);
@@ -6484,6 +6589,10 @@ impl Checker {
                     }
                     BinOp::Coalesce => {
                         let le = self.expr(l, None);
+                        let le = match self.unviewed(le.clone()) {
+                            (raw, Some(Why::Write)) => raw,
+                            _ => le,
+                        };
                         let inner = match &le.ty {
                             Ty::Optional(t) => (**t).clone(),
                             Ty::Unknown => Ty::Unknown,
@@ -6495,10 +6604,16 @@ impl Checker {
                                     l.span,
                                 ));
                                 // Sol taraf hiç yok olmadığı için sonuç doğrudan odur.
-                                let _ = self.expr(r, Some(t));
+                                match &r.kind {
+                                    ExprKind::Leave(st) => self.stmt(st, &mut Vec::new()),
+                                    _ => _ = self.expr(r, Some(t)),
+                                }
                                 return le;
                             }
                         };
+                        if let ExprKind::Leave(st) = &r.kind {
+                            return self.or_leave(le, inner, st, sp);
+                        }
                         let re = self.expr(r, Some(&inner));
                         // `a ?? b`, ikisi de `T?`: sonuç yine `T?` (`f(x) ?? g(x) ?? 0` ve `T` yerine `tam?` gelen genel gövde).
                         if re.ty == le.ty && matches!(le.ty, Ty::Optional(_)) {
@@ -6527,8 +6642,26 @@ impl Checker {
                             None
                         };
                         let re = self.expr(r, hint.as_ref().filter(|t| **t != Ty::Num(Num::U64) || matches!(r.kind, ExprKind::Big(_))));
+                        let (le, re) = match (&l.kind, &r.kind) {
+                            (_, ExprKind::Nil) if matches!(op, BinOp::Eq | BinOp::Ne) => (self.nil_side(le, *op, sp), re),
+                            (ExprKind::Nil, _) if matches!(op, BinOp::Eq | BinOp::Ne) => (le, self.nil_side(re, *op, sp)),
+                            _ => (le, re),
+                        };
                         if self.old_search_test(*op, l, r, &le, &re, sp) {
                             return Self::mk(EK::Nil, Ty::Bool, sp);
+                        }
+                        // SayıDeğil kendine eşit değildir: ondalıkta (ve onu taşıyabilen tipte) bilerek yazılır.
+                        if op_is_compare(*op)
+                            && (le.ty.is_integer() || matches!(le.ty, Ty::Str | Ty::Bool))
+                            && crate::supheli::repeated(l, r)
+                        {
+                            self.warnings.push(
+                                Diagnostic::warning("U019", "değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır", sp)
+                                    .suggest("iki yandan biri başka bir değer olmalı"),
+                            );
+                        }
+                        if matches!(op, BinOp::Eq | BinOp::Ne) && le.ty.is_float() | re.ty.is_float() {
+                            self.warn_float_equality(l, r, &le, &re, sp);
                         }
                         self.binary_typed(*op, le, re, sp)
                     }
@@ -6554,17 +6687,19 @@ impl Checker {
                     Some((kind, ity, vty)) => {
                         let i = self.coerce(wide_index(i, kind), &ity, idx.span);
                         let (o, i) = self.slice_index(o, i);
-                        Self::mk(EK::Index(Box::new(o), Box::new(i), kind), vty, sp)
+                        self.view(Self::mk(EK::Index(Box::new(o), Box::new(i), kind), vty, sp))
                     }
                     None => Self::mk(EK::Nil, Ty::Unknown, sp),
                 }
             }
             ExprKind::Field(obj, name) => self.field_expr(obj, name, sp, expect),
             ExprKind::Call(callee, args) => self.call(callee, args, sp, expect),
+            ExprKind::Quantity(x, u) => self.quantity(x, u, sp),
             ExprKind::TypeArgs(..) => unreachable!("yalnız çağrılanda bulunur"),
             ExprKind::Lambda(d) if d.short => self.short_fn(d, sp, expect),
             ExprKind::Lambda(d) => self.lambda(d, sp),
             ExprKind::OptChain(obj, name, args) => self.opt_chain(obj, name, args.as_deref(), sp),
+            ExprKind::Leave(_) => unreachable!("yalnız '??' sağında bulunur"),
         }
     }
 
@@ -6598,7 +6733,9 @@ impl Checker {
     }
 
     fn ident(&mut self, name: &str, sp: Span, expect: Option<&Ty>) -> E {
+        self.probe_names(name, sp, expect);
         if let Some(v) = self.lookup_local(name) {
+            self.mark_local(name, sp, v.at);
             self.result_read(v.result_at);
             if v.task.is_some() {
                 self.err(
@@ -6625,6 +6762,13 @@ impl Checker {
             None if name == "PI" || name == "E" || imzalar::GLOBAL_NAMES.contains(&name) => None,
             None => self.find_at(name, sp),
         };
+        match &item {
+            Some(it) => self.mark_name(name, sp, it),
+            None if name == "PI" || name == "E" || imzalar::GLOBAL_NAMES.contains(&name) => {
+                self.mark(name, sp, crate::notlar::To::Native(None, name.into()))
+            }
+            None => {}
+        }
         self.item_value(name, item, sp, expect)
     }
 
@@ -6634,7 +6778,7 @@ impl Checker {
             Some(Item::Global(g)) => {
                 let t = self.globals[g as usize].ty.clone();
                 self.result_read(self.result_globals.get(&g).copied());
-                Self::mk(EK::Global(g), t, sp)
+                self.view(Self::mk(EK::Global(g), t, sp))
             }
             Some(Item::Func(f)) => {
                 if self.sigs[f as usize].inout.iter().any(|b| *b) {
@@ -6667,6 +6811,7 @@ impl Checker {
             }
             Some(Item::Variant(eid, tag)) => {
                 let (eid, tag) = self.pick_variant(name, eid, tag, expect, sp);
+                self.mark_variant(eid, &Name { text: name.into(), span: sp });
                 self.variant_value(eid, tag, sp)
             }
             Some(Item::GenericVariant(g, tag)) => {
@@ -6724,13 +6869,9 @@ impl Checker {
                 }
             }
             self.each_borrow(*bi, |b| b.uses.insert((sp.start, sp.end)));
-            return e;
+            return self.view(e);
         }
-        if v.narrowed {
-            let inner = Self::mk(EK::Local(v.id), Ty::optional(v.ty.clone()), sp);
-            return Self::mk(EK::Unwrap(Box::new(inner)), v.ty.clone(), sp);
-        }
-        Self::mk(EK::Local(v.id), v.ty.clone(), sp)
+        self.view(Self::mk(EK::Local(v.id), v.ty.clone(), sp))
     }
 
     fn variant_value(&mut self, eid: EnumId, tag: u32, sp: Span) -> E {
@@ -6776,6 +6917,13 @@ impl Checker {
 
     fn generic_variant_tag(&mut self, g: u32, name: &Name) -> Option<u32> {
         let GKind::Enum(d) = &self.generics[g as usize].kind else { return None };
+        if self.notes.is_some() {
+            let names = d.variants.iter().map(|v| (v.name.text.clone(), v.fields.iter().map(|f| f.name.text.clone()).collect())).collect();
+            let owner = d.name.text.clone();
+            self.probe_variants(names, &owner, None, name.span);
+            self.mark_item(PRELUDE, &name.text, name.span, &Item::GenericVariant(g, 0));
+        }
+        let GKind::Enum(d) = &self.generics[g as usize].kind else { return None };
         match d.variants.iter().position(|v| v.name.text == name.text) {
             Some(t) => Some(t as u32),
             None => {
@@ -6807,6 +6955,8 @@ impl Checker {
             };
         }
         if let Some(eid) = self.enum_name(obj) {
+            self.probe_enum(eid, name.span);
+            self.mark_variant(eid, name);
             let en = self.enums[eid as usize].clone();
             return match en.variants.iter().position(|v| v.name == name.text) {
                 Some(tag) => self.variant_value(eid, tag as u32, sp),
@@ -6821,10 +6971,17 @@ impl Checker {
             };
         }
         if let Some(sid) = self.data_type_name(obj) {
+            self.probe_static(sid, name);
             return self.data_member(sid, name, sp);
         }
         if let Some(e) = self.plain_struct_member(obj, name, sp) {
             return e;
+        }
+        // Dilim ve görev, yöntemi çağrılmadan okununca tanı verir; tipi yine de bellidir.
+        if let ExprKind::Ident(n) = &obj.kind
+            && let Some(v) = self.lookup_local(n)
+        {
+            self.probe_members(&v.ty, name.span);
         }
         let o = self.expr(obj, None);
         self.field_on(o, name, sp)
@@ -6832,6 +6989,8 @@ impl Checker {
 
     /// Denetlenmiş bir değerin alanı.
     fn field_on(&mut self, o: E, name: &Name, sp: Span) -> E {
+        self.probe_members(&o.ty, name.span);
+        self.mark_member(&o.ty, name);
         if matches!(o.ty, Ty::Device(_)) {
             return self.device_field(o, name, sp);
         }
@@ -6857,7 +7016,7 @@ impl Checker {
         }
         match self.field_of(&o, name) {
             Some((idx, _)) if matches!(o.ty, Ty::Bits(..)) => E { span: sp, ..self.bit_read(o, idx) },
-            Some((idx, t)) => Self::mk(EK::Field(Box::new(o), idx), t, sp),
+            Some((idx, t)) => self.view(Self::mk(EK::Field(Box::new(o), idx), t, sp)),
             None => Self::mk(EK::Nil, Ty::Unknown, sp),
         }
     }
@@ -6865,6 +7024,11 @@ impl Checker {
     /// `x?.alan` / `x?.yöntem(...)`: x yoksa sonuç yok, değilse erişimin sonucu (T?).
     fn opt_chain(&mut self, obj: &Expr, name: &Name, args: Option<&[Arg]>, sp: Span) -> E {
         let o = self.expr(obj, None);
+        self.probe_members(if let Ty::Optional(t) = &o.ty { t } else { &o.ty }, name.span);
+        let o = match self.unviewed(o.clone()) {
+            (raw, Some(Why::Write)) => raw,
+            _ => o,
+        };
         let inner = match &o.ty {
             Ty::Optional(t) => (**t).clone(),
             Ty::Unknown => return Self::mk(EK::Nil, Ty::Unknown, sp),
@@ -6883,17 +7047,24 @@ impl Checker {
         let tmp = self.new_local();
         let local = Self::mk(EK::Local(tmp), o.ty.clone(), o.span);
         let view = Self::mk(EK::Unwrap(Box::new(local)), inner, o.span);
+        self.push_scope();
+        let watch = self.watch_place(tmp, &o);
         let acc = match args {
             Some(a) => self.method_call_on(view, name, a, sp),
             None => self.field_on(view, name, sp),
         };
         if acc.ty.is_unknown() {
+            self.pop_scope();
             return acc;
         }
         let (mut o, mut acc, mut pre) = (o, acc, Vec::new());
-        if self.mutating_receiver(&mut acc).is_some() {
+        let changes = self.mutating_receiver(&mut acc).is_some();
+        if changes && watch.is_some_and(|k| self.known(&k).is_none()) {
+            self.place_gone(o.span);
+        } else if changes {
             self.chain_receiver(&mut o, &mut acc, name, &mut pre);
         }
+        self.pop_scope();
         let rty = if acc.ty == Ty::Nil { Ty::Nil } else { Ty::optional(acc.ty.clone()) };
         let acc = if rty == Ty::Nil { acc } else { self.coerce(acc, &rty, sp) };
         let chain = Self::mk(EK::OptChain(tmp, Box::new(o), Box::new(acc)), rty.clone(), sp);
@@ -6903,9 +7074,12 @@ impl Checker {
     /// `x?.ekle(...)`: değiştiren çağrı `?.`nin geçici görünümüne değil, değerin kendi yerine yazar. Yerin indisleri bir kez
     /// hesaplanır; yazma izni ve çakışma denetimi o yer için yapılır.
     fn chain_receiver(&mut self, o: &mut E, acc: &mut E, name: &Name, pre: &mut Vec<S>) {
-        self.require_mutable(o, o.span, Mut::Receiver(name.text.clone()));
+        // Yöntem, yerin `yok` olmadığı bilinen içini değiştirir; yeri `yok` yapamaz.
+        let ty = if let Ty::Optional(t) = &o.ty { (**t).clone() } else { o.ty.clone() };
+        self.require_mutable(&Self::mk(EK::Unwrap(Box::new(o.clone())), ty, o.span), o.span, Mut::Receiver(name.text.clone()));
         let Some(place) = self.borrow_place(o.clone(), pre) else { return };
         *o = place.clone();
+        self.assume(&place, Why::Test);
         let Some(recv) = self.mutating_receiver(acc) else { return };
         let sp = recv.span;
         *recv = Self::mk(EK::Unwrap(Box::new(place)), recv.ty.clone(), sp);
@@ -6992,7 +7166,7 @@ impl Checker {
         for (i, (p, t)) in d.params.iter().zip(&params).enumerate() {
             self.alias_shadow(&p.name);
             if acc && i == 0 {
-                let id = self.declare_local_named(&p.name.text, t.clone(), false);
+                let id = self.declare_local_named(&p.name.text, p.name.span, t.clone(), false);
                 self.cx().acc_ret = Some(id);
             } else if acc_ok && i == 0 {
                 self.declare_local_ro(&p.name, t.clone(), Ro::AccParam);
@@ -7193,6 +7367,8 @@ impl Checker {
                 match (op, &ex.ty) {
                     (UnOp::Neg, t) if t.is_integer() => Self::mk(EK::Unary(IrUn::NegInt, Box::new(ex)), Ty::Int, sp),
                     (UnOp::Inv, t) if t.is_integer() => Self::mk(EK::Unary(IrUn::Inv, Box::new(ex)), Ty::Int, sp),
+                    (UnOp::Neg, Ty::Money) => Self::money_neg(ex, sp),
+                    (UnOp::Neg, Ty::Unit(_)) => Self::unit_neg(ex, sp),
                     (UnOp::Neg, Ty::Float) => Self::mk(EK::Unary(IrUn::NegFloat, Box::new(ex)), Ty::Float, sp),
                     (_, Ty::Unknown) => ex,
                     (_, t) => {
@@ -7230,8 +7406,53 @@ impl Checker {
         self.coerce(b, ty, sp)
     }
 
+    /// `x.yakınMı(y, pay)`: `y` aynı birimdedir, pay birimsizdir.
+    pub(crate) fn is_near(&mut self, o: E, args: &[Arg], sp: Span) -> E {
+        let names = ["y", "pay"].map(String::from);
+        let pay = Expr { kind: ExprKind::Float(1e-9), span: sp };
+        let types = [o.ty.clone(), Ty::Float];
+        let a = self.check_args_d(self.cur(), "yakınMı", &names, &types, &[None, Some(pay)], &[], args, sp);
+        self.prelude_call("_yakınMı", std::iter::once(o).chain(a).map(crate::birim::strip).collect(), sp)
+    }
+
+    /// `a + b == c`: ondalık hesabın sonucu tam eşitlikle sorulmaz (öneri 033, U023).
+    fn warn_float_equality(&mut self, l: &Expr, r: &Expr, le: &E, re: &E, sp: Span) {
+        fn bare(e: &Expr) -> &Expr {
+            if let ExprKind::Paren(x) = &e.kind { bare(x) } else { e }
+        }
+        let sum = |e: &Expr, t: &Ty| {
+            t.is_float() && matches!(bare(e).kind, ExprKind::Binary(BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod, ..))
+        };
+        // Ondalıkta aynen duran sabitle (0.0, 2.5) karşılaştırma bilerek kesindir.
+        let plain = |e: &Expr| {
+            let mut e = e;
+            while let ExprKind::Paren(x) | ExprKind::Quantity(x, _) | ExprKind::Unary(UnOp::Neg, x) = &e.kind {
+                e = x;
+            }
+            match &e.kind {
+                ExprKind::Int(_) => true,
+                // `1.0 / 0.0`: sonsuzun yazımı.
+                ExprKind::Binary(BinOp::Div, _, z) => matches!(bare(z).kind, ExprKind::Float(0.0)),
+                // d basamaklı kesir ancak 2^d ile çarpılınca tam oluyorsa aynen durur.
+                ExprKind::Float(f) => {
+                    let digits = f.to_string().split_once('.').map_or(0, |x| x.1.len());
+                    (0..digits).fold(*f, |f, _| f * 2.0).fract() == 0.0
+                }
+                _ => false,
+            }
+        };
+        if !(sum(l, &le.ty) || sum(r, &re.ty)) || plain(l) || plain(r) {
+            return;
+        }
+        self.warnings.push(
+            Diagnostic::warning("U023", "ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor", sp)
+                .note("ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır")
+                .suggest("yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"),
+        );
+    }
+
     /// İkili işlemin tipini belirler ve tipe özel işlemi seçer. Tam sayı işlemi ham döner (`settle`).
-    fn binary_typed(&mut self, op: BinOp, l: E, r: E, sp: Span) -> E {
+    pub(crate) fn binary_typed(&mut self, op: BinOp, l: E, r: E, sp: Span) -> E {
         use IrBin::*;
         let ints = l.ty.is_integer() && r.ty.is_integer();
         let bits = matches!(op, BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor | BinOp::Shl | BinOp::Shr);
@@ -7247,6 +7468,19 @@ impl Checker {
             let t = if op_is_compare(op) { Ty::Bool } else { Ty::Unknown };
             return Self::mk(EK::Nil, t, sp);
         }
+        let (l, r) = if lt == Ty::Money || rt == Ty::Money {
+            match self.money_binary(op, l, r, sp) {
+                Ok(e) => return e,
+                Err(x) => x,
+            }
+        } else if matches!(lt, Ty::Unit(_)) || matches!(rt, Ty::Unit(_)) {
+            match self.unit_binary(op, l, r, sp) {
+                Ok(e) => return e,
+                Err(x) => x,
+            }
+        } else {
+            (l, r)
+        };
         let num = |c: &mut Checker, l: E, r: E| -> (E, E, bool) {
             if l.ty.is_integer() && r.ty.is_integer() {
                 (l, r, true)
@@ -7258,8 +7492,7 @@ impl Checker {
                 if l.ty == Ty::Float {
                     c.warn_int_division(&r);
                 }
-                let (ls, rs) = (l.span, r.span);
-                (c.coerce_unify(l, &Ty::Float, ls), c.coerce_unify(r, &Ty::Float, rs), false)
+                (l, r, false)
             }
         };
         let bin = |k: IrBin, l: E, r: E, t: Ty| Self::mk(EK::Bin(k, Box::new(l), Box::new(r)), t, sp);
@@ -7288,6 +7521,7 @@ impl Checker {
             }
             BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod if number(&lt) && number(&rt) => {
                 let (l, r, int) = num(self, l, r);
+                let (l, r) = if int { (l, r) } else { (Self::widen(l), Self::widen(r)) };
                 let k = match (op, int) {
                     (BinOp::Add, true) => AddInt,
                     (BinOp::Sub, true) => SubInt,
@@ -7305,6 +7539,9 @@ impl Checker {
             }
             BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge if number(&lt) && number(&rt) => {
                 let (l, r, int) = num(self, l, r);
+                if l.ty != r.ty && !int {
+                    return self.compare_mixed(op, l, r, sp);
+                }
                 let k = match (op, int) {
                     (BinOp::Lt, true) => LtInt,
                     (BinOp::Le, true) => LeInt,
@@ -7338,6 +7575,9 @@ impl Checker {
                 }
                 if number(&lt) && number(&rt) {
                     let (l, r, int) = num(self, l, r);
+                    if l.ty != r.ty && !int {
+                        return self.compare_mixed(op, l, r, sp);
+                    }
                     let k = match (eq, int) {
                         (true, true) => EqInt,
                         (false, true) => NeInt,
@@ -7396,9 +7636,12 @@ impl Checker {
             _ => {
                 let (a, b) = (self.tn(&lt), self.tn(&rt));
                 let mut d = Diagnostic::error("T057", format!("'{}' işlemi '{a}' ve '{b}' için tanımlı değil", op.symbol()), sp);
+                if op == BinOp::BitXor && lt == Ty::Float {
+                    d = d.suggest("kuvvet almak için: üs(x, 2)");
+                }
                 if [&lt, &rt].iter().any(|t| self.param_of(t).is_some()) {
                     d = d.note(
-                        "tip parametresi her tip olabilir; hesap isteyen genel kod işlemi fonksiyon olarak alır: f: fonksiyon(T, T) -> T",
+                        "tip parametresinde hesap yoktur: 'T: Sayı' kısıtıyla x.ondalık() yazın ya da işlemi fonksiyon olarak alın: f: fonksiyon(T, T) -> T",
                     );
                 } else if matches!(op, BinOp::Sub | BinOp::Mul | BinOp::Div) && (lt == Ty::Str || rt == Ty::Str) {
                     d = d.note("metinlerde yalnız '+' (birleştirme) kullanılır");
@@ -7421,6 +7664,7 @@ impl Checker {
                     d = d
                         .note("değerlerden biri 'yok' olabilir")
                         .suggest("'?? varsayılan' ile ya da 'eğer x != yok ise' ile önce kontrol edin");
+                    d = self.forgotten(&r, self.forgotten(&l, d));
                 }
                 self.err(d);
                 let t = if op_is_compare(op) { Ty::Bool } else { Ty::Unknown };
@@ -7537,6 +7781,8 @@ impl Checker {
                 .note(format!("imza: {fname}({})", self.param_list(names, params)));
             if fname == "oku" && params.is_empty() {
                 d = d.suggest("soruyu ondan önce yazın: yazBitişik(\"Adınız: \")");
+            } else if crate::supheli::comma_decimal(args) {
+                d = d.suggest("ondalık sayı virgülle değil noktayla yazılır (3.14)");
             }
             self.err(d);
         }
@@ -7556,6 +7802,8 @@ impl Checker {
                 }
             }
         }
+        // Varsayılanlar da hesaplandı: verilen yerler hâlâ orada mı?
+        places.iter().for_each(|(e, _)| self.still_there(e));
         if !missing.is_empty() && given <= params.len() {
             self.err(
                 Diagnostic::error("T065", format!("'{fname}' çağrısında eksik argüman: {}", missing.join(", ")), sp)
@@ -7586,6 +7834,8 @@ impl Checker {
         if !want {
             return self.coerce(e, param, a.value.span);
         }
+        // `yok` olmadığı bilinen yer, `T?` isteyen parametreye olduğu gibi verilir.
+        let e = if matches!(param, Ty::Optional(_)) { self.unviewed(e).0 } else { e };
         if e.ty != *param && !e.ty.is_unknown() && !param.is_unknown() {
             let (w, g) = (self.tn(param), self.tn(&e.ty));
             self.err(
@@ -7640,9 +7890,13 @@ impl Checker {
         let whole = if let (Ty::Array(t, _), true) = (pty, is_slice(pty)) { Some(Ty::array((**t).clone())) } else { None };
         let pty = whole.as_ref().unwrap_or(pty);
         self.ctx.push(FnCtx::new(Ty::Nil, false, false));
+        self.cx().value_of = Some("varsayılan değer");
         let e = self.expr(def, Some(pty));
         let e = self.coerce(e, pty, def.span);
         self.ctx.pop();
+        if !self.ctx.is_empty() && !is_scalar_literal(def) {
+            self.code_ran(false, sp);
+        }
         self.source = saved_src;
         self.bind_source(nerr, nwarn, src);
         self.default_stack.pop();
@@ -7685,12 +7939,14 @@ impl Checker {
                 if s.unsafe_ {
                     self.need_claim(&format!("'{}' çağrısı", s.name), sp);
                 }
+                self.mark_args(fid, args);
                 let a = self.check_args_d(s.module, &s.name, &s.param_names, &s.params, &s.defaults, &s.inout, args, sp);
                 Some(Self::mk(EK::Call(fid, a), s.ret, sp))
             }
             Some(Item::Struct(sid)) => Some(self.construct(sid, args, sp)),
             Some(Item::Variant(eid, tag)) => {
                 let (eid, tag) = self.pick_variant(name, eid, tag, expect, csp);
+                self.mark_variant(eid, &Name { text: name.into(), span: csp });
                 Some(self.construct_variant(eid, tag, args, sp))
             }
             Some(Item::GenericFn(g)) => Some(self.generic_call(g, Vec::new(), args, sp, expect)),
@@ -7717,6 +7973,12 @@ impl Checker {
         match &callee.kind {
             ExprKind::Ident(name) if self.synth && name == "_varsayılan" => return self.field_default(args, sp),
             ExprKind::Ident(name) if self.lookup_local(name).is_none() => {
+                self.probe_names(name, callee.span, expect);
+                if name == "önce"
+                    && let Some(e) = self.before_call(args, sp)
+                {
+                    return e;
+                }
                 if self.find(name).is_none() && self.alias_target(name).is_some() {
                     self.err(
                         Diagnostic::error("T066", format!("'{name}' bir modülün erişim adı; çağrılamaz"), callee.span)
@@ -7726,8 +7988,12 @@ impl Checker {
                 }
                 // Sıra: dosyanın kendi adı, giriş modülü, yerleşik, geçiş kuralıyla başka modül.
                 let item = match self.find(name) {
-                    Some(it) => Some(it),
+                    Some(it) => {
+                        self.mark_name(name, callee.span, &it);
+                        Some(it)
+                    }
                     None => {
+                        self.mark(name, callee.span, crate::notlar::To::Native(None, name.clone()));
                         if let Some(e) = self.builtin_call(name, args, sp, callee.span) {
                             return e;
                         }
@@ -7739,6 +8005,10 @@ impl Checker {
                 }
             }
             ExprKind::Field(obj, mname) => return self.method_call(obj, mname, args, sp, expect),
+            ExprKind::TypeArgs(f, ts) if matches!(ts[..], [TypeExpr::Unit(_)]) => {
+                let (ExprKind::Field(obj, _), TypeExpr::Unit(u)) = (&f.kind, &ts[0]) else { unreachable!() };
+                return self.convert(obj, u, args, sp);
+            }
             ExprKind::TypeArgs(f, ts) => return self.typed_call(f, callee.span, ts, args, sp),
             _ => {}
         }
@@ -7842,12 +8112,13 @@ impl Checker {
         let visible: Vec<usize> = (0..st.fields.len()).filter(|i| field_named(&st.fields[*i].0)).collect();
         let names: Vec<String> = visible.iter().map(|i| st.fields[*i].0.clone()).collect();
         let tys: Vec<Ty> = visible.iter().map(|i| st.fields[*i].1.clone()).collect();
+        let self_ty = self.struct_ty(sid);
         // Varsayılanı olan alanlar verilmeyebilir.
         let mut slots: Vec<Option<E>> = vec![None; tys.len()];
         let mut pos = 0;
         for a in args {
             let idx = match &a.name {
-                Some(n) => match names.iter().position(|x| *x == n.text) {
+                Some(n) => match names.iter().position(|x| *x == n.text).inspect(|_| self.mark_member(&self_ty, n)) {
                     Some(i) => i,
                     None => {
                         let mut d = Diagnostic::error("T030", format!("'{}' yapısında '{}' alanı yok", st.name, n.text), n.span);
@@ -7924,6 +8195,9 @@ impl Checker {
             );
             return Self::mk(EK::NewVariant(eid, tag, vec![]), Ty::Enum(eid), sp);
         }
+        for n in args.iter().filter_map(|a| a.name.as_ref()) {
+            self.mark_variant_field(eid, &v.name, n);
+        }
         let a = self.check_args(&v.name, &names, &tys, args, sp);
         Self::mk(EK::NewVariant(eid, tag, a), Ty::Enum(eid), sp)
     }
@@ -7980,6 +8254,12 @@ impl Checker {
                 if a.ty.is_integer() && b.ty.is_integer() && (a.ty != Ty::Int || b.ty != Ty::Int) {
                     return Some(self.extreme(name, a, b, sp));
                 }
+                if a.ty == Ty::Money || b.ty == Ty::Money {
+                    return Some(self.money_extreme(name, a, b, sp));
+                }
+                if matches!(a.ty, Ty::Unit(_)) || matches!(b.ty, Ty::Unit(_)) {
+                    return Some(self.unit_extreme(name, a, b, sp));
+                }
                 let int = a.ty == Ty::Int && b.ty == Ty::Int;
                 let t = if int { Ty::Int } else { Ty::Float };
                 let a = self.coerce_unify(a, &t, args[0].value.span);
@@ -7991,6 +8271,14 @@ impl Checker {
                     _ => Native::EnKucukOnd,
                 };
                 Some(Self::mk(EK::Native(n as u16, vec![a, b]), t, sp))
+            }
+            "karekök" if args.len() == 1 && args[0].name.is_none() => {
+                let x = self.expr(&args[0].value, Some(&Ty::Float));
+                if matches!(x.ty, Ty::Unit(_)) {
+                    return Some(self.unit_root(x, sp));
+                }
+                let x = self.coerce(x, &Ty::Float, args[0].value.span);
+                Some(Self::mk(EK::Native(Native::Karekok as u16, vec![x]), Ty::Float, sp))
             }
             _ => {
                 let sig = imzalar::global(name)?;
@@ -8022,10 +8310,17 @@ impl Checker {
 
     fn method_call(&mut self, obj: &Expr, mname: &Name, args: &[Arg], sp: Span, expect: Option<&Ty>) -> E {
         if let ExprKind::Ident(n) = &obj.kind
-            && let Some(LocalVar { task: Some((ret, ..)), captured, id, result_at, .. }) = self.lookup_local(n)
+            && self.lookup_local(n).is_some_and(|v| v.task.is_some())
+        {
+            self.probe_task(mname.span);
+        }
+        if let ExprKind::Ident(n) = &obj.kind
+            && let Some(LocalVar { task: Some((ret, ..)), captured, id, result_at, at, .. }) = self.lookup_local(n)
             && mname.text == "sonuç"
             && args.is_empty()
         {
+            self.mark_local(n, obj.span, at);
+            self.mark(&mname.text, mname.span, crate::notlar::To::Native(Some("görev".into()), mname.text.clone()));
             self.result_read(result_at);
             if captured {
                 self.err(
@@ -8071,6 +8366,8 @@ impl Checker {
         }
         // Seçenek durumu oluşturma: Şekil.Daire(2.0)
         if let Some(eid) = self.enum_name(obj) {
+            self.probe_enum(eid, mname.span);
+            self.mark_variant(eid, mname);
             let en = self.enums[eid as usize].clone();
             return match en.variants.iter().position(|v| v.name == mname.text) {
                 Some(tag) => self.construct_variant(eid, tag as u32, args, sp),
@@ -8085,6 +8382,7 @@ impl Checker {
             };
         }
         if let Some(sid) = self.data_type_name(obj) {
+            self.probe_static(sid, mname);
             return match self.data_static(sid, mname, args, sp) {
                 Some(e) => e,
                 None => self.data_member(sid, mname, sp),
@@ -8105,7 +8403,7 @@ impl Checker {
     }
 
     /// Denetlenmiş bir değer üzerinde yöntem çağrısı.
-    fn prelude_call(&mut self, name: &str, args: Vec<E>, sp: Span) -> E {
+    pub(crate) fn prelude_call(&mut self, name: &str, args: Vec<E>, sp: Span) -> E {
         let Some(Item::Func(f)) = self.prelude_item(name) else { return Self::mk(EK::Nil, Ty::Unknown, sp) };
         let ret = self.sigs[f as usize].ret.clone();
         Self::mk(EK::Call(f, args), ret, sp)
@@ -8205,6 +8503,8 @@ impl Checker {
                 let e = self.prelude_call("_baytlarıÇevir", vec![bits, int(boy)], sp);
                 Self::mk(EK::Cut(Box::new(e)), ty, sp)
             }
+            // Miktar yazılmamış; tanı verildi.
+            _ if a.is_empty() => Self::nothing(sp),
             _ if matches!(a[0].kind, EK::Int(_)) => {
                 // Yazılı miktar (özet, şifre): işlev çağrılmaz.
                 let EK::Int(k) = a[0].kind else { unreachable!() };
@@ -8247,6 +8547,8 @@ impl Checker {
     }
 
     pub(crate) fn method_call_on(&mut self, mut o: E, mname: &Name, args: &[Arg], sp: Span) -> E {
+        self.probe_members(&o.ty, mname.span);
+        self.mark_method(&o.ty, mname);
         if matches!(o.ty, Ty::Device(_)) {
             return self.device_method(o, mname, args, sp);
         }
@@ -8280,6 +8582,10 @@ impl Checker {
         if matches!(oty, Ty::Bits(..)) && mname.text == "kopya" {
             self.check_args("kopya", &[], &[], args, sp);
             return Self::mk(EK::Recast(Box::new(o)), oty, sp);
+        }
+        if oty == Ty::Str && mname.text == "para" {
+            self.check_args("para", &[], &[], args, sp);
+            return self.prelude_call("_paraOku", vec![o], sp);
         }
         if oty == Ty::Str && mname.text == "tam" && !args.is_empty() {
             let mut a = self.check_args("tam", &[], &[Ty::Int], args, sp);
@@ -8329,6 +8635,7 @@ impl Checker {
             // İlk parametre `öz` (alıcı) ise argümanlardan düşülür. `öz`süz yöntemde T012 tanımda verilir;
             // çağrı yazılan parametrelere göre denetlenir, alıcı geçmez (A8: eskiden burada çöküyordu).
             let skip = usize::from(s.param_names.first().is_some_and(|n| n == "öz"));
+            self.mark_args(fid, args);
             let inout = s.inout.get(skip..).unwrap_or(&[]);
             let a = self.check_args_d(s.module, &s.name, &s.param_names[skip..], &s.params[skip..], &s.defaults[skip..], inout, args, sp);
             if skip == 0 {
@@ -8368,10 +8675,9 @@ impl Checker {
             }
         }
         if let Ty::Optional(_) = &oty {
-            self.err(
-                Diagnostic::error("T031", format!("'yok' olabilen değer üzerinde '{}' çağrılamaz", mname.text), o.span)
-                    .suggest("önce kontrol edin (eğer x != yok ise) ya da varsayılan verin (x ?? ...)"),
-            );
+            let d = Diagnostic::error("T031", format!("'yok' olabilen değer üzerinde '{}' çağrılamaz", mname.text), o.span)
+                .suggest("önce kontrol edin (eğer x != yok ise) ya da varsayılan verin (x ?? ...)");
+            self.err(self.forgotten(&o, d));
             return Self::mk(EK::Nil, Ty::Unknown, sp);
         }
         if oty.is_unknown() {
@@ -8403,14 +8709,65 @@ impl Checker {
                 Err(x) => o = x,
             }
         }
+        if matches!(&oty, Ty::Unit(_)) || matches!(&oty, Ty::Array(x, _) if matches!(**x, Ty::Unit(_))) {
+            match self.unit_method(o, mname, args, sp) {
+                Ok(e) => return e,
+                Err(x) => o = x,
+            }
+        }
+        if oty == Ty::Money || matches!(&oty, Ty::Array(x, _) if **x == Ty::Money) {
+            match self.money_method(o, mname, args, sp) {
+                Ok(e) => return e,
+                Err(x) => o = x,
+            }
+        }
         if oty == Ty::array(Ty::Num(Num::U64)) && mname.text == "toplam" && args.is_empty() {
             return self.prelude_call("_toplamDoğal", vec![o], sp);
+        }
+        if oty == Ty::Float && mname.text == "yakınMı" {
+            return self.is_near(o, args, sp);
+        }
+        // Her sayı tipinde `ondalık()` vardır (öneri 028): genel gövde hepsiyle örneklenir.
+        if oty == Ty::Float && mname.text == "ondalık" && args.is_empty() {
+            return o;
+        }
+        if let Ty::Array(t, 0) = &oty
+            && args.is_empty()
+            && self.param_of(t).is_some()
+            && matches!(mname.text.as_str(), "enBüyük" | "enKüçük" | "ortalama")
+        {
+            let t = (**t).clone();
+            self.need(&t, Need::Number, &format!("'{}'", mname.text), mname.span);
+            let ret = if mname.text == "ortalama" { Ty::Float } else { t };
+            return Self::mk(EK::Native(Native::DiziIlk as u16, vec![o]), ret, sp);
+        }
+        if let Ty::Array(t, 0) = &oty
+            && args.is_empty()
+            && (t.is_integer() || **t == Ty::Float)
+        {
+            let name = match mname.text.as_str() {
+                "enBüyük" => "_enBüyüğü",
+                "enKüçük" => "_enKüçüğü",
+                "ortalama" if **t == Ty::Num(Num::U64) => "_ortalamaDoğal",
+                _ => "",
+            };
+            if name == "_ortalamaDoğal" || !name.is_empty() && **t == Ty::Float {
+                return self.prelude_call(&format!("{name}{}", if **t == Ty::Float { "Ondalık" } else { "" }), vec![o], sp);
+            }
+            if !name.is_empty() {
+                let (t, ret) = (vec![(**t).clone()], (**t).clone());
+                let f = self.prelude_generic(name, t, sp).unwrap_or(0);
+                return Self::mk(EK::Call(f, vec![o]), ret, sp);
+            }
         }
         if let Some(sig) = imzalar::method(&oty, &mname.text) {
             let a = self.check_args(&mname.text, &[], &sig.params, args, sp);
             let (o, sig, a) = self.fill_receiver(o, mname, sig, a);
             let mut all = vec![o];
             all.extend(a);
+            if sig.native == Native::DiziOrtalama {
+                all.push(Self::mk(EK::Bool(oty == Ty::array(Ty::Float)), Ty::Bool, sp));
+            }
             let ret = self.native_ret(sig.native, sig.ret);
             let e = Self::mk(EK::Native(sig.native as u16, all), ret, sp);
             self.check_native_receiver(&e);
@@ -8535,7 +8892,9 @@ impl Checker {
                 Self::mk(EK::Native(n as u16, vec![o, f]), ty, sp)
             }
             "herBiri" => {
-                let Some(f) = one_fn_arg(self, vec![t.clone()], is_short(&args[0].value).then_some(Ty::Nil)) else { return bad };
+                let Some(f) = one_fn_arg(self, vec![t.clone()], args.first().is_some_and(|a| is_short(&a.value)).then_some(Ty::Nil)) else {
+                    return bad;
+                };
                 Self::mk(EK::Native(Native::DiziHerBiri as u16, vec![filled(self, &f, 0).0, f]), Ty::Nil, sp)
             }
             "sırala" if args.len() == 1 => {
@@ -8621,7 +8980,7 @@ fn strip_paren(e: &Expr) -> &Expr {
 /// Tip yazımında bu adlardan biri geçiyor mu?
 fn mentions(t: &TypeExpr, names: &[&str]) -> bool {
     match t {
-        TypeExpr::Bits(..) | TypeExpr::Len(..) => false,
+        TypeExpr::Unit(..) | TypeExpr::Bits(..) | TypeExpr::Len(..) => false,
         TypeExpr::Named(n) => names.contains(&n.text.as_str()),
         TypeExpr::Generic(_, xs, _) => xs.iter().any(|x| mentions(x, names)),
         TypeExpr::Func(ps, r, _) => ps.iter().any(|x| mentions(x, names)) || r.as_ref().is_some_and(|x| mentions(x, names)),
@@ -8634,7 +8993,7 @@ fn is_short(e: &Expr) -> bool {
     matches!(&e.kind, ExprKind::Lambda(d) if d.short)
 }
 
-fn op_is_compare(op: BinOp) -> bool {
+pub(crate) fn op_is_compare(op: BinOp) -> bool {
     matches!(op, BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge)
 }
 
@@ -8648,26 +9007,13 @@ fn stmt_returns(s: &S) -> bool {
         S::Return(_) => true,
         S::Expr(e) => e.ty == Ty::Never,
         S::If(brs, Some(els)) => brs.iter().all(|(_, b)| returns(b)) && returns(els),
-        S::Loop(body) => !contains_break(body),
+        S::Loop(_, stops) => !stops,
         S::Block(b) => returns(b),
         S::Match { arms, default, exhaustive, .. } => {
             *exhaustive && arms.iter().all(|(_, b)| returns(b)) && default.as_ref().is_none_or(|d| returns(d))
         }
         _ => false,
     }
-}
-
-fn contains_break(b: &[S]) -> bool {
-    b.iter().any(|s| match s {
-        S::Break => true,
-        S::If(brs, els) => brs.iter().any(|(_, b)| contains_break(b)) || els.as_ref().is_some_and(|e| contains_break(e)),
-        S::Block(b) => contains_break(b),
-        S::Match { arms, default, .. } => {
-            arms.iter().any(|(_, b)| contains_break(b)) || default.as_ref().is_some_and(|d| contains_break(d))
-        }
-        // İç döngülerdeki 'dur' dış döngüyü etkilemez.
-        _ => false,
-    })
 }
 
 // ---------------------------------------------------------------------------
@@ -8727,17 +9073,28 @@ fn fv_fn(d: &FnDecl, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>, s
     }
 }
 
+/// Fonksiyon gövdesinde yazılan yerin kökü (`fn_writes`). Yerel ad da işaretlenir: fazlası yalnız bilgiyi azaltır.
+fn fv_write(place: &Expr, inside: bool, out: &mut HashSet<String>) {
+    if inside && let Some(n) = root_name(place) {
+        out.insert(format!("={n}"));
+    }
+}
+
 fn fv_stmt(s: &Stmt, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
     match s {
-        Stmt::Let { name, init, .. } => {
+        Stmt::Let { name, init, inout, .. } => {
+            if *inout {
+                fv_write(init, inside, out);
+            }
             fv_expr(init, inside, sc, out);
             bind(sc, inside, &name.text);
         }
         Stmt::Assign { target, value, .. } => {
+            fv_write(target, inside, out);
             fv_expr(target, inside, sc, out);
             fv_expr(value, inside, sc, out);
         }
-        Stmt::Expr(e) | Stmt::Throw(e, _) | Stmt::Give(e) => fv_expr(e, inside, sc, out),
+        Stmt::Expr(e) | Stmt::Throw(e, _) | Stmt::Give(e) | Stmt::Contract { cond: e, .. } => fv_expr(e, inside, sc, out),
         Stmt::Return(e, _) => {
             if let Some(e) = e {
                 fv_expr(e, inside, sc, out);
@@ -8757,7 +9114,10 @@ fn fv_stmt(s: &Stmt, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
             fv_block(body, inside, sc, out, &[]);
         }
         Stmt::Loop { body, .. } => fv_block(body, inside, sc, out, &[]),
-        Stmt::For { index, var, iter, body, .. } => {
+        Stmt::For { index, var, iter, body, inout, .. } => {
+            if *inout {
+                fv_write(iter, inside, out);
+            }
             fv_expr(iter, inside, sc, out);
             let mut b = vec![var.text.as_str()];
             if let Some(i) = index {
@@ -8815,6 +9175,17 @@ fn fv_stmt(s: &Stmt, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
     }
 }
 
+/// İfadedeki serbest adlar, sıralı.
+pub(crate) fn free_names(e: &Expr) -> Vec<String> {
+    let mut out = HashSet::new();
+    fv_expr(e, true, &mut Vec::new(), &mut out);
+    let mut v: Vec<String> = out.into_iter().filter(|n| !n.starts_with('=')).collect();
+    v.sort();
+    v
+}
+
+pub(crate) struct Hidden(Vec<HashMap<String, LocalVar>>, Levels);
+
 fn fv_expr(e: &Expr, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
     match &e.kind {
         ExprKind::Ident(n) => {
@@ -8847,6 +9218,7 @@ fn fv_expr(e: &Expr, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
         ExprKind::Unary(_, x)
         | ExprKind::Paren(x)
         | ExprKind::TypeArgs(x, _)
+        | ExprKind::Quantity(x, _)
         | ExprKind::Field(x, _)
         | ExprKind::Try(x)
         | ExprKind::Move(x)
@@ -8884,14 +9256,21 @@ fn fv_expr(e: &Expr, inside: bool, sc: &mut Scopes, out: &mut HashSet<String>) {
             sc.pop();
         }
         ExprKind::Call(c, args) => {
+            // Yöntem alıcısını değiştirebilir.
+            if matches!(c.kind, ExprKind::Field(..)) {
+                fv_write(c, inside, out);
+            }
+            args.iter().filter(|a| a.inout.is_some()).for_each(|a| fv_write(&a.value, inside, out));
             fv_expr(c, inside, sc, out);
             for a in args {
                 fv_expr(&a.value, inside, sc, out);
             }
         }
         ExprKind::Lambda(d) => fv_fn(d, inside, sc, out, false),
-        ExprKind::Choice(s) => fv_stmt(s, inside, sc, out),
+        ExprKind::Choice(s) | ExprKind::Leave(s) => fv_stmt(s, inside, sc, out),
         ExprKind::OptChain(x, _, args) => {
+            fv_write(x, inside, out);
+            args.iter().flatten().filter(|a| a.inout.is_some()).for_each(|a| fv_write(&a.value, inside, out));
             fv_expr(x, inside, sc, out);
             for a in args.iter().flatten() {
                 fv_expr(&a.value, inside, sc, out);
@@ -9036,7 +9415,7 @@ fn map_locals_s(s: &mut S, f: &mut impl FnMut(&mut LocalId)) {
             map_locals_e(c, f);
             map_locals_ss(b, f);
         }
-        S::Loop(b) | S::Block(b) => map_locals_ss(b, f),
+        S::Loop(b, _) | S::Block(b) => map_locals_ss(b, f),
         S::ForRange { var, lo, hi, body, .. } => {
             f(var);
             map_locals_e(lo, f);
@@ -9183,41 +9562,16 @@ fn narrow_key(t: &Ty) -> Option<&Ty> {
 }
 
 /// Blok normal akışla sona ulaşamıyor mu? (döndür, fırlat, dur, devam, çık)
-fn diverges(b: &[S]) -> bool {
+pub(crate) fn diverges(b: &[S]) -> bool {
     b.iter().any(|s| match s {
         S::Return(_) | S::Break | S::Continue => true,
         S::Expr(e) => e.ty == Ty::Never,
         S::If(brs, Some(els)) => brs.iter().all(|(_, b)| diverges(b)) && diverges(els),
         S::Block(b) => diverges(b),
-        S::Loop(body) => !contains_break(body),
+        S::Loop(_, stops) => !stops,
         S::Match { arms, default, exhaustive, .. } => {
             *exhaustive && arms.iter().all(|(_, b)| diverges(b)) && default.as_ref().is_none_or(|d| diverges(d))
         }
         _ => false,
     })
-}
-
-/// Blok her yolda fonksiyondan çıkıyor mu (döndür, fırlat, çık)? `dur`/`devam` döngüye gittiği için
-/// çıkış sayılmaz: daraltma durumları oraya taşınır.
-fn leaves_fn(b: &[S]) -> bool {
-    for s in b {
-        let leaves = match s {
-            S::Return(_) => true,
-            S::Expr(e) => e.ty == Ty::Never,
-            S::If(brs, Some(els)) => brs.iter().all(|(_, b)| leaves_fn(b)) && leaves_fn(els),
-            S::Block(b) => leaves_fn(b),
-            S::Match { arms, default, exhaustive, .. } => {
-                *exhaustive && arms.iter().all(|(_, b)| leaves_fn(b)) && default.as_ref().is_none_or(|d| leaves_fn(d))
-            }
-            _ => false,
-        };
-        if leaves {
-            return true;
-        }
-        // Başka yoldan akış kesildiyse (dur, devam) sonrası erişilemez.
-        if diverges(std::slice::from_ref(s)) {
-            return false;
-        }
-    }
-    false
 }

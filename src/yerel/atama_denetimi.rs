@@ -341,7 +341,7 @@ mod sinama {
         }
         code.push(Op::Ret(V::R(r.one(&ints)), V::R(r.one(&ints))));
         let (name, is_main) = ("rastgele".to_string(), r.below(4) == 0);
-        Func { name, source: 0, params, regs, fixed, regions, floats, rt: false, labels, is_main, code }
+        Func { name, source: 0, params, regs, fixed, regions, floats, rt: false, labels, is_main, sites: vec![], code }
     }
 
     #[test]

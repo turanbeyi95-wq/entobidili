@@ -3,8 +3,9 @@
 //! Yazmaçtaki değer her zaman 64 bittir: işaretliler işaretiyle, işaretsizler sıfırla genişlemiş. `doğal64` aynı 64 bitin
 //! işaretsiz okunuşudur.
 
-use super::ara::{Bin, Bit, Cc, Lower, Op, Piece, V};
+use super::ara::{Bin, Bit, Cc, FCc, Lower, Op, Piece, V};
 use super::deger::Rt;
+use super::ondalik::num;
 use crate::tip::*;
 
 const SHIFT_TIP: &str = "; sonuç sığmıyor; üst bitleri atmak için sarmalıKaydır kullanın";
@@ -186,6 +187,8 @@ impl Lower<'_> {
             AddW => self.calc(Bin::Add, x, y),
             SubW => self.calc(Bin::Sub, x, y),
             MulW => self.calc(Bin::Mul, x, y),
+            CmpIF => self.cmp_int_float(x, y, 1),
+            CmpFI => self.cmp_int_float(y, x, -1),
             // İşaretli yan eksiyse o küçüktür, değilse işaretsiz karşılaştırma: −1, 0, 1.
             _ => {
                 let (d, end) = (self.tmp(), self.label());
@@ -200,8 +203,54 @@ impl Lower<'_> {
         })
     }
 
+    /// `n` ile `x`in gerçek değerlerinin sırası, `s` ile çarpılmış; `SayıDeğil`de 2 (vm.rs `cmp_int_float`).
+    fn cmp_int_float(&mut self, n: V, x: V, s: i64) -> V {
+        let (d, end) = (self.tmp(), self.label());
+        let c = self.int_to_float(n);
+        self.put(Op::Mov(d, V::K(2)));
+        self.put(Op::FBr(FCc::Eq, x, x, false, end));
+        self.put(Op::Mov(d, V::K(-s)));
+        self.put(Op::FBr(FCc::Lt, c, x, true, end));
+        self.put(Op::Mov(d, V::K(s)));
+        self.put(Op::FBr(FCc::Lt, x, c, true, end));
+        // Çevrilmişi eşit: yuvarlanmış olabilirse tam sayı olarak bakılır. 2^63 `tam`a sığmaz, her `tam`dan büyüktür.
+        self.put(Op::Mov(d, V::K(0)));
+        let t = self.calc(Bin::Add, n, V::K(1 << 53));
+        self.put(Op::Br(Cc::Be, t, V::K(1 << 54), end));
+        self.put(Op::Mov(d, V::K(-s)));
+        self.put(Op::FBr(FCc::Eq, x, num(9223372036854775808.0), true, end));
+        let j = self.tmp();
+        self.put(Op::F2I(j, x));
+        let (more, less) = (self.set(Cc::Gt, n, V::R(j)), self.set(Cc::Lt, n, V::R(j)));
+        let (a, b) = if s > 0 { (more, less) } else { (less, more) };
+        self.put(Op::Wrap(Bin::Sub, d, a, b));
+        self.put(Op::Label(end));
+        V::R(d)
+    }
+
+    /// `tam`dan `ondalık`a, değer aynen sığmıyorsa panik. 2^63'e yuvarlanan geri çevrilince en küçük `tam` olur, eşit çıkmaz.
+    fn fit_float(&mut self, x: &E, line: u32) -> V {
+        let v = self.expr(x);
+        if matches!(v, V::K(k) if exact_float(k)) {
+            return self.int_to_float(v);
+        }
+        let (d, ok, j) = (self.tmp_of(&Ty::Float), self.label(), self.tmp());
+        let f = self.int_to_float(v);
+        self.put(Op::Mov(d, f));
+        let t = self.calc(Bin::Add, v, V::K(1 << 53));
+        self.put(Op::Br(Cc::Be, t, V::K(1 << 54), ok));
+        self.put(Op::F2I(j, V::R(d)));
+        let text = vec![Piece::Int(v), self.lit(crate::vm::LOSSY_MSG)];
+        self.put(Op::PanicIf(Cc::Ne, V::R(j), v, text, line));
+        self.put(Op::Label(ok));
+        V::R(d)
+    }
+
     /// Başka tam sayı tipine geçiş; sığmazsa panik.
     pub fn fit(&mut self, x: &E, to: &Ty, line: u32) -> V {
+        if to.is_float() {
+            return self.fit_float(x, line);
+        }
         let v = self.expr(x);
         if int_fits(&x.ty, to) {
             return v;

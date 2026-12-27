@@ -1,0 +1,5 @@
+// Boyları uymayan matrisler panik verir, sessizce genişletilmez.
+//! hata: panik: matrisler çarpılamaz: 2×3 ile 2×3; soldakinin sütun sayısı sağdakinin satır sayısına eşit olmalı
+kullan standart/matris
+sabit a = matris.sıfır(2, 3)
+yaz(a.çarp(a).satırlar())

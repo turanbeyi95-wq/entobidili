@@ -1,0 +1,4 @@
+// Türev sayısı bileşen sayısından az: eksik bileşen sessizce geçilmez.
+//! hata: panik: denklem 1 türev verdi, başlangıçta 2 bileşen var
+kullan standart/sayısal
+yaz(dene sayısal.difDenklem((_, y) => [y[1]], [1.0, 0.0], [0.0, 1.0]))

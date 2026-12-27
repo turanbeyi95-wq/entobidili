@@ -1,0 +1,149 @@
+// Yalnız okunan yerel yerelde kopyalanmaz; kaynak değişince eski değer görülmelidir.
+yapı Ic
+    ad: metin
+    d: dizi<tam>
+son
+
+yapı Kap
+    ic: Ic
+    m: harita<metin, Ic>
+    l: dizi<Ic>
+    s: Ic?
+son
+
+değişken g = Kap(Ic("g", [1]), ["a": Ic("ga", [2])], [Ic("gl", [3])], Ic("gs", [4]))
+
+fonksiyon bozG()
+    g.ic.d.ekle(9)
+    g.ic.ad += "!"
+    g.m["b"] = Ic("yeni", [])
+son
+
+fonksiyon değiş(değiştir k: Kap)
+    k.l = [Ic("başka", [0])]
+son
+
+fonksiyon metniVer(k: Kap) -> metin
+    sabit t = k.ic.ad
+    döndür t
+son
+
+fonksiyon icVer(değiştir k: Kap) -> Ic
+    sabit x = k.m["a"]
+    k.ic.d.ekle(5)
+    döndür x
+son
+
+fonksiyon dene_(değiştir k: Kap, işlem: fonksiyon())
+    // Kaynak son okumadan sonra değişir: ödünç alınabilir.
+    sabit a = k.ic
+    yaz(a.ad, a.d)
+    k.ic.ad = "x"
+    // Önce değişir: kopya gerekir.
+    sabit b = k.ic
+    k.ic.d.ekle(7)
+    yaz(b.d, k.ic.d)
+    // Başka alan değişir.
+    sabit c = k.m["a"]
+    k.l.ekle(c)
+    k.ic.d.ekle(8)
+    yaz(c, k.l.uzunluk())
+    // Ödünçten ödünç: aradaki ad artık okunmasa da asıl kaynak değişemez.
+    sabit r = k.m["a"]
+    sabit r2 = r.d
+    k.m["a"] = Ic("silindi", [])
+    yaz(r2)
+    // `değiştir` ile, küreselde çağrı ve fonksiyon değeriyle.
+    sabit e = k.l[0]
+    değiş(değiştir k)
+    yaz(e.ad, k.l[0].ad)
+    sabit f = g.ic
+    bozG()
+    yaz(f, g.ic)
+    sabit h = g.ic
+    işlem()
+    yaz(h, g.ic)
+    // Döngüde her turda yeniden kurulur.
+    her i 0..3 içinde
+        sabit y = k.ic
+        eğer i == 1 ise
+            yaz(y.d.uzunluk())
+        son
+        k.ic.d.ekle(i)
+    son
+    // Kapanış kendi kopyasını alır.
+    sabit z = k.ic
+    sabit oku_ = fonksiyon() -> tam döndür z.d.uzunluk() son
+    k.ic.d = []
+    yaz(oku_())
+    sabit s = k.s
+    eğer s != yok ise
+        k.s = yok
+        yaz(s.ad)
+    son
+son
+
+değişken k = Kap(Ic("k", [1, 2]), ["a": Ic("ka", [3])], [Ic("kl", [4])], Ic("ks", [5]))
+yaz(metniVer(k), icVer(değiştir k))
+dene_(değiştir k, bozG)
+yaz(k)
+
+// `al`: bulunan değer kopyalanmaz; kaynak son okumadan önce değişirse kopyalanır.
+fonksiyon alla(değiştir k: Kap, ad: metin) -> metin
+    sabit x = k.m.al(ad)
+    eğer x == yok ise
+        döndür "yok"
+    son
+    sabit d = x.d
+    k.ic.ad = "al"
+    yaz(x.ad, d, k.ic.ad)
+    sabit eski = k.m.al(ad)
+    k.m[ad].d.ekle(6)
+    yaz(eski, k.m.al(ad))
+    sabit n = d.uzunluk() + 1
+    sabit t = k.l.al(n - 2)
+    k.m.sil(ad)
+    döndür eğer t == yok ise "boş" yoksa t.ad son
+son
+yaz(alla(değiştir k, "a"), alla(değiştir k, "a"))
+yaz(k)
+
+// Kopyasız değerin alanı: sahibi devredilip kapandıktan sonra da okunur.
+kopyasız yapı Sahip
+    ic: Ic
+    fonksiyon kapanırken(değiştir öz)
+        yaz("kapandı {öz.ic.ad}")
+    son
+son
+fonksiyon bitir(taşı s: Sahip)
+    yaz("bitiyor")
+son
+fonksiyon devret(n: tam) -> metin
+    sabit s = Sahip(Ic("sahip{n}", [n, n + 1]))
+    sabit x = s.ic
+    sabit d = x.d
+    bitir(taşı s)
+    sabit yeni = [n * 100, n * 200]
+    döndür "{x.ad} {d} {yeni}"
+son
+yaz(devret(4))
+
+//> k Ic(ad: "ka", d: [3])
+//> k [1, 2, 5]
+//> [1, 2, 5] [1, 2, 5, 7]
+//> Ic(ad: "ka", d: [3]) 2
+//> [3]
+//> kl başka
+//> Ic(ad: "g", d: [1]) Ic(ad: "g!", d: [1, 9])
+//> Ic(ad: "g!", d: [1, 9]) Ic(ad: "g!!", d: [1, 9, 9])
+//> 6
+//> 8
+//> ks
+//> Kap(ic: Ic(ad: "x", d: []), m: ["a": Ic(ad: "silindi", d: [])], l: [Ic(ad: "başka", d: [0])], s: yok)
+//> silindi [] al
+//> Ic(ad: "silindi", d: []) Ic(ad: "silindi", d: [6])
+//> boş yok
+//> Kap(ic: Ic(ad: "al", d: []), m: [:], l: [Ic(ad: "başka", d: [0])], s: yok)
+//> bitiyor
+//> kapandı sahip4
+//> sahip4 [4, 5] [400, 800]

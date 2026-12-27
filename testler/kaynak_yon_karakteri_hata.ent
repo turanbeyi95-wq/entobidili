@@ -1,0 +1,3 @@
+// Yorumdaki görünmez yön karakteri okunan kodu çalışan koddan ayırır (CVE-2021-42574).
+yaz("a") /* ‮ } ⁦ */
+//! hata: görünmez yön karakteri (U+202E)

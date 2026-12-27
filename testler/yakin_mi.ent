@@ -1,0 +1,34 @@
+// Öneri 033: göreli yakınlık ve ondalık hesabın eşitliği (U023).
+sabit a = 0.1
+sabit b = 0.2
+yaz(a + b == 0.3, (a + b).yakınMı(0.3), 0.3.yakınMı(a + b))
+yaz(1.0.yakınMı(1.001), 1.0.yakınMı(1.001, 0.01), 100.0.yakınMı(101.0, pay: 0.01), 100.0.yakınMı(102.0, pay: 0.01))
+// Pay görelidir: küçük sayılar birbirine karışmaz, büyükler ayrışmaz.
+yaz(1.6e-19.yakınMı(9.1e-31), 1.0e16.yakınMı(1.0e16 + 2.0), 5.0e-324.yakınMı(0.0), 0.0.yakınMı(-0.0))
+sabit sonsuz = 1.0e308 * 10.0
+sabit sd = sonsuz - sonsuz
+yaz(sonsuz.yakınMı(sonsuz), sonsuz.yakınMı(-sonsuz), sonsuz.yakınMı(1.0, 5.0), sd.yakınMı(sd), 1.0.yakınMı(sd))
+yaz(1.0e308.yakınMı(-1.0e308), 1.0e308.yakınMı(-1.0e308, 1.9), 1.0e308.yakınMı(-1.0e308, 2.1), 1.5.yakınMı(1.5, 0.0), 3.0.yakınMı(3))
+yaz((0.1<m> + 0.2<m>).yakınMı(0.3<m>), 1<km>.yakınMı(1.05<km>, 0.1), 1<km>.yakınMı(1.05<km>))
+// Uyarılır.
+yaz(a * 3.0 != 0.3, 0.3 == (a + b), a / b == b / a, 0.1<m> + 0.2<m> == 0.3<m>, a - b == -0.1)
+// Uyarılmaz: ondalıkta aynen duran sabit, hesapsız karşılaştırma, tam sayı hesabı.
+sabit fiyat = 19.99
+yaz(a - a == 0.0, a * 25.0 == 2.5, 7.5 % 1.0 == 0.5, fiyat == 19.99, a == b, 2 + 3 == 5, (a - b) == -(0.0), a * 5.0 == 0.5, a - b < 0.3)
+yaz(1<m> - 1<m> == 0<m>, a == 1.0 / 0.0, a * 2.0 == -1.0 / (0.0))
+
+//> yanlış doğru doğru
+//> yanlış doğru doğru yanlış
+//> yanlış doğru yanlış doğru
+//> doğru yanlış yanlış yanlış yanlış
+//> yanlış yanlış doğru doğru doğru
+//> doğru doğru yanlış
+//> doğru yanlış yanlış yanlış doğru
+//> doğru doğru doğru doğru yanlış doğru yanlış doğru doğru
+//> doğru yanlış yanlış
+//! uyarı: "satir":4,"sutun":5,"bitis_satir":4,"bitis_sutun":17,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"
+//! uyarı: "satir":14,"sutun":5,"bitis_satir":14,"bitis_sutun":19,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"
+//! uyarı: "satir":14,"sutun":21,"bitis_satir":14,"bitis_sutun":35,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"
+//! uyarı: "satir":14,"sutun":37,"bitis_satir":14,"bitis_sutun":51,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"
+//! uyarı: "satir":14,"sutun":53,"bitis_satir":14,"bitis_sutun":78,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"
+//! uyarı: "satir":14,"sutun":80,"bitis_satir":14,"bitis_sutun":93,"duzey":"uyari","kod":"U023","mesaj":"ondalık hesabın sonucu tam eşitlikle karşılaştırılıyor","etiket":null,"notlar":["ondalık hesap yuvarlanır: 0.1 + 0.2 == 0.3 yanlıştır"],"oneri":"yakınlığını sorun: (0.1 + 0.2).yakınMı(0.3)"

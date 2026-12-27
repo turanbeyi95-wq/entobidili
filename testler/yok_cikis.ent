@@ -1,0 +1,63 @@
+// Öneri 039: `değer ?? döndür/fırlat/dur/devam`.
+yapı SayıDeğil uygula HataTürü
+    metni: metin
+    fonksiyon mesaj(öz) -> metin
+        döndür "'{öz.metni}' sayı değil"
+    son
+son
+fonksiyon belki(s: metin) -> tam?
+    döndür s.tam() yakala _ => yok
+son
+fonksiyon sayıyaÇevir(s: metin) -> tam fırlatır SayıDeğil
+    döndür belki(s) ?? fırlat SayıDeğil(s)
+son
+fonksiyon belkiİlk(d: dizi<metin>) -> metin?
+    döndür eğer d.uzunluk() == 0 ise yok yoksa d[0] son
+son
+fonksiyon ilk(d: dizi<metin>) -> metin
+    değişken s = belkiİlk(d) ?? döndür "boş"
+    döndür s.büyükHarf()
+son
+yaz(ilk([]), ilk(["ali"]))
+yaz(sayıyaÇevir("12") yakala _ => 0, sayıyaÇevir("on") yakala h => h.metni.uzunluk())
+
+değişken toplam = 0
+her s ["1", "x", "3", "dur", "9"] içinde
+    eğer s == "dur" ise
+        değişken _ = belki(s) ?? dur
+    son
+    toplam += belki(s) ?? devam
+son
+yaz(toplam)
+
+// Sol yan bir kez hesaplanır; çıkışın değeri yalnız `yok` olunca.
+değişken sayaç = 0
+fonksiyon say(x: tam?) -> tam?
+    sayaç += 1
+    döndür x
+son
+fonksiyon dene_(x: tam?) -> tam
+    döndür (say(x) ?? döndür sayaç * 1000) + 1
+son
+yaz(dene_(1), sayaç, dene_(yok), sayaç)
+
+// `??` zinciri: çıkış en sondadır.
+fonksiyon zincir(a: tam?, b: tam?) -> tam
+    değişken s = a ?? b ?? döndür -1
+    döndür s * 2
+son
+yaz(zincir(1, 2), zincir(yok, 2), zincir(yok, yok))
+fonksiyon işle(d: dizi<tam?>)
+    her x d içinde
+        değişken y = x ?? döndür
+        yaz(y)
+    son
+son
+işle([1, 2, yok, 4])
+//> boş ALİ
+//> 12 2
+//> 4
+//> 2 1 2000 2
+//> 2 4 -1
+//> 1
+//> 2

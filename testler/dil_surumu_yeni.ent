@@ -1,0 +1,8 @@
+entobi 2
+// Bilinmeyen sürümde yalnız bir ileti: gerisi (kapanmayan metin, yabancı söz dizimi) okunmaz.
+let x := "kapanmadı
+#yeni $sözdizimi
+//! hata: hata[S039]: dosya Entobi dilinin 2. sürümüyle yazılmış
+//! hata: bu derleyici 1. sürüme kadar bilir
+//! hata: = öneri: Entobi'yi yenileyin
+//! hata sayısı: 1

@@ -1,0 +1,8 @@
+// Öneri 037: dosyanın ilk satırında dil sürümü.
+
+entobi 1
+
+// `entobi` başka yerde sıradan addır.
+sabit entobi = 3
+yaz(entobi, entobi - 1)
+//> 3 2

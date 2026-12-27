@@ -1,0 +1,22 @@
+fonksiyon elek(n: tam) -> tam
+    değişken asal: dizi<mantık> = [doğru; n + 1]
+    değişken i = 2
+    döngü i * i <= n iken
+        eğer asal[i] ise
+            değişken j = i * i
+            döngü j <= n iken
+                asal[j] = yanlış
+                j += i
+            son
+        son
+        i += 1
+    son
+    değişken s = 0
+    her k 2..=n içinde
+        eğer asal[k] ise
+            s += 1
+        son
+    son
+    döndür s
+son
+yaz(elek(20000000))

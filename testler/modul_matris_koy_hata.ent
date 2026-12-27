@@ -1,0 +1,5 @@
+// 2×3 matriste sütunlar 0, 1, 2'dir: koy(0, 3, x), 1. satırın ilk öğesini değiştirmez.
+//! hata: panik: 'koy' çağrılamaz
+kullan standart/matris
+değişken a = matris.kur([[1, 2, 3], [4, 5, 6]])
+a.koy(0, 3, 1.0)

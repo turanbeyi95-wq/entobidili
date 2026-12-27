@@ -1,0 +1,24 @@
+// `dur` bir ifadenin içinde de döngüden çıkar: ardına gelinir, orada `döndür` gerekir. Eskiden hata çıkmıyor, fonksiyon hiç
+// hesaplanmamış bir değer döndürüyordu.
+fonksiyon f(k: mantık) -> metin
+    döngü
+        değişken t = eğer k ise dur yoksa 1 son
+        eğer t == 1 ise döndür "bir" son
+    son
+son
+fonksiyon g(z: tam?) -> metin
+    döngü
+        yaz(z ?? dur)
+        döndür "g"
+    son
+son
+fonksiyon h(k: mantık) -> metin
+    döngü
+        değişken t = k.metin().tam() yakala _ => dur
+        eğer t == 1 ise döndür "bir" son
+    son
+son
+//! hata: dongu_deger_dur_hata.ent:3:1
+//! hata: dongu_deger_dur_hata.ent:9:1
+//! hata: dongu_deger_dur_hata.ent:15:1
+//! hata sayısı: 3

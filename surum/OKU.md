@@ -26,7 +26,7 @@ Sonra `entobi selam.ent` ile çalıştırın. `entobi derle selam.ent` tek baş�
 - `Entobi-Kullanim-Kilavuzu.pdf`: baştan sona kılavuz
 - `Entobi-Yapay-Zeka-Rehberi.md`: yapay zekâ yardımcınıza verirseniz Entobi yazabilir
 - `ornekler/`: örnek programlar; `ornekler/cekirdek/` işletim sistemi olmadan açılır (QEMU ister)
-- `editor/vscode/`: Visual Studio Code eklentisi, kurulumu oradaki BENIOKU.md dosyasında
+- `entobi-vscode.vsix`: Visual Studio Code eklentisi. VS Code'da Uzantılar → … → "VSIX'ten Yükle…" ile kurulur; ayrıntısı `editor/vscode/BENIOKU.md` dosyasında
 
 ## Lisans
 

@@ -1,0 +1,123 @@
+// Öneri 031: şüpheli kod uyarıları. Uyarı beklenmeyen satırlar da sınanır (fazladan uyarı testi bozar).
+kullan standart/dosya
+fonksiyon dene1(a: tam, kullanılmayanParametre: tam) -> tam
+    değişken ölü = a
+    değişken yazılan = 0
+    yazılan = a + 1
+    değişken _bilerek = 5
+    değişken okunan = 1
+    okunan += a
+    her i 0..2 içinde
+        değişken okunan = i
+        okunan += 1
+    son
+    sabit iç = fonksiyon() -> tam döndür okunan son
+    döndür iç()
+    yaz("ölü satır")
+son
+yaz(dene1(1, 2))
+
+fonksiyon akış(n: tam) -> tam
+    her i 0..n içinde
+        eğer i == 3 ise
+            dur
+            yaz("a")
+        son
+        devam
+        yaz("b")
+    son
+    döndür n
+    fonksiyon sonra() -> tam
+        döndür 1
+    son
+son
+yaz(akış(5))
+
+değişken s = "abc"
+değişken d = [3, 1]
+değişken h: harita<metin, tam> = [:]
+s.büyükHarf()
+d.dönüştür((x) => x * 2)
+d.uzunluk()
+h.al("a")
+d.çıkar()
+h.sil("a")
+dene1(3, 4)
+
+değişken x = 7
+x = x
+s = s.kırp()
+eğer x == x ise
+    yaz(x < x, s != s)
+son
+eğer x == 1 ve x == 1 ise
+    yaz("a")
+yoksa eğer x > 5 ise
+    yaz("b")
+yoksa eğer x > 5 ise
+    yaz("c")
+son
+// SayıDeğil denetimi, çağrı: uyarı yok.
+sabit o = 0.0 / 0.0
+yaz(o == o, d.uzunluk() == d.uzunluk())
+
+eşle x
+    1..=9 => yaz("tek")
+    5 => yaz("beş")
+    10, 11 => yaz("on")
+    -1, 10 => yaz("eksi")
+    yoksa => yaz("öteki")
+son
+eşle s
+    "a" => yaz(1)
+    "b", "a" => yaz(2)
+    yoksa => yaz(3)
+son
+
+yaz(-5.mutlak(), (-5).mutlak(), -x.mutlak(), -(5.mutlak()))
+yaz(2 ^ 10, x ^ 2, x ^ 0x2, x ^ 1, 6 ^ 4, x ^ x)
+yaz(3,14)
+yaz(1,2,3)
+yaz(1, 2)
+
+fonksiyon açıkKalsın(yol: metin) fırlatır DosyaHatası
+    // Kopyasız değer okunmasa da bloğun sonunda kapanır: uyarı yok.
+    değişken f = dene dosya.aç(yol)
+son
+açıkKalsın("/yok/böyle") yakala _ => yok
+
+//> 2
+//> 5
+//> yanlış yanlış
+//> b
+//> yanlış doğru
+//> tek
+//> 3
+//> -5 5 -7 -5
+//> 8 5 5 6 2 0
+//> 3 14
+//> 1 2 3
+//> 1 2
+//! uyarı: "satir":4,"sutun":14,"bitis_satir":4,"bitis_sutun":17,"duzey":"uyari","kod":"U017","mesaj":"'ölü' adlı değişken hiç kullanılmıyor","etiket":null,"notlar":["yazım yanlışı ya da unutulmuş bir adım olabilir; dıştaki aynı adlı değişkene değer vermek için 'değişken' yazılmaz"],"oneri":"gerekmiyorsa satırı silin; bilerek duruyorsa adı '_' ile başlatın: _ölü"
+//! uyarı: "satir":5,"sutun":14,"bitis_satir":5,"bitis_sutun":21,"duzey":"uyari","kod":"U017","mesaj":"'yazılan' adlı değişkene değer veriliyor ama hiç okunmuyor","etiket":null,"notlar":["yazım yanlışı ya da unutulmuş bir adım olabilir; dıştaki aynı adlı değişkene değer vermek için 'değişken' yazılmaz"],"oneri":"gerekmiyorsa satırı silin; bilerek duruyorsa adı '_' ile başlatın: _yazılan"
+//! uyarı: "satir":11,"sutun":18,"bitis_satir":11,"bitis_sutun":24,"duzey":"uyari","kod":"U017","mesaj":"'okunan' adlı değişkene değer veriliyor ama hiç okunmuyor","etiket":null,"notlar":["yazım yanlışı ya da unutulmuş bir adım olabilir; dıştaki aynı adlı değişkene değer vermek için 'değişken' yazılmaz"],"oneri":"gerekmiyorsa satırı silin; bilerek duruyorsa adı '_' ile başlatın: _okunan"
+//! uyarı: "satir":16,"sutun":5,"bitis_satir":16,"bitis_sutun":21,"duzey":"uyari","kod":"U018","mesaj":"bu satır hiç çalışmaz","etiket":null,"notlar":[],"oneri":"satırı silin ya da bloğu bitiren deyimin önüne alın"
+//! uyarı: "satir":24,"sutun":13,"bitis_satir":24,"bitis_sutun":21,"duzey":"uyari","kod":"U018","mesaj":"bu satır hiç çalışmaz","etiket":null,"notlar":[],"oneri":"satırı silin ya da bloğu bitiren deyimin önüne alın"
+//! uyarı: "satir":27,"sutun":9,"bitis_satir":27,"bitis_sutun":17,"duzey":"uyari","kod":"U018","mesaj":"bu satır hiç çalışmaz","etiket":null,"notlar":[],"oneri":"satırı silin ya da bloğu bitiren deyimin önüne alın"
+//! uyarı: "satir":39,"sutun":1,"bitis_satir":39,"bitis_sutun":14,"duzey":"uyari","kod":"U016","mesaj":"'büyükHarf' yeni değer verir, sonucu kullanılmıyor","etiket":null,"notlar":["yazıldığı değeri değiştirmez; bu satırın etkisi yok"],"oneri":"değişken güncellenecekse: s = s.büyükHarf()"
+//! uyarı: "satir":40,"sutun":1,"bitis_satir":40,"bitis_sutun":25,"duzey":"uyari","kod":"U016","mesaj":"'dönüştür' yeni değer verir, sonucu kullanılmıyor","etiket":null,"notlar":["diziyi değiştirmez; her öğeyle bir iş yapılacaksa 'her x dizi içinde' döngüsü yazılır"],"oneri":"değişken güncellenecekse: d = d.dönüştür(...)"
+//! uyarı: "satir":41,"sutun":1,"bitis_satir":41,"bitis_sutun":12,"duzey":"uyari","kod":"U016","mesaj":"'uzunluk' yeni değer verir, sonucu kullanılmıyor","etiket":null,"notlar":["yazıldığı değeri değiştirmez; bu satırın etkisi yok"],"oneri":"sonucu bir değişkene verin ya da yaz(...) ile yazdırın"
+//! uyarı: "satir":42,"sutun":1,"bitis_satir":42,"bitis_sutun":10,"duzey":"uyari","kod":"U016","mesaj":"'al' yeni değer verir, sonucu kullanılmıyor","etiket":null,"notlar":["yazıldığı değeri değiştirmez; bu satırın etkisi yok"],"oneri":"sonucu bir değişkene verin ya da yaz(...) ile yazdırın"
+//! uyarı: "satir":48,"sutun":1,"bitis_satir":48,"bitis_sutun":6,"duzey":"uyari","kod":"U019","mesaj":"değer kendisine veriliyor; satırın etkisi yok","etiket":null,"notlar":[],"oneri":"yapının alanı kastediliyorsa: öz.ad = ad"
+//! uyarı: "satir":50,"sutun":6,"bitis_satir":50,"bitis_sutun":12,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":51,"sutun":9,"bitis_satir":51,"bitis_sutun":14,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":51,"sutun":16,"bitis_satir":51,"bitis_sutun":22,"duzey":"uyari","kod":"U019","mesaj":"değer kendisiyle karşılaştırılıyor; sonuç hep aynıdır","etiket":null,"notlar":[],"oneri":"iki yandan biri başka bir değer olmalı"
+//! uyarı: "satir":53,"sutun":6,"bitis_satir":53,"bitis_sutun":22,"duzey":"uyari","kod":"U019","mesaj":"'ve' işlecinin iki yanında aynı koşul var","etiket":null,"notlar":[],"oneri":"koşullardan biri yanlış yazılmış olabilir"
+//! uyarı: "satir":57,"sutun":12,"bitis_satir":57,"bitis_sutun":17,"duzey":"uyari","kod":"U019","mesaj":"bu koşul yukarıda denendi, bu kol hiç çalışmaz","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":66,"sutun":5,"bitis_satir":66,"bitis_sutun":6,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":68,"sutun":9,"bitis_satir":68,"bitis_sutun":11,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":73,"sutun":10,"bitis_satir":73,"bitis_sutun":13,"duzey":"uyari","kod":"U002","mesaj":"bu değer daha önce ele alındı, bu kalıp hiç eşleşmez","etiket":null,"notlar":[],"oneri":null
+//! uyarı: "satir":77,"sutun":5,"bitis_satir":77,"bitis_sutun":16,"duzey":"uyari","kod":"U020","mesaj":"eksi, 'mutlak' yönteminin sonucuna uygulanıyor","etiket":"-(5.mutlak())","notlar":[],"oneri":"eksi sayının yöntemi için: (-5).mutlak(); sonucun eksisi için: -(5.mutlak())"
+//! uyarı: "satir":78,"sutun":5,"bitis_satir":78,"bitis_sutun":11,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: 2.üs(10); bit işlemi kastediliyorsa sayıyı onaltılı yazın: 2 ^ 0xa"
+//! uyarı: "satir":78,"sutun":13,"bitis_satir":78,"bitis_sutun":18,"duzey":"uyari","kod":"U021","mesaj":"'^' üs almaz: bitleri farklı olan yerleri 1 yapar (dışlayan veya)","etiket":null,"notlar":[],"oneri":"kuvvet için: x.üs(2); bit işlemi kastediliyorsa sayıyı onaltılı yazın: x ^ 0x2"
+//! uyarı: "satir":79,"sutun":5,"bitis_satir":79,"bitis_sutun":9,"duzey":"uyari","kod":"U022","mesaj":"virgül iki ayrı değer yazar; ondalık sayı noktayla yazılır","etiket":null,"notlar":[],"oneri":"ondalık sayı için: 3.14; iki ayrı değer için virgülden sonra boşluk bırakın: 3, 14"

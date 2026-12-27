@@ -97,6 +97,11 @@ yapı Yazıcı
         öz.ad(x)
     son
 
+    // Metin olarak: tipi `tam`dan `para`ya değişen alanın eski sayısı tutar sanılmaz.
+    fonksiyon yazPara(değiştir öz, x: metin)
+        öz.yazMetin(x)
+    son
+
     fonksiyon yazTarih(değiştir öz, x: metin)
         öz.yazMetin(x)
     son
@@ -371,6 +376,11 @@ yapı Okuyucu
         döndür dene öz.ad()
     son
 
+    fonksiyon okuPara(değiştir öz) -> metin fırlatır KayıtHatası
+        dene öz.tür(METİN, "tutar")
+        döndür dene öz.ad()
+    son
+
     fonksiyon okuBaytlar(değiştir öz) -> dizi<bayt> fırlatır KayıtHatası
         dene öz.tür(BAYTLAR, "bayt dizisi")
         döndür dene öz.parça()
@@ -525,6 +535,10 @@ yapı Şekil
         fırlat öz.burası("ondalık")
     son
 
+    fonksiyon okuPara(değiştir öz) -> metin fırlatır KayıtHatası
+        fırlat öz.burası("para")
+    son
+
     fonksiyon okuMantık(değiştir öz) -> mantık fırlatır KayıtHatası
         fırlat öz.burası("mantık")
     son
@@ -619,6 +633,11 @@ açık yapı AnahtarYazıcı
         öz.ham[0] = öz.ham[0] ^ 128
     son
 
+    // Kuruş sırasıyla.
+    fonksiyon yazPara(değiştir öz, m: metin)
+        öz.yazTam((m.para() yakala h => panik(h.mesaj())).kuruş())
+    son
+
     fonksiyon yazMantık(değiştir öz, x: mantık)
         öz.ham.ekle(eğer x ise 1 yoksa 0 son)
     son
@@ -663,6 +682,10 @@ yapı AnahtarOkuyucu
             fırlat KayıtHatası("", "{alt} ile {üst} arasında tam sayı bekleniyordu, {x} bulundu")
         son
         döndür x
+    son
+
+    fonksiyon okuPara(öz) -> metin fırlatır KayıtHatası
+        döndür "{(dene öz.okuTam(-9_223_372_036_854_775_807 - 1, 9_223_372_036_854_775_807)) * 0.01<TL>}"
     son
 
     fonksiyon okuMantık(öz) -> mantık fırlatır KayıtHatası

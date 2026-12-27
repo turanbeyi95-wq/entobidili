@@ -29,7 +29,7 @@ Dosyanın olduğu klasörde Komut İstemi'ni açıp `entobi selam.ent` ile çal�
 - `Entobi-Kullanim-Kilavuzu.pdf`: baştan sona kılavuz
 - `Entobi-Yapay-Zeka-Rehberi.md`: yapay zekâ yardımcınıza verirseniz Entobi yazabilir
 - `ornekler/`: örnek programlar
-- `editor/vscode/`: Visual Studio Code eklentisi, kurulumu oradaki BENIOKU.md dosyasında
+- `entobi-vscode.vsix`: Visual Studio Code eklentisi. VS Code'da Uzantılar → … → "VSIX'ten Yükle…" ile kurulur; ayrıntısı `editor/vscode/BENIOKU.md` dosyasında
 
 ## Lisans
 

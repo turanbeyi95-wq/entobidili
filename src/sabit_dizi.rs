@@ -70,6 +70,7 @@ impl Checker {
 
     /// Adı yazılı sabitin değeri; `None`: tanı verildi, `Some(None)`: ad sabit değil ya da değeri belli değil.
     fn const_len(&mut self, n: &Name) -> Option<Option<i64>> {
+        self.probe_names(&n.text, n.span, None);
         if n.text.contains('.') {
             let Some((m, rest)) = self.split_qualified(&n.text) else { return Some(None) };
             if !self.visible(m, &Name { text: rest.clone(), span: n.span }) {
@@ -85,6 +86,7 @@ impl Checker {
             self.err(Diagnostic::error("A001", format!("'{}' tanımlı değil", n.text), n.span).note("burada dizinin boyu yazılır"));
             return None;
         }
+        self.mark_place(&n.text, n.span, m);
         Some(self.const_named(m, &n.text, 0))
     }
 

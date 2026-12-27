@@ -20,7 +20,7 @@ use crate::tip::*;
 use crate::uretici::is_place;
 
 /// Bundan küçük kutu sözcükleri adres değildir.
-const SMALL: i64 = 4096;
+pub(super) const SMALL: i64 = 4096;
 
 impl Lower<'_> {
     // ---- yerleşim ----
@@ -118,7 +118,7 @@ impl Lower<'_> {
         }
         seen.push(t.clone());
         match t {
-            Ty::Float => true,
+            Ty::Float | Ty::Unit(_) => true,
             Ty::Array(x, _) | Ty::Map(_, x) => self.has_float(x, seen),
             Ty::Iface(_) => self.holders(t).iter().any(|x| self.has_float(x, seen)),
             _ => self.parts(t).iter().any(|x| self.has_float(x, seen)),
@@ -380,7 +380,7 @@ impl Lower<'_> {
             self.places.insert(id, at);
             return;
         }
-        if *t == Ty::Float {
+        if t.is_float() {
             self.f.floats.insert(id);
         }
         let v = self.load_ty(at, t);

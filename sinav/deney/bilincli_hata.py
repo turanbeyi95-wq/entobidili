@@ -31,6 +31,26 @@ KUMELER = {
         ["cekirdek_sina.py --ekran {n}", "cekirdek_sina.py testler/cekirdek", "cekirdek_sina.py testler/m"],
     ),
     "bicim": ([("src/bicimleyici.rs", None)], [], ["birim bicimleyici", "bicim_bulanik.py 400 {n}"]),
+    # Yalnız okunan yerelin kaynağından okunması.
+    "okuma": (
+        [("src/erisim.rs", "impl Lends {"), ("src/erisim.rs", "fn writes_in_calls("), ("src/yerel/deger.rs", "pub fn lend("), ("src/yerel/deger.rs", "fn steady("), ("src/yerel/harita.rs", "fn get_by(")],
+        ["okunan_yerel*.ent", "kopyasiz.ent"],
+        ["okuma_bulanik.py 150 {n}", "sahiplik_bulanik.py 800 {n}"],
+    ),
+    # `tam` ile `ondalık` bir arada (öneri 025).
+    "karma": (
+        [("src/vm.rs", "fn cmp_int_float("), ("src/tip.rs", "pub fn exact_float("), ("src/denetci.rs", "fn compare_mixed("), ("src/denetci.rs", "fn widen(")]
+        + [("src/yerel/dar.rs", f"fn {f}(") for f in ("cmp_int_float", "fit_float")],
+        ["karma_sayi.ent", "hata_karma_sayi.ent"],
+        ["karma_bulanik.py 6000 {n}"],
+    ),
+    # `toplam()` (öneri 026).
+    "toplam": (
+        [("src/matematik/toplam.rs", f"fn {f}<") for f in ("sum", "carry", "slow_sum", "divide", "rounded")]
+        + [("src/yerel/dizi.rs", "fn sum_body("), ("src/yerel/dizi.rs", "Native::DiziOrtalama =>")],
+        ["toplam.ent", "dizi_ortalama.ent"],
+        ["toplam_bulanik.py 20000 {n}"],
+    ),
     "kisa": (
         [("src/cozumleyici.rs", "fn at_short_fn("), ("src/cozumleyici.rs", "fn short_fn("), ("src/bicimleyici.rs", "ExprKind::Lambda(d) if d.short")]
         + [("src/denetci.rs", f"fn {f}(") for f in "late_short_fns bind_short short_fn short_ret mentions".split()],
@@ -170,6 +190,65 @@ KUMELER = {
     ),
     "ikili": ([("standart/ic/ikili.ent", None)], ["panik_kayit_derin.ent"], ["kayit_bulanik.py --ikili 60 {n}", "veritabani_bulanik.py 25 {n}"]),
     "csv": ([("standart/csv.ent", None)], ["modul_csv*.ent", "panik_csv*.ent", "kayit_tarih.ent"], ["csv_bulanik.py 4000 {n}", "csv_bulanik.py --tipli 25 {n}"]),
+    "matmodul": ([("standart/matematik.ent", None)], ["modul_matematik*.ent"], ["matmodul_bulanik.py 6000 {n}", "matematik_bulanik.py 20000 {n} küpkök arctan log2"]),
+    # Kesin para (öneri 036).
+    "para": (
+        [("src/para.rs", None), ("standart/para.ent", None), ("src/yerel/metin.rs", "fn money_pieces(")],
+        ["para*.ent", "modul_para*.ent"],
+        ["para_bulanik.py 8000 {n}"],
+    ),
+    "birim": (
+        [("src/birim.rs", None), ("src/cozumleyici.rs", "fn units_end("), ("src/cozumleyici.rs", "fn units("), ("src/yerel/metin.rs", "Ty::Unit(u) => {"), ("src/vm.rs", "RtTy::Unit(u) => {")],
+        ["birimler*.ent"],
+        ["birim_bulanik.py 4000 {n}"],
+    ),
+    "yakin": (
+        [("src/denetci.rs", "fn warn_float_equality"), ("src/denetci.rs", "fn is_near"), ("standart/uclar.ent", "fonksiyon _yakınMı")],
+        ["yakin_mi*.ent"],
+        ["matmodul_bulanik.py 6000 {n}"],
+    ),
+    # Yalnız kütüphanedeki sözler: `entobi sına` elle test olmadan kaçını buluyor?
+    # Döngünün hızlı kopyası (`src/yerel/dongu.rs`): kaçanların çoğu yalnız hızı bozar (kopya çıkmaz, denetim fazladan yapılır).
+    "dongu": ([("src/yerel/dongu.rs", None)], ["dongu*.ent"], ["cargo dongu", "dongu_bulanik.py 400 {n}"]),
+    # Yinelenen hesap ve denetimin silinmesi: unutması gerekeni unutmazsa yanlış program çıkar; fazla unutan kaçar.
+    "tekrar": ([("src/yerel/tekrar.rs", None)], ["dongu*.ent", "tekrar*.ent"], ["cargo tekrar", "dongu_bulanik.py 400 {n}", "tekrar_bulanik.py 150 {n}"]),
+    # Küçük fonksiyonun yerine yazılması: kaçanların çoğu yalnız hızı bozar (çağrı açılmaz, yuva bellekte kalır).
+    # Yazılı dilbilgisi çözümleyicideki bozulmayı görüyor mu? Kaçanların çoğu yalnız iletiyi ya da konumu bozar.
+    "cozumleyici": ([("src/cozumleyici.rs", None)], ["*_hata.ent"], ["dilbilgisi.py 3000 {n}"]),
+    "yerine": ([("src/yerel/yerine.rs", None)], ["dongu*.ent"], ["cargo yerine", "yerel_bulanik.py 400 {n}"]),
+    "matris": ([("standart/matris.ent", None)], ["modul_matris*.ent"], ["matris_bulanik.py 1200 {n}"]),
+    "sayisal": ([("standart/sayisal.ent", None)], ["modul_sayisal*.ent"], ["sayisal_katsayi.py --denetle", "sayisal_bulanik.py 600 {n}"]),
+    "matematik_soz": ([("standart/matematik.ent", None)], [], ["sına standart/matematik"]),
+    "zaman_soz": ([("standart/zaman.ent", "fonksiyon günSayısı"), ("standart/zaman.ent", "fonksiyon artıkYılMı"), ("standart/zaman.ent", "fonksiyon aydakiGünSayısı"), ("standart/zaman.ent", "fonksiyon tarihten")], [], ["sına standart/zaman"]),
+    "sozlesme": (
+        [("src/sozlesme.rs", None), ("src/deneme.rs", None), ("src/cozumleyici.rs", "fn at_contract"), ("src/vm.rs", "fn trial("), ("src/vm.rs", "fn trial_point"), ("src/vm.rs", "fn variant_value")],
+        ["sozlesme*.ent"],
+        ["cargo sozlesme", "sozlesme_bulanik.py 300 {n}", "sozlesme_bulanik.py --boz"],
+    ),
+    # `yok` bilgisinin akışı (öneri 039): fazla unutan bozma gereksiz hata, az unutan yanlış program demektir; ikisi de yakalanmalı.
+    "yok": (
+        [("src/yok_bilgisi.rs", None), ("src/denetci.rs", "fn assigned("), ("src/denetci.rs", "fn hata_match("), ("src/denetci.rs", "fn opt_chain("), ("src/denetci.rs", "fn chain_receiver(")],
+        ["yok_*.ent", "daralt*.ent", "erken_cikis_daraltma.ent", "kuresel_daraltma.ent", "gerileme_*.ent", "deger_icinde_cikis_hata.ent", "yakala*.ent", "esle_*.ent", "hata_sonuc_*.ent", "hata_yakala*.ent", "genel_yok_ortak.ent"],
+        ["yok_bulanik.py 700 {n}"],
+    ),
+    # Dil sunucusu (öneri 040).
+    "sunucu": (
+        [("src/notlar.rs", None), ("src/sunucu/isci.rs", None), ("src/sunucu/aciklama.rs", None), ("src/sunucu/json.rs", None), ("src/sunucu/mod.rs", "fn message(")],
+        [],
+        ["cargo sunucu", "birim sunucu", "sunucu_sina.py 700 {n} ad tamamla bilgi bozuk", "sunucu_sina.py 0 {n} protokol"],
+    ),
+    # Şüpheli kod uyarıları (öneri 031).
+    "supheli": (
+        [("src/supheli.rs", None), ("src/sozcuk.rs", "fn bidi("), ("src/sozcuk.rs", "fn twin(")],
+        ["uyari_*.ent", "harita_ayni_anahtar_hata.ent", "kaynak_*_hata.ent", "virgullu_*_hata.ent"],
+        ["dil_dersleri.py --yalniz"],
+    ),
+    # Temel işlevler (öneri 030): hakem MPFR.
+    "temel": (
+        [("src/matematik/temel.rs", f"fn {f}<") for f in "exp exp_finite slow_exp log_base dd_add angle_dd angle_error slow_angle angle angle_finite tiny_ratio other_leg arc".split()],
+        ["modul_matematik*.ent"],
+        ["matematik_bulanik.py 5000 {n} üstel log2 log10 açı arcsin arccos", "matematik_bulanik.py 3000 {n} açı arccos üstel --yerel", "birim hata_payi"],
+    ),
     "turkce": ([("standart/turkce.ent", None)], ["modul_turkce.ent"], ["turkce_bulanik.py 20000 {n}"]),
     "desen": ([("standart/desen.ent", None)], ["modul_desen*.ent"], ["desen_bulanik.py 2500 {n}", "desen_bulanik.py --harfler"]),
 }
@@ -191,7 +270,7 @@ def bolge(dosya, bas):
         return dosya, 0, len(satir)
     i = next(k for k, s in enumerate(satir) if bas in s)
     girinti = re.match(r" *", satir[i])[0]
-    return dosya, i, next(k for k in range(i + 1, len(satir)) if satir[k].startswith(girinti + "}")) + 1
+    return dosya, i, next(k for k in range(i + 1, len(satir)) if satir[k].startswith(girinti + ("son" if dosya.endswith(".ent") else "}"))) + 1
 
 
 def adaylar(bolgeler):
@@ -254,20 +333,32 @@ def sina(d, testler, bulanik, n):
         al = lambda im: [s.split(im, 1)[1].strip() for s in satir if s.strip().startswith(im)]
         bek, hata, uyari = al("//>"), al("//! hata:"), al("//! uyarı:")
         _, o, er = kos([e, t], d, 60)
+        # Hata izi dosyanın yolunu yazar; beklentilerde yalnız adı vardır.
+        o, er = o.replace("testler/", ""), er.replace("testler/", "")
         if hata:
             adet = [int(x) for x in al("//! hata sayısı:")]
             if any((o + er).count(x) < hata.count(x) for x in hata) or adet and adet[0] != len(re.findall(r"^hata\[", o + er, re.M)):
                 return t
+            # Hatadan önceki çıktı da beklenenle aynı olmalı (tests/ornekler.rs gibi).
+            if bek and [s.strip() for s in o.split("\n")][: len(bek)] != bek:
+                return t
             continue
-        if uyari and any(x not in kos([e, "denetle", "--json", t], d, 60)[1] for x in uyari):
-            return t
+        if uyari:
+            # Fazladan uyarı da farktır (tests/ornekler.rs gibi).
+            j = kos([e, "denetle", "--json", t], d, 60)[1]
+            if any(x not in j for x in uyari) or len(j.splitlines()) != len(uyari):
+                return t
         if [s.strip() for s in o.strip("\n").split("\n")] != bek:
             return t
         c, _, _ = kos([e, "derle", t, "-o", "target/x"], d, 60, ENTOBI_YEREL_DENETIM="1")
         c2, o2, _ = kos([str(d / "target/x")], d, 60, ENTOBI_YEREL_DENETIM="1") if c == 0 else (0, "", "")
-        if c or c2 or o2 != o:
+        if c or c2 or o2.replace("testler/", "") != o:
             return t + " (yerel)"
     for b in bulanik:
+        if b.startswith("sına "):
+            if kos([e, "sına", b.split()[1]], d, 120)[0]:
+                return b
+            continue
         if b.startswith("birim "):
             # Kütüphanenin kendi birim sınaması.
             komut = ["nice", "cargo", "test", "-j", "2", "--lib", b.split()[1]]
@@ -288,7 +379,7 @@ def sina(d, testler, bulanik, n):
 
 def isci(k, is_, bulanik, desenler, sonuc):
     d = KOK / "target/mut" / str(k)
-    for x in ("src", "standart", "testler", "tests", "ornekler", "sinav/deney", "Cargo.toml", "Cargo.lock", "belgeler/DIL_REHBERI.md"):
+    for x in ("src", "standart", "testler", "tests", "ornekler", "sinav/deney", "Cargo.toml", "Cargo.lock", "belgeler/DIL_REHBERI.md", "belgeler/DILBILGISI.md"):
         hedef = d / x
         hedef.parent.mkdir(parents=True, exist_ok=True)
         if (KOK / x).is_dir():
