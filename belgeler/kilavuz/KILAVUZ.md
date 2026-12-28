@@ -54,8 +54,8 @@ cd entobi-…-linux-x86_64
 
 Windows'ta bilinmesi gerekenler:
 
-- `entobi derle` şimdilik yalnız Linux programı üretir; programlar `entobi program.ent` ile çalışır.
-- Programda yolları `/` ile yazın: `"C:/Belgeler/liste.txt"`. `standart/dosya`nın yol işlevleri `\` ile ayrılmış yolu bölmez.
+- `entobi derle program.ent`, `program.exe` üretir ("derle --hedef" bölümü). Bu özellik yenidir: Windows 10'da denendi, Windows 11'de denenmedi.
+- Programda yolları `/` ile yazın: `"C:/Belgeler/liste.txt"`. `\` metinde kaçış işaretidir, iki kez yazılır: `"C:\\Belgeler\\liste.txt"`.
 - Güvenli bağlantıda Windows'un güvendiği kurumlar kullanılır; Windows listesini ilk gerektiğinde internetten tamamlar.
 
 ## Kaynak koddan derlemek
@@ -248,7 +248,8 @@ $ ./selam
 - Program `entobi merhaba.ent` ile çalıştırıldığındakiyle aynı çıktıyı, aynı hata ve panik iletilerini, aynı çıkış kodunu verir. Hesap yoğun programlar genellikle birkaç kat hızlı çalışır.
 - Argümanlar derlerken değil, çalıştırırken verilir: `./merhaba Ayşe 3`.
 - `kullan` ile alınan dosyalar programın içine girer; yanında taşımanız gerekmez. Programın çalışırken okuduğu dosyalar (veri, ayar) içine girmez.
-- Üretilen dosya **Linux** içindir; Windows'ta ve macOS'ta çalışmaz. İşlemcisi, derlediğiniz bilgisayarınkidir; başka bir işlemci için sonraki bölüme bakın.
+- Üretilen dosya, derlediğiniz bilgisayarın türü içindir: Linux'ta derlenen Linux'ta, Windows'ta derlenen Windows'ta çalışır. Başkası için üretmek sonraki bölümdedir. macOS desteklenmez.
+- Bir hata iletisinde görünen dosya yolu, derlerken yazdığınız gibidir. Programı başkasına verecekseniz `entobi derle merhaba.ent` gibi kısa yolla derleyin; tam yol yazarsanız klasörlerinizin adı programın içinde kalır.
 - Uyarılar derlerken gösterilir. Hata varsa dosya yazılmaz, önceki çıktı olduğu gibi kalır.
 - Kaynağı değiştirince yeniden derlemeniz gerekir. Program yazarken `entobi dosya.ent`, bitmiş programı kullanırken ya da başkasına verirken `derle` uygundur.
 
@@ -258,7 +259,7 @@ $ ./selam
 $ entobi derle merhaba.ent -o merhaba.ent  #! çıkış=1
 ```
 
-## derle --hedef: Raspberry Pi ve telefon işlemcisi için program üretmek
+## derle --hedef: Windows, Raspberry Pi ve telefon için program üretmek
 
 Masaüstü bilgisayarların çoğunda **x86-64** (Intel, AMD), telefonlarda ve Raspberry Pi gibi küçük bilgisayarlarda **arm64** işlemci vardır. Biri için üretilen program ötekinde çalışmaz. `--hedef` bayrağı hangisi için üretileceğini söyler; derlemeyi kendi bilgisayarınızda yaparsınız, başka araç kurmanız gerekmez:
 
@@ -268,11 +269,24 @@ $ entobi derle --hedef arm64 merhaba.ent -o merhaba-arm
 
 Çıkan dosyayı 64 bit Linux kurulu Raspberry Pi'ye kopyalayıp orada `./merhaba-arm` ile çalıştırırsınız.
 
-- Hedefler `x86-64` ve `arm64`tür. Bayrak yazılmazsa bu bilgisayarın işlemcisi seçilir.
+- Hedefler `x86-64`, `arm64` (ikisi de Linux için) ve `windows`tur. Bayrak yazılmazsa bu bilgisayarınki seçilir.
 - Program iki işlemcide aynı çıktıyı, aynı hata ve panik iletilerini verir.
 - arm64 programı Android telefonun komut satırında da çalışır. Ekranı ve düğmesi olan bir telefon uygulaması üretmez.
 - 32 bit ARM (eski Raspberry Pi'ler ve 32 bit sistemler) desteklenmez.
 - `--çekirdek` ile birlikte kullanılamaz: işletim sistemi olmadan açılan program yalnız x86-64 içindir.
+
+**Windows programı.** Windows'ta `entobi derle` zaten `.exe` üretir; Linux'ta aynı dosyayı `--hedef windows` verir:
+
+```kabuk
+$ entobi derle --hedef windows merhaba.ent
+```
+
+Çıkan `merhaba.exe` tek dosyadır: 64 bit Windows 10 ya da 11 olan arkadaşınıza gönderirsiniz, onun Entobi kurması gerekmez.
+
+- Çift tıklayınca açılan pencere, program bitince kapanmadan "Kapatmak için Enter'a basın." yazıp bekler. Komut İstemi'nden çalıştırınca beklemez.
+- Dosya, görev, web sunucusu ve internet istekleri Linux'takiyle aynı çalışır.
+- Program açıkken yeniden derlenemez, çünkü Windows açık programın dosyasını değiştirtmez: önce penceresini kapatın.
+- Dosya imzalı değildir. İnternetten indirilen bir `.exe` ilk açılışta uyarı verebilir; Windows'un virüs denetimiyle nasıl karşılandığı henüz ölçülmedi.
 
 ## derle --çekirdek: işletim sistemi olmadan açılan program
 
@@ -281,7 +295,7 @@ Bir bilgisayar açılınca ilk çalışan büyük program işletim sisteminin **
 ```entobi-dosya acilis.ent
 kullan standart/ekran
 
-ekran.renk(ekran.Renk.Sarı, ekran.Renk.Mavi)
+ekran.renk(Sarı, Mavi)
 ekran.temizle()
 ekran.git(2, 10)
 yaz("Merhaba dünya! Bu bilgisayarı Entobi açtı.")
@@ -2331,6 +2345,7 @@ Kurallar:
 
 - **Yol**: projenin kök klasöründen yazılır (ana dosyanın klasörü; üst klasörlerden birinde `entobi.paket` adlı dosya varsa orası), uzantısız ve diskteki adla harfi harfine aynı. Standart modüller `kullan standart/ad` ile alınır.
 - **Erişim adı**: yolun son parçasıdır (`para`). `olarak` ile başka bir ad verilebilir; dosya adı geçerli bir ad değilse (`kdv-hesap` gibi) gereklidir. Aynı adda yerel değişken tanımlanamaz.
+- **Başka modülün çeşidi**: durumu tipiyle yazılır: `json.Değer.Sayı(1)`. Tipin belli olduğu yerde yalnız adı yeter: `eşle` kollarında (`Sayı(x) =>`), argümanda, tipi yazılmış değişkende (`değişken d: json.Değer = Sayı(1)`), `d == Yok` karşılaştırmasında.
 - **Görünürlük**: `açık` dışa açar; fonksiyon, yapı, çeşit, arayüz ve sabitlerde kullanılır. Yapının alanları ve yöntemleri tek tek açılır (`açık ad: metin`). Açık bir çeşidin durumları onunla birlikte açıktır.
 - **Kütüphane ve program**: en dış düzeyinde en az bir `açık` tanım olan dosya kütüphanedir; kütüphanede kendiliğinden çalışan kod olmaz (en dış düzeyde yalnız tanımlar ve sayı, metin ya da mantık değerli sabitler bulunur). `açık` tanımı olmayan dosya programdır, `kullan` edilemez.
 - İki modül birbirini kullanamaz; ortak parçayı üçüncü bir modüle taşıyın.
@@ -2522,7 +2537,19 @@ Yalnız `standart/bağlantı` modülünün içinde görünür. Sonuç eksiyse i�
 | `uçOku` | `uçOku(değiştir tampon: dilim<bayt>, no: tam) -> tam` | gelmiş olanı okur |
 | `uçYaz` | `uçYaz(veri: dilim<bayt>, no: tam) -> tam` | hepsini yazar |
 | `uçİşi` | `uçİşi(no: tam, ne: tam, değer: tam) -> tam` | bekleme süresi, yazmayı bitirme, kapatma |
-| `uçKökİste` | `uçKökİste(zincir: dizi<bayt>, süre: tam) -> tam` | Windows'ta eksik kök sertifikayı işletim sisteminden ister; Linux'ta 0 |
+| `uçSistem` | `uçSistem(ne: tam) -> metin` | 0: `hosts` dosyasının yolu; 1: ad sunucuları; 2: güvenilen kök sertifikalar (Linux'ta 1 ve 2 boştur, dosyadan okunur) |
+| `uçKökİste` | `uçKökİste(zincir: dizi<bayt>, süre: tam) -> metin` | Windows'ta eksik kök sertifikayı işletim sisteminden ister ve verir; Linux'ta boş |
+
+### Program çalıştırma alt katmanı
+
+Yalnız `standart/program` modülünün içinde görünür. Sonuç eksiyse işletim sisteminin hata kodudur.
+
+| Ad | İmza | Açıklama |
+|---|---|---|
+| `uçOrtam` | `uçOrtam(ne: tam) -> dizi<bayt>` | 0: ortam değişkenleri (`AD=değer`, her birinin ardında sıfır); 1: çalışılan klasör |
+| `uçProgramAç` | `uçProgramAç(paket: dizi<bayt>, aday: tam, argüman: tam, ortam: tam, kip: tam, girdi: dizi<bayt>) -> tam` | adaylardan ilk açılanı başlatır, numara verir |
+| `uçProgramOku` | `uçProgramOku(değiştir tampon: dilim<bayt>, no: tam, süre: tam) -> tam` | yazdığını bekler ve okur; 0: program bitti |
+| `uçProgramİşi` | `uçProgramİşi(no: tam, ne: tam) -> tam` | 0: durdurur; 1: bitiş kodunu verir, numarayı bırakır |
 
 <!-- kapsam-son -->
 
@@ -2909,6 +2936,7 @@ Entobi'nin standart kütüphanesi Entobi ile yazılmış modüllerden oluşur ve
 | `standart/matematik` | ebob, asal sayılar, kombinasyon, ortanca, standart sapma, logaritma, ters açılar |
 | `standart/matris` | denklem takımı çözme, matris çarpımı, verilere doğru ve eğri uydurma |
 | `standart/özet` | verinin parmak izi (SHA-256), imza, base64 ve onaltılı yazım |
+| `standart/program` | başka bir programı çalıştırma, yazdıklarını alma |
 | `standart/sayısal` | denklemin kökü, eğri altındaki alan (integral), zamanla değişen sistemler (diferansiyel denklem) |
 | `standart/şifre` | parola saklama, veriyi anahtarla kilitleme, güvenli rastgele |
 | `standart/sıkıştırma` | `.gz` ve `.zip` dosyalarını açma, yapma |
@@ -3092,24 +3120,24 @@ Değer kurup JSON metni yazmak ve `eşle` ile türüne göre ayırmak:
 ```entobi
 kullan standart/json
 
-değişken ürün = json.Değer.Nesne([
-    "kod": json.Değer.Metin("K-01"),
-    "fiyat": json.Değer.Sayı(12.5),
-    "stokta": json.Değer.Mantık(doğru),
-    "etiketler": json.Değer.Dizi([json.Değer.Metin("kırtasiye"), json.Değer.Metin("kalem")]),
-    "not": json.Değer.Yok
+değişken ürün: json.Değer = Nesne([
+    "kod": Metin("K-01"),
+    "fiyat": Sayı(12.5),
+    "stokta": Mantık(doğru),
+    "etiketler": Dizi([Metin("kırtasiye"), Metin("kalem")]),
+    "not": Yok
 ])
 yaz(json.metni(ürün))
 yaz(json.güzel(ürün))
 
 fonksiyon tür(d: json.Değer) -> metin
     eşle d
-        json.Değer.Yok => döndür "boş"
-        json.Değer.Mantık(_) => döndür "mantık"
-        json.Değer.Sayı(x) => döndür "sayı {x}"
-        json.Değer.Metin(m) => döndür "metin '{m}'"
-        json.Değer.Dizi(öğeler) => döndür "{öğeler.uzunluk()} öğeli dizi"
-        json.Değer.Nesne(alanlar) => döndür "{alanlar.uzunluk()} alanlı nesne"
+        Yok => döndür "boş"
+        Mantık(_) => döndür "mantık"
+        Sayı(x) => döndür "sayı {x}"
+        Metin(m) => döndür "metin '{m}'"
+        Dizi(öğeler) => döndür "{öğeler.uzunluk()} öğeli dizi"
+        Nesne(alanlar) => döndür "{alanlar.uzunluk()} alanlı nesne"
     son
 son
 her alan, değer ürün.nesneDeğeri() ?? [:] içinde
@@ -3740,10 +3768,10 @@ Başka dillerin "regex" yazımını biliyorsanız: `\d` yerine `rakam`, `.` yeri
 | `dosya.sil` | `dosya.sil(yol: metin)` | dosyayı siler; klasörde hata verir |
 | `dosya.boşKlasörüSil` | `dosya.boşKlasörüSil(yol: metin)` | klasörü yalnız boşsa siler |
 | `dosya.ağacıSil` | `dosya.ağacıSil(yol: metin)` | klasörü **içindeki her şeyle** siler; geri alınamaz |
-| `dosya.ad` | `dosya.ad(yol: metin) -> metin` | yolun son parçası: `a/b.txt` → `b.txt` |
+| `dosya.ad` | `dosya.ad(yol: metin) -> metin` | yolun son parçası: `a/b.txt` → `b.txt`; Windows'ta `C:\a\b.txt` → `b.txt` |
 | `dosya.üst` | `dosya.üst(yol: metin) -> metin` | üst klasör: `a/b.txt` → `a` |
 | `dosya.uzantı` | `dosya.uzantı(yol: metin) -> metin` | noktasıyla uzantı: `a/b.txt` → `.txt` |
-| `dosya.birleştir` | `dosya.birleştir(a: metin, b: metin) -> metin` | araya `/` koyar: `a`, `b.txt` → `a/b.txt` |
+| `dosya.birleştir` | `dosya.birleştir(a: metin, b: metin) -> metin` | araya `/` koyar: `a`, `b.txt` → `a/b.txt`; Windows `/`yi de anlar |
 | `dosya.aç` | `dosya.aç(yol: metin) -> dosya.Dosya` | dosyayı okumak için açar |
 | `dosya.açYazılır` | `dosya.açYazılır(yol: metin, yoksaOluştur: mantık = yanlış) -> dosya.Dosya` | okumak ve yazmak için açar; içerik silinmez |
 | `dosya.klasörüKesinleştir` | `dosya.klasörüKesinleştir(yol: metin)` | klasördeki yeni, taşınan ve silinen adlar diske geçer |
@@ -3853,6 +3881,66 @@ dene okuVeYaz()
 - Gizli bir "okuma yeri" yoktur, konum her çağrıda yazılır.
 - `kesinleştir` hata verirse yazılanların bir kısmı kaybolmuş olabilir. O açık dosyada sonraki bütün işlemler de hata verir; dosyayı yeniden açın.
 - `kilitle` yalnız yine `kilitle` çağıran programları durdurur; dosyayı düz okuyan ya da yazan engellenmez. Kayıt tutmak için kilitle uğraşmak yerine `standart/veritabanı` kullanın.
+
+<!-- kapsam-son -->
+
+<!-- kapsam: modül-program -->
+
+## program
+
+`standart/program` bilgisayardaki başka bir programı çalıştırır, bitmesini bekler ve yazdıklarını verir: yedek almak, video çevirmek, bir aracın çıktısını okumak gibi işler için.
+
+| Ad | İmza | Açıklama |
+|---|---|---|
+| `program.çalıştır` | `program.çalıştır(ad: metin, argümanlar: dizi<metin> = [], girdi: dizi<bayt> = [], klasör: metin = "", ortam: harita<metin, metin> = [:], süre: tam? = yok, enÇok: tam = program.YÜZ_MB, ekran: mantık = yanlış) -> program.Çıktı` | programı çalıştırır, bitince yazdıklarını verir |
+| `program.ortam` | `program.ortam(ad: metin) -> metin?` | ortam değişkeni (`"PATH"` gibi); tanımlı değilse `yok` |
+| `program.Çıktı` | yapı | `çıkan` ve `hata` (`dizi<bayt>`): programın çıktısı ve hata çıktısı |
+| `metni` | `ç.metni() -> metin fırlatır MetinHatası` | çıktısı metin olarak |
+| `hataMetni` | `ç.hataMetni() -> metin fırlatır MetinHatası` | hata çıktısı metin olarak |
+| `program.YÜZ_MB` | sabit | toplanan çıktının varsayılan boy sınırı |
+| `program.ProgramHatası` | çeşit | `Bulunamadı`, `Başlatılamadı`, `Başarısız`, `SüreDoldu`, `ÇokÇıktı` |
+
+`sort` programı hem Linux'ta hem Windows'ta vardır; okuduğu satırları sıralar:
+
+```entobi
+kullan standart/program
+
+sabit ç = dene program.çalıştır("sort", girdi: "kiraz\narmut\nelma\n".baytlar())
+yaz((dene ç.metni()).kırp())
+```
+
+Programın adı ve her argümanı ayrı yazılır. Argümanlar programa yazdığınız gibi gider: içindeki boşluğun, tırnağın, `;` ya da `*` işaretinin özel bir anlamı yoktur. Böylece bir dosyanın adı, istemediğiniz bir komuta dönüşemez.
+
+```entobi
+kullan standart/program
+
+sabit adlar = ["ls -l", "böyle bir program"]
+her ad adlar içinde
+    eşle program.çalıştır(ad)
+        Tamam(_ç) => yaz("çalıştı")
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+```
+
+Bütün ayarlarıyla:
+
+```kalıp
+sabit ç = dene program.çalıştır("ffmpeg", ["-i", "-", "-f", "wav", "-"],
+    girdi: ses,                  // programın okuyacağı baytlar
+    klasör: "çalışma",           // programın çalışacağı klasör
+    ortam: ["TZ": "UTC"],        // eklenecek ortam değişkenleri
+    süre: 30_000,                // en çok 30 saniye
+    enÇok: 50_000_000            // en çok bu kadar bayt çıktı
+)
+```
+
+- **Başarısız olan program hatadır.** Programlar bitince bir sayı bırakır; 0 "iyi gitti" demektir. Başka bir sayıyla biterse `Başarısız(ad, kod, çıktı)` hatası gelir ve ileti, programın hata çıktısının son satırını da söyler. Alınmamış bir yedek, alınmış sanılmaz.
+- `girdi` verilmezse program boş girdi görür, klavyeyi beklemez.
+- `süre` dolunca program, kendi başlattıklarıyla birlikte durdurulur; `SüreDoldu` hatasında o ana dek yazdıkları vardır. Süre verilmezse sınırsız beklenir.
+- `ekran: doğru` yazılırsa çıktı toplanmaz: program sizin ekranınıza yazar, sizin klavyenizi okur.
+- Program adı bilgisayarın program klasörlerinde (`PATH`) aranır, çalıştığınız klasörde aranmaz; oradakini çalıştırmak için `./ad` yazın. İndirilenler klasörüne bırakılmış aynı adlı bir dosya bu yüzden çalışmaz.
+- Windows'ta `.exe` yazmayabilirsiniz. `.bat` ve `.cmd` dosyaları doğrudan çalıştırılmaz; `dir` ve `copy` gibi komutlar da ayrı program değildir. İkisinde de ileti ne yazılacağını söyler.
 
 <!-- kapsam-son -->
 
@@ -3992,7 +4080,7 @@ Programınız büyüdükçe yapıya alan eklersiniz. Alanlar adıyla saklandığ
 ```entobi-dosya bayrak.ent
 kullan standart/ekran
 
-ekran.renk(ekran.Renk.Beyaz, ekran.Renk.Kırmızı)
+ekran.renk(Beyaz, Kırmızı)
 ekran.temizle()
 her i 1..=5 içinde
     ekran.git(i * 2, i * 8)
@@ -4082,7 +4170,7 @@ değişken girdiler = ["29.02.2024", "5.1.2026", "2024-02-29 14:05", "2026-11-01
     "31.04.2026", "2026/11/01", "12.05.2026 25:00"]
 her girdi girdiler içinde
     değişken s = isoBiçimi(girdi) yakala h
-        zaman.TarihHatası.GeçersizTarih(g) => "takvimde yok: {g}"
+        GeçersizTarih(g) => "takvimde yok: {g}"
         yoksa => "okunamadı: " + h.mesaj()
     son
     yaz(girdi, "→", s)
@@ -4159,9 +4247,9 @@ fonksiyon karşıla(i: web.İstek) -> web.Yanıt fırlatır Hata
         "/json" =>
             değişken d: dizi<json.Değer> = []
             her m mesajlar içinde
-                d.ekle(json.Değer.Metin(m))
+                d.ekle(Metin(m))
             son
-            döndür web.jsonYanıt(json.metni(json.Değer.Dizi(d)))
+            döndür web.jsonYanıt(json.metni(Dizi(d)))
         yoksa =>
             eğer i.parçalar.uzunluk() == 2 ve i.parçalar[0] == "bilgi" ise
                 değişken bilgi = "yöntem: {i.yöntem}\nyol: {i.yol}\nparçalar: {i.parçalar}\n"
@@ -4660,7 +4748,7 @@ Editör desteği: depodaki `editor/vscode/` klasöründe VS Code eklentisi vard�
 
 <!-- kapsam-son -->
 
-# Ek C. Bilinen sınırlar (0.4.1)
+# Ek C. Bilinen sınırlar (0.4.2)
 
 Entobi gelişmekte olan bir dil. Bu sürümde bilinen ve dikkat edilmesi gereken noktalar:
 

@@ -20,9 +20,10 @@ enum Socket {
 pub struct Sockets(Vec<Option<Socket>>);
 
 /// Windows'un soket hataları, Linux numaralarıyla.
-const WINDOWS_CODES: [(i32, i64); 10] = [
+pub const WINDOWS_CODES: [(i32, i64); 11] = [
     (10013, 13),
     (10035, 11),
+    (10048, 98),
     (10050, 100),
     (10051, 101),
     (10053, 104),
@@ -41,6 +42,20 @@ fn code(r: Result<i64>) -> i64 {
         None if e.kind() == ErrorKind::Unsupported => -NO_NETWORK,
         None => -IO,
     })
+}
+
+#[cfg(not(windows))]
+fn readable<S>(_: &S, _: Option<Duration>) -> Result<()> {
+    Ok(())
+}
+
+/// Windows'ta süresi dolan `recv` soketi belirsiz bırakır; süre burada beklenir (`yerel/windows_ag.rs`).
+#[cfg(windows)]
+fn readable<S: std::os::windows::io::AsRawSocket>(s: &S, wait: Option<Duration>) -> Result<()> {
+    match crate::windows::readable(s.as_raw_socket(), wait.map_or(-1, |d| d.as_millis() as i32)) {
+        true => Ok(()),
+        false => Err(ErrorKind::TimedOut.into()),
+    }
 }
 
 impl Sockets {
@@ -87,8 +102,8 @@ impl Sockets {
     pub fn read(&mut self, no: i64, buf: &mut [u8]) -> i64 {
         loop {
             let r = self.get(no).and_then(|s| match s {
-                Socket::Tcp(s) => s.read(buf),
-                Socket::Udp(s) => s.recv(buf),
+                Socket::Tcp(s) => readable(s, s.read_timeout()?).and_then(|_| s.read(buf)),
+                Socket::Udp(s) => readable(s, s.read_timeout()?).and_then(|_| s.recv(buf)),
             });
             match r {
                 Err(e) if e.kind() == ErrorKind::Interrupted => {}

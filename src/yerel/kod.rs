@@ -4,6 +4,16 @@ use super::elf::Layout;
 
 pub type Label = usize;
 
+/// Komutun gösterdiği yer. Verinin yeri kodun boyu bilinince belli olur (`uret.rs`, `emit_at`): hepsi `finish`te yazılır.
+#[derive(Clone, Copy)]
+pub enum To {
+    Label(Label),
+    /// Sıfır dolu verideki uzaklık.
+    Bss(u32),
+    /// İçe aktarma bölümündeki uzaklık (Windows).
+    Iat(u32),
+}
+
 #[derive(Default)]
 pub struct Code {
     pub buf: Vec<u8>,
@@ -30,6 +40,15 @@ impl Code {
 
     pub fn addr(&self, l: Label) -> usize {
         self.labels[l].expect("iç hata: yeri belirsiz etiket")
+    }
+
+    /// Kodun başına uzaklık.
+    pub fn place(&self, to: To) -> i64 {
+        match to {
+            To::Label(l) => self.addr(l) as i64,
+            To::Bss(off) => self.at.bss as i64 + off as i64 - self.at.code as i64,
+            To::Iat(off) => self.at.iat as i64 + off as i64 - self.at.code as i64,
+        }
     }
 
     /// Uzunluk `n`nin katı olana dek `fill` ekler.

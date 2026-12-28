@@ -95,7 +95,8 @@ impl Lower<'_> {
 
 /// Kod boyu bilinince yerleşim: veri kodun hemen ardındaki sayfada başlar.
 pub fn layout(code: usize) -> Layout {
-    Layout { base: BASE, bss: (BASE + CODE_OFF + code as u64).next_multiple_of(4096), entry: HEADER as u64, arm: false, far: false }
+    let at = BASE + CODE_OFF;
+    Layout { base: BASE, code: at, bss: (at + code as u64).next_multiple_of(4096), entry: HEADER as u64, ..Layout::default() }
 }
 
 /// Verinin toplam boyu: program verisi, sayfa tabloları, yığın.
@@ -107,7 +108,7 @@ impl Gen<'_> {
     /// Multiboot 1 başlığı, 32 bit giriş, 64 bit kipe geçiş, işlemci hataları; sonra ana programlar.
     pub fn kernel_start(&mut self, bss: u32, code: usize) {
         let at = self.a.at;
-        let head = (at.base + CODE_OFF) as u32;
+        let head = at.code as u32;
         let tables = at.bss as u32 + bss.next_multiple_of(4096);
         let stack = tables + TABLES;
         let free = (at.bss + data_size(bss, self.stack)) as u32;
@@ -300,7 +301,7 @@ impl Gen<'_> {
         self.a.b(&[0; 4]);
         self.a.bind(table);
         for s in stubs {
-            let to = (self.a.at.base + CODE_OFF) as u32 + self.a.addr(s) as u32;
+            let to = self.a.at.code as u32 + self.a.addr(s) as u32;
             self.a.b(&(to as u16).to_le_bytes());
             self.a.b(&[8, 0, 0, 0x8e]);
             self.a.b(&(to >> 16).to_le_bytes());

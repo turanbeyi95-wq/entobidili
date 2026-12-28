@@ -98,7 +98,7 @@ def yerlesikler() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     m = re.search(r"pub fn owner\(.*?\n}", t, re.S)
     if not m:
         raise UretimHatasi("src/kutuphane/imzalar.rs: owner bulunamadı")
-    gizli = {v: ad for vs, ad in re.findall(r'^\s*([\w |]+?) => Some\("([^"]+)"\)', m.group(0), re.M) for v in vs.split(" | ")}
+    gizli = {v: re.sub('"', "", ad) for vs, ad in re.findall(r'^\s*([\w |]+?) => &\[("[^\]]+")\]', m.group(0), re.M) for v in vs.split(" | ")}
     ciftler, birakilan = [], []
     for v, ad in re.findall(r'(\w+)\s*=\s*"([^"]+)"', blok):
         if ad.startswith("<"):

@@ -98,7 +98,7 @@ impl Lower<'_> {
             Native::UrlKodla => Rt::UrlEncode,
             Native::UrlCoz => Rt::UrlDecode,
             Native::AgMetin => Rt::NetText,
-            _ => return None,
+            _ => return self.socket_text(n, args),
         };
         let vs = self.in_order(args);
         Some(self.rt(k, vs))
@@ -137,6 +137,17 @@ impl Lower<'_> {
             codes.iter().for_each(|c| self.put(Op::Br(Cc::E, code, V::K(*c), end)));
         }
         self.store(l, V::K(2));
+        // Linux karşılığı olmayan kod: `windows_dosya.rs`, `RAW`.
+        let code = if self.windows {
+            let (raw, known) = (self.tmp(), self.label());
+            self.put(Op::Mov(raw, code));
+            self.put(Op::Br(Cc::Lt, code, V::K(10_000), known));
+            self.step(raw, V::K(super::windows_dosya::RAW));
+            self.put(Op::Label(known));
+            V::R(raw)
+        } else {
+            code
+        };
         let t = self.rt(Rt::ErrorText, vec![code]);
         self.store(l.at(2), t);
         self.put(Op::Label(end));
@@ -159,9 +170,11 @@ impl Lower<'_> {
         let fd = self.sys_ok(Sys::Socket, vec![V::K(2), V::K(1 | CLOEXEC | NONBLOCK), V::K(0)], code, fail);
         let l = self.scratch(3);
         let at = self.addr(l);
-        // SO_REUSEADDR: yeniden başlatılan sunucu, kapanmakta olan eski bağlantılar yüzünden "port kullanımda" demesin.
-        self.store(l, V::K(1));
-        self.option(fd, 2, at, 4);
+        // SO_REUSEADDR: yeniden başlatılan sunucu, kapanmakta olan eski bağlantılar yüzünden "port kullanımda" demesin (`windows_ag.rs`).
+        if !self.windows {
+            self.store(l, V::K(1));
+            self.option(fd, 2, at, 4);
+        }
         let p = self.swap16(port);
         let p = self.calc(Bin::Mul, p, V::K(1 << 16));
         let name = self.calc(Bin::Add, p, V::K(i64::from_le_bytes([2, 0, 0, 0, 127, 0, 0, 1])));
@@ -187,7 +200,7 @@ impl Lower<'_> {
         self.store(all, s);
         self.put(Op::Ret(s, V::K(0)));
         self.put(Op::Label(close));
-        self.sys(Sys::Close, vec![fd]);
+        self.close_socket(fd);
         self.put(Op::Label(fail));
         self.put(Op::Ret(V::K(0), V::R(code)));
     }
@@ -238,7 +251,7 @@ impl Lower<'_> {
 
     pub fn net_close_body(&mut self, c: V) {
         let fd = self.load(Loc::Mem(c, C_FD));
-        self.sys(Sys::Close, vec![fd]);
+        self.close_socket(fd);
         self.free_buf(c);
         self.store(Loc::Mem(c, C_STATE), V::K(EMPTY));
     }
@@ -632,7 +645,7 @@ impl Lower<'_> {
         self.put(Op::Jmp(close));
         self.put(Op::Label(done));
         let (fd, link) = (self.load(Loc::Mem(s, FD)), self.load(Loc::Mem(s, LINK)));
-        self.sys(Sys::Close, vec![fd]);
+        self.close_socket(fd);
         self.store(all, link);
         self.put(Op::Munmap(s, V::K(SIZE)));
         self.put(Op::Jmp(top));

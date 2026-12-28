@@ -22,6 +22,32 @@ pub struct Parser {
     in_variant: bool,
     /// Tek satırda `eğer … yoksa eğer … son son`: zincir tek `son` ile kapanır, ikincisi dıştaki bloğu kapatmış olabilir.
     spare_end: Option<Span>,
+    /// `son` bekleyen bloklar: açan simgenin sırası ve gövdesi. Yalnız hatadan sonra toparlanırken okunur.
+    open: Vec<(usize, Body)>,
+    /// `outline`; ilk hatada kurulur.
+    ends: Vec<End>,
+}
+
+/// Bir simgeden sonrası, blok yapısına kaba bakışla.
+#[derive(Clone, Copy)]
+struct End {
+    /// Bu simgenin içinde bulunduğu bloğu kapatan `son`; yoksa `u32::MAX`.
+    son: u32,
+    /// Ondan önce bloğun kendi `yoksa`sı var mı?
+    more: bool,
+    /// Satırın kalanında `=>` ya da `son` var mı?
+    single: bool,
+}
+
+/// Blok gövdesinin biçimi: başlığı bozuk blok buna göre atlanır.
+#[derive(Clone, Copy, PartialEq)]
+enum Body {
+    /// Deyimler.
+    Code,
+    /// `eşle` ve `yakala` kolları, değer veren `eğer`, tip tanımları: içinde başka bloklar olabilir.
+    Other,
+    /// `arayüz`: içindeki `fonksiyon` satırlarının gövdesi yoktur.
+    Flat,
 }
 
 /// İç içe ifade/blok sınırı ve tek ifadedeki işleç zinciri sınırı.
@@ -58,7 +84,17 @@ pub fn parse(tokens: Vec<Token>) -> (Vec<Stmt>, Vec<Diagnostic>) {
 
 /// Ağaç, tanılar ve simgelerin yazıldığı hâli.
 fn parse_tokens(tokens: Vec<Token>) -> (Vec<Stmt>, Vec<Diagnostic>, Vec<Token>) {
-    let mut p = Parser { tokens, pos: 0, errors: Vec::new(), fixed: Vec::new(), depth: 0, in_variant: false, spare_end: None };
+    let mut p = Parser {
+        tokens,
+        pos: 0,
+        errors: Vec::new(),
+        fixed: Vec::new(),
+        depth: 0,
+        in_variant: false,
+        spare_end: None,
+        open: Vec::new(),
+        ends: Vec::new(),
+    };
     let prog = p.program();
     for (i, name) in p.fixed {
         p.tokens[i].tok = Tok::Ident(name);
@@ -158,6 +194,10 @@ impl Parser {
     fn expect(&mut self, t: Tok, ctx: &str) -> PResult<Span> {
         if self.at(&t) {
             return Ok(self.advance().span);
+        }
+        if matches!(t, Tok::RParen | Tok::RBracket) && self.at_kw(Kw::Ise) {
+            // `yaz(x > 3 ise "a" yoksa "b" son)`
+            self.missing_opener(Kw::Ise)?;
         }
         let found = self.peek().describe();
         let d = self.error_here(format!("{ctx} '{}' bekleniyordu, {found} bulundu", t.symbol()));
@@ -283,6 +323,9 @@ impl Parser {
                 if self.bare_call() {
                     return self.end_of_stmt();
                 }
+                if let Tok::Kw(k @ (Kw::Ise | Kw::Iken)) = *self.peek() {
+                    return self.missing_opener(k);
+                }
                 let found = self.peek().describe();
                 let d = self.error_here(format!("deyim burada bitmeliydi, {found} bulundu"));
                 // `değişken x = 3,14`
@@ -302,6 +345,65 @@ impl Parser {
         }
     }
 
+    /// `x > 3 ise`, `sayı < 10 iken`: koşulun önündeki `eğer` ya da `döngü` unutulmuş.
+    fn missing_opener(&mut self, k: Kw) -> PResult<()> {
+        // Koşulun başı: satır başı ya da kapsayan ayraçtan, virgülden, atamadan, `döndür`den sonrası.
+        let (mut at, mut depth, mut line) = (self.pos, 0, false);
+        while at > 0 && !line {
+            match self.tokens[at - 1].tok {
+                Tok::RParen | Tok::RBracket => depth += 1,
+                Tok::LParen | Tok::LBracket if depth > 0 => depth -= 1,
+                Tok::LParen | Tok::LBracket => break,
+                Tok::Assign | Tok::Comma | Tok::FatArrow | Tok::Kw(Kw::Dondur) if depth == 0 => break,
+                Tok::Newline | Tok::Semi => {
+                    line = true;
+                    break;
+                }
+                _ => {}
+            }
+            at -= 1;
+        }
+        line |= at == 0;
+        // `yoksa` satır başında da olsa koşul ondan sonra başlar.
+        at += (line && self.tokens[at].tok == Tok::Kw(Kw::Yoksa)) as usize;
+        self.opener_error(k, at);
+        self.open.push((at, if line { Body::Code } else { Body::Other }));
+        Err(Bail)
+    }
+
+    fn opener_error(&mut self, k: Kw, at: usize) {
+        let word = if k == Kw::Ise { "eğer" } else { "döngü" };
+        let start = self.tokens[at].span.start;
+        let d = Diagnostic::error("S022", format!("koşulun önünde '{word}' eksik"), Span { start, end: self.prev_span().end })
+            .suggest(format!("koşulun önüne '{word}' yazın"))
+            .fix(Span { start, end: start }, format!("{word} "));
+        self.errors.push(d);
+    }
+
+    /// `yoksa x > 3 ise`: `eğer` unutulmuş. Hata yazılır, koşul yazılmış gibi okunur. `yoksa ? eğer x > 3 ise`: fazlalık atlanır.
+    fn else_without_if(&mut self) -> bool {
+        let junk =
+            |t: &Tok| !matches!(t, Tok::Newline | Tok::Ident(_) | Tok::Kw(_) | Tok::Int(_) | Tok::LParen | Tok::LBracket | Tok::Minus);
+        if let Some(n) = (1..3).find(|&n| *self.peek_at(n) == Tok::Kw(Kw::Eger))
+            && (0..n).all(|k| junk(self.peek_at(k)))
+        {
+            let found = self.peek().describe();
+            let d = self.error_here(format!("'yoksa' sonrası 'eğer' ya da kolun kendisi bekleniyordu, {found} bulundu"));
+            self.errors.push(d);
+            self.pos += n + 1;
+            return true;
+        }
+        let line = self.tokens[self.pos..].iter().take_while(|t| t.tok != Tok::Newline);
+        let Some(n) = line.take_while(|t| !matches!(t.tok, Tok::Kw(Kw::Eger | Kw::Son))).position(|t| t.tok == Tok::Kw(Kw::Ise)) else {
+            return false;
+        };
+        let at = self.pos;
+        self.pos += n;
+        self.opener_error(Kw::Ise, at);
+        self.pos = at;
+        true
+    }
+
     /// `yaz "Kaldı"`: bilinen fonksiyonun ya da yöntemin ardından ayraçsız değer. Hata yazılır, değerler okunup geçilir.
     fn bare_call(&mut self) -> bool {
         let value = match self.peek() {
@@ -314,11 +416,16 @@ impl Parser {
         if !value {
             return false;
         }
-        let name = name.clone();
+        let globals = &crate::kutuphane::imzalar::GLOBAL_NAMES;
+        let written = name.clone();
+        // `Yaz "a"`: iki yanlış tek iletide düzelir.
+        let small = crate::yabanci::small(name).filter(|s| !globals.contains(&written.as_str()) && globals.contains(&s.as_str()));
+        let cased = small.is_some();
+        let name = small.unwrap_or(written);
         // `oku` değer almaz: `oku "Ad: "` ayraçla da düzelmez, sorunun nereye yazılacağı söylenir.
         let hint = crate::yabanci::call_hint(if name == "oku" { "girdi" } else { &name });
         let known = matches!(before(2), Some(Tok::Dot))
-            || crate::kutuphane::imzalar::GLOBAL_NAMES.contains(&name.as_str())
+            || globals.contains(&name.as_str())
             || hint.is_some()
             || self.tokens.windows(2).any(|w| w[0].tok == Tok::Kw(Kw::Fonksiyon) && w[1].tok == Tok::Ident(name.clone()));
         if !known {
@@ -355,7 +462,7 @@ impl Parser {
             d = d.fix(Span { start: at.start, end: start.start }, format!("{right}("));
             d = d.fix(Span { start: end.end, end: end.end }, ")");
         }
-        self.errors.push(d);
+        self.errors.push(if cased { d.note(format!("büyük ve küçük harf ayrıdır: '{name}'")) } else { d });
         if !whole {
             self.synchronize();
         }
@@ -386,10 +493,7 @@ impl Parser {
                 self.skip_newlines();
                 continue;
             }
-            match self.statement() {
-                Ok(s) => out.push(s),
-                Err(Bail) => self.synchronize(),
-            }
+            self.stmt_into(&mut out);
             self.skip_newlines();
         }
         out
@@ -433,10 +537,7 @@ impl Parser {
                 Tok::Kw(k) if closers.contains(k) => break,
                 _ => {}
             }
-            match self.statement() {
-                Ok(s) => out.push(s),
-                Err(Bail) => self.synchronize(),
-            }
+            self.stmt_into(&mut out);
             self.skip_newlines();
         }
         out
@@ -444,6 +545,9 @@ impl Parser {
 
     /// Bloğu kapatan 'son'u bekler; yoksa bloğun açıldığı yeri gösterir.
     fn close_block(&mut self, opener: &str, open_span: Span) -> PResult<Span> {
+        if let Some(i) = self.open.iter().rposition(|&(at, _)| self.tokens[at].span.start == open_span.start) {
+            self.open.truncate(i);
+        }
         if self.at_kw(Kw::Son) {
             // Aynı satırda açılan blok bu 'son'u gerçekten istiyordu.
             let line = self.tokens[..self.pos].iter().rev().take_while(|t| t.tok != Tok::Newline);
@@ -640,6 +744,7 @@ impl Parser {
                 return Err(Bail);
             }
             Tok::Kw(Kw::Dongu) => {
+                self.opened(Body::Code);
                 self.advance();
                 if matches!(self.peek(), Tok::Newline | Tok::Semi) {
                     // Sonsuz döngü: döngü ... son
@@ -666,6 +771,7 @@ impl Parser {
                 }
             }
             Tok::Kw(Kw::Her) => {
+                self.opened(Body::Code);
                 self.advance();
                 let mut inout = self.at_inout();
                 if inout {
@@ -762,6 +868,7 @@ impl Parser {
             Tok::Kw(Kw::Esle) => return self.match_stmt(),
             // Eski blok biçimi: satırda yalnız 'dene'. Ardından ifade gelirse `dene x` ifadesidir.
             Tok::Kw(Kw::Dene) if matches!(self.peek_at(1), Tok::Newline | Tok::Eof) => {
+                self.opened(Body::Code);
                 self.advance();
                 let body = self.block(&[Kw::Yakala, Kw::Son]);
                 if !self.at_kw(Kw::Yakala) {
@@ -917,6 +1024,7 @@ impl Parser {
     }
 
     fn if_stmt(&mut self) -> PResult<Stmt> {
+        self.opened(Body::Code);
         let start = self.advance().span; // eğer
         let mut branches = Vec::new();
         let mut otherwise = None;
@@ -927,7 +1035,7 @@ impl Parser {
         loop {
             if self.at_kw(Kw::Yoksa) {
                 self.advance();
-                if self.eat_kw(Kw::Eger) {
+                if self.eat_kw(Kw::Eger) || self.else_without_if() {
                     let cond = self.expr()?;
                     self.cond_keyword(Kw::Ise, &cond, "koşuldan sonra")?;
                     let body = self.block(&[Kw::Yoksa, Kw::Son]);
@@ -1079,6 +1187,7 @@ impl Parser {
     }
 
     fn fn_decl(&mut self, method: bool) -> PResult<FnDecl> {
+        self.opened(Body::Code);
         let start = self.advance().span; // fonksiyon
         let name = self.ident("fonksiyon adı")?;
         let (type_params, bounds) = self.type_params()?;
@@ -1124,6 +1233,7 @@ impl Parser {
     }
 
     fn struct_decl(&mut self) -> PResult<Stmt> {
+        self.opened(Body::Other);
         let start = self.advance().span; // yapı
         let name = self.ident("yapı adı")?;
         let (type_params, bounds) = self.type_params()?;
@@ -1140,8 +1250,10 @@ impl Parser {
         }
         let mut fields = Vec::new();
         let mut methods = Vec::new();
+        self.header_end()?;
         self.skip_newlines();
         while !self.at_kw(Kw::Son) && !self.at(&Tok::Eof) {
+            let base = (self.open.len(), self.pos);
             let r: PResult<()> = (|| {
                 // `açık fonksiyon …` ya da `açık ad: tip`; `açık: tip` ise adı 'açık' olan alandır.
                 let public = self.at_member_public_prefix();
@@ -1177,7 +1289,7 @@ impl Parser {
                 self.end_of_stmt()
             })();
             if r.is_err() {
-                self.synchronize();
+                self.recover(base, &mut Vec::new());
             }
             self.skip_newlines();
         }
@@ -1229,6 +1341,7 @@ impl Parser {
 
     /// Bir sayının içindeki alanlar (öneri 009, 5.3).
     fn bits_decl(&mut self) -> PResult<Stmt> {
+        self.opened(Body::Other);
         let start = self.advance().span; // bitler
         let name = self.ident("tip adı")?;
         let interfaces = self.implements()?;
@@ -1254,6 +1367,7 @@ impl Parser {
         let (mut fields, mut methods) = (Vec::new(), Vec::new());
         self.skip_newlines();
         while !self.at_kw(Kw::Son) && !self.at(&Tok::Eof) {
+            let base = (self.open.len(), self.pos);
             let r: PResult<()> = (|| {
                 let public = self.at_member_public_prefix();
                 if public {
@@ -1288,7 +1402,7 @@ impl Parser {
                 self.end_of_stmt()
             })();
             if r.is_err() {
-                self.synchronize();
+                self.recover(base, &mut Vec::new());
             }
             self.skip_newlines();
         }
@@ -1316,6 +1430,7 @@ impl Parser {
     }
 
     fn enum_decl(&mut self) -> PResult<Stmt> {
+        self.opened(Body::Other);
         let start = self.advance().span; // çeşit
         let name = self.ident("çeşit adı")?;
         let (type_params, bounds) = self.type_params()?;
@@ -1331,8 +1446,10 @@ impl Parser {
         }
         let mut variants = Vec::new();
         let mut methods = Vec::new();
+        self.header_end()?;
         self.skip_newlines();
         while !self.at_kw(Kw::Son) && !self.at(&Tok::Eof) {
+            let base = (self.open.len(), self.pos);
             let r: PResult<()> = (|| {
                 if self.at_member_public_prefix() {
                     if matches!(self.peek_at(1), Tok::Kw(Kw::Fonksiyon)) || self.at_unsafe_fn(1) {
@@ -1365,7 +1482,7 @@ impl Parser {
                 self.end_of_stmt()
             })();
             if r.is_err() {
-                self.synchronize();
+                self.recover(base, &mut Vec::new());
             }
             self.skip_newlines();
         }
@@ -1429,6 +1546,17 @@ impl Parser {
         }
     }
 
+    /// Tanımın başlığından sonra üyeler gelir. Başlıkta kalan simge üye sanılırsa sonraki satırlar da yanlış okunurdu.
+    fn header_end(&mut self) -> PResult<()> {
+        if matches!(self.peek(), Tok::Newline | Tok::Semi | Tok::Eof | Tok::Ident(_) | Tok::Kw(_)) {
+            return Ok(());
+        }
+        let found = self.peek().describe();
+        let d = self.error_here(format!("tanımın adından sonra satır sonu bekleniyordu, {found} bulundu"));
+        self.errors.push(d);
+        Err(Bail)
+    }
+
     /// `uygula A, B` (yapı ve çeşit bildiriminde).
     fn implements(&mut self) -> PResult<Vec<Name>> {
         let mut out = Vec::new();
@@ -1444,6 +1572,7 @@ impl Parser {
     }
 
     fn interface_decl(&mut self) -> PResult<Stmt> {
+        self.opened(Body::Flat);
         let start = self.advance().span; // arayüz
         let name = self.ident("arayüz adı")?;
         let mut methods = Vec::new();
@@ -1491,6 +1620,7 @@ impl Parser {
 
     /// `value`: değer veren `eşle` (öneri 017); kollar tek değerdir.
     fn match_block(&mut self, value: bool) -> PResult<Stmt> {
+        self.opened(Body::Other);
         let start = self.advance().span; // eşle
         let subject = self.expr()?;
         let mut arms = Vec::new();
@@ -1514,6 +1644,7 @@ impl Parser {
                 continue;
             }
             let arm_start = self.span();
+            let base = (self.open.len(), self.pos);
             let r: PResult<MatchArm> = (|| {
                 let mut patterns = vec![self.pattern()?];
                 while self.eat(&Tok::Comma) {
@@ -1537,8 +1668,9 @@ impl Parser {
                 Ok(a) => arms.push(a),
                 Err(Bail) if value => return Err(Bail),
                 Err(Bail) => {
-                    self.synchronize();
-                    self.skip_newlines();
+                    self.recover(base, &mut Vec::new());
+                    // Bozuk kolun gövdesi: sonraki kola dek.
+                    self.arm_body();
                 }
             }
         }
@@ -1593,10 +1725,7 @@ impl Parser {
                 _ if self.line_has_fat_arrow() => break,
                 _ => {}
             }
-            match self.statement() {
-                Ok(s) => out.push(s),
-                Err(Bail) => self.synchronize(),
-            }
+            self.stmt_into(&mut out);
             self.skip_newlines();
         }
         out
@@ -1812,6 +1941,10 @@ impl Parser {
     /// son
     /// ```
     fn catch_expr(&mut self, subject: Expr) -> PResult<Expr> {
+        let mut line = self.tokens[self.pos..].iter().take_while(|t| t.tok != Tok::Newline);
+        if !line.any(|t| matches!(t.tok, Tok::FatArrow | Tok::Kw(Kw::Son))) {
+            self.opened(Body::Other);
+        }
         let start = self.advance().span; // yakala
         let var = match self.peek() {
             Tok::Ident(n) if n == "_" => {
@@ -1907,6 +2040,7 @@ impl Parser {
     /// Değer veren `eğer` (öneri 017): `eğer k ise a yoksa eğer l ise b yoksa c son`. Değerler alt satırda olabilir.
     fn choice_if(&mut self) -> PResult<Expr> {
         let first = self.pos;
+        self.opened(Body::Other);
         let start = self.advance().span; // eğer
         let mut branches = Vec::new();
         let mut otherwise = None;
@@ -1919,7 +2053,7 @@ impl Parser {
             if !self.eat_kw(Kw::Yoksa) {
                 break;
             }
-            if self.eat_kw(Kw::Eger) {
+            if self.eat_kw(Kw::Eger) || self.else_without_if() {
                 continue;
             }
             otherwise = Some(self.if_give(start)?);
@@ -1941,6 +2075,17 @@ impl Parser {
             self.spare_end = None;
         }
         let closed = self.eat_kw(Kw::Son);
+        if !closed && otherwise.is_some() {
+            // `… yoksa b ? son`: eksik olan `son` değil, aradaki simge fazla.
+            let line = self.tokens[self.pos..].iter().take_while(|t| t.tok != Tok::Newline);
+            if line.enumerate().any(|(i, t)| i > 0 && t.tok == Tok::Kw(Kw::Son)) {
+                let found = self.peek().describe();
+                let d = self.error_here(format!("'yoksa' kolunun değerinden sonra 'son' bekleniyordu, {found} bulundu"));
+                self.errors.push(d);
+                return Err(Bail);
+            }
+        }
+        self.open.pop();
         if closed && branches.len() > 1 && self.at_kw(Kw::Son) {
             self.spare_end = Some(self.span());
         }
@@ -1969,30 +2114,168 @@ impl Parser {
     }
 
     /// Değer veren `eğer`/`eşle`nin kapanışından sonraki yer ve oraya kadar kendi `yoksa`sının geçip geçmediği.
-    fn choice_end(&self) -> Option<(usize, bool)> {
-        let mut more = false;
-        let mut depth = 1;
-        let mut prev = &Tok::Newline;
-        for (i, t) in self.tokens.iter().enumerate().skip(self.pos) {
-            match &t.tok {
-                Tok::Kw(Kw::Eger) if *prev != Tok::Kw(Kw::Yoksa) => depth += 1,
-                Tok::Kw(Kw::Esle | Kw::Dongu | Kw::Her | Kw::Fonksiyon) => depth += 1,
-                Tok::Kw(Kw::Son) => depth -= 1,
-                Tok::Kw(Kw::Yoksa) if depth == 1 => more = true,
-                _ => {}
-            }
-            if depth == 0 {
-                return Some((i + 1, more));
-            }
-            prev = &t.tok;
+    fn choice_end(&mut self) -> Option<(usize, bool)> {
+        self.outline();
+        let e = self.ends[self.pos];
+        (e.son != u32::MAX).then_some((e.son as usize + 1, e.more))
+    }
+
+    /// Her simge için `End`, sondan başa tek geçişte: çok hatalı dosyada her hata kalanı yeniden taramasın.
+    fn outline(&mut self) {
+        if !self.ends.is_empty() {
+            return;
         }
-        None
+        let none = End { son: u32::MAX, more: false, single: false };
+        let mut ends = vec![none; self.tokens.len() + 1];
+        for (i, t) in self.tokens.iter().enumerate().rev() {
+            let next = ends[i + 1];
+            let single = t.tok != Tok::Newline && (next.single || matches!(t.tok, Tok::FatArrow | Tok::Kw(Kw::Son)));
+            ends[i] = match t.tok {
+                Tok::Kw(Kw::Son) => End { son: i as u32, more: false, single },
+                Tok::Kw(Kw::Yoksa) => End { more: true, single, ..next },
+                // İçteki bloğu atla.
+                _ if self.opener(i, single).is_some() => match next.son {
+                    u32::MAX => End { single, ..none },
+                    s => End { single, ..ends[s as usize + 1] },
+                },
+                _ => End { single, ..next },
+            };
+        }
+        self.ends = ends;
     }
 
     /// Bozuk koldan sonra ifadenin kendi `son`una kadar atlar: kalan kollar ardıl hata çıkarmasın.
     fn skip_choice(&mut self) {
+        self.open.pop();
         if let Some((pos, _)) = self.choice_end() {
             self.pos = pos;
+        }
+    }
+
+    /// Şu anki simge `son` bekleyen bir blok açıyor.
+    fn opened(&mut self, body: Body) {
+        self.open.push((self.pos, body));
+    }
+
+    /// `i` sırasındaki simge `son` isteyen bir blok açar mı? Çözümlenmemiş metin için, komşu simgelere bakılarak.
+    /// `single`: satırın kalanında `=>` ya da `son` var.
+    fn opener(&self, i: usize, single: bool) -> Option<Body> {
+        let near = |n: usize| &self.tokens[(i + n).min(self.tokens.len() - 1)].tok;
+        let prev = i.checked_sub(1).map_or(&Tok::Newline, |p| &self.tokens[p].tok);
+        match &self.tokens[i].tok {
+            // `yoksa eğer`, arada fazladan bir simge olsa da.
+            Tok::Kw(Kw::Eger) if *prev == Tok::Kw(Kw::Yoksa) => None,
+            Tok::Kw(Kw::Eger) if !matches!(prev, Tok::Newline | Tok::FatArrow) && i > 1 && self.tokens[i - 2].tok == Tok::Kw(Kw::Yoksa) => {
+                None
+            }
+            Tok::Kw(Kw::Eger) if self.tokens[i].indent.is_none() => Some(Body::Other),
+            Tok::Kw(Kw::Eger | Kw::Dongu | Kw::Her) => Some(Body::Code),
+            // `f: fonksiyon(tam) -> tam`: tip.
+            Tok::Kw(Kw::Fonksiyon) if matches!(prev, Tok::Colon | Tok::Arrow | Tok::Lt) => None,
+            Tok::Kw(Kw::Fonksiyon) => Some(Body::Code),
+            Tok::Kw(Kw::Dene) if *near(1) == Tok::Newline => Some(Body::Code),
+            // Satır başındaki `yakala` eski `dene` bloğunundur; `yakala h => 0` tek kolludur.
+            Tok::Kw(Kw::Yakala) if self.tokens[i].indent.is_none() && !single => Some(Body::Other),
+            Tok::Kw(Kw::Esle | Kw::Yapi | Kw::Cesit) => Some(Body::Other),
+            Tok::Kw(Kw::Arayuz) => Some(Body::Flat),
+            _ => None,
+        }
+    }
+
+    /// Bir deyimi okur. Hatalıysa satırını atlar; başlığı okunamayan bloğun gövdesini de o bloğunki sayar, yoksa bloğun
+    /// kendi `son`u "fazladan" görünürdü. Gövdedeki deyimler yitmesin diye dıştakilere katılır.
+    fn stmt_into(&mut self, out: &mut Vec<Stmt>) {
+        let base = (self.open.len(), self.pos);
+        match self.statement() {
+            Ok(s) => {
+                out.push(s);
+                self.open.truncate(base.0);
+            }
+            Err(Bail) => self.recover(base, out),
+        }
+    }
+
+    /// `from`da başlayan hatalı deyimin `[` ya da `(` ayracı açık kaldıysa kapanışına gider. Kapanış, deyimle aynı girintide satır
+    /// başında aranır: hata ayracın unutulması ise dosyanın kalanı yutulmasın.
+    fn to_closing(&mut self, from: usize) -> bool {
+        let brackets = self.tokens[from..self.pos].iter().fold(0, |n, t| match t.tok {
+            Tok::LBracket | Tok::LParen => n + 1,
+            Tok::RBracket | Tok::RParen => (n - 1).max(0),
+            _ => n,
+        });
+        if brackets <= 0 {
+            return false;
+        }
+        let indent = self.tokens[..=from].iter().rev().find_map(|t| t.indent);
+        let next = self.tokens[self.pos..].iter().position(|t| t.indent.is_some() && t.indent <= indent);
+        let Some(n) = next else { return false };
+        let found = matches!(self.tokens[self.pos + n].tok, Tok::RBracket | Tok::RParen);
+        if found {
+            self.pos += n;
+        }
+        found
+    }
+
+    /// Hatalı satırın kalanını atlar, `base`den sonra açılan blokları kapanışlarına dek tüketir.
+    fn recover(&mut self, (base, from): (usize, usize), out: &mut Vec<Stmt>) {
+        self.outline();
+        let mut brackets = true;
+        loop {
+            // Atlanan sözcükler de blok açıp kapatabilir: `açık ? fonksiyon f()`, `döndür ? eğer k ise 1 yoksa 2 son`.
+            while !matches!(self.peek(), Tok::Newline | Tok::Semi | Tok::Eof) {
+                if self.at_kw(Kw::Son) {
+                    if self.open.len() == base {
+                        return;
+                    }
+                    self.open.pop();
+                } else if let Some(b) = self.opener(self.pos, self.ends[self.pos].single) {
+                    self.opened(b);
+                }
+                self.advance();
+            }
+            if std::mem::take(&mut brackets) && self.to_closing(from) {
+                continue;
+            }
+            if self.open.len() == base {
+                return;
+            }
+            let Some((at, body)) = self.open.pop() else { return };
+            let indent = self.tokens[..=at].iter().rev().find_map(|t| t.indent);
+            // Açıldığı satırdan solda duran kapanış dıştaki bloğundur: bu blok `son` ile değil, örneğin `}` ile bitmiş.
+            let outer = |p: &Self| p.tokens[p.pos].indent.is_some_and(|i| indent.is_some_and(|o| i < o));
+            // Kapatılmamış bozuk başlıklar iç içe sayılır: sınırdan sonrası okunmadan atlanır.
+            if body == Body::Code && self.depth < MAX_DEPTH / 2 {
+                self.depth += 1;
+                loop {
+                    out.append(&mut self.block(&[Kw::Yoksa, Kw::Yakala, Kw::Son]));
+                    if self.at_kw(Kw::Son) || self.at(&Tok::Eof) || outer(self) {
+                        break;
+                    }
+                    let other = self.eat_kw(Kw::Yoksa);
+                    if !other {
+                        self.advance();
+                    }
+                    if !other || self.at_kw(Kw::Eger) || self.else_without_if() {
+                        // `yakala h` ya da `yoksa eğer k ise`: satırın kalanı.
+                        while !matches!(self.peek(), Tok::Newline | Tok::Eof | Tok::Kw(Kw::Ise | Kw::Son)) {
+                            self.advance();
+                        }
+                        self.eat_kw(Kw::Ise);
+                    }
+                }
+                self.depth -= 1;
+            } else if body == Body::Flat {
+                while !self.at_kw(Kw::Son) && !self.at(&Tok::Eof) {
+                    self.advance();
+                }
+            } else if let Some((end, _)) = self.choice_end() {
+                self.pos = end - 1;
+            }
+            if outer(self) {
+                self.open.truncate(base);
+                return;
+            }
+            self.eat_kw(Kw::Son);
         }
     }
 
@@ -2187,12 +2470,16 @@ impl Parser {
                 if matches!(self.peek_at(1), Tok::Int(_) | Tok::Char(_) | Tok::Float(_) | Tok::Str(_) | Tok::Ident(_) | Tok::Kw(Kw::Dogru | Kw::Yanlis))
                     // `x = f(eğer k ise 1 yoksa 2 son)`: o 'ise' sağ taraftaki 'eğer'indir.
                     // `x = k.ise`: noktadan sonraki 'ise' alan adıdır.
-                    && self.tokens[self.pos..]
+                    && let Some(ise) = self
+                        .tokens
                         .windows(2)
-                        .filter(|w| w[0].tok != Tok::Dot)
-                        .map(|w| &w[1].tok)
-                        .find(|t| matches!(t, Tok::Newline | Tok::Kw(Kw::Ise | Kw::Eger)))
-                        .is_some_and(|t| *t == Tok::Kw(Kw::Ise))
+                        .skip(self.pos)
+                        .position(|w| w[0].tok != Tok::Dot && matches!(w[1].tok, Tok::Newline | Tok::Kw(Kw::Ise | Kw::Eger)))
+                        .map(|n| self.pos + n + 1)
+                        .filter(|&i| self.tokens[i].tok == Tok::Kw(Kw::Ise))
+                    // `t = k ise 1 yoksa 2 son`: atama doğru, eksik olan 'eğer'dir.
+                    && (self.tokens[ise + 1].tok == Tok::Newline
+                        || self.tokens[..self.pos].iter().rev().take_while(|t| t.tok != Tok::Newline).any(|t| t.tok == Tok::Kw(Kw::Eger)))
                 {
                     let d = Diagnostic::error("S018", "koşulda '=' kullanılamaz", self.span())
                         .label("bu atama işleci")
@@ -2839,10 +3126,12 @@ impl Parser {
             }
             Tok::Kw(Kw::Fonksiyon) => {
                 // İsimsiz fonksiyon: fonksiyon(x: tam) -> tam ... son
+                self.opened(Body::Code);
                 let fstart = self.advance().span;
                 let (_, _, _, _, params) = self.params(false)?;
                 let ret = if self.eat(&Tok::Arrow) { Some(self.type_expr()?) } else { None };
                 if self.at(&Tok::FatArrow) {
+                    self.open.pop();
                     let cut = fstart.to(self.span());
                     let names: Vec<_> = params.iter().map(|p: &Param| p.name.text.as_str()).collect();
                     let short = format!("({}) =>", names.join(", "));

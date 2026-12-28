@@ -12,28 +12,28 @@ fonksiyon çizgi(sol: metin, sağ: metin)
     yaz("   " + sol + "─".tekrarla(72) + sağ)
 son
 
-ekran.renk(ekran.Renk.Beyaz, ekran.Renk.Mavi)
+ekran.renk(Beyaz, Mavi)
 ekran.temizle()
 yaz()
 çizgi("┌", "┐")
 yaz("   │" + " ".tekrarla(72) + "│")
-ekran.renk(ekran.Renk.Sarı, ekran.Renk.Mavi)
+ekran.renk(Sarı, Mavi)
 ekran.git(2, 20)
 yaz("Merhaba dünya! Bu bilgisayarı Entobi açtı.")
-ekran.renk(ekran.Renk.Beyaz, ekran.Renk.Mavi)
+ekran.renk(Beyaz, Mavi)
 çizgi("└", "┘")
 yaz()
 yaz("   Altımda işletim sistemi yok: ne Windows, ne Linux. Ekrana ben yazıyorum.")
 yaz()
 
-ekran.renk(ekran.Renk.AçıkTurkuaz, ekran.Renk.Mavi)
+ekran.renk(AçıkTurkuaz, Mavi)
 yaz("   Türkçe harfler:  ç ğ ı i ö ş ü   Ç Ğ I İ Ö Ş Ü")
 yaz()
 
 // Dizi, yapı, sıralama ve metin burada da aynı çalışır; bellek denetimi de açıktır.
 değişken g = [Gezegen("Dünya", 149.6), Gezegen("Merkür", 57.9), Gezegen("Mars", 227.9), Gezegen("Venüs", 108.2)]
 g.sırala(fonksiyon(a: Gezegen, b: Gezegen) -> mantık döndür a.uzaklık < b.uzaklık son)
-ekran.renk(ekran.Renk.Beyaz, ekran.Renk.Mavi)
+ekran.renk(Beyaz, Mavi)
 yaz("   Güneş'e uzaklık (milyon km):")
 her i, x g içinde
     yaz("     {i + 1}. {x.ad}" + " ".tekrarla(10 - x.ad.uzunluk()) + "▓".tekrarla(x.uzaklık.tam() / 6) + " {x.uzaklık}")
@@ -43,5 +43,5 @@ değişken toplam = 0
 her i 1..=1000 içinde
     toplam += i
 son
-ekran.renk(ekran.Renk.AçıkYeşil, ekran.Renk.Mavi)
+ekran.renk(AçıkYeşil, Mavi)
 yaz("   1'den 1000'e kadar sayıların toplamı: {toplam}")

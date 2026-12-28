@@ -1,7 +1,7 @@
 // Yol işlevleri diske bakmaz; beklenenler Python posixpath ile üretildi (basename, dirname, splitext, join).
 kullan standart/dosya
 
-her y ["a/b.txt", "b", "/b", "/", "//", "//a", "", "a/", "a//b.tar.gz", ".ayar", "a.", "..x.y", "...", "a.b/c", "/a/../b.", "ğ/ş.çö"] içinde
+her y ["a/b.txt", "b", "/b", "/", "//", "/a//", "", "a/", "a//b.tar.gz", ".ayar", "a.", "..x.y", "...", "a.b/c", "/a/../b.", "ğ/ş.çö"] içinde
     yaz("[{dosya.ad(y)}] [{dosya.üst(y)}] [{dosya.uzantı(y)}] [{dosya.birleştir(y, "k")}] [{dosya.birleştir("/k", y)}]")
 son
 //> [b.txt] [a] [.txt] [a/b.txt/k] [/k/a/b.txt]
@@ -9,7 +9,7 @@ son
 //> [b] [/] [] [/b/k] [/b]
 //> [] [/] [] [/k] [/]
 //> [] [//] [] [//k] [//]
-//> [a] [//] [] [//a/k] [//a]
+//> [] [/a] [] [/a//k] [/a//]
 //> [] [] [] [k] [/k/]
 //> [] [a] [] [a/k] [/k/a/]
 //> [b.tar.gz] [a] [.gz] [a//b.tar.gz/k] [/k/a//b.tar.gz]

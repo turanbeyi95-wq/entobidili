@@ -369,6 +369,10 @@ impl Checker {
         if !RESERVED.contains(&name.text.as_str()) || st.bits.is_some() || st.layout.is_some() || id == HATA_STRUCT {
             return None;
         }
+        // `küme([1]).boy()`: sorulan bayt sayısı değil, uzunluktur.
+        if name.text == "boy" && st.methods.iter().any(|m| m.0 == "uzunluk") {
+            return None;
+        }
         let n = st.name.clone();
         self.err(
             Diagnostic::error("T067", format!("'{n}' yapısında '{}' yok", name.text), name.span)

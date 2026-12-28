@@ -80,38 +80,38 @@ değişken veriDosyası = "siparisler.json"
 
 fonksiyon durumJson(d: Durum) -> json.Değer
     eşle d
-        Bekliyor => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Bekliyor")])
-        Kargoda(no) => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Kargoda"), "takipNo": json.Değer.Metin(no)])
-        Teslim => döndür json.Değer.Nesne(["tür": json.Değer.Metin("Teslim")])
-        İptal(sebep) => döndür json.Değer.Nesne(["tür": json.Değer.Metin("İptal"), "sebep": json.Değer.Metin(sebep)])
+        Bekliyor => döndür Nesne(["tür": Metin("Bekliyor")])
+        Kargoda(no) => döndür Nesne(["tür": Metin("Kargoda"), "takipNo": Metin(no)])
+        Teslim => döndür Nesne(["tür": Metin("Teslim")])
+        İptal(sebep) => döndür Nesne(["tür": Metin("İptal"), "sebep": Metin(sebep)])
     son
 son
 
 fonksiyon kaydet() fırlatır DosyaHatası
     değişken üj: dizi<json.Değer> = []
     her ü ürünler içinde
-        üj.ekle(json.Değer.Nesne(["kod": json.Değer.Metin(ü.kod), "ad": json.Değer.Metin(ü.ad), "fiyat": json.Değer.Sayı(ü.fiyat), "stok": json.Değer.Sayı(ü.stok.ondalık())]))
+        üj.ekle(Nesne(["kod": Metin(ü.kod), "ad": Metin(ü.ad), "fiyat": Sayı(ü.fiyat), "stok": Sayı(ü.stok.ondalık())]))
     son
     değişken sj: dizi<json.Değer> = []
     her s siparişler içinde
         değişken kj: dizi<json.Değer> = []
         her k s.kalemler içinde
-            kj.ekle(json.Değer.Nesne(["kod": json.Değer.Metin(k.ürün.kod), "adet": json.Değer.Sayı(k.adet.ondalık()), "birimFiyat": json.Değer.Sayı(k.birimFiyat)]))
+            kj.ekle(Nesne(["kod": Metin(k.ürün.kod), "adet": Sayı(k.adet.ondalık()), "birimFiyat": Sayı(k.birimFiyat)]))
         son
-        sj.ekle(json.Değer.Nesne([
-            "no": json.Değer.Sayı(s.no.ondalık()),
-            "müşteri": json.Değer.Metin(s.müşteri),
-            "tarih": json.Değer.Metin(s.tarih),
+        sj.ekle(Nesne([
+            "no": Sayı(s.no.ondalık()),
+            "müşteri": Metin(s.müşteri),
+            "tarih": Metin(s.tarih),
             "durum": durumJson(s.durum),
-            "kalemler": json.Değer.Dizi(kj)
+            "kalemler": Dizi(kj)
         ]))
     son
     değişken kök = json.Değer.Nesne([
-        "sürüm": json.Değer.Sayı(1),
-        "sonrakiNo": json.Değer.Sayı(sonrakiNo.ondalık()),
-        "takipSayacı": json.Değer.Sayı(takipSayacı.ondalık()),
-        "ürünler": json.Değer.Dizi(üj),
-        "siparişler": json.Değer.Dizi(sj)
+        "sürüm": Sayı(1),
+        "sonrakiNo": Sayı(sonrakiNo.ondalık()),
+        "takipSayacı": Sayı(takipSayacı.ondalık()),
+        "ürünler": Dizi(üj),
+        "siparişler": Dizi(sj)
     ])
     dene dosyaYazGüvenli(veriDosyası, json.güzel(kök) + "\n")
 son

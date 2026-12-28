@@ -1,0 +1,7 @@
+// Süre milisaniyedir ve en az 1 olmalıdır (standart/program, öneri 047).
+kullan standart/program
+
+yaz("önce")
+//> önce
+dene program.çalıştır("sh", süre: 0)
+//! hata: program.çalıştır: süre 1 ile 2147483647 milisaniye arasında olmalı, 0 verildi

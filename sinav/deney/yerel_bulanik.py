@@ -1418,7 +1418,8 @@ def bir(a):
     kos = lambda c: subprocess.run(c, capture_output=True, text=True, env=ENV, timeout=20)
     d = kos([E, "derle", p, "-o", o])
     if d.returncode:
-        return ("derlenmedi", kod, d.stderr)
+        # Üretici, çağrının argümanında sınanmış yeri de değiştirebiliyor; dil bunu bilerek reddeder (öneri 039).
+        return ("red", None, None) if re.findall(r"hata\[(\w+)\]", d.stderr) == ["T031"] else ("derlenmedi", kod, d.stderr)
     m = sinirli([E, p])
     if m is None:
         return ("büyük (atlandı)", "", "")

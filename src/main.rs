@@ -13,8 +13,8 @@ Entobi — Türkçe programlama dili
 Kullanım:
   entobi <dosya.ent> [argümanlar]      programı çalıştırır
   entobi çalıştır <dosya.ent> [...]    programı çalıştırır
-  entobi derle <dosya.ent> [-o çıktı]  tek başına çalışan program üretir (Linux)
-                                       (--hedef arm64 | x86-64: işlemcisi; yoksa bu bilgisayarınki)
+  entobi derle <dosya.ent> [-o çıktı]  tek başına çalışan program üretir
+                                       (--hedef arm64 | x86-64 | windows; yoksa bu bilgisayarınki)
   entobi derle --çekirdek <dosya.ent>  işletim sistemi olmadan açılan program üretir
   entobi denetle <dosya.ent>           yalnız hataları denetler, çalıştırmaz
                                        (--güvensiz: ham bellek gerekçelerini yerleriyle listeler)
@@ -124,8 +124,9 @@ fn build_cmd(rest: &[String], color: bool) -> i32 {
             "--hedef" => match it.next().map(String::as_str) {
                 Some("x86-64") => target = Some(Target::X86),
                 Some("arm64") => target = Some(Target::Arm),
-                Some(x) => return usage(&format!("bilinmeyen hedef '{x}'; hedefler: x86-64, arm64")),
-                None => return usage("'--hedef' ardından işlemciyi yazın: x86-64 ya da arm64"),
+                Some("windows") => target = Some(Target::Windows),
+                Some(x) => return usage(&format!("bilinmeyen hedef '{x}'; hedefler: x86-64, arm64, windows")),
+                None => return usage("'--hedef' ardından hedefi yazın: x86-64, arm64 ya da windows"),
             },
             x if x.starts_with('-') => return usage(&format!("bilinmeyen bayrak '{x}'")),
             _ if file.is_some() => {
@@ -134,10 +135,15 @@ fn build_cmd(rest: &[String], color: bool) -> i32 {
             _ => file = Some(Path::new(a)),
         }
     }
-    if kernel && target == Some(Target::Arm) {
+    if kernel && target.is_some_and(|t| t != Target::X86) {
         return usage("'--çekirdek' yalnız x86-64 içindir");
     }
-    let host = if cfg!(target_arch = "aarch64") && !kernel { Target::Arm } else { Target::X86 };
+    let host = match kernel {
+        true => Target::X86,
+        false if cfg!(windows) => Target::Windows,
+        false if cfg!(target_arch = "aarch64") => Target::Arm,
+        false => Target::X86,
+    };
     let target = target.unwrap_or(host);
     match file {
         Some(f) => surucu::build_file(f, out, kernel, target, color),
@@ -475,6 +481,7 @@ fn repl(color: bool) -> i32 {
                     entobi::kutuphane::gorev::join_all(&mut s.vm);
                     s.vm.files = Default::default();
                     s.vm.sockets = Default::default();
+                    s.vm.programs = Default::default();
                     eprint!("{e}")
                 }
             },

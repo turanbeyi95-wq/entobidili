@@ -37,7 +37,7 @@ yaz("10! = {faktöriyel(10)}")
 
 Sürüm 0.4, **deneme sürümü**: öğrenmek, küçük ve orta boy programlar yazmak için uygun. 1.0'a kadar söz dizimi değişebilir.
 
-- 64 bit Intel/AMD işlemcili Linux'ta ve Windows 10/11'de çalışır; Mac sürümü yok. `entobi derle` şimdilik yalnız Linux programı üretir.
+- 64 bit Intel/AMD işlemcili Linux'ta ve Windows 10/11'de çalışır; Mac sürümü yok. `entobi derle` Linux ve Windows (yeni, deneme) programı üretir.
 - Şifreleme ve güvenli bağlantı kodu bağımsız bir uzmanca incelenmedi; sızması ağır sonuç doğuracak gizli verilerde kullanmayın.
 - Pencereli arayüz, paket yöneticisi ve dışarıya açık web sunucusu yok.
 - Geri kalan sınırlar kılavuzun sonunda, "Ek C"dedir.
@@ -65,7 +65,7 @@ cargo build --release
 
 ```sh
 entobi program.ent                  # çalıştır
-entobi derle program.ent            # tek başına çalışan program üret (Linux)
+entobi derle program.ent            # tek başına çalışan program üret (Linux'ta Linux, Windows'ta .exe)
 entobi derle --hedef arm64 program.ent  # aynısı, Raspberry Pi ve telefon işlemcisi için
 entobi derle --çekirdek ornekler/cekirdek/merhaba.ent -o cekirdek  # işletim sistemi olmadan açılan program (QEMU)
 entobi denetle program.ent          # yalnız hata denetimi

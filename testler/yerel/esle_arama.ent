@@ -1,0 +1,91 @@
+// Çok kollu `eşle`: değerler ikiye bölünerek aranır. Sınırlar, boş yer, üst üste binen aralık (ilk kol kazanır), metnin ilk 8 baytı aynı.
+fonksiyon sayı(n: tam) -> tam
+    döndür eşle n
+        -9223372036854775808 => 1
+        -5..0 => 2
+        0 => 3
+        1..=3 => 4
+        4, 6, 8 => 5
+        5 => 6
+        9223372036854775807 => 7
+        yoksa => 0
+    son
+son
+fonksiyon çakışan(n: tam) -> tam
+    döndür eşle n
+        3 => 1
+        1..=5 => 2
+        4..=9 => 3
+        20 => 4
+        25 => 5
+        yoksa => 0
+    son
+son
+fonksiyon sözcük(m: metin) -> tam
+    döndür eşle m
+        "" => 1
+        "a" => 2
+        "ab\0" => 3
+        "ab" => 4
+        "sekizhar" => 5
+        "sekizharf" => 6
+        "sekizharfli" => 7
+        "sekizhar\0" => 8
+        "ğ" => 9
+        yoksa => 0
+    son
+son
+her n [-9223372036854775808, -6, -5, -1, 0, 1, 3, 4, 5, 6, 7, 8, 9, 9223372036854775807] içinde
+    yazBitişik("{sayı(n)} ")
+son
+yaz()
+her n 0..27 içinde
+    yazBitişik("{çakışan(n)} ")
+son
+yaz()
+her m ["", "a", "ab\0", "ab", "ab\0\0", "sekizhar", "sekizharf", "sekizharfli", "sekizharflı", "sekizhar\0", "ğ", "sekizha", "\0"] içinde
+    yazBitişik("{sözcük(m)} ")
+son
+yaz()
+
+// Kollar aynı geçici yeri paylaşır; önceki turdan, önceki koldan kalan değer karışmaz.
+çeşit Parça
+    Boş
+    Ad(m: metin)
+    Artı
+    Liste(d: dizi<metin>)
+    Eksi
+    Sayı(n: tam)
+    Çarpı
+son
+fonksiyon kur(n: tam) -> Parça
+    değişken p: Parça? = yok
+    değişken q = Boş
+    eşle n % 7
+        0 => p = Ad("ad{n}")
+        1 => p = Artı
+        2 => p = Liste(["l{n}", "m"])
+        3 => p = Eksi
+        4 =>
+            q = Ad("eski{n}")
+            q = Sayı(n)
+            p = q
+        5 => p = yok
+        yoksa =>
+            q = Liste(["x{n}"])
+            q = Çarpı
+            p = q
+    son
+    döndür p ?? Ad("yok{n}")
+son
+değişken önceki = Boş
+her n 0..16 içinde
+    sabit p = kur(n)
+    eğer n % 3 == 0 ise
+        önceki = p
+    yoksa eğer n % 5 == 0 ise
+        önceki = Artı
+    son
+    yazBitişik("{p} {önceki}; ")
+son
+yaz()

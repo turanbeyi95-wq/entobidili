@@ -36,7 +36,10 @@ pub fn info(p: &Path, follow: bool) -> Result<[i64; 4]> {
 /// Klasördeki girdiler: tür baytı, ad, 0. Sıra işletim sistemininkidir.
 pub fn list(p: &Path) -> Result<Vec<u8>> {
     let mut out = Vec::new();
-    for e in std::fs::read_dir(p)? {
+    // Windows'ta sondaki nokta ve boşluk öteki işlemlerdeki gibi atılır.
+    let full = if cfg!(windows) { std::path::absolute(p).ok() } else { None };
+    let p = full.as_deref().unwrap_or(p);
+    for e in std::fs::read_dir(p).map_err(|e| missing(p, e))? {
         let e = e?;
         // Türü sorulurken silinmiş girdi artık yoktur.
         let t = match e.file_type() {
@@ -50,18 +53,43 @@ pub fn list(p: &Path) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Hedefi olmayan bağlantıyı listelemek Windows'ta "klasör değil" der; Linux'taki gibi "bulunamadı" denir.
+fn missing(p: &Path, e: std::io::Error) -> std::io::Error {
+    match p.metadata() {
+        Err(m) if cfg!(windows) && e.kind() == ErrorKind::NotADirectory => m,
+        _ => e,
+    }
+}
+
+/// Dosyayı ya da bağlantının kendisini siler. Windows klasöre giden bağlantıyı klasör silme çağrısıyla kaldırır; hedefine dokunmaz.
+pub fn remove_file(p: &Path) -> Result<()> {
+    match std::fs::remove_file(p) {
+        Err(e) if cfg!(windows) && e.kind() == ErrorKind::PermissionDenied && p.symlink_metadata().is_ok_and(|m| m.is_symlink()) => {
+            std::fs::remove_dir(p)
+        }
+        r => r,
+    }
+}
+
 /// Klasörü içindekilerle siler. Bağlantı klasör sayılmaz; araya giren değişiklikte de izlenmez (`remove_dir_all`, CVE-2022-21658 sonrası).
 /// Üst klasör baştan çözülür: yol, silinen ağacın içindeki bir bağlantıdan geçse de son adım doğru klasörü siler.
 pub fn remove_tree(dir: &str, name: &str) -> Result<()> {
-    let p = std::fs::canonicalize(if dir.is_empty() { "." } else { dir })?.join(name);
-    if !p.symlink_metadata()?.is_dir() {
+    let dir = std::fs::canonicalize(if dir.is_empty() { "." } else { dir })?;
+    let p = dir.join(name);
+    if !dir.is_dir() || !p.symlink_metadata()?.is_dir() {
         return Err(ErrorKind::NotADirectory.into());
     }
     std::fs::remove_dir_all(&p)
 }
 
 pub fn rename(old: &Path, new: &Path, replace: bool) -> Result<()> {
-    if replace { std::fs::rename(old, new) } else { rename_new(old, new) }
+    if !replace {
+        return rename_new(old, new);
+    }
+    #[cfg(windows)]
+    return crate::windows::rename_over(old, new);
+    #[cfg(not(windows))]
+    std::fs::rename(old, new)
 }
 
 /// Hedef varsa hata. Denetim işletim sisteminindir: arada oluşturulan hedef de ezilmez.

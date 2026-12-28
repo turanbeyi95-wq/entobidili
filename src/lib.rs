@@ -36,6 +36,7 @@ pub mod sabit_dizi;
 pub mod sahiplik;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod satir;
+pub mod soru;
 pub mod sozcuk;
 pub mod sozlesme;
 #[cfg(not(target_arch = "wasm32"))]
@@ -52,6 +53,8 @@ pub mod vm;
 pub const SURUM: &str = env!("CARGO_PKG_VERSION");
 #[cfg(windows)]
 pub mod windows;
+#[cfg(windows)]
+mod windows_program;
 pub mod yabanci;
 pub mod yerel;
 pub mod yerlesim;

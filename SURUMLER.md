@@ -1,5 +1,69 @@
 # Sürümler
 
+## 0.4.2
+
+**Windows'ta istenmeyen silmeyi düzeltir.** Windows'ta `standart/dosya` kullanıyorsanız yükseltin: `dosya.ağacıSil("C:/")` ve `dosya.ağacıSil("deneme\..")` programın çalıştığı
+klasörü boşaltıyordu. Ayrıca Windows'ta `entobi derle` artık `.exe` üretir, bir program başka bir programı çalıştırabilir ve hata iletileri yalnız yanlışın olduğu satırı gösterir.
+
+**Windows programı (yeni, deneme):**
+
+- Windows'ta `entobi derle merhaba.ent` artık `merhaba.exe` üretir; önceki sürümler orada da Linux programı üretiyordu. Linux programı isteyen `--hedef x86-64` yazar. Linux'ta aynı dosyayı
+  `entobi derle --hedef windows` verir. Çıkan tek dosya Entobi kurmayı gerektirmez; dosya, görev, web sunucusu ve internet istekleri Linux'takiyle aynıdır.
+- Sınırı: 64 bit Windows 10'da denendi. Windows 11'de, Defender ve SmartScreen ile denenmedi; dosya imzalı değildir, Windows açılışta uyarabilir.
+
+Dil:
+
+- **Daha kısa yazım:** başka modülün çeşidinde, tipin belli olduğu yerde durumun yalnız adı yeter: `json.Değer.Nesne(["kod": json.Değer.Metin(k)])` yerine
+  `Nesne(["kod": Metin(k)])`, `eşle` kolunda `Sayı(x) =>`. Tip belli değilse eskisi gibi uzun yazılır. Var olan programlar aynen çalışır.
+
+Kütüphane:
+
+- **`standart/program`:** başka bir programı çalıştırır, girdisini verir, yazdıklarını alır: `dene program.çalıştır("git", ["log", "-5"])`. Araya kabuk girmez, argümanlar yazıldığı gibi gider.
+  Başarısız biten program hatadır. Süre ve çıktı sınırı verilebilir; süresi dolan program, başlattıklarıyla durdurulur. `program.ortam("PATH")` ortam değişkenini verir. Linux'ta ve Windows'ta.
+
+Hata iletileri:
+
+- **Bir yanlış, bir ileti:** başlığı hatalı `eğer`, `döngü`, `her`, `eşle`, `fonksiyon` ya da `yapı`, kendi `son`unu "fazladan" gösteriyor, doğru satırlarda da hata çıkarıyordu.
+  Tek satırı bozulan programların yarısından çoğunda (%54) böyle sahte hatalar vardı; artık hata yalnız yanlışın olduğu satırdadır.
+- Unutulan `eğer` ve `döngü` söylenir ve düzenleyicide tek tıkla eklenir: `x > 3 ise`, `yoksa x > 3 ise`, `sayı < 10 iken`, `yaz(x > 3 ise "a" yoksa "b" son)`.
+- `Yaz "Merhaba"`, `Print("a")`, `Değilse`: baş harfi büyük yazılan sözcükte de doğru karşılık önerilir.
+- `d.boy()`, `d.adet()`: `uzunluk` önerilir.
+- `oku("Adınız: ")`: ileti, sorunun ayrı yazılacağını yazanın kendi satırıyla gösterir (`yazBitişik("Adınız: ")`, altında `sabit cevap = oku()`); `entobi düzelt` ve düzenleyici uygular.
+- Bulunamayan ad kullanılan iki modülde birden varsa ikisi de gösterilir; `entobi düzelt` ilk bulduğunu yazıyordu, artık seçimi size bırakır.
+- `döngü doğru iken … son` sonsuz `döngü` sayılır: içinden değer döndüren fonksiyonda, hiç varılmayacak son satıra `döndür` istenmez.
+
+Düzeltilenler:
+
+- **Windows'ta istenmeyen silme (önemli):** `dosya.ağacıSil` klasör adı yazılmamış yolu ("..", "/") geri çevirir; Windows'ta `C:`, `C:/` ve `deneme\..` bu denetimden geçiyor,
+  programın çalıştığı klasördeki her şey siliniyordu. Artık onlar da geri çevrilir, hiçbir şey silinmez. 0.3.0, 0.4.0 ve 0.4.1'in Windows sürümlerinde vardır; Linux etkilenmez.
+- **Windows'ta yollar:** `dosya.ad`, `üst`, `uzantı` ve `birleştir` artık `\` ile sürücüyü de tanır (`C:\a\b.txt` → `b.txt`). 260 harften uzun yolda `dosya.taşı` çalışır. Klasöre giden bağlantıyı
+  `dosya.sil` siler. "İzin yok" yerine asıl neden söylenir (klasörün üzerine dosya taşımak, sonu `/` ile biten yol).
+
+- **Sessizce yanlış değer:** `yaz(a ?? k.d, k.ekle(3))` gibi, argümanı `??` ya da `h.al(k)`, `d.ilk()`, `d.sonuncu()` ile gelen bir dizi, harita ya da yapı olan ve sonraki
+  argümanı aynı kabı değiştiren çağrıda, önceki argüman sonraki değişikliği de gösteriyordu. `entobi derle` ile üretilen programda bu yanlış yoktu.
+
+- **Programda yazanın klasörü:** başka dosyayı `kullan`an programda o dosyanın tam yolu (`/home/ad/…`, `C:\Users\Ad\…`) hata iletilerinde görünüyor, `entobi derle` ile üretilen
+  programın içine de giriyordu. Yol artık ana dosyanın yazıldığı yola göredir (`moduller/para.ent`); aynı kaynak her klasörde aynı dosyayı verir.
+
+- **Fazladan satır:** hata verebilen fonksiyon değer olarak verilip (`web.sunucuBaşlat(kapı, karşıla)` gibi) içinde panik olunca, çağrı yığınında aynı fonksiyon bir kez daha,
+  olmayan bir satırla (`karşıla (yanki.ent:0)`) görünüyordu.
+
+- **Windows'ta süresi dolan okuma:** `bağlantı.oku` süresi dolduktan sonra güvenle yinelenebilir; Windows'un kendi süre ölçümü bağlantıyı belirsiz bir durumda bırakabiliyordu.
+
+- **Windows'ta üretilen Linux programı:** `entobi derle` Windows'ta koşulunca program Linux'un hata kodlarını Windows'unkiler sanıyordu: "izin yok", "zaten var" gibi dosya
+  hataları yanlış türle geliyordu (`DosyaHatası`). Dosya kullanan programı Windows'ta Linux için derlediyseniz yeniden derleyin.
+
+Güvenlik:
+
+- **Adresi değişen program:** `entobi derle` ile üretilen program her açılışta belleğin başka bir yerine yüklenir (ASLR; Linux, x86-64 ve arm64). Önceden adres hep aynıydı; bellek hatası
+  arayan saldırganın işini kolaylaştırıyordu. Programın hızı değişmez. Yararlanmak için programı yeniden derlemek yeter.
+
+Yerel derleme:
+
+- Tam sayı dizilerinde `toplam()` hızlandı: `tam` 2,3, `bayt` 3, `tam32` 3,8 kat.
+- `eşle` ve çeşitler hızlandı: çok kollu `eşle` kolları tek tek denemez, ikiye bölerek arar (metin kollarında da); `Artı` gibi alansız durumların kopyası ve bırakılması işlev çağırmaz.
+  57 durumlu bir çeşitle çalışan program (Entobi ile yazılmış bir sözcükleyici) 2,1 kat hızlandı.
+
 ## 0.4.1
 
 **İki önemli düzeltme: derlenen programda yanlış değer ve web sunucusunun günlüğü.** İkisinden birini kullanıyorsanız yükseltin. Ayrıca telefon ve Raspberry Pi işlemcisi için derleme, küme ve daha hızlı tablolar geldi.

@@ -3,6 +3,9 @@
 
   python3 sinav/deney/web_bulanik.py <adet> <tohum> [--karsi <entobi ikilisi>]
 
+  python3 sinav/deney/web_bulanik.py <adet> <tohum> --windows   aynı istekler gerçek Windows'ta koşan iki sunucuya da gider (`windows_sina.py`nin
+      makinesi, `windows_kopru.rs`): derlenen program ve `entobi.exe`; ölçüt buradaki yerel sunucu
+
 Sunucular: sanal makine ve yerel derleme (`entobi derle`); `--karsi` verilirse o ikilinin sanal makinesi de katılır (eski sürümle
 karşılaştırma). İstekler parça parça da gönderilir; sonda zaman aşımı ve kalabalık bağlantı senaryoları koşar (yaklaşık 12 sn).
 """
@@ -58,13 +61,16 @@ class Sunucu:
         m = re.search(r"localhost:(\d+)", satir)
         if not m:
             sys.exit(f"{ad}: sunucu başlamadı: {satir!r} {self.surec.stderr.read()[:500]}")
-        self.port = int(m.group(1))
+        self.port = self.kapi = int(m.group(1))
         self.gunluk = []
         threading.Thread(target=lambda: self.gunluk.extend(self.surec.stdout), daemon=True).start()
 
+    def ac(self):
+        return socket.create_connection(("127.0.0.1", self.kapi))
+
     def gonder(self, parcalar, kapat=False, bekle=20.0):
         """Parçaları gönderir, bağlantı kapanana dek okur. Portlar farklı olduğu için istekte @PORT@ yer tutucusu kullanılır."""
-        s = socket.create_connection(("127.0.0.1", self.port))
+        s = self.ac()
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         s.settimeout(bekle)
         try:
@@ -89,6 +95,59 @@ class Sunucu:
             out += b"<BEKLEDI>"
         s.close()
         return out.replace(b"%05d" % self.port, b"@PORT@")
+
+
+class Uzak(Sunucu):
+    """Sanal makinedeki sunucu: `port` onun dinlediği, `kapi` burada ona açılan kapı."""
+
+    def __init__(self, ad, kapi, bilgi):
+        self.ad, self.kapi, self.surec, self.kod, self.gunluk = ad, kapi, self, None, []
+        c = bilgi.accept()[0]
+        f = c.makefile(encoding="utf-8", errors="replace")
+        self.port = int(re.search(r"localhost:(\d+)", f.readline()).group(1))
+        self.bitti, self.kes = threading.Event(), lambda: c.shutdown(socket.SHUT_RDWR)
+        threading.Thread(target=self.dinle, args=(f,), daemon=True).start()
+
+    def dinle(self, f):
+        for x in f:
+            if x.startswith("çıkış "):
+                self.kod = int(x.split()[1])
+            else:
+                self.gunluk.append(x)
+        self.bitti.set()
+
+    def poll(self):
+        return self.kod
+
+    def wait(self, sure):
+        self.bitti.wait(sure)
+        return self.kod
+
+    def kill(self):
+        try:
+            self.kes()
+        except OSError:
+            pass
+
+
+def windows_ac(d, kaynak):
+    """Sanal makineyi açar; (sunucular, makinenin kapanmasını bekleyen)."""
+    import windows_sina as w
+
+    subprocess.run([IKILI, "derle", kaynak, "--hedef", "windows", "-o", f"{d}/yanki"], env={**os.environ, "ENTOBI_YEREL_DENETIM": "1"}, check=True, capture_output=True)
+    dosyalar = {"kopru.exe": w.yardimci("windows_kopru"), "yanki.exe": open(f"{d}/yanki.exe", "rb").read(), "yanki.ent": open(kaynak, "rb").read(), "entobi.exe": open(w.EXE, "rb").read()}
+    yer = [socket.create_server(("127.0.0.1", 0)) for _ in range(4)]
+    (b1, b2), kapilar = yer[:2], [x.getsockname()[1] for x in yer[2:]]
+    [x.close() for x in yer[2:]]
+    # Köprü istek başına bir kapı harcar; Windows'un olağan 16.000 kapısı binlerce istekte tükenir.
+    s = ["netsh int ipv4 set dynamicport tcp start=10000 num=55000 >nul", f"start /b kopru.exe --sunucu 10.0.2.2:{b1.getsockname()[1]} 5001 yanki.exe", f"kopru.exe --sunucu 10.0.2.2:{b2.getsockname()[1]} 5002 entobi.exe yanki.ent"]
+    dosyalar["kos.bat"] = ("@echo off\r\n" + "\r\n".join(s) + "\r\n").encode()
+    ag = "".join(f",hostfwd=tcp:127.0.0.1:{k}-:{i}" for k, i in zip(kapilar, (5001, 5002)))
+    h = ThreadPoolExecutor(1)
+    is_ = h.submit(w.windowsta, ["cmd /c kos.bat"], dosyalar, 600, ag, None)
+    b1.settimeout(180)
+    b2.settimeout(180)
+    return [Uzak("windows yerel", kapilar[0], b1), Uzak("windows vm", kapilar[1], b2)], is_
 
 
 AD = ["Host", "host", "Origin", "Sec-Fetch-Site", "Content-Length", "Transfer-Encoding", "Expect", "Accept", "Cookie", "X-I", "Content-Type",
@@ -166,18 +225,18 @@ def senaryolar(s):
 
     def sessiz():
         t = time.time()
-        return s.gonder([]), round((time.time() - t) / 2)
+        return s.gonder([]), 9 < time.time() - t < 14
 
     def yarim():
         t = time.time()
-        return s.gonder([b"GET / HTTP/1.1\r\nHos"]), round((time.time() - t) / 2)
+        return s.gonder([b"GET / HTTP/1.1\r\nHos"]), 9 < time.time() - t < 14
 
     def yarim_govde():
         t = time.time()
-        return s.gonder([b"POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 9\r\n\r\nabc"]), round((time.time() - t) / 2)
+        return s.gonder([b"POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 9\r\n\r\nabc"]), 9 < time.time() - t < 14
 
     def surdur():
-        c = socket.create_connection(("127.0.0.1", s.port))
+        c = s.ac()
         c.settimeout(5)
         c.sendall(b"POST / HTTP/1.1\r\nHost: localhost\r\nExpect: 100-continue\r\nContent-Length: 3\r\n\r\n")
         ilk = c.recv(100)
@@ -193,7 +252,7 @@ def senaryolar(s):
 
     def gec_govde():
         # Reddedilen isteğin gövdesi yanıttan sonra gelir: bağlantı sıfırlanmamalı.
-        c = socket.create_connection(("127.0.0.1", s.port))
+        c = s.ac()
         c.settimeout(5)
         c.sendall(b"POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 9000000\r\n\r\n")
         out = b""
@@ -211,7 +270,7 @@ def senaryolar(s):
     def giden():
         # İstemci yanıtı beklemeden bağlantıyı sıfırlar; sunucu ayakta kalmalı.
         for _ in range(3):
-            c = socket.create_connection(("127.0.0.1", s.port))
+            c = s.ac()
             c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
             c.sendall(b"GET /uyu HTTP/1.1\r\nHost: localhost\r\n\r\n")
             time.sleep(0.05)
@@ -231,10 +290,10 @@ def senaryolar(s):
         isler = [h.submit(f) for f in (sessiz, yarim, yarim_govde, surdur, gec_govde, giden, sinirda, fazlalik)] + [h.submit(buyuk, n) for n in (1 << 20, (1 << 20) + 2, 3 << 20)]
         out = [i.result() for i in isler]
     # Sessiz bağlantılar dururken çalışan istek; 64'ten sonrası 503.
-    bos = [socket.create_connection(("127.0.0.1", s.port)) for _ in range(60)]
+    bos = [s.ac() for _ in range(60)]
     time.sleep(0.2)
     out.append(s.gonder([ist]))
-    bos += [socket.create_connection(("127.0.0.1", s.port)) for _ in range(4)]
+    bos += [s.ac() for _ in range(4)]
     time.sleep(0.2)
     out.append(s.gonder([ist]))
     for b in bos:
@@ -290,7 +349,10 @@ def main():
             komutlar.append(("yerel", [p]))
         if karsi:
             komutlar.append(("karşı", [karsi, kaynak]))
-        ss = [Sunucu(*k) for k in komutlar]
+        ss, makine = [Sunucu(*k) for k in komutlar], None
+        if "--windows" in sys.argv:
+            uzak, makine = windows_ac(d, kaynak)
+            ss = ss[1:] + uzak
         try:
             fark, durum = 0, {}
             r = random.Random(tohum)
@@ -328,6 +390,8 @@ def main():
         finally:
             for s in ss:
                 s.surec.kill()
+            if makine and (kalan := makine.result()["cmd /c kos.bat"][1].strip()):
+                print("Windows:", kalan[:1500])
     sys.exit(1 if fark else 0)
 
 

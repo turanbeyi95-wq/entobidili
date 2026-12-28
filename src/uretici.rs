@@ -247,6 +247,7 @@ const MUTATING_NATIVES: &[Native] = &[
     Native::HaritaTemizle,
     Native::DosyaParcaOku,
     Native::UcOku,
+    Native::UcProgramOku,
 ];
 
 pub(crate) fn native_mutates(id: u16) -> bool {
@@ -2772,6 +2773,15 @@ pub(crate) fn later_writes(ck: &Checker, gw: &[crate::erisim::GlobalWrites], e: 
     }
     if later.iter().all(|x| pure_expr(x)) {
         return false;
+    }
+    // Bileşik değer yerin kendisi olabilir: `a ?? b`nin kolu, yerleşiğin döndürdüğü öğe (`h.al(k)`, `d.sonuncu()`).
+    if is_composite(&e.ty) && !is_fresh(e) {
+        match &e.kind {
+            EK::Coalesce(a, b) => return later_writes(ck, gw, a, later) || later_writes(ck, gw, b, later),
+            EK::Native(_, args) => return args.iter().any(|a| is_composite(&a.ty) && later_writes(ck, gw, a, later)),
+            EK::Seq(_, x) => return later_writes(ck, gw, x, later),
+            _ => {}
+        }
     }
     let Some((root, _)) = crate::erisim::place_path(e) else { return false };
     later.iter().any(|x| crate::erisim::expr_writes(ck, x, root, gw))

@@ -103,7 +103,7 @@ fn deep(p: &Prog) -> Vec<bool> {
     // Adresi çalışırken belli olan çağrı, adresi alınmış her fonksiyona gidebilir.
     let mut taken: Vec<usize> = p.descs.iter().flat_map(|d| [Some(d.func), d.drop]).flatten().collect();
     for op in p.funcs.iter().flat_map(|f| &f.code) {
-        if let Op::FuncAddr(_, f) | Op::Spawn(_, f, _) = op {
+        if let Op::FuncAddr(_, f) | Op::Spawn(_, f, _) | Op::Child(_, f, ..) = op {
             taken.push(*f);
         }
     }
@@ -114,7 +114,9 @@ fn deep(p: &Prog) -> Vec<bool> {
             let mut out: HashSet<usize> = HashSet::new();
             for op in &f.code {
                 match op {
-                    Op::Call { f, .. } | Op::Rt { f, .. } | Op::FuncAddr(_, f) | Op::Spawn(_, f, _) => _ = out.insert(*f),
+                    Op::Call { f, .. } | Op::Rt { f, .. } | Op::FuncAddr(_, f) | Op::Spawn(_, f, _) | Op::Child(_, f, ..) => {
+                        _ = out.insert(*f)
+                    }
                     Op::CallPtr { .. } => out.extend(&taken),
                     _ => {}
                 }
@@ -146,7 +148,7 @@ fn body(f: &Func) -> Option<Vec<Op>> {
     }
     let code = trim(&f.code);
     let fits = code.iter().filter(|o| !matches!(o, Op::Label(_) | Op::Mov(..))).count() <= SMALL;
-    let plain = |o: &Op| !matches!(o, Op::Spawn(..) | Op::TaskBlock(_) | Op::Syscall(..));
+    let plain = |o: &Op| !matches!(o, Op::Spawn(..) | Op::Child(..) | Op::TaskBlock(_) | Op::Syscall(..) | Op::Win(..));
     let mut own = addressed(f);
     code.iter().for_each(|op| visit(op, |_, _| {}, |r| _ = own.insert(*r)));
     (fits && own.iter().all(|r| *r >= f.params) && !loops(&code) && code.iter().all(plain)).then_some(code)

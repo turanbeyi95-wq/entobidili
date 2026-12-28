@@ -38,6 +38,13 @@ pub fn call_hint(name: &str) -> Option<&'static str> {
     })
 }
 
+/// Adın küçük harfle yazılmışı (`If`, `PRINT`, `Değilse`); zaten küçükse yok.
+pub fn small(name: &str) -> Option<String> {
+    // `If` İngilizcedir: 'ı' ile küçülmez.
+    let s = if name.is_ascii() { name.to_ascii_lowercase() } else { crate::turkce::to_lower(name) };
+    (s != name).then_some(s)
+}
+
 /// Tanımlı olmayan ad, tip ya da yöntem için karşılık.
 pub fn hint(name: &str) -> Option<&'static str> {
     Some(match name {
@@ -115,6 +122,7 @@ pub fn method_hints(name: &str) -> &'static [&'static str] {
         "reverse" | "reversed" | "tersÇevir" | "tersi" => &["ters"],
         "join" | "bağla" => &["birleştir"],
         "sum" => &["toplam"],
+        "boy" | "boyu" | "adet" | "sayısı" | "büyüklük" | "length" | "len" | "size" | "count" => &["uzunluk"],
         "max" => &["enBüyük"],
         "min" => &["enKüçük"],
         "mean" | "average" | "avg" => &["ortalama"],
@@ -170,6 +178,10 @@ struct Word {
 }
 
 fn word(name: &str) -> Option<Word> {
+    exact_word(name).or_else(|| exact_word(&small(name)?))
+}
+
+fn exact_word(name: &str) -> Option<Word> {
     let w = |kw, text, form, fix, alone| Some(Word { kw, text, form, fix, alone });
     match name {
         "if" => w(Some(Kw::Eger), "eğer", "eğer x > 0 ise ... son", true, false),

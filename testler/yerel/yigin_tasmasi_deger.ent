@@ -1,0 +1,20 @@
+// Yığın, derleyicinin araya koyduğu uyarlayıcının içinde taşarsa: gösterilecek kaynak satırı yoktur, çağrı yığını onsuz yazılır.
+fonksiyon çalış(f: fonksiyon(tam) -> tam fırlatır Hata, k: tam) -> tam fırlatır Hata
+    döndür (dene f(k)) + 1
+son
+
+fonksiyon karşıla(i: tam) -> tam fırlatır Hata
+    eğer i == 0 ise
+        döndür 0
+    son
+    döndür (dene çalış(karşıla, i - 1)) + 1
+son
+
+// Bir çerçeve daha: taşma tam uyarlayıcıya düşer.
+fonksiyon başla() -> tam
+    döndür karşıla(1000000) yakala _ => 0
+son
+
+yaz(başla())
+//! hata: panik: yığın taşması: çok derin özyineleme
+//! hata:   çalış  (

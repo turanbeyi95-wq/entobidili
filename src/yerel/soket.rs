@@ -45,12 +45,49 @@ impl Lower<'_> {
                 let xs: Vec<V> = args.iter().map(|a| self.expr(a)).collect();
                 self.rt(Rt::SockAct, xs)
             }
-            // Linux'ta kök listesi baştan tamdır; istenecek yer yoktur.
+            _ => return None,
+        })
+    }
+
+    /// Metin veren yerleşikler.
+    pub fn socket_text(&mut self, n: Native, args: &[E]) -> Option<V> {
+        Some(match n {
+            Native::UcSistem => {
+                let what = self.expr(&args[0]);
+                let (d, end) = (self.tmp(), self.label());
+                let hosts = if self.windows { crate::ortam::WINDOWS_HOSTS } else { "/etc/hosts" };
+                let k = self.str(hosts);
+                self.put(Op::Str(d, k));
+                self.put(Op::Br(Cc::E, what, V::K(0), end));
+                if self.windows {
+                    use super::windows::Shim;
+                    let roots = self.label();
+                    self.put(Op::Br(Cc::Ne, what, V::K(1), roots));
+                    let s = self.rt(Rt::Win(Shim::Servers), vec![]);
+                    self.put(Op::Mov(d, s));
+                    self.put(Op::Jmp(end));
+                    self.put(Op::Label(roots));
+                    let s = self.rt(Rt::Win(Shim::Roots), vec![]);
+                    self.put(Op::Mov(d, s));
+                } else {
+                    let k = self.str("");
+                    self.put(Op::Str(d, k));
+                }
+                self.put(Op::Label(end));
+                V::R(d)
+            }
             Native::UcKokIste => {
-                args.iter().for_each(|a| {
-                    self.read(a);
-                });
-                V::K(0)
+                let l = self.read(&args[0]);
+                let (p, len) = (self.load(l), self.load(l.at(1)));
+                let ms = self.expr(&args[1]);
+                if self.windows {
+                    self.put(Op::Flush);
+                    return Some(self.rt(Rt::Win(super::windows::Shim::AskRoot), vec![p, len, ms]));
+                }
+                // Linux'ta kök listesi baştan tamdır; istenecek yer yoktur.
+                let (d, k) = (self.tmp(), self.str(""));
+                self.put(Op::Str(d, k));
+                V::R(d)
             }
             _ => return None,
         })
@@ -82,12 +119,13 @@ impl Lower<'_> {
         self.put(Op::Mov(size, V::K(16)));
         self.put(Op::Jmp(named));
         self.put(Op::Label(six));
-        let w = self.calc(Bin::Add, port, V::K(10));
+        let inet6 = V::K(if self.windows { super::windows_ag::INET6 } else { 10 });
+        let w = self.calc(Bin::Add, port, inet6);
         self.store(name, w);
         let (x, y) = (self.load(Loc::Mem(ip, 0)), self.load(Loc::Mem(ip, 8)));
         self.store(name.at(1), x);
         self.store(name.at(2), y);
-        self.put(Op::Mov(family, V::K(10)));
+        self.put(Op::Mov(family, inet6));
         self.put(Op::Mov(size, V::K(28)));
         self.put(Op::Label(named));
 
@@ -100,7 +138,8 @@ impl Lower<'_> {
         let r = self.sys(Sys::Connect, vec![fd, at, V::R(size)]);
         self.put(Op::Br(Cc::E, r, V::K(0), ready));
         self.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
-        self.put(Op::Br(Cc::Ne, r, V::K(-IN_PROGRESS), close));
+        // Windows aynı durumu EAGAIN ile bildirir.
+        self.put(Op::Br(Cc::Ne, r, V::K(if self.windows { -11 } else { -IN_PROGRESS }), close));
         // Yazılabilir olması bağlantının sonuçlandığını gösterir; sonuç SO_ERROR'dadır.
         let (wait, woke) = (self.label(), self.label());
         let set = self.scratch(1);
@@ -112,7 +151,7 @@ impl Lower<'_> {
         let w = self.calc(Bin::Add, fd, V::K(4 << 32));
         self.store(set, w);
         let p = self.addr(set);
-        let r = self.poll(p, V::K(1), left);
+        let r = if self.windows { self.rt(Rt::Win(super::windows::Shim::Ready), vec![fd, left]) } else { self.poll(p, V::K(1), left) };
         self.put(Op::Br(Cc::Gt, r, V::K(0), woke));
         self.put(Op::Br(Cc::E, r, V::K(0), wait));
         self.put(Op::Br(Cc::E, r, V::K(-INTERRUPTED), wait));
@@ -135,7 +174,7 @@ impl Lower<'_> {
         self.put(Op::Br(Cc::Ne, r, V::K(0), close));
         self.single(fd);
         self.put(Op::Label(close));
-        self.sys(Sys::Close, vec![fd]);
+        self.close_socket(fd);
         self.put(Op::Label(fail));
         let r = self.calc(Bin::Sub, V::K(0), V::R(code));
         self.single(r);
@@ -173,7 +212,7 @@ impl Lower<'_> {
         let r = self.sys(Sys::Shutdown, vec![fd, V::K(1)]);
         self.single(r);
         self.put(Op::Label(close));
-        self.sys(Sys::Close, vec![fd]);
+        self.close_socket(fd);
         self.single(V::K(0));
     }
 }

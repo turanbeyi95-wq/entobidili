@@ -2,6 +2,8 @@
 """`standart/istek`: rastgele istekler ve (çoğu bozuk) yanıtlar; sanal makine = yerel = bu dosyadaki model.
 
   python3 sinav/deney/istek_bulanik.py <adet> <tohum>      (IS=4: yan yana süreç)
+  python3 sinav/deney/istek_bulanik.py <adet> <tohum> --windows   program gerçek Windows'ta koşar (`windows_sina.py`nin makinesi, `windows_kopru.rs`):
+      yarısı derlenen program, yarısı `entobi.exe`; kök sertifika Windows'un kendi listesine konur
 
 Sınama sunucusu yanıtı rastgele parçalarla, arada bekleyerek yollar; ortasında keser, susar ya da bağlantıyı koparır. Karşılaştırılan:
 durum, adres, başlıklar, gövde ya da hatanın türü; ayrıca sunucunun gördüğü isteklerin kendisi (yönlendirmelerde giriş bilgisi dahil).
@@ -543,6 +545,11 @@ class Sunucu:
             y = self.vakalar[no]["yanitlar"][min(len(k) - 1, 6)]
             r = random.Random(y["tohum"])
             if y["son"] == "kopar":
+                if "--windows" in sys.argv:
+                    # Sıfırlamayı köprü yapar (`windows_kopru.rs`, `RESET`); şifrelenmeden yazılır.
+                    os.write(s.fileno(), b"\0KOPAR")
+                    s.recv(1)
+                    return
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
                 return
             s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -575,17 +582,24 @@ def duzle(satir):
     return "\t".join(p)
 
 
-def kos(ad, komut, vakalar, sunucu):
-    girdi = "".join(
+def girdi(vakalar):
+    return "".join(
         "\t".join([v["adres"], v["yontem"], str(v["sure"]), str(v["enCok"]), str(v["yon"]), "\x01".join(f"{k}={d.replace(chr(9), ' ')}" for k, d in v["basliklar"]), v["govde"].hex()]) + "\n"
         for v in vakalar
     )  # fmt: skip
+
+
+def kos(ad, komut, vakalar, sunucu):
     sunucu.gorulen = {}
-    o = subprocess.run(komut, input=girdi, capture_output=True, text=True, timeout=600)
-    c = o.stdout.split("\n")[:-1]
+    o = subprocess.run(komut, input=girdi(vakalar), capture_output=True, text=True, timeout=600)
+    return kiyasla(ad, o.returncode, o.stdout, o.stderr, vakalar, sunucu)
+
+
+def kiyasla(ad, kod, cikti, hata, vakalar, sunucu):
+    c = cikti.split("\n")[:-1]
     fark = []
-    if o.returncode or len(c) != len(vakalar):
-        fark.append(f"{ad}: çıkış {o.returncode}, {len(c)}/{len(vakalar)} satır; duran: {vakalar[min(len(c), len(vakalar) - 1)]}\n{o.stderr[-600:]}")
+    if kod or len(c) != len(vakalar):
+        fark.append(f"{ad}: çıkış {kod}, {len(c)}/{len(vakalar)} satır; duran: {vakalar[min(len(c), len(vakalar) - 1)]}\n{hata[-600:]}")
     for v, x in zip(vakalar, c):
         no = int(dict(v["basliklar"])["X-No"])
         if duzle(x) != v["beklenen"]:
@@ -612,7 +626,7 @@ def sertifika_kur(d):
         f.write(kok.kur(kok).public_bytes(Encoding.PEM))
 
 
-def obek(is_no, adet, tohum, d):
+def vakalar_kur(is_no, adet, tohum, d):
     r = random.Random(f"{tohum}-{is_no}")
     s = Sunucu(os.path.join(d, "sunucu.pem"))
     vakalar = [vaka_uret(r, i, s.kapilar) for i in range(adet)]
@@ -626,23 +640,52 @@ def obek(is_no, adet, tohum, d):
             if "accept-encoding" not in {k.lower() for k, _ in v["basliklar"]}:
                 assert v["beklenen"].split("\t")[3] == y["govde"].hex(), v
     s.vakalar = dict(enumerate(vakalar))
-    a, f1 = kos("sanal makine", [ENTOBI, os.path.join(d, "p.ent")], vakalar, s)
-    b, f2 = kos("yerel", [os.path.join(d, "p")], vakalar, s)
-    f3 = [f"iletiler farklı:\n  {x}\n  {y}" for x, y in zip(a, b) if x.startswith("HATA") and x != y]
+    return s, vakalar
+
+
+def turler(vakalar):
     tur = {}
     for v in vakalar:
         k = v["beklenen"].split("\t")[0]
         guvenli = sum(1 for _, h, _ in v["istekler"][:1] if v["adres"].lower().startswith("https"))
         tur["(https)"] = tur.get("(https)", 0) + guvenli
         tur[k if k.startswith("HATA") else "yanıt"] = tur.get(k if k.startswith("HATA") else "yanıt", 0) + 1
-    return f1 + f2 + f3, tur
+    return tur
+
+
+def windowsta(adet, tohum, d):
+    import windows_sina as w
+
+    subprocess.run([ENTOBI, "derle", f"{d}/p.ent", "--hedef", "windows", "-o", f"{d}/p"], check=True, capture_output=True, env={**os.environ, "ENTOBI_YEREL_DENETIM": "1"})
+    der = ssl.PEM_cert_to_DER_cert(open(KOK_LISTESI).read())
+    oku = lambda y: open(y, "rb").read()
+    dosyalar = {"kopru.exe": w.yardimci("windows_kopru"), "p.exe": oku(f"{d}/p.exe"), "p.ent": oku(f"{d}/p.ent"), "entobi.exe": oku(w.EXE), "kok.der": der}
+    isler = []
+    for i, program in enumerate(["p.exe", "entobi.exe p.ent"]):
+        s, vakalar = vakalar_kur(i, adet // 2, tohum, d)
+        dosyalar[f"girdi{i}.txt"] = girdi(vakalar).encode()
+        isler.append((program, f"kopru.exe --istemci {','.join(map(str, s.kapilar))} kok.der girdi{i}.txt {program}", s, vakalar))
+    sonuc = w.windowsta([k for _, k, _, _ in isler], dosyalar, 900, True, None)
+    out = []
+    for program, k, s, vakalar in isler:
+        kod, cikti = sonuc.get(k, (-1, ""))
+        out.append((kiyasla(f"windows {program}", kod, cikti, cikti, vakalar, s)[1], turler(vakalar)))
+    return out
+
+
+def obek(is_no, adet, tohum, d):
+    s, vakalar = vakalar_kur(is_no, adet, tohum, d)
+    a, f1 = kos("sanal makine", [ENTOBI, os.path.join(d, "p.ent")], vakalar, s)
+    b, f2 = kos("yerel", [os.path.join(d, "p")], vakalar, s)
+    f3 = [f"iletiler farklı:\n  {x}\n  {y}" for x, y in zip(a, b) if x.startswith("HATA") and x != y]
+    return f1 + f2 + f3, turler(vakalar)
 
 
 def main():
     if "--icerde" not in sys.argv:
         # Ağı olmayan kutu: yanlış bir adres gerçek internete sorulmasın.
         with tempfile.NamedTemporaryFile() as kok:
-            kutu = ["bwrap", "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", kok.name, KOK_LISTESI, "--unshare-net", "--unshare-pid", "--die-with-parent"]
+            kutu = ["bwrap", "--bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", kok.name, KOK_LISTESI, "--dev-bind-try", "/dev/kvm", "/dev/kvm", "--unshare-net", "--unshare-pid", "--die-with-parent"]
             return subprocess.run(kutu + [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--icerde"]).returncode
     adet, tohum = int(sys.argv[1]), sys.argv[2]
     isci = int(os.environ.get("IS", 4))
@@ -651,9 +694,12 @@ def main():
         sertifika_kur(d)
         with open(os.path.join(d, "p.ent"), "w") as f:
             f.write(PROGRAM)
-        subprocess.run([ENTOBI, "derle", os.path.join(d, "p.ent"), "-o", os.path.join(d, "p")], check=True, capture_output=True)
-        with ThreadPoolExecutor(isci) as h:
-            s = list(h.map(lambda i: obek(i, adet // isci, tohum, d), range(isci)))
+        if "--windows" in sys.argv:
+            s = windowsta(adet, tohum, d)
+        else:
+            subprocess.run([ENTOBI, "derle", os.path.join(d, "p.ent"), "-o", os.path.join(d, "p")], check=True, capture_output=True)
+            with ThreadPoolExecutor(isci) as h:
+                s = list(h.map(lambda i: obek(i, adet // isci, tohum, d), range(isci)))
     farklar = [x for f, _ in s for x in f]
     tur = {}
     for _, x in s:

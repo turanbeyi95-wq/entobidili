@@ -41,6 +41,10 @@ pub static X86: RegSet = RegSet {
     args: regs!(Di Si),
 };
 
+/// Windows'un görevli programı: r14 iş parçacığının verisini gösterir (`x86.rs`, `Asm::base`).
+pub static X86_BASE: RegSet =
+    RegSet { volatile: X86.volatile, saved: regs!(Bx R12 R13 R9 R10), f_volatile: X86.f_volatile, f_saved: X86.f_saved, args: X86.args };
+
 macro_rules! nums {
     ($($n:literal)*) => { &[$(Reg($n)),*] };
 }
@@ -131,13 +135,13 @@ macro_rules! visitor {
                 | Op::Powers(d)
                 | Op::Table(d, _)
                 | Op::Chars(d) => write(d),
-                Op::Syscall(d, _, args) => {
+                Op::Syscall(d, _, args) | Op::Win(d, _, args) => {
                     for a in args {
                         read(a, false);
                     }
                     write(d);
                 }
-                Op::Label(_) | Op::Jmp(_) | Op::GlobalReady(_) | Op::Flush => {}
+                Op::Label(_) | Op::Jmp(_) | Op::GlobalReady(_) | Op::Flush | Op::NoMem => {}
                 Op::PortIn(d, v, _) => {
                     read(v, false);
                     write(d);
@@ -160,6 +164,11 @@ macro_rules! visitor {
                 }
                 Op::Spawn(d, _, v) => {
                     read(v, false);
+                    write(d);
+                }
+                Op::Child(d, _, x, y) => {
+                    read(x, false);
+                    read(y, false);
                     write(d);
                 }
                 Op::Xchg(d, a, v) => {
@@ -253,6 +262,7 @@ pub(super) fn clobbers(op: &Op) -> bool {
             | Op::CallPtr { .. }
             | Op::Rt { .. }
             | Op::Syscall(..)
+            | Op::Win(..)
             | Op::Flush
             | Op::Write(_)
             | Op::MoveMem(..)
@@ -262,6 +272,7 @@ pub(super) fn clobbers(op: &Op) -> bool {
             | Op::Mremap(..)
             | Op::TaskBlock(_)
             | Op::Spawn(..)
+            | Op::Child(..)
     )
 }
 

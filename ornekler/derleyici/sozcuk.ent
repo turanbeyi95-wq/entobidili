@@ -1,0 +1,1435 @@
+// Entobi'nin sözcükleyicisi, Entobi ile: kaynak metni simgelere ayırır. `src/sozcuk.rs`in birebir çevirisidir;
+// ikisinin çıktısını `sinav/deney/sozcuk_bulanik.py` bayt bayt karşılaştırır. Kuralların nedenleri orada yazılıdır.
+
+açık çeşit Anahtar
+    Değişken
+    Sabit
+    Eğer
+    İse
+    Yoksa
+    Son
+    İken
+    Her
+    İçinde
+    Döngü
+    Dur
+    Devam
+    Fonksiyon
+    Döndür
+    Yapı
+    Çeşit
+    Arayüz
+    Uygula
+    Eşle
+    Dene
+    Yakala
+    Fırlat
+    Fırlatır
+    Sarar
+    Doğru
+    Yanlış
+    Yok
+    Ve
+    Veya
+    Değil
+    Kullan
+    Öz
+
+    // Kaynakta yazıldığı gibi.
+    açık fonksiyon yazımı(öz) -> metin
+        döndür eşle öz
+            Değişken => "değişken"
+            Sabit => "sabit"
+            Eğer => "eğer"
+            İse => "ise"
+            Yoksa => "yoksa"
+            Son => "son"
+            İken => "iken"
+            Her => "her"
+            İçinde => "içinde"
+            Döngü => "döngü"
+            Dur => "dur"
+            Devam => "devam"
+            Fonksiyon => "fonksiyon"
+            Döndür => "döndür"
+            Yapı => "yapı"
+            Çeşit => "çeşit"
+            Arayüz => "arayüz"
+            Uygula => "uygula"
+            Eşle => "eşle"
+            Dene => "dene"
+            Yakala => "yakala"
+            Fırlat => "fırlat"
+            Fırlatır => "fırlatır"
+            Sarar => "sarar"
+            Doğru => "doğru"
+            Yanlış => "yanlış"
+            Yok => "yok"
+            Ve => "ve"
+            Veya => "veya"
+            Değil => "değil"
+            Kullan => "kullan"
+            Öz => "öz"
+        son
+    son
+son
+
+// Metin tek satırda dursun diye.
+açık fonksiyon kaçışla(m: metin) -> metin
+    döndür m.değiştir("\\", "\\\\").değiştir("\n", "\\n").değiştir("\r", "\\r")
+son
+
+fonksiyon anahtarMı(m: metin) -> Anahtar?
+    döndür eşle m
+        "değişken" => Değişken
+        "sabit" => Sabit
+        "eğer" => Eğer
+        "ise" => İse
+        "yoksa" => Yoksa
+        "son" => Son
+        "döngü" => Döngü
+        "iken" => İken
+        "her" => Her
+        "içinde" => İçinde
+        "dur" => Dur
+        "devam" => Devam
+        "fonksiyon" => Fonksiyon
+        "döndür" => Döndür
+        "yapı" => Yapı
+        "çeşit" => Çeşit
+        "arayüz" => Arayüz
+        "uygula" => Uygula
+        "eşle" => Eşle
+        "dene" => Dene
+        "yakala" => Yakala
+        "fırlat" => Fırlat
+        "fırlatır" => Fırlatır
+        "sarar" => Sarar
+        "doğru" => Doğru
+        "yanlış" => Yanlış
+        "yok" => Yok
+        "ve" => Ve
+        "veya" => Veya
+        "değil" => Değil
+        "kullan" => Kullan
+        "öz" => Öz
+        yoksa => yok
+    son
+son
+
+açık çeşit Simge
+    Tam(n: tam)
+    Harf(kod: tam)                  // 'a'
+    Büyük(n: doğal64)               // `tam`a sığmayan yazılı sayı
+    Ondalık(x: ondalık)
+    Metin(m: metin)
+    MetinBaşı(m: metin)             // "... {
+    MetinOrtası(m: metin)           // } ... {
+    MetinSonu(m: metin)             // } ..."
+    Ad(ad: metin)
+    Sözcük(s: Anahtar)
+    AyraçAç
+    AyraçKapa
+    KöşeliAç
+    KöşeliKapa
+    SüslüAç
+    SüslüKapa
+    Virgül
+    Nokta
+    İkiNokta
+    NoktalıVirgül
+    Ok
+    KalınOk
+    Aralık
+    AralıkDahil
+    Soru
+    ÇiftSoru
+    Artı
+    Eksi
+    Çarpı
+    Bölü
+    Yüzde
+    Ata
+    ArtıAta
+    EksiAta
+    ÇarpıAta
+    BölüAta
+    YüzdeAta
+    BitVeAta
+    BitVeyaAta
+    BitFarklıAta
+    SolaKaydırAta
+    Eşit
+    EşitDeğil
+    Küçüktür
+    KüçükEşit
+    Büyüktür
+    BüyükEşit
+    Çubuk
+    BitVe
+    BitFarklı
+    BitDeğil
+    SolaKaydır
+    SatırSonu
+    DosyaSonu
+
+    // Bu simgeyle biten satır sonrakinde sürer. `>` yoktur: satır sonundaki `dizi<metin>` tipi kapatır.
+    açık fonksiyon satırSürer(öz) -> mantık
+        döndür eşle öz
+            Artı, Eksi, Çarpı, Bölü, Yüzde, Ata, ArtıAta, EksiAta, ÇarpıAta, BölüAta, YüzdeAta => doğru
+            BitVeAta, BitVeyaAta, BitFarklıAta, SolaKaydırAta, BitVe, Çubuk, BitFarklı, BitDeğil, SolaKaydır => doğru
+            Eşit, EşitDeğil, Küçüktür, KüçükEşit, BüyükEşit, Virgül, Nokta, AyraçAç, KöşeliAç => doğru
+            Ok, Aralık, AralıkDahil, ÇiftSoru => doğru
+            Sözcük(s) => s == Ve veya s == Veya veya s == Değil
+            yoksa => yanlış
+        son
+    son
+
+    // Türü ve değeri, tek satırda.
+    açık fonksiyon dökümü(öz) -> metin
+        döndür eşle öz
+            Tam(n) => "tam {n}"
+            Harf(k) => "harf {k}"
+            Büyük(n) => "büyük {n}"
+            Ondalık(x) => "ondalık {x.bitleri().onaltılı(16)}"
+            Metin(m) => "metin {kaçışla(m)}"
+            MetinBaşı(m) => "metinBaşı {kaçışla(m)}"
+            MetinOrtası(m) => "metinOrtası {kaçışla(m)}"
+            MetinSonu(m) => "metinSonu {kaçışla(m)}"
+            Ad(a) => "ad {a}"
+            Sözcük(a) => "anahtar {a.yazımı()}"
+            AyraçAç => "("
+            AyraçKapa => ")"
+            KöşeliAç => "["
+            KöşeliKapa => "]"
+            SüslüAç => "\{"
+            SüslüKapa => "\}"
+            Virgül => ","
+            Nokta => "."
+            İkiNokta => ":"
+            NoktalıVirgül => ";"
+            Ok => "->"
+            KalınOk => "=>"
+            Aralık => ".."
+            AralıkDahil => "..="
+            Soru => "?"
+            ÇiftSoru => "??"
+            Artı => "+"
+            Eksi => "-"
+            Çarpı => "*"
+            Bölü => "/"
+            Yüzde => "%"
+            Ata => "="
+            ArtıAta => "+="
+            EksiAta => "-="
+            ÇarpıAta => "*="
+            BölüAta => "/="
+            YüzdeAta => "%="
+            BitVeAta => "&="
+            BitVeyaAta => "|="
+            BitFarklıAta => "^="
+            SolaKaydırAta => "<<="
+            Eşit => "=="
+            EşitDeğil => "!="
+            Küçüktür => "<"
+            KüçükEşit => "<="
+            Büyüktür => ">"
+            BüyükEşit => ">="
+            Çubuk => "|"
+            BitVe => "&"
+            BitFarklı => "^"
+            BitDeğil => "~"
+            SolaKaydır => "<<"
+            SatırSonu => "satırSonu"
+            DosyaSonu => "dosyaSonu"
+        son
+    son
+son
+
+açık yapı Parça
+    açık simge: Simge
+    açık baş: tam
+    açık bitiş: tam
+    açık girinti: tam?              // satırın ilk simgesiyse
+son
+
+açık yapı Düzeltme
+    açık baş: tam
+    açık bitiş: tam
+    açık yeni: metin
+son
+
+açık yapı Tanı
+    açık kod: metin
+    açık ileti: metin
+    açık baş: tam
+    açık bitiş: tam
+    açık uyarıMı: mantık = yanlış
+    açık etiket: metin? = yok
+    açık notlar: dizi<metin> = []
+    açık öneri: metin? = yok
+    açık düzeltmeler: dizi<Düzeltme> = []
+son
+
+açık yapı Sonuçlar
+    açık parçalar: dizi<Parça>
+    açık tanılar: dizi<Tanı>
+son
+
+// Rust'ın `is_alphabetic` ve (harf olmayan) `is_numeric` aralıkları: boşluk, uzunluk, boşluk, uzunluk…
+// Üretici: `simge_dok --harfler`; `sozcuk_bulanik.py --denetle` güncelliğini denetler.
+sabit HARFLER = "65,26,6,26,47,1,10,1,4,1,5,23,1,31,1,458,4,12,14,5,7,1,1,1,86,1,29,18,1,2,2,4,1,1,6,1,1,3,1,1,1,20,1,83,1,139,8,166,1,38,2,1,6,41,39,14,1,1,1,2,1,2,1,1,8,27,4,4,29,11,5,56,1,7,14,102,1,8,4,8,4,3,10,3,2,1,16,48,13,101,24,33,9,2,4,1,5,24,2,19,19,25,7,11,5,24,1,7,7,1,8,42,10,12,3,7,6,76,1,16,1,3,4,15,13,19,1,8,2,2,2,22,1,7,1,1,3,4,3,8,2,2,2,2,1,1,8,1,4,2,1,5,12,2,10,1,4,3,1,6,4,2,2,22,1,7,1,2,1,2,1,2,4,5,4,2,2,2,4,1,7,4,1,1,17,6,11,3,1,9,1,3,1,22,1,7,1,2,1,5,3,9,1,3,1,2,3,1,15,4,21,4,4,3,1,8,2,2,2,22,1,7,1,2,1,5,3,8,2,2,2,2,9,2,4,2,1,5,13,1,16,2,1,6,3,3,1,4,3,2,1,1,1,2,3,2,3,3,3,12,4,5,3,3,1,3,3,1,6,1,40,13,1,3,1,23,1,16,3,8,1,3,1,3,8,2,1,3,1,2,2,4,28,4,1,8,1,3,1,23,1,10,1,5,3,8,1,3,1,3,8,2,5,3,1,4,13,3,12,13,1,3,1,41,2,8,1,3,1,3,1,1,5,4,7,5,22,6,1,3,1,18,3,24,1,9,1,1,2,7,8,6,1,1,1,8,18,2,13,58,5,7,6,1,51,2,1,1,1,5,1,24,1,1,1,19,1,3,2,5,1,1,6,1,14,4,32,1,63,8,1,36,4,19,4,16,1,36,67,55,1,1,2,5,16,64,10,4,2,38,1,1,5,1,2,43,1,333,1,4,2,7,1,1,1,4,2,41,1,4,2,33,1,4,2,7,1,1,1,4,2,15,1,57,1,4,2,67,37,16,16,86,2,6,3,620,2,17,1,26,5,75,3,11,7,20,11,21,12,20,12,13,1,3,1,2,12,52,2,19,14,1,4,1,67,89,7,43,5,70,10,31,1,12,4,9,23,30,2,5,11,44,4,26,54,28,4,63,2,20,50,1,23,2,11,3,49,52,1,15,1,8,51,42,2,4,10,44,1,11,14,55,22,3,10,36,2,11,5,43,2,3,41,4,1,6,1,2,3,1,5,192,19,34,11,278,2,6,2,38,2,6,2,8,1,1,1,1,1,1,1,31,2,53,1,7,1,1,3,3,1,7,3,4,2,6,4,13,5,3,1,7,116,1,13,1,16,13,101,1,4,1,2,10,1,1,3,5,6,1,1,1,1,1,1,4,1,11,2,4,5,5,4,1,17,41,813,52,1814,229,6,4,3,2,12,38,1,1,5,1,2,56,7,1,16,23,9,7,1,7,1,7,1,7,1,7,1,7,1,7,1,7,1,32,47,1,469,3,25,9,7,5,2,5,4,86,6,3,1,90,1,4,5,43,1,94,17,32,48,16,512,6592,64,22157,67,46,2,269,3,16,10,2,20,47,5,8,3,113,39,9,2,103,2,82,20,21,1,33,24,52,12,68,1,1,44,6,3,1,1,3,10,33,5,35,13,29,3,51,1,12,15,1,16,16,10,5,1,55,9,14,18,23,3,69,1,1,1,1,24,3,2,16,2,4,11,6,2,6,2,6,9,7,1,7,1,43,1,14,6,123,21,11172,12,23,4,49,8452,366,2,106,38,7,12,5,5,12,1,13,1,5,1,1,1,2,1,2,1,108,33,363,18,64,2,54,40,12,116,5,1,135,36,26,6,26,11,89,3,6,2,6,2,6,2,3,35,12,1,26,1,19,1,2,1,15,2,14,34,123,69,53,267,29,3,49,47,32,13,30,5,43,5,30,2,36,4,8,1,5,42,158,18,36,4,36,4,40,8,52,12,11,1,15,1,7,1,2,1,11,1,15,1,7,1,2,3,52,12,311,9,22,10,8,24,6,1,42,1,9,69,6,2,1,1,44,1,2,3,1,2,23,10,23,9,31,65,19,1,2,10,22,10,26,6,26,38,56,6,2,64,4,1,2,5,8,1,3,1,29,42,29,3,29,35,8,1,28,27,54,10,22,10,19,13,18,110,73,55,51,13,51,13,40,34,28,3,1,5,23,250,42,1,2,3,2,16,6,50,3,3,29,10,1,8,22,42,18,46,21,27,23,9,70,43,5,10,57,9,1,13,25,23,51,17,4,8,35,3,1,9,64,1,4,9,2,10,1,1,1,35,18,1,34,2,1,6,4,62,7,1,1,1,4,1,15,1,10,7,57,23,4,1,8,2,2,2,22,1,7,1,2,1,5,3,8,2,2,2,2,3,1,6,1,5,7,28,10,1,1,2,1,1,38,1,10,1,1,2,1,1,4,1,2,3,1,1,1,44,66,1,3,1,4,20,3,30,66,2,2,1,1,184,54,2,7,25,6,34,63,1,1,3,1,59,54,2,1,71,27,2,14,21,7,185,57,103,64,31,8,2,1,2,8,1,2,1,30,1,2,2,2,2,4,93,8,2,46,2,6,1,1,1,2,27,51,2,10,17,72,5,1,18,73,103,8,88,33,31,9,1,45,1,7,1,1,49,30,2,22,1,14,73,7,1,2,1,44,3,1,1,2,1,3,1,1,2,2,24,6,1,2,1,37,1,2,1,4,1,1,23,44,260,23,9,17,1,41,3,3,111,1,79,922,102,111,17,196,2636,97,15,1072,17,6,25,3995,5,583,6841,47,1745,569,7,31,17,79,17,30,18,48,16,4,31,21,5,19,432,45,211,64,32,25,2,25,44,75,4,57,7,17,64,2,1,1,12,7,9,7382,41,32,97,115,8701,4,1,7,1,2,1,291,15,1,29,3,2,1,14,4,8,396,2308,107,5,13,3,9,7,10,4,1,5985,85,1,71,1,2,2,1,2,2,2,4,1,12,1,1,1,7,1,65,1,4,2,8,1,7,1,28,1,4,1,5,1,1,3,7,1,340,2,25,1,25,1,31,1,25,1,31,1,25,1,31,1,25,1,31,1,25,1,8,1844,31,6,6,213,7,1,17,2,7,1,2,1,5,5,62,33,1,112,45,10,7,16,1,321,30,18,44,484,28,228,30,2,1,207,31,1,22,8,2,224,7,1,4,1,2,1,15,1,197,59,68,3,1,3,1,1204,4,1,27,1,2,1,1,2,1,1,10,1,4,1,1,1,1,6,1,4,1,1,1,1,1,1,3,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,2,4,1,7,1,4,1,4,1,1,1,10,1,17,5,3,1,5,1,17,628,26,6,26,6,26,3702,42720,32,4382,2,5774,2,7473,15,622,2466,542,1506,4939,5,8490,"
+sabit RAKAMLAR = "48,10,120,2,5,1,2,3,1441,10,134,10,198,10,412,10,118,10,4,6,108,10,118,10,118,10,2,6,110,13,115,10,8,7,103,10,104,7,7,19,109,10,96,10,118,10,70,20,268,10,70,10,719,20,1123,10,6,10,22,10,300,10,128,11,165,10,6,10,182,10,86,10,134,10,6,10,1046,1,3,6,6,10,198,16,41,1,726,60,78,22,630,30,1385,1,1172,4,138,10,30,8,1,15,32,10,39,15,29536,10,518,6,154,10,38,10,198,10,22,10,86,10,406,10,21270,10,493,45,65,4,17,2,341,27,36,4,380,10,942,8,25,7,39,9,75,5,22,6,160,2,2,16,2,46,64,9,52,2,30,3,75,5,104,8,24,8,41,7,330,6,48,10,6,10,278,31,158,10,42,4,112,7,134,30,128,10,60,10,144,10,7,20,251,10,342,10,118,10,374,10,102,10,6,20,76,12,420,19,93,10,662,10,86,29,227,10,70,10,54,10,358,10,102,21,16731,10,2342,10,86,10,134,10,1,7,526,10,262,23,24153,10,1478,20,12,20,108,25,1109,50,2368,10,422,10,502,10,247,10,716,9,128,10,791,59,1,3,1,4,76,45,1,15,962,13,2787,10,"
+
+fonksiyon aralıklar(m: metin) -> dizi<tam>
+    değişken t: dizi<tam> = []
+    değişken yer = 0
+    değişken n = 0
+    değişken uzunlukMu = yanlış
+    her c m.baytlar() içinde
+        eğer c != ',' ise
+            n = n * 10 + (c - '0')
+            devam
+        son
+        yer += n
+        t.ekle(yer)
+        n = 0
+        uzunlukMu = değil uzunlukMu
+    son
+    döndür t
+son
+
+// `t`: aralıkların başı ve sonu, artan sırayla. Sayı tek sıralı bir aralığın içindeyse kodun solundaki sınır sayısı tektir.
+fonksiyon içindeMi(t: dizi<tam>, c: tam) -> mantık
+    değişken a = 0
+    değişken b = t.uzunluk()
+    döngü a < b iken
+        değişken orta = (a + b) / 2
+        eğer t[orta] <= c ise
+            a = orta + 1
+        yoksa
+            b = orta
+        son
+    son
+    döndür a % 2 == 1
+son
+
+// Latin harfiyle aynı görünen Kiril ya da Yunan harfinin Latin karşılığı (öneri 031).
+fonksiyon ikizi(c: tam) -> metin?
+    eğer c < 0x370 veya c >= 0x530 ise
+        döndür yok
+    son
+    sabit h = harfKodundan(c)
+    eğer "авеорсухіјѕһԁԛԝ".bul(h) != yok ise
+        döndür "abeopcyxijshdqw"["авеорсухіјѕһԁԛԝ".bul(h) ?? 0]
+    son
+    eğer "АВЕКМНОРСТУХІЈЅԌԚԜ".bul(h) != yok ise
+        döndür "ABEKMHOPCTYXIJSGQW"["АВЕКМНОРСТУХІЈЅԌԚԜ".bul(h) ?? 0]
+    son
+    sabit i = "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧο".bul(h) ?? döndür yok
+    döndür "ABEZHIKMNOPTYXo"[i]
+son
+
+fonksiyon harfBoyu(c: tam) -> tam
+    döndür eğer c < 0x80 ise 1 yoksa eğer c < 0x800 ise 2 yoksa eğer c < 0x10000 ise 3 yoksa 4 son
+son
+
+fonksiyon rakamMı(b: bayt) -> mantık
+    döndür b >= '0' ve b <= '9'
+son
+
+fonksiyon düzHarfMi(b: bayt) -> mantık
+    döndür (b >= 'a' ve b <= 'z') veya (b >= 'A' ve b <= 'Z')
+son
+
+fonksiyon onaltılıMı(b: bayt) -> mantık
+    döndür rakamMı(b) veya (b >= 'a' ve b <= 'f') veya (b >= 'A' ve b <= 'F')
+son
+
+fonksiyon adBaytıMı(b: bayt) -> mantık
+    döndür düzHarfMi(b) veya rakamMı(b) veya b == '_' veya b >= 0x80
+son
+
+// Tek bir basamağın değeri; harf değilse 99.
+fonksiyon basamak(b: bayt) -> tam
+    eğer rakamMı(b) ise
+        döndür b - '0'
+    yoksa eğer b >= 'a' ve b <= 'z' ise
+        döndür b - 'a' + 10
+    yoksa eğer b >= 'A' ve b <= 'Z' ise
+        döndür b - 'A' + 10
+    son
+    döndür 99
+son
+
+çeşit Okunan
+    Sığdı(n: doğal64)
+    Taştı
+    Geçersiz
+son
+
+fonksiyon doğalOku(d: dizi<bayt>, taban: tam) -> Okunan
+    eğer d.boşMu() veya d.varMı((b) => basamak(b) >= taban) ise
+        döndür Geçersiz
+    son
+    değişken n: doğal64 = 0
+    sabit enÇok: doğal64 = 0xffff_ffff_ffff_ffff
+    her b d içinde
+        sabit x = basamak(b).doğal64()
+        eğer n > (enÇok - x) / taban.doğal64() ise
+            döndür Taştı
+        son
+        n = n * taban.doğal64() + x
+    son
+    döndür Sığdı(n)
+son
+
+fonksiyon metne(b: dizi<bayt>) -> metin
+    döndür b.metneÇevir() yakala _ => panik("sözcükleyici: harf sınırı")
+son
+
+// Metin içi ifade; içteki süslü ve olağan ayraçların derinliği.
+yapı İçerik
+    süslü: tam = 0
+    ayraç: tam = 0
+son
+
+// `a // 5` adayı: `//`nın yeri, `//=` mi, kuyruktaki adlar ve kuyrukta yine bölme sayılan `//`ların yerleri.
+yapı BölmeAdayı
+    yer: tam
+    birleşik: mantık
+    adlar: dizi<metin>
+    işleçler: dizi<tam>
+son
+
+yapı Okuyucu
+    kaynak: dizi<bayt>
+    yer: tam = 0
+    parçalar: dizi<Parça> = []
+    tanılar: dizi<Tanı> = []
+    içerikler: dizi<İçerik> = []
+    derinlik: tam = 0
+    adaylar: dizi<BölmeAdayı> = []
+    bölmeAra: mantık = doğru
+    harfler: dizi<tam> = []
+    rakamlar: dizi<tam> = []
+
+    fonksiyon bak(öz, ileri: tam) -> bayt
+        sabit i = öz.yer + ileri
+        döndür eğer i < öz.kaynak.uzunluk() ise öz.kaynak[i] yoksa 0 son
+    son
+
+    // `i`deki harfin kodu; dosya sonunda -1.
+    fonksiyon harf(öz, i: tam) -> tam
+        eğer i >= öz.kaynak.uzunluk() ise
+            döndür -1
+        son
+        sabit b = öz.kaynak[i]
+        eğer b < 0x80 ise
+            döndür b
+        yoksa eğer b < 0xe0 ise
+            döndür ((b & 0x1f) << 6) | (öz.kaynak[i + 1] & 0x3f)
+        yoksa eğer b < 0xf0 ise
+            döndür ((b & 0x0f) << 12) | ((öz.kaynak[i + 1] & 0x3f) << 6) | (öz.kaynak[i + 2] & 0x3f)
+        son
+        döndür ((b & 0x07) << 18) | ((öz.kaynak[i + 1] & 0x3f) << 12) | ((öz.kaynak[i + 2] & 0x3f) << 6) | (öz.kaynak[i + 3] & 0x3f)
+    son
+
+    fonksiyon harfMi(değiştir öz, c: tam) -> mantık
+        eğer c < 0x80 ise
+            döndür (c >= 'a' ve c <= 'z') veya (c >= 'A' ve c <= 'Z')
+        son
+        eğer öz.harfler.boşMu() ise
+            öz.harfler = aralıklar(HARFLER)
+        son
+        döndür içindeMi(öz.harfler, c)
+    son
+
+    // Adın içinde olabilen harf: harf, rakam ya da `_`.
+    fonksiyon adHarfiMi(değiştir öz, c: tam) -> mantık
+        eğer c < 0x80 ise
+            döndür (c >= 'a' ve c <= 'z') veya (c >= 'A' ve c <= 'Z') veya (c >= '0' ve c <= '9') veya c == '_'
+        son
+        eğer öz.harfMi(c) ise
+            döndür doğru
+        son
+        eğer öz.rakamlar.boşMu() ise
+            öz.rakamlar = aralıklar(RAKAMLAR)
+        son
+        döndür içindeMi(öz.rakamlar, c)
+    son
+
+    fonksiyon yazı(öz, a: tam, b: tam) -> metin
+        döndür metne(öz.kaynak.dilim(a, b))
+    son
+
+    fonksiyon koy(değiştir öz, s: Simge, baş: tam)
+        değişken i = baş
+        döngü i > 0 ve (öz.kaynak[i - 1] == ' ' veya öz.kaynak[i - 1] == '\t') iken
+            i -= 1
+        son
+        değişken girinti: tam? = yok
+        eğer i == 0 veya öz.kaynak[i - 1] == '\n' ise
+            girinti = baş - i
+        son
+        öz.parçalar.ekle(Parça(s, baş, öz.yer, girinti))
+    son
+
+    fonksiyon satırSonu(değiştir öz, baş: tam)
+        eğer değil öz.içerikler.boşMu() veya öz.parçalar.boşMu() ise
+            döndür
+        son
+        sabit s = öz.parçalar.sonuncu().simge
+        eğer s == SatırSonu veya s == NoktalıVirgül veya s.satırSürer() ise
+            döndür
+        son
+        // Sonraki dolu satır `.ad` ile başlıyorsa zincir sürer.
+        sabit n = öz.kaynak.uzunluk()
+        değişken p = öz.yer
+        döngü
+            döngü p < n ve (öz.kaynak[p] == ' ' veya öz.kaynak[p] == '\t' veya öz.kaynak[p] == '\r' veya öz.kaynak[p] == '\n') iken
+                p += 1
+            son
+            eğer değil (p + 1 < n ve öz.kaynak[p] == '/' ve öz.kaynak[p + 1] == '/') ise
+                dur
+            son
+            döngü p < n ve öz.kaynak[p] != '\n' iken
+                p += 1
+            son
+        son
+        eğer p + 1 < n ve öz.kaynak[p] == '.' ve öz.kaynak[p + 1] != '.' ise
+            döndür
+        son
+        öz.parçalar.ekle(Parça(SatırSonu, baş, baş + 1, yok))
+    son
+
+    // Görünmez yön harfleri okunan kodu çalışan koddan ayırır (CVE-2021-42574).
+    fonksiyon yönler(değiştir öz)
+        değişken i = 0
+        döngü i < öz.kaynak.uzunluk() iken
+            eğer öz.kaynak[i] != 0xe2 ise
+                i += 1
+                devam
+            son
+            sabit c = öz.harf(i)
+            eğer (c >= 0x202a ve c <= 0x202e) veya (c >= 0x2066 ve c <= 0x2069) ise
+                öz.tanılar.ekle(Tanı("S036", "görünmez yön karakteri (U+{c.onaltılı(4).büyükHarf()})", i, i + 3,
+                    notlar: ["yazının ekrandaki sırasını değiştirir; okuyanı yanıltmak için kullanılabilir"],
+                    öneri: "silin; metinde gerekiyorsa kaçışla yazın: \\u\{{c.onaltılı()}\}"))
+            son
+            i += 3
+        son
+    son
+
+    fonksiyon oku(değiştir öz)
+        öz.yönler()
+        sabit n = öz.kaynak.uzunluk()
+        döngü öz.yer < n iken
+            sabit baş = öz.yer
+            sabit b = öz.kaynak[baş]
+            eğer b == ' ' veya b == '\t' veya b == '\r' ise
+                öz.yer += 1
+            yoksa eğer b == '\n' ise
+                öz.yer += 1
+                öz.satırSonu(baş)
+            yoksa eğer b == '/' ve öz.bak(1) == '/' ise
+                eğer değil öz.bölmeAra ise
+                    öz.yer += 2
+                    öz.koy(Bölü, baş)
+                    devam
+                son
+                sabit aday = öz.bölmeAdayı(baş)
+                eğer aday != yok ise
+                    öz.adaylar.ekle(aday)
+                son
+                döngü öz.yer < n ve öz.kaynak[öz.yer] != '\n' iken
+                    öz.yer += 1
+                son
+            yoksa eğer b == '/' ve öz.bak(1) == '*' ise
+                öz.uzunYorum()
+            yoksa eğer rakamMı(b) ise
+                öz.sayı()
+            yoksa eğer b == '"' ise
+                öz.yer += 1
+                öz.metin_(baş, doğru)
+            yoksa eğer b == '}' ve değil öz.içerikler.boşMu() ve öz.içerikler.sonuncu().süslü == 0 ise
+                öz.içerikler.çıkar()
+                öz.yer += 1
+                öz.metin_(baş, yanlış)
+            yoksa eğer düzHarfMi(b) veya b == '_' veya b >= 0x80 ise
+                öz.ad()
+            yoksa
+                öz.işaret()
+            son
+        son
+        eğer değil öz.içerikler.boşMu() ise
+            öz.tanılar.ekle(Tanı("S003", "metin içi ifade kapatılmadı", öz.yer, öz.yer, öneri: "ifadeyi '\}' ile, metni '\"' ile kapatın"))
+        son
+        eğer değil öz.parçalar.boşMu() ve öz.parçalar.sonuncu().simge != SatırSonu ise
+            öz.parçalar.ekle(Parça(SatırSonu, n, n, yok))
+        son
+        öz.parçalar.ekle(Parça(DosyaSonu, n, n, yok))
+        eğer değil öz.adaylar.boşMu() ise
+            öz.bölmeUyarıları()
+        son
+    son
+
+    // Python'un taban bölmesine benzeyen yorum (`a // 5`): `//` bir değerin hemen ardında, değer hesaplanan yerde ve
+    // yorumun kendisi bir ifadenin devamıysa. Kuyruktaki adların dosyada tanımlı olması dosya bitince denetlenir.
+    fonksiyon bölmeAdayı(öz, yeri: tam) -> BölmeAdayı?
+        eğer öz.parçalar.boşMu() ise
+            döndür yok
+        son
+        sabit önceki = öz.parçalar.sonuncu()
+        sabit değerMi = eşle önceki.simge
+            Tam(_), Ondalık(_), Ad(_), AyraçKapa, KöşeliKapa => doğru
+            yoksa => yanlış
+        son
+        eğer değil değerMi veya yeri - önceki.bitiş > 1 veya (yeri - önceki.bitiş == 1 ve öz.kaynak[önceki.bitiş] == '\n') ise
+            döndür yok
+        son
+        sabit n = öz.kaynak.uzunluk()
+        değişken satırınSonu = yeri
+        döngü satırınSonu < n ve öz.kaynak[satırınSonu] != '\n' iken
+            satırınSonu += 1
+        son
+        sabit birleşik = öz.bak(2) == '=' ve öz.bak(3) != '='
+        sabit taban = yeri + (eğer birleşik ise 3 yoksa 2 son)
+        değişken kuyrukSonu = satırınSonu
+        değişken dış = 0
+        sabit metinde = değil öz.içerikler.boşMu()
+        eğer metinde ise
+            dış = öz.içerikler.sonuncu().ayraç
+            // Metin içi ifadede yorum '}'u ve metnin kalanını da yutar: kuyruk '}'a kadardır.
+            kuyrukSonu = taban
+            döngü kuyrukSonu < satırınSonu ve öz.kaynak[kuyrukSonu] != '}' iken
+                kuyrukSonu += 1
+            son
+            eğer kuyrukSonu >= satırınSonu ise
+                döndür yok
+            son
+        yoksa
+            değişken ilk = öz.parçalar.uzunluk()
+            döngü ilk > 0 ve öz.parçalar[ilk - 1].simge != SatırSonu ve öz.parçalar[ilk - 1].simge != NoktalıVirgül iken
+                ilk -= 1
+            son
+            sabit deyimMi = eğer birleşik ise yalnızHedef(öz.parçalar, ilk) yoksa değerHesabı(öz.parçalar, ilk) son
+            eğer deyimMi ise
+                dış = açıkKalan(öz.parçalar, ilk)
+            yoksa eğer öz.derinlik > 0 ise
+                dış = öz.derinlik          // önceki satırda açılmış ayracın içi
+            yoksa
+                döndür yok
+            son
+        son
+        eğer birleşik ve (metinde veya dış > 0) ise
+            döndür yok
+        son
+        değişken iç = Okuyucu(öz.kaynak.dilim(taban, kuyrukSonu), bölmeAra: yanlış)
+        iç.oku()
+        değişken bitiş = iç.parçalar.uzunluk()
+        eğer değil iç.tanılar.boşMu() ise
+            // Sözcük hatasından sonraki kesmeler sayılmaz.
+            sabit e = iç.tanılar.dönüştür((t) => t.baş).enKüçük()
+            değişken kesme: tam? = yok
+            her i, p iç.parçalar içinde
+                eğer bölmeMi(p) ise
+                    eğer p.baş > e ise
+                        dur
+                    son
+                    kesme = i
+                son
+            son
+            bitiş = kesme ?? döndür yok
+        son
+        sabit yazılıSayı = eşle önceki.simge
+            Tam(_), Ondalık(_) => doğru
+            yoksa => yanlış
+        son
+        // Ayraç sonraki satırda kapanıyorsa (`yaz(` … `x // 2` … `)`) kuyruk kendi başına bir ifade olmalı.
+        değişken kural = Kural(metinde, dış, dış > 0 ve öz.sonrakiKapatıyor(satırınSonu), yazılıSayı)
+        sabit k = kuyruk(iç.parçalar, bitiş, kural) ?? döndür yok
+        değişken işleçler: dizi<tam> = []
+        her i 0..k.bitiş içinde
+            eğer bölmeMi(iç.parçalar[i]) ise
+                işleçler.ekle(taban + iç.parçalar[i].baş)
+            son
+        son
+        döndür BölmeAdayı(yeri, birleşik, k.adlar, işleçler)
+    son
+
+    // Sonraki dolu satır (yalnız yorum olanlar atlanır) kapanış ayracıyla mı başlıyor?
+    fonksiyon sonrakiKapatıyor(öz, satırınSonu: tam) -> mantık
+        sabit n = öz.kaynak.uzunluk()
+        değişken a = satırınSonu
+        döngü a < n iken
+            değişken b = a
+            döngü b < n ve öz.kaynak[b] != '\n' iken
+                b += 1
+            son
+            sabit m = öz.yazı(a, b).kırp()
+            eğer değil m.boşMu() ve değil m.ileBaşlar("//") ise
+                döndür m.ileBaşlar(")") veya m.ileBaşlar("]")
+            son
+            a = b + 1
+        son
+        döndür yanlış
+    son
+
+    // Adları dosyada tanımlı adaylar için U013. Düzeltme verilmez: ondalıkta `/` aynı sonucu vermez.
+    fonksiyon bölmeUyarıları(değiştir öz)
+        sabit tanımlı = tanımlıAdlar(öz.parçalar)
+        her c öz.adaylar içinde
+            eğer değil c.adlar.hepsiMi((a) => tanımlı.içerir(a)) ise
+                devam
+            son
+            değişken a = c.yer
+            döngü a > 0 ve öz.kaynak[a - 1] != '\n' iken
+                a -= 1
+            son
+            değişken b = c.yer
+            döngü b < öz.kaynak.uzunluk() ve öz.kaynak[b] != '\n' iken
+                b += 1
+            son
+            değişken satır = ""
+            her p [c.yer] + c.işleçler içinde
+                satır += öz.yazı(a, p) + "/"
+                a = p + 2
+            son
+            satır += öz.yazı(a, b)
+            değişken t = Tanı("U013", "'//' yorum başlatır; Python'un '//' taban bölmesi Entobi'de '/' ile yazılır", c.yer, c.yer + 2,
+                uyarıMı: doğru,
+                etiket: "satırın kalanı yorum sayılıyor",
+                notlar: ["iki tam sayının bölümü tabana yuvarlanır, eksi sayılarda da Python gibi (-7 / 2 → -4); ondalık bölümde kesir kalır (7.5 / 2 → 3.75), tabana yuvarlamak için (a / b).taban()"],
+                öneri: "{satır.kırp()} — yorum amaçlandıysa ayrı satıra yazın")
+            eğer c.birleşik ise
+                t.bitiş = c.yer + 3
+                t.ileti = "'//=' yorum başlatır; Python'un '//=' işleci Entobi'de '/=' ile yazılır"
+            son
+            öz.tanılar.ekle(t)
+        son
+    son
+
+    fonksiyon uzunYorum(değiştir öz)
+        sabit baş = öz.yer
+        öz.yer += 2
+        değişken derin = 1
+        döngü öz.yer < öz.kaynak.uzunluk() iken
+            sabit b = öz.kaynak[öz.yer]
+            eğer b == '/' ve öz.bak(1) == '*' ise
+                derin += 1
+                öz.yer += 2
+            yoksa eğer b == '*' ve öz.bak(1) == '/' ise
+                derin -= 1
+                öz.yer += 2
+                eğer derin == 0 ise
+                    döndür
+                son
+            yoksa
+                öz.yer += 1
+            son
+        son
+        öz.tanılar.ekle(Tanı("S004", "çok satırlı yorum kapatılmadı", baş, baş + 2, etiket: "yorum burada başlıyor",
+            öneri: "yorumu '*/' ile kapatın"))
+    son
+
+    fonksiyon rakamlarıGeç(değiştir öz)
+        döngü rakamMı(öz.bak(0)) veya öz.bak(0) == '_' iken
+            öz.yer += 1
+        son
+    son
+
+    // Aradaki `_`ler atılmış baytlar.
+    fonksiyon basamaklar(öz, a: tam, b: tam) -> dizi<bayt>
+        döndür öz.kaynak.dilim(a, b).süz((x) => x != '_')
+    son
+
+    fonksiyon tabanlıSayı(değiştir öz, taban: tam)
+        sabit baş = öz.yer
+        öz.yer += 2
+        döngü düzHarfMi(öz.bak(0)) veya rakamMı(öz.bak(0)) veya öz.bak(0) == '_' iken
+            öz.yer += 1
+        son
+        değişken s = Tam(0)
+        eşle doğalOku(öz.basamaklar(baş + 2, öz.yer), taban)
+            Sığdı(n) => s = eğer n <= 0x7fff_ffff_ffff_ffff ise Tam(n.tam()) yoksa Büyük(n) son
+            Taştı => öz.tanılar.ekle(Tanı("S006", "tam sayı çok büyük", baş, öz.yer,
+                notlar: [eğer taban == 16 ise "'tam' en çok 0x7fffffffffffffff olabilir" yoksa "'tam' en çok 63 ikilik basamak olabilir" son]))
+            Geçersiz => öz.tanılar.ekle(Tanı("S005", "geçersiz sayı", baş, öz.yer,
+                etiket: eğer taban == 16 ise "onaltılık sayıda yalnız 0-9 ve a-f kullanılır" yoksa "ikilik sayıda yalnız 0 ve 1 kullanılır" son))
+        son
+        öz.koy(s, baş)
+    son
+
+    fonksiyon sayı(değiştir öz)
+        sabit baş = öz.yer
+        sabit b1 = öz.bak(1)
+        eğer öz.bak(0) == '0' ve (b1 == 'x' veya b1 == 'X') ise
+            döndür öz.tabanlıSayı(16)
+        yoksa eğer öz.bak(0) == '0' ve (b1 == 'b' veya b1 == 'B') ise
+            döndür öz.tabanlıSayı(2)
+        son
+        değişken kesirli = yanlış
+        öz.rakamlarıGeç()
+        eğer öz.bak(0) == '.' ve rakamMı(öz.bak(1)) ise
+            kesirli = doğru
+            öz.yer += 1
+            öz.rakamlarıGeç()
+        son
+        eğer (öz.bak(0) == 'e' veya öz.bak(0) == 'E') ve (rakamMı(öz.bak(1)) veya ((öz.bak(1) == '+' veya öz.bak(1) == '-') ve rakamMı(öz.bak(2)))) ise
+            kesirli = doğru
+            öz.yer += 2
+            öz.rakamlarıGeç()
+        son
+        sabit d = öz.basamaklar(baş, öz.yer)
+        // Sayının hemen ardından harf gelmesi ("12abc") yazım hatasıdır.
+        eğer öz.harfMi(öz.harf(öz.yer)) ise
+            sabit a = öz.yer
+            öz.adıGeç()
+            öz.tanılar.ekle(Tanı("S005", "sayının hemen ardından harf gelemez", baş, öz.yer, etiket: "geçersiz sayı",
+                notlar: ["adlar rakamla başlayamaz"],
+                öneri: "araya boşluk koyun ya da adı harfle başlatın: '{öz.yazı(a, öz.yer)}'"))
+        son
+        eğer kesirli ise
+            // Yazılışı geçerlidir; yalnız sınırı aşabilir, o zaman sonsuzdur.
+            sabit x = metne(d).ondalık() yakala _ => 0x7ff0_0000_0000_0000.doğal64().bitlerdenOndalık()
+            öz.koy(Ondalık(x), baş)
+            döndür
+        son
+        değişken s = Tam(0)
+        eşle doğalOku(d, 10)
+            Sığdı(n) =>
+                eğer n <= 0x7fff_ffff_ffff_ffff ise
+                    s = Tam(n.tam())
+                yoksa eğer metne(d) == "9223372036854775808" ise
+                    s = Tam(-9223372036854775808)       // yalnız eksi işaretiyle geçerlidir; çözümleyici denetler
+                yoksa
+                    s = Büyük(n)
+                son
+            Taştı, Geçersiz => öz.tanılar.ekle(Tanı("S006", "tam sayı çok büyük", baş, öz.yer,
+                notlar: ["'tam' tipi -9223372036854775808 ile 9223372036854775807 arasındadır"],
+                öneri: "daha büyük değerler için ondalık sayı kullanın (sonuna .0 ekleyin)"))
+        son
+        öz.koy(s, baş)
+    son
+
+    fonksiyon adıGeç(değiştir öz)
+        döngü
+            sabit c = öz.harf(öz.yer)
+            eğer c < 0 veya değil öz.adHarfiMi(c) ise
+                dur
+            son
+            öz.yer += harfBoyu(c)
+        son
+    son
+
+    // `\u{1F600}`: `i`, `{`den sonraki yer. Kapanışın yeri ve kod; geçersizse yok.
+    fonksiyon kaçışKodu(öz, i: tam, bitiş: tam) -> Kaçış?
+        değişken p = i
+        değişken n = 0
+        döngü p < bitiş ve onaltılıMı(öz.kaynak[p]) iken
+            n = enKüçük(n * 16 + basamak(öz.kaynak[p]), 0x110000)
+            p += 1
+        son
+        eğer p == i veya p >= bitiş veya öz.kaynak[p] != '}' veya n >= 0x110000 veya (n >= 0xd800 ve n < 0xe000) ise
+            döndür yok
+        son
+        döndür Kaçış(n, p + 1)
+    son
+
+    // `'a'`, `'\n'`: harfin kodu. Aynı satırda kapanan başka her şey çift tırnaklı metin sayılır.
+    fonksiyon harfSayısı(değiştir öz, baş: tam)
+        sabit a = baş + 1
+        değişken satırınSonu = a
+        döngü satırınSonu < öz.kaynak.uzunluk() ve öz.kaynak[satırınSonu] != '\n' iken
+            satırınSonu += 1
+        son
+        değişken k: Kaçış? = yok
+        eğer a < satırınSonu ve öz.kaynak[a] == '\\' ise
+            sabit c = eğer a + 1 < satırınSonu ise öz.kaynak[a + 1] yoksa 0 son
+            eğer c == 'u' ise
+                eğer a + 2 < satırınSonu ve öz.kaynak[a + 2] == '{' ise
+                    k = öz.kaçışKodu(a + 3, satırınSonu)
+                son
+            yoksa
+                sabit kod: tam? = eşle c
+                    'n' => '\n'
+                    't' => '\t'
+                    'r' => '\r'
+                    '0' => 0
+                    '\\', '\'', '"', '{', '}' => c
+                    yoksa => yok
+                son
+                eğer kod != yok ise
+                    k = Kaçış(kod, a + 2)
+                son
+            son
+        yoksa eğer a < satırınSonu ve öz.kaynak[a] != '\'' ise
+            sabit c = öz.harf(a)
+            k = Kaçış(c, a + harfBoyu(c))
+        son
+        eğer k != yok ise
+            eğer k.sonrası < satırınSonu ve öz.kaynak[k.sonrası] == '\'' ise
+                öz.yer = k.sonrası + 1
+                öz.koy(Harf(k.kod), baş)
+                döndür
+            son
+        son
+        değişken n = a
+        döngü n < satırınSonu ve öz.kaynak[n] != '\'' iken
+            n += 1
+        son
+        eğer n >= satırınSonu ise
+            öz.yer += 1
+            öz.tanılar.ekle(Tanı("S001", "beklenmeyen karakter '''", baş, öz.yer, öneri: "metinler çift tırnakla yazılır: \"merhaba\""))
+            döndür
+        son
+        öz.yer = n + 1
+        sabit gövde = öz.yazı(a, n)
+        değişken t = Tanı("S001", "tek tırnağın içinde tek harf durur", baş, öz.yer)
+        eğer gövde.içerir("\"") veya gövde.içerir("\{") veya gövde.içerir("\\") ise
+            t.öneri = "metinler çift tırnakla yazılır: \"merhaba\""
+        yoksa
+            t.öneri = "metinler çift tırnakla yazılır: \"{gövde}\""
+            t.düzeltmeler.ekle(Düzeltme(baş, öz.yer, "\"{gövde}\""))
+        son
+        öz.tanılar.ekle(t)
+        öz.koy(Metin(gövde), baş)
+    son
+
+    // Metnin gövdesi. `ilk` doğruysa açılış tırnağından, değilse metin içi ifadenin kapanan `}`inden sonra başlar.
+    fonksiyon metin_(değiştir öz, baş: tam, ilk: mantık)
+        değişken t: dizi<bayt> = []
+        döngü
+            eğer öz.yer >= öz.kaynak.uzunluk() ise
+                öz.tanılar.ekle(Tanı("S002", "metin kapatılmadı", baş, baş + 1, etiket: "metin burada başlıyor", öneri: "metni '\"' ile kapatın"))
+                dur
+            son
+            sabit b = öz.kaynak[öz.yer]
+            eğer b == '"' ise
+                öz.yer += 1
+                dur
+            yoksa eğer b == '{' ise
+                sabit p = öz.yer
+                eğer öz.düzSüslüMü(p) ise
+                    // `{{` iki düz süslü ayraçtır; ikisi birlikte kaçışlanır.
+                    sabit çift = öz.bak(1) == '{'
+                    sabit kaçış = eğer çift ise "\\\{\\\{" yoksa "\\\{" son
+                    sabit s = p + (eğer çift ise 2 yoksa 1 son)
+                    öz.tanılar.ekle(Tanı("S028", "metindeki '\{' metin içi ifade başlatır", p, s, etiket: "ardından gelen bir ifade değil",
+                        öneri: "süslü parantezin kendisi için '{kaçış}' yazın: \"{kaçış}\"",
+                        notlar: ["metin içi ifade: \"Merhaba \{ad\}\"; süslü parantez: \"\\\{\" ve \"\\\}\""],
+                        düzeltmeler: [Düzeltme(p, s, kaçış)]))
+                    t.ekle('{')
+                    eğer çift ise
+                        t.ekle('{')
+                    son
+                    öz.yer = s
+                yoksa eğer öz.kapanmayanİfade(p) ise
+                    öz.tanılar.ekle(Tanı("S003", "metin içi ifade kapatılmadı", p, p + 1, etiket: "burada açılıyor; satırda '\}' yok",
+                        öneri: "süslü parantezin kendisi için '\\\{' yazın; metin içi ifadeyse '\}' ile kapatın: \"a\{x\}\"",
+                        notlar: ["metin içi ifade: \"Merhaba \{ad\}\"; süslü parantez: \"\\\{\" ve \"\\\}\""]))
+                    t.ekle('{')
+                    öz.yer += 1
+                yoksa
+                    öz.yer += 1
+                    öz.koy(eğer ilk ise MetinBaşı(metne(t)) yoksa MetinOrtası(metne(t)) son, baş)
+                    öz.içerikler.ekle(İçerik())
+                    döndür
+                son
+            yoksa eğer b == '\\' ise
+                öz.kaçış(değiştir t)
+            yoksa
+                t.ekle(b)
+                öz.yer += 1
+            son
+        son
+        öz.koy(eğer ilk ise Metin(metne(t)) yoksa MetinSonu(metne(t)) son, baş)
+    son
+
+    fonksiyon kaçış(değiştir öz, değiştir t: dizi<bayt>)
+        sabit baş = öz.yer
+        öz.yer += 1
+        sabit c = öz.harf(öz.yer)
+        eğer c < 0 ise
+            döndür
+        son
+        öz.yer += harfBoyu(c)
+        eşle c
+            'n' => t.ekle('\n')
+            't' => t.ekle('\t')
+            'r' => t.ekle('\r')
+            '0' => t.ekle(0)
+            '\\', '"', '{', '}' => t.ekle(c.bayt())
+            'u' =>
+                sabit k = eğer öz.bak(0) == '{' ise öz.kaçışKodu(öz.yer + 1, öz.kaynak.uzunluk()) yoksa yok son
+                eğer k != yok ise
+                    t.ekleHepsi(harfKodundan(k.kod).baytlar())
+                    öz.yer = k.sonrası
+                yoksa
+                    öz.tanılar.ekle(Tanı("S007", "geçersiz unicode kaçışı", baş, öz.yer, öneri: "biçim: \\u\{00E7\} (ç)"))
+                son
+            yoksa =>
+                öz.tanılar.ekle(Tanı("S007", "bilinmeyen kaçış dizisi '\\{harfKodundan(c)}'", baş, öz.yer,
+                    notlar: ["geçerli kaçışlar: \\n \\t \\r \\0 \\\\ \\\" \\\{ \\\} \\u\{...\}"]))
+        son
+    son
+
+    // Satırda hiç `}` yok ve kalanında tek sayıda tırnak var: metin, ifade kapanmadan bitiyor (`"a{x"`).
+    fonksiyon kapanmayanİfade(öz, yeri: tam) -> mantık
+        değişken tırnak = 0
+        değişken p = yeri + 1
+        döngü p < öz.kaynak.uzunluk() ve öz.kaynak[p] != '\n' iken
+            sabit b = öz.kaynak[p]
+            eğer b == '}' veya (b == '{' ve tırnak % 2 == 1) ise
+                döndür yanlış
+            yoksa eğer b == '\\' ise
+                p += 1
+            yoksa eğer b == '"' ise
+                tırnak += 1
+            son
+            p += 1
+        son
+        döndür tırnak % 2 == 1
+    son
+
+    // `{`in ardından ifade başlayamıyorsa süslü ayracın kendisi kastedilmiştir: `"{}"`, `"{" + x + "}"`.
+    fonksiyon düzSüslüMü(öz, yeri: tam) -> mantık
+        sabit n = öz.kaynak.uzunluk()
+        değişken p = yeri + 1
+        döngü p < n ve (öz.kaynak[p] == ' ' veya öz.kaynak[p] == '\t') iken
+            p += 1
+        son
+        eğer p >= n ise
+            döndür yanlış
+        yoksa eğer öz.kaynak[p] == '\\' veya öz.kaynak[p] == '{' veya öz.kaynak[p] == '}' ise
+            döndür doğru
+        yoksa eğer öz.kaynak[p] != '"' ise
+            döndür yanlış
+        son
+        değişken q = p + 1
+        döngü
+            eğer q >= n ise
+                döndür doğru
+            son
+            sabit b = öz.kaynak[q]
+            eğer b == '\n' ise
+                döndür doğru
+            yoksa eğer b == '{' ise
+                döndür yanlış
+            yoksa eğer b == '"' ise
+                dur
+            son
+            q += eğer b == '\\' ise 2 yoksa 1 son
+        son
+        değişken r = q + 1
+        döngü r < n ve (öz.kaynak[r] == ' ' veya öz.kaynak[r] == '\t') iken
+            r += 1
+        son
+        eğer r >= n ise
+            döndür doğru
+        son
+        döndür eşle öz.kaynak[r]
+            '.', '[', '+', '-', '*', '/', '%', '=', '!', '<', '>', '?' => yanlış
+            yoksa => değil öz.sözcükVar(r, "ve") ve değil öz.sözcükVar(r, "veya")
+        son
+    son
+
+    fonksiyon sözcükVar(öz, i: tam, s: metin) -> mantık
+        sabit b = s.baytlar()
+        sabit n = öz.kaynak.uzunluk()
+        her k, x b içinde
+            eğer i + k >= n veya öz.kaynak[i + k] != x ise
+                döndür yanlış
+            son
+        son
+        sabit j = i + b.uzunluk()
+        döndür j >= n veya değil adBaytıMı(öz.kaynak[j])
+    son
+
+    fonksiyon ad(değiştir öz)
+        sabit baş = öz.yer
+        sabit c = öz.harf(baş)
+        eğer c != '_' ve değil öz.harfMi(c) ise
+            öz.yer += harfBoyu(c)
+            sabit h = harfKodundan(c)
+            öz.tanılar.ekle(Tanı("S001", "beklenmeyen karakter '{h}'", baş, öz.yer, öneri: eşle h
+                "“", "”", "„" => "düz tırnak kullanın: \""
+                "‘", "’" => "metin için düz çift tırnak kullanın: \""
+                "–", "—" => "eksi işareti için '-' kullanın"
+                "≤" => "'<=' kullanın"
+                "≥" => "'>=' kullanın"
+                "≠" => "'!=' kullanın"
+                "×" => "çarpma için '*' kullanın"
+                "÷" => "bölme için '/' kullanın"
+                yoksa => yok
+            son))
+            döndür
+        son
+        öz.adıGeç()
+        sabit m = öz.yazı(baş, öz.yer)
+        değişken i = baş
+        değişken sıra = 1
+        döngü i < öz.yer iken
+            sabit x = öz.harf(i)
+            sabit latin = ikizi(x)
+            eğer latin != yok ise
+                değişken düz = ""
+                her y m.harfler() içinde
+                    düz += ikizi(y.harfKodu()) ?? y
+                son
+                sabit tür = eğer x < 0x400 ise "Yunan" yoksa "Kiril" son
+                öz.tanılar.ekle(Tanı("S037", "'{m}' adındaki '{harfKodundan(x)}' {tür} harfi; Latin '{latin}' ile aynı görünür", baş, öz.yer,
+                    etiket: "{sıra}. harf", notlar: ["aynı görünen iki ayrı ad okuyanı yanıltır"], öneri: "Latin harfiyle yazın: {düz}",
+                    düzeltmeler: [Düzeltme(baş, öz.yer, düz)]))
+                dur
+            son
+            i += harfBoyu(x)
+            sıra += 1
+        son
+        sabit s = anahtarMı(m)
+        öz.koy(eğer s != yok ise Sözcük(s) yoksa Ad(m) son, baş)
+    son
+
+    fonksiyon işaret(değiştir öz)
+        sabit baş = öz.yer
+        sabit b0 = öz.kaynak[baş]
+        sabit b1 = öz.bak(1)
+        sabit eşitli = b1 == '='
+        eğer b0 == '\'' ise
+            döndür öz.harfSayısı(baş)
+        son
+        // Önce iki ve üç işaretliler.
+        değişken boy = 2
+        değişken s: Simge? = eşle b0
+            '-' => eğer b1 == '>' ise Ok yoksa eğer eşitli ise EksiAta yoksa yok son
+            '=' => eğer b1 == '>' ise KalınOk yoksa eğer eşitli ise Eşit yoksa yok son
+            '.' => eğer b1 == '.' ise Aralık yoksa yok son
+            '<' => eğer b1 == '<' ise SolaKaydır yoksa eğer eşitli ise KüçükEşit yoksa yok son
+            '?' => eğer b1 == '?' ise ÇiftSoru yoksa yok son
+            '!' => eğer eşitli ise EşitDeğil yoksa yok son
+            '&' => eğer eşitli ise BitVeAta yoksa yok son
+            '|' => eğer eşitli ise BitVeyaAta yoksa yok son
+            '^' => eğer eşitli ise BitFarklıAta yoksa yok son
+            '>' => eğer eşitli ise BüyükEşit yoksa yok son
+            '+' => eğer eşitli ise ArtıAta yoksa yok son
+            '*' => eğer eşitli ise ÇarpıAta yoksa yok son
+            '/' => eğer eşitli ise BölüAta yoksa yok son
+            '%' => eğer eşitli ise YüzdeAta yoksa yok son
+            yoksa => yok
+        son
+        eğer öz.bak(2) == '=' ve (s == Aralık veya s == SolaKaydır) ise
+            boy = 3
+            s = eğer s == Aralık ise AralıkDahil yoksa SolaKaydırAta son
+        son
+        eğer s == yok ise
+            boy = 1
+            s = eşle b0
+                '(' => AyraçAç
+                ')' => AyraçKapa
+                '[' => KöşeliAç
+                ']' => KöşeliKapa
+                '{' => SüslüAç
+                '}' => SüslüKapa
+                ',' => Virgül
+                '.' => Nokta
+                ':' => İkiNokta
+                ';' => NoktalıVirgül
+                '?' => Soru
+                '+' => Artı
+                '-' => Eksi
+                '*' => Çarpı
+                '/' => Bölü
+                '%' => Yüzde
+                '=' => Ata
+                '<' => Küçüktür
+                '>' => Büyüktür
+                '|' => Çubuk
+                '&' => BitVe
+                '^' => BitFarklı
+                '~' => BitDeğil
+                yoksa => yok
+            son
+        son
+        eğer s == yok ise
+            öz.yer += 1
+            öz.tanılar.ekle(Tanı("S001", "beklenmeyen karakter '{harfKodundan(b0)}'", baş, öz.yer, öneri: eşle b0
+                '!' => "değilleme için 'değil' kullanın: değil hazır"
+                '#' => "yorum satırı için '//' kullanın"
+                yoksa => yok
+            son))
+            döndür
+        son
+        öz.yer += boy
+        öz.derinliğiİzle(s)
+        eğer s == Çubuk ve öz.bak(0) == '|' ise
+            öz.yer += 1
+            öz.tanılar.ekle(Tanı("S001", "'||' Entobi'de yoktur", baş, öz.yer, öneri: "mantıksal 'veya' için 'veya' kullanın: a veya b"))
+            döndür
+        yoksa eğer s == BitVe ve öz.bak(0) == '&' ise
+            öz.yer += 1
+            öz.tanılar.ekle(Tanı("S001", "'&&' Entobi'de yoktur", baş, öz.yer, öneri: "mantıksal 've' için 've' kullanın: a ve b"))
+            döndür
+        son
+        öz.koy(s, baş)
+    son
+
+    fonksiyon derinliğiİzle(değiştir öz, s: Simge)
+        sabit i = öz.içerikler.uzunluk() - 1
+        eşle s
+            AyraçAç, KöşeliAç =>
+                eğer i >= 0 ise
+                    öz.içerikler[i].ayraç += 1
+                yoksa
+                    öz.derinlik += 1
+                son
+            AyraçKapa, KöşeliKapa =>
+                eğer i >= 0 ise
+                    öz.içerikler[i].ayraç = enBüyük(öz.içerikler[i].ayraç - 1, 0)
+                yoksa
+                    öz.derinlik = enBüyük(öz.derinlik - 1, 0)
+                son
+            SüslüAç =>
+                eğer i >= 0 ise
+                    öz.içerikler[i].süslü += 1
+                son
+            SüslüKapa =>
+                eğer i >= 0 ise
+                    öz.içerikler[i].süslü = enBüyük(öz.içerikler[i].süslü - 1, 0)
+                son
+            yoksa => döndür
+        son
+    son
+son
+
+yapı Kaçış
+    kod: tam
+    sonrası: tam
+son
+
+// Satırda (`ilk`ten sona) bir değer hesaplanıyor mu: tanım, atama, döndür, koşul. `yaz(x) // 90` değil.
+fonksiyon değerHesabı(p: dizi<Parça>, ilk: tam) -> mantık
+    eğer ilk >= p.uzunluk() ise
+        döndür yanlış
+    son
+    eşle p[ilk].simge
+        Sözcük(s) =>
+            eşle s
+                Değişken, Sabit, Döndür, Eğer, İken, Her, Eşle => döndür doğru
+                Yoksa =>
+                    eğer ilk + 1 < p.uzunluk() ise
+                        eğer p[ilk + 1].simge == Sözcük(Eğer) ise
+                            döndür doğru
+                        son
+                    son
+                yoksa => geç()
+            son
+        yoksa => geç()
+    son
+    değişken derin = 0
+    her i ilk..p.uzunluk() içinde
+        eşle p[i].simge
+            AyraçAç, KöşeliAç => derin += 1
+            AyraçKapa, KöşeliKapa => derin -= 1
+            Ata, ArtıAta, EksiAta, ÇarpıAta, BölüAta, YüzdeAta =>
+                eğer derin == 0 ise
+                    döndür doğru
+                son
+            yoksa => geç()
+        son
+    son
+    döndür yanlış
+son
+
+fonksiyon geç()
+son
+
+// Satırda açılıp kapanmamış ayraç sayısı; satırdan önce açılanların kapanışı sayılmaz.
+fonksiyon açıkKalan(p: dizi<Parça>, ilk: tam) -> tam
+    değişken derin = 0
+    her i ilk..p.uzunluk() içinde
+        eşle p[i].simge
+            AyraçAç, KöşeliAç => derin += 1
+            AyraçKapa, KöşeliKapa => derin = enBüyük(derin - 1, 0)
+            yoksa => geç()
+        son
+    son
+    döndür derin
+son
+
+// `r //= 5`: satırda yalnız yazılabilir bir yer var (`r`, `d[i]`, `öz.toplam`).
+fonksiyon yalnızHedef(p: dizi<Parça>, ilk: tam) -> mantık
+    eğer ilk >= p.uzunluk() ise
+        döndür yanlış
+    son
+    sabit adMı = eşle p[ilk].simge
+        Ad(_) => doğru
+        Sözcük(s) => s == Öz
+        yoksa => yanlış
+    son
+    eğer değil adMı ise
+        döndür yanlış
+    son
+    değişken derin = 0
+    her i ilk..p.uzunluk() içinde
+        eşle p[i].simge
+            KöşeliAç => derin += 1
+            KöşeliKapa => derin -= 1
+            Ad(_), Nokta => geç()
+            yoksa =>
+                eğer derin <= 0 ve p[i].simge != Sözcük(Öz) ise
+                    döndür yanlış
+                son
+        son
+    son
+    döndür doğru
+son
+
+yapı Kural
+    metinde: mantık             // metin içi ifadede: her kuyruk uyar
+    dış: tam                    // yorumun başladığı yerde açık ayraç sayısı
+    sonraKapanır: mantık
+    yazılıSayı: mantık          // `//`dan önceki değer yazılı sayı
+
+    fonksiyon uyar(öz, adsız: mantık, kapanan: tam) -> mantık
+        sabit düz = değil (öz.yazılıSayı ve adsız)
+        eğer öz.metinde ise
+            döndür doğru
+        yoksa eğer öz.dış > 0 ise
+            döndür kapanan > 0 veya (öz.sonraKapanır ve düz)
+        son
+        döndür düz
+    son
+son
+
+yapı Kuyruk
+    adlar: dizi<metin>
+    bitiş: tam
+son
+
+// Yorum metni bir ifadenin devamı mı: işlenen, işleç, işlenen … ve yorumun yuttuğu kapanışlar. Kuyruktaki `//` kesme
+// yeridir: okunuş orada biter ve kural uyarsa sonrası yorumdur, uymazsa `//` bölme sayılır.
+fonksiyon kuyruk(p: dizi<Parça>, bitiş: tam, kural: Kural) -> Kuyruk?
+    değişken n = 0
+    döngü n < bitiş ve p[n].simge != SatırSonu ve p[n].simge != DosyaSonu iken
+        n += 1
+    son
+    değişken derin = 0
+    değişken kapanan = 0
+    değişken işlenen = doğru
+    değişken adlar: dizi<metin> = []
+    değişken i = 0
+    döngü i < n iken
+        sabit sonraki: Simge? = eğer i + 1 < n ise p[i + 1].simge yoksa yok son
+        eğer değil işlenen ve bölmeMi(p[i]) ise
+            eğer derin == 0 ve kural.uyar(adlar.boşMu(), kapanan) ise
+                döndür Kuyruk(adlar, i)
+            son
+            işlenen = doğru
+        yoksa eğer işlenen ise
+            eşle p[i].simge
+                Eksi => geç()
+                Sözcük(s) =>
+                    eğer s != Değil ise
+                        döndür yok
+                    son
+                Tam(_), Ondalık(_), Harf(_) => işlenen = yanlış
+                Metin(_) =>
+                    // Metin ilk işlenen olamaz (`ad // "Ayşe"` açıklamadır).
+                    eğer i == 0 ise
+                        döndür yok
+                    son
+                    işlenen = yanlış
+                Ad(ad) =>
+                    adlar.ekle(ad)
+                    işlenen = yanlış
+                AyraçAç, KöşeliAç => derin += 1
+                yoksa => döndür yok
+            son
+        yoksa
+            eşle p[i].simge
+                Artı, Eksi, Çarpı, Bölü, Yüzde, Küçüktür, KüçükEşit, Büyüktür, BüyükEşit, Eşit, EşitDeğil, ÇiftSoru, Aralık, AralıkDahil => işlenen = doğru
+                Nokta =>
+                    sabit x = sonraki ?? döndür yok
+                    eşle x
+                        Ad(_) => i += 1
+                        yoksa => döndür yok
+                    son
+                AyraçAç =>
+                    eğer sonraki == AyraçKapa ise
+                        i += 1
+                    yoksa
+                        derin += 1
+                        işlenen = doğru
+                    son
+                KöşeliAç =>
+                    derin += 1
+                    işlenen = doğru
+                AyraçKapa, KöşeliKapa =>
+                    eğer derin > 0 ise
+                        derin -= 1
+                    yoksa eğer kapanan < kural.dış ise
+                        kapanan += 1
+                    yoksa
+                        döndür yok
+                    son
+                Virgül =>
+                    eğer derin == 0 ve kapanan >= kural.dış ise
+                        döndür yok
+                    son
+                    işlenen = doğru
+                Sözcük(s) =>
+                    eğer s == Ve veya s == Veya ise
+                        işlenen = doğru
+                    yoksa eğer (s == İse veya s == İçinde) ve derin == 0 ve (i + 1 >= n veya bölmeMi(p[i + 1])) ise
+                        döndür eğer kural.uyar(adlar.boşMu(), kapanan) ise Kuyruk(adlar, i + 1) yoksa yok son
+                    yoksa
+                        döndür yok
+                    son
+                yoksa => döndür yok
+            son
+        son
+        i += 1
+    son
+    döndür eğer değil işlenen ve derin == 0 ve kural.uyar(adlar.boşMu(), kapanan) ise Kuyruk(adlar, n) yoksa yok son
+son
+
+// Yorum kuyruğundaki `//`: iki baytlık `/` simgesi.
+fonksiyon bölmeMi(p: Parça) -> mantık
+    döndür p.simge == Bölü ve p.bitiş - p.baş == 2
+son
+
+// Dosyada değer olarak tanımlanan adlar: `değişken`, `sabit`, `her`, `yakala`, `fonksiyon` ardındaki ad ve parametreler.
+fonksiyon tanımlıAdlar(p: dizi<Parça>) -> Küme<metin>
+    değişken k = küme<metin>()
+    her i, x p içinde
+        sabit ad = eşle x.simge
+            Ad(a) => a
+            yoksa => devam
+        son
+        eğer i == 0 ise
+            devam
+        son
+        sabit önceki = p[i - 1].simge
+        sabit sözcükten = eşle önceki
+            Sözcük(s) => s == Değişken veya s == Sabit veya s == Her veya s == Yakala veya s == Fonksiyon
+            yoksa => yanlış
+        son
+        sabit ikinci = önceki == Virgül ve i >= 3 ve p[i - 3].simge == Sözcük(Her)
+        sabit parametre = (önceki == AyraçAç veya önceki == Virgül) ve i + 1 < p.uzunluk() ve p[i + 1].simge == İkiNokta
+        eğer sözcükten veya ikinci veya parametre ise
+            k.ekle(ad)
+        son
+    son
+    döndür k
+son
+
+açık fonksiyon sözcükle(kaynak: dizi<bayt>) -> Sonuçlar
+    değişken o = Okuyucu(kaynak)
+    // Kimi düzenleyicilerin dosya başına koyduğu görünmez işaret atlanır.
+    eğer kaynak.uzunluk() >= 3 ve kaynak[0] == 0xef ve kaynak[1] == 0xbb ve kaynak[2] == 0xbf ise
+        o.yer = 3
+    son
+    o.oku()
+    döndür Sonuçlar(o.parçalar, o.tanılar)
+son

@@ -99,18 +99,21 @@ def program(r, adet):
     bek, veri = [], []
     for _ in range(adet):
         if r.random() < 0.2:
-            ad = r.choice(["t", "t", "b", "g"])
+            ad = r.choice(["t", "t", "b", "g", "i", "u"])
             x = tamlar(r)
             if ad == "t" and r.random() < 0.5:
                 # Toplam sığmaz, ortalama sığar.
                 x = [r.choice([ENB, -ENB - 1, ENB - r.randrange(99), r.randrange(-ENB, ENB), 5]) for _ in range(r.randrange(1, 9))]
             elif ad == "b":
                 x = [r.randrange(256) for _ in x]
+            elif ad in "iu":
+                e, y = (-(2**31), 2**31 - 1) if ad == "i" else (0, 2**32 - 1)
+                x = [r.choice([e, y, y, r.randint(e, y)]) for _ in x]
             elif ad == "g":
                 x = [r.choice([2**64 - 1, r.getrandbits(64), r.getrandbits(40)]) for _ in x]
             veri.append(f"{ad} " + " ".join(map(str, x)))
             y = sum(v >> 4 for v in x)
-            t = str(sum(x)) if ad == "b" or ad == "t" and -(2**59) < y < 2**59 - 8 else "-"
+            t = str(sum(x)) if ad in "biu" or ad == "t" and -(2**59) < y < 2**59 - 8 else "-"
             bek.append(f"{t} {bit(sum(x) / len(x))} {max(x)} {min(x)}")
             continue
         x = dizi(r)
@@ -135,6 +138,14 @@ KOD = """her satır (dosyaOku("veri") yakala _ => "").satırlar() içinde
     yoksa eğer p[0] == "b" ise
         değişken t: dizi<bayt> = []
         her i 1..p.uzunluk() içinde t.ekle((p[i].tam() yakala _ => 0).bayt()) son
+        yaz(t.toplam(), bit(t.ortalama()), t.enBüyük(), t.enKüçük())
+    yoksa eğer p[0] == "i" ise
+        değişken t: dizi<tam32> = []
+        her i 1..p.uzunluk() içinde t.ekle((p[i].tam() yakala _ => 0).tam32()) son
+        yaz(t.toplam(), bit(t.ortalama()), t.enBüyük(), t.enKüçük())
+    yoksa eğer p[0] == "u" ise
+        değişken t: dizi<doğal32> = []
+        her i 1..p.uzunluk() içinde t.ekle((p[i].tam() yakala _ => 0).doğal32()) son
         yaz(t.toplam(), bit(t.ortalama()), t.enBüyük(), t.enKüçük())
     yoksa eğer p[0] == "g" ise
         değişken t: dizi<doğal64> = []
@@ -177,7 +188,7 @@ def dene(a):
     y = Path(klasor, str(tohum))
     y.mkdir()
     (y / "veri").write_text(veri)
-    for ad, k in (("sanal makine", [EXE, "../a.ent"]), ("yerel", ["../a"])):
+    for ad, k in (("sanal makine", [EXE, "../a.ent"]), ("yerel", ["../a"]), ("yerel, uzun dizi yolu", ["../u"])):
         s = subprocess.run(k, cwd=y, capture_output=True, text=True, timeout=100)
         if s.stdout != bek:
             c, b, v = s.stdout.split("\n"), bek.split("\n"), veri.split("\n")
@@ -192,8 +203,9 @@ def main():
     with tempfile.TemporaryDirectory() as t, ThreadPoolExecutor(int(os.environ.get("IS", "2"))) as h:
         Path(t, "a.ent").write_text(KOD, encoding="utf-8")
         d = subprocess.run([EXE, "derle", "a.ent", "-o", "a"], cwd=t, capture_output=True, text=True)
-        if d.returncode:
-            sys.exit(d.stderr)
+        u = subprocess.run([EXE, "derle", "a.ent", "-o", "u"], cwd=t, capture_output=True, text=True, env={**os.environ, "ENTOBI_YEREL_DENETIM": "1"})
+        if d.returncode or u.returncode:
+            sys.exit(d.stderr + u.stderr)
         kotu = [x for x in h.map(dene, ((t, tohum * 1000 + i, parca) for i in range(max(1, n // parca)))) if x]
     print("\n".join(kotu[:4]))
     print(f"{n} dizi, fark {len(kotu)}")

@@ -328,40 +328,71 @@ fonksiyon yerine(y: metin, geçici: metin, yeni: metin) -> metin
     döndür y
 son
 
-// ---- yol: yalnız metin işlemi, diske bakılmaz (Python posixpath ile aynı kurallar) ----
+// ---- yol: yalnız metin işlemi, diske bakılmaz (kurallar Python'un posixpath'i, Windows'ta ntpath'i) ----
+
+// Klasörleri ayıran işaret: "/", Windows'ta "\" de.
+fonksiyon ayırıcıylaBaşlar(m: metin) -> mantık
+    döndür m.ileBaşlar("/") veya (windowsYolu() ve m.ileBaşlar("\\"))
+son
+
+fonksiyon ayırıcıylaBiter(m: metin) -> mantık
+    döndür m.ileBiter("/") veya (windowsYolu() ve m.ileBiter("\\"))
+son
+
+// Yolun başındaki sürücünün boyu: "C:\a" → 2, "\\sunucu\paylaşım\a" → 17; Windows dışında 0. Sürücü ne ad ne klasördür.
+fonksiyon sürücüBoyu(yol: metin) -> tam
+    eğer değil windowsYolu() ise
+        döndür 0
+    son
+    sabit y = yol.değiştir("/", "\\")
+    eğer değil y.ileBaşlar("\\\\") ise
+        döndür eğer y.uzunluk() > 1 ve y.parça(1, 2) == ":" ve değil y.ileBaşlar("\\") ise 2 yoksa 0 son
+    son
+    // Ağdaki klasör ya da "\\?\C:": baştaki iki parça.
+    sabit baş = eğer y.büyükHarf().ileBaşlar("\\\\?\\UNC\\") ise 8 yoksa 2 son
+    sabit p = y.parça(baş, y.uzunluk()).böl("\\")
+    eğer p.uzunluk() < 3 ise
+        döndür y.uzunluk()
+    son
+    döndür baş + p[0].uzunluk() + 1 + p[1].uzunluk()
+son
 
 fonksiyon sondakiEğikleriAt(yol: metin) -> metin
     değişken n = yol.uzunluk()
-    döngü n > 0 ve yol.parça(n - 1, n) == "/" iken
+    döngü n > 0 ve ayırıcıylaBaşlar(yol.parça(n - 1, n)) iken
         n -= 1
     son
     döndür yol.parça(0, n)
 son
 
-// İki parçayı "/" ile birleştirir; b "/" ile başlıyorsa sonuç b'dir.
+// İki parçayı "/" ile birleştirir; b "/" ile başlıyorsa sonuç b'dir. Windows'ta "\" ile ya da sürücüyle
+// başlayan b için de öyle; sürücüsü yazılmamışsa a'nınki alınır.
 açık fonksiyon birleştir(a: metin, b: metin) -> metin
-    eğer b.ileBaşlar("/") veya a == "" ise
+    eğer a == "" veya sürücüBoyu(b) > 0 ise
         döndür b
     son
-    eğer a.ileBiter("/") ise
+    eğer ayırıcıylaBaşlar(b) ise
+        döndür a.parça(0, sürücüBoyu(a)) + b
+    son
+    // "C:" ile "C:/" ayrı yerlerdir: ilki sürücünün çalışılan klasörü.
+    eğer ayırıcıylaBiter(a) veya (a.ileBiter(":") ve sürücüBoyu(a) == a.uzunluk()) ise
         döndür a + b
     son
     döndür a + "/" + b
 son
 
-// Son "/"den sonrası: "a/b.txt" → "b.txt".
+// Son "/"den sonrası: "a/b.txt" → "b.txt". Windows'ta "C:\a\b.txt" → "b.txt", "C:" → "".
 açık fonksiyon ad(yol: metin) -> metin
-    döndür yol.böl("/").sonuncu()
+    sabit y = yol.parça(sürücüBoyu(yol), yol.uzunluk())
+    döndür (eğer windowsYolu() ise y.değiştir("\\", "/") yoksa y son).böl("/").sonuncu()
 son
 
-// Son "/"den öncesi: "a/b.txt" → "a", "b.txt" → "", "/b" → "/".
+// Son "/"den öncesi: "a/b.txt" → "a", "b.txt" → "", "/b" → "/". Windows'ta "C:\a" → "C:\".
 açık fonksiyon üst(yol: metin) -> metin
-    değişken baş = yol.parça(0, yol.uzunluk() - ad(yol).uzunluk())
-    değişken kısa = sondakiEğikleriAt(baş)
-    eğer kısa == "" ise
-        döndür baş
-    son
-    döndür kısa
+    sabit s = sürücüBoyu(yol)
+    sabit baş = yol.parça(s, yol.uzunluk() - ad(yol).uzunluk())
+    sabit kısa = sondakiEğikleriAt(baş)
+    döndür yol.parça(0, s) + (eğer kısa == "" ise baş yoksa kısa son)
 son
 
 // Adın son noktadan sonrası, noktayla: "a/b.tar.gz" → ".gz"; yoksa "". Baştaki noktalar uzantı başlatmaz: ".ayar" → "".

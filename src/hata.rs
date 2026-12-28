@@ -209,7 +209,7 @@ impl Diagnostic {
             let _ = writeln!(out, "{pad} {blue}={reset} {bold}not:{reset} {n}");
         }
         if let Some(s) = &self.suggestion {
-            let _ = writeln!(out, "{pad} {blue}={reset} {bold}öneri:{reset} {s}");
+            let _ = writeln!(out, "{pad} {blue}={reset} {bold}öneri:{reset} {}", s.replace('\n', &format!("\n{pad}          ")));
         }
         out
     }
@@ -289,6 +289,16 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
+    fn linux_kodlari() {
+        for n in 1..=133 {
+            let e = std::io::Error::from_raw_os_error(n);
+            assert_eq!(linux_hata(n), io_hata(&e), "{n}");
+            assert!(linux_kind(n) == std::io::ErrorKind::Other || linux_kind(n) == e.kind(), "{n}");
+        }
+    }
+
+    #[test]
     fn satir_sutun() {
         let s = Source::new("t", "ab\nçğü x");
         assert_eq!(s.line_col(0), (1, 1));
@@ -302,8 +312,35 @@ mod tests {
 
 /// İşletim sistemi giriş/çıkış hatasının Türkçe açıklaması (ham İngilizce ileti gösterilmez).
 pub fn io_hata(e: &std::io::Error) -> String {
+    io_text(e.kind(), e.raw_os_error())
+}
+
+/// Linux hata kodunun türü. Derleyici, ürettiği programa kodların anlamını buradan yazar: çalıştığı bilgisayara sorsaydı Windows'ta üretilen
+/// Linux programı Windows'un kodlarını taşırdı.
+pub fn linux_kind(code: i32) -> std::io::ErrorKind {
     use std::io::ErrorKind::*;
-    match e.kind() {
+    match code {
+        1 | 13 => PermissionDenied,
+        2 => NotFound,
+        17 => AlreadyExists,
+        18 => CrossesDevices,
+        20 => NotADirectory,
+        21 => IsADirectory,
+        28 => StorageFull,
+        30 => ReadOnlyFilesystem,
+        39 => DirectoryNotEmpty,
+        _ => Other,
+    }
+}
+
+/// `io_hata`, Linux hata kodundan.
+pub fn linux_hata(code: i32) -> String {
+    io_text(linux_kind(code), Some(code))
+}
+
+fn io_text(kind: std::io::ErrorKind, raw: Option<i32>) -> String {
+    use std::io::ErrorKind::*;
+    match kind {
         NotFound => "dosya ya da klasör bulunamadı".into(),
         PermissionDenied => "erişim izni yok".into(),
         AlreadyExists => "zaten var".into(),
@@ -315,7 +352,7 @@ pub fn io_hata(e: &std::io::Error) -> String {
         DirectoryNotEmpty => "klasör boş değil".into(),
         Unsupported if cfg!(target_arch = "wasm32") => "bu ortamda yok (tarayıcıda dosyaya ve ağa erişilemez)".into(),
         CrossesDevices => "hedef başka diskte; önce kopyalayın, sonra eskisini silin".into(),
-        _ => match e.raw_os_error() {
+        _ => match raw {
             // Yalnız `kesinleştir`i başarısız olmuş açık dosyada görülür.
             Some(9) => "önceki kesinleştirme başarısız oldu; bu açık dosyaya güvenilemez, dosyayı yeniden açın".into(),
             Some(n) => format!("işletim sistemi hatası (kod {n})"),

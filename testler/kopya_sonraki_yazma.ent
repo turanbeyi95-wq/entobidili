@@ -1,0 +1,63 @@
+// Argüman soldan sağa okunur: sonraki argümanın değişikliği öncekine yansımaz. Değer `??`nin kolundan, yerleşiğin döndürdüğü
+// öğeden gelse de.
+yapı D
+    d: dizi<tam>
+    fonksiyon koy(değiştir öz, n: tam) -> tam
+        öz.d.ekle(n)
+        döndür öz.d.uzunluk()
+    son
+son
+fonksiyon üç(a: dizi<tam>, n: tam) -> metin
+    döndür "{a} {n}"
+son
+fonksiyon uzat(değiştir x: dizi<tam>) -> dizi<tam>
+    x.ekle(0)
+    döndür [0]
+son
+fonksiyon ekle(değiştir h: harita<metin, dizi<tam>>, n: tam) -> tam
+    h["a"].ekle(n)
+    döndür n
+son
+fonksiyon eklen(değiştir l: dizi<dizi<tam>>, n: tam) -> tam
+    l[-1].ekle(n)
+    döndür n
+son
+fonksiyon ana()
+    değişken v = D([1])
+    sabit b: dizi<tam>? = yok
+    yaz(b ?? v.d, v.koy(2))
+    //> [1] 2
+    yaz(üç(b ?? v.d, v.koy(3)))
+    //> [1, 2] 3
+    yaz([b ?? v.d, [v.koy(4)]])
+    //> [[1, 2, 3], [4]]
+    yaz("{b ?? v.d} {v.koy(5)}")
+    //> [1, 2, 3, 4] 5
+    yaz(b ?? (b ?? v.d), v.koy(6))
+    //> [1, 2, 3, 4, 5] 6
+    sabit yazdır = üç
+    yaz(yazdır(b ?? v.d, v.koy(7)))
+    //> [1, 2, 3, 4, 5, 6] 7
+    değişken x = [0]
+    yaz((b ?? x) == uzat(değiştir x), x)
+    //> doğru [0, 0]
+
+    değişken h = ["a": [1]]
+    yaz(h.al("a"), ekle(değiştir h, 2))
+    //> [1] 2
+    yaz(h.al("a") ?? [], ekle(değiştir h, 3))
+    //> [1, 2] 3
+    yaz("{h.al("a")} {ekle(değiştir h, 4)}")
+    //> [1, 2, 3] 4
+    yaz(h.al("b") ?? h["a"], ekle(değiştir h, 5))
+    //> [1, 2, 3, 4] 5
+
+    değişken l = [[1]]
+    yaz(l.sonuncu(), eklen(değiştir l, 2))
+    //> [1] 2
+    yaz([l.sonuncu()], eklen(değiştir l, 3))
+    //> [[1, 2]] 3
+    yaz(l.ilk(), eklen(değiştir l, 4))
+    //> [1, 2, 3] 4
+son
+ana()

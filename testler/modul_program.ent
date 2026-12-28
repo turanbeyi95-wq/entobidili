@@ -1,0 +1,87 @@
+// standart/program (öneri 047). Komutlar sisteme göre seçilir, çıktı ikisinde de aynıdır.
+kullan standart/program
+
+sabit windows = program.ortam("SystemRoot") != yok
+sabit KABUK = eğer windows ise "cmd" yoksa "sh" son
+
+fonksiyon komut(linux: metin, win: metin) -> dizi<metin>
+    döndür eğer windows ise ["/d", "/v:on", "/c", win] yoksa ["-c", linux] son
+son
+
+fonksiyon temiz(m: metin) -> metin
+    döndür m.değiştir("\r", "").değiştir("'cmd'", "'sh'").kırp()
+son
+
+fonksiyon göster(a: dizi<metin>, süre: tam? = yok, enÇok: tam = 1000, girdi: metin = "", klasör: metin = "", ortam: harita<metin, metin> = [:])
+    eşle program.çalıştır(KABUK, a, girdi: girdi.baytlar(), klasör: klasör, ortam: ortam, süre: süre, enÇok: enÇok)
+        Tamam(ç) => yaz("tamam", temiz(ç.metni() yakala _ => "?"), ç.hata.uzunluk())
+        Hatalı(h) =>
+            yaz(temiz(h.mesaj()))
+            eşle h
+                Başarısız(_ad, kod, ç) => yaz("  kod {kod}: [{temiz(ç.metni() yakala _ => "?")}]")
+                SüreDoldu(_ad, sınır, ç) => yaz("  {sınır}: [{temiz(ç.metni() yakala _ => "?")}]")
+                yoksa => yaz("  başka")
+            son
+    son
+son
+
+göster(komut("echo merhaba", "echo merhaba"))
+//> tamam merhaba 0
+
+// 0'dan başka kod hatadır; kod ve çıktı hatanın içindedir, ileti hata çıktısının son dolu satırını taşır.
+göster(komut("echo önce; echo ilk >&2; echo olmadı >&2; echo >&2; exit 7", "chcp 65001>nul& echo önce& echo ilk>&2& echo olmadı>&2& echo.>&2& exit 7"))
+//> 'sh' 7 koduyla bitti: olmadı
+//>   kod 7: [önce]
+göster(komut("exit 1", "exit 1"))
+//> 'sh' 1 koduyla bitti
+//>   kod 1: []
+
+// Girdi verilmezse boştur: klavye beklenmez.
+göster(komut("read -r a; echo \"[$a]\"", "set /p a=& (if defined a (echo [!a!]) else echo [])"), girdi: "bir satir\n")
+//> tamam [bir satir] 0
+göster(komut("read -r a; echo \"[$a]\"", "set /p a=& (if defined a (echo [!a!]) else echo [])"))
+//> tamam [] 0
+
+// Eklenen ortam değişkeni; aynı adlı eskisinin yerine geçer.
+göster(komut("echo $DENEME $HOME", "echo %DENEME% %HOME%"), ortam: ["DENEME": "bir iki", "HOME": "ev"])
+//> tamam bir iki ev 0
+
+göster(komut("echo x", "echo x"), klasör: "böyle-bir-klasör-yok")
+//> 'sh' başlatılamadı: 'böyle-bir-klasör-yok' klasörü yok
+//>   başka
+
+// Süre dolunca program, başlattıklarıyla durur; o ana dek yazdıkları hatadadır.
+göster(komut("echo ilk; sleep 60; echo son", "echo ilk& for /l %i in (0,0,1) do @rem"), süre: 700)
+//> 'sh' 700 milisaniyede bitmedi, durduruldu
+//>   700: [ilk]
+
+// Süre bu çalıştırmanındır, programın başından beri geçen değil.
+göster(komut("echo oldu", "echo oldu"), süre: 1000)
+//> tamam oldu 0
+
+göster(komut("while :; do echo aaaaaaaaaa; done", "for /l %i in (0,0,1) do @echo aaaaaaaaaa"), enÇok: 5000)
+//> 'sh' izin verilen 5000 bayttan çok çıktı verdi, durduruldu
+//>   başka
+
+// Argümanlar yazıldığı gibi gider: boşluk, tırnak ve işaretler özel değildir.
+sabit yok_ = ["böyle-bir-program-yok", "ls -l /", "", "olmayan/program"]
+her ad yok_ içinde
+    eşle program.çalıştır(ad)
+        Tamam(_ç) => yaz("beklenmedik")
+        Hatalı(h) => yaz(h.mesaj())
+    son
+son
+//> 'böyle-bir-program-yok' adında bir program yok
+//> 'ls -l /' adında bir program yok; argümanlar ayrı yazılır: çalıştır("ls", ["-l", "/"])
+//> '' adında bir program yok
+//> 'olmayan/program' adında bir program yok
+
+// Sıfır baytı argümanı keserdi.
+eşle program.çalıştır(KABUK, ["a\u{0}b"])
+    Tamam(_ç) => yaz("beklenmedik")
+    Hatalı(h) => yaz(temiz(h.mesaj()))
+son
+//> 'sh' başlatılamadı: adında, argümanlarında, ortamında ya da klasöründe sıfır baytı var
+
+yaz(program.ortam("PATH") != yok, program.ortam("böyle-bir-değişken-yok"))
+//> doğru yok

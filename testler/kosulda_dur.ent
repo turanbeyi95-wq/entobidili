@@ -1,0 +1,29 @@
+// Döngünün koşulu gövdesinden değildir: içine yazılan `dur` ve `devam` dıştaki döngünündür.
+fonksiyon f(x: tam?) -> tam
+    değişken t = 0
+    her i 1..=3 içinde
+        t += i
+        döngü (x ?? dur) > 3 iken
+            t += 10
+            dur
+        son
+        t += 100
+    son
+    döndür t
+son
+fonksiyon g(x: tam?) -> tam
+    değişken t = 0
+    her i 1..=3 içinde
+        t += i
+        döngü (x ?? devam) > 3 iken
+            t += 10
+            dur
+        son
+        t += 100
+    son
+    döndür t
+son
+yaz(f(5), f(1), f(yok))
+//> 336 306 1
+yaz(g(5), g(1), g(yok))
+//> 336 306 6

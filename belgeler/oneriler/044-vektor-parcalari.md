@@ -13,6 +13,8 @@ Durum: **öneri** (27.12.2026; araştırma hazır, derleyici kısmı yazılmadı
 | `ondalık` `toplam()` | 1,32 | 1,37–1,39 | 0,44 | 3× / 3× |
 
 Yan bulgu: `tam` dizide yerel `toplam()` sanal makineden 3 kat yavaş; düz C'nin örneği 0,34. Öneriden bağımsız düzeltilebilir.
+**Düzeldi (27.12.2026, 4035d15, vektörsüz):** 0,56 → 0,28 ns/öğe (geliştirici oturumun ölçümü). Bu yüzden `tamToplam`ın beklenen kazancı 4 kattan ~1,4 kata indi; matris ve
+`ondalık` hedefleri değişmedi.
 
 **Ötekiler.** C++, Rust, Julia derleyicisi döngüyü kendisi vektörleştirir; ondalık toplamı ancak "sırayı değiştirebilirsin" izniyle (`-fassociative-math`)
 vektörler ve sonuç değişir. NumPy, hazır parçayı kütüphanede tutar, kullanıcı döngü yazmaz.
@@ -54,9 +56,9 @@ aşınca kazanç %10'a iner, bazen eksiye döner: darboğaz bellektir (2 milyon 
 - `Matris.vektörleÇarp`: `t += …` sıralı yuvarlamadır, vektörlenirse sonuç değişir. AVX2: taban değil. Kullanıcıya açık vektör tipi: ayrı öneri ister.
 
 **Uygulama sırası** (her adım kendi başına yayımlanabilir; kazanmayan adım geri alınır).
-1. `tam` `toplam()`ın yerel yavaşlığı (vektörsüz de çözülebilir).
+1. ~~`tam` `toplam()`ın yerel yavaşlığı~~ (4035d15).
 2. `kat` + `Matris.çarp`: en büyük kazanç, iki yolda. Sanal makinede parça Rust'ın düz döngüsüdür (`std::arch` gerekmez, ölçülür).
-3. `öğe` + `topla`, `çıkar`, `katı`. 4. `ondalıkToplam`. 5. `tamToplam`.
+3. `öğe` + `topla`, `çıkar`, `katı`. 4. `ondalıkToplam`. 5. `tamToplam` (kazancı ~1,4 kata indi; en sona, ölçüm gerektirirse).
 
 **Bitti ölçütü.** `olcum/kiyas.py` ile yerelde 256 × 256 matris çarpımı en az 1,5×, sanal makinede en az 10× hızlı (aralık 1'i dışlayarak); 4 × 4 matris %3'ten çok
 yavaşlamamış; ikili boyu artışı yazılmış. `matris_bulanik.py`, `toplam_bulanik.py`, `yerel_bulanik.py` iki yolda ve arm64 sarmalıyla temiz; en az 20 bilinçli hata.

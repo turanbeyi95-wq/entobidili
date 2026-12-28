@@ -458,6 +458,8 @@ pub struct Checker {
     pub(crate) claim: Option<crate::guvensiz::Claim>,
     /// Program ham bellek kullanıyor: sanal makinede çalışmaz.
     pub raw_memory: bool,
+    /// Denetlenen dosyanın metni (soru.rs).
+    pub unit: Option<crate::soru::Unit>,
     /// Dizin yazımının tabanı (yeri) ve öğelerinin büyük uçlu olup olmadığı (aygit.rs `index_base`).
     pub(crate) device_base: Option<Span>,
     pub(crate) device_big: bool,
@@ -601,6 +603,7 @@ impl Checker {
             claim: None,
             raw_memory: false,
             device_base: None,
+            unit: None,
             device_big: false,
             block_loans: HashMap::new(),
             modules: Vec::new(),
@@ -919,25 +922,37 @@ impl Checker {
         }
     }
 
-    /// Başka modülün durumu kalıpta yalın yazılmış (A007, öneri 002 4.3): modül adıyla yazılır.
-    /// Durum o çeşitte yoksa A007 değil T043 (D3: olmayan `json.Değer.Tamam` önerilmez).
-    fn warn_foreign_variant(&mut self, eid: EnumId, name: &Name) {
-        let m = self.enums[eid as usize].module;
-        if self.synth || m == self.cur() || m == PRELUDE || !self.enums[eid as usize].variants.iter().any(|v| v.name == name.text) {
-            return;
+    /// Yalın `name`, konduğu yerin beklediği başka modül çeşidinin durumu mu (öneri 046)? Bu dosyanın fonksiyonu, yapısı ya da
+    /// değişkeni öne geçer; aynı adlı durum geçmez: onu da beklenen tip seçer. Kendi ve giriş çeşitleri `pick_variant`te.
+    fn expected_case(&self, name: &str, expect: Option<&Ty>) -> Option<Item> {
+        let e = self.expected_foreign(expect)?;
+        if !matches!(self.find(name), None | Some(Item::Variant(..) | Item::GenericVariant(..))) {
+            return None;
         }
-        if self.errors.iter().any(|w| w.code == "A007" && w.span == name.span) {
-            return;
+        let tag = self.enums[e as usize].variants.iter().position(|v| v.name == name)?;
+        Some(Item::Variant(e, tag as u32))
+    }
+
+    /// Beklenen tip başka modülün çeşidiyse o çeşit (`çeşit?` de).
+    fn expected_foreign(&self, expect: Option<&Ty>) -> Option<EnumId> {
+        let mut t = expect?;
+        while let Ty::Optional(x) = t {
+            t = x;
         }
-        let base = self.enums[eid as usize].name.split('<').next().unwrap_or("").to_string();
-        let mname = self.modules[m as usize].name.clone();
-        let mut d = Diagnostic::error("A007", format!("'{}' durumu {mname} modülünün; modül adıyla yazılır", name.text), name.span)
-            .note("başka modülün durumu kalıpta da modül ve tip adıyla yazılır (öneri 002, 4.3)");
-        if let Some(a) = self.alias_for(m) {
-            let q = format!("{a}.{base}.{}", name.text);
-            d = d.suggest(q.clone()).fix(name.span, q);
-        }
-        self.errors.push(d);
+        let Ty::Enum(e) = t else { return None };
+        let m = self.enums[*e as usize].module;
+        (m != self.cur() && m != PRELUDE).then_some(*e)
+    }
+
+    /// Bulunamayan ad beklenen çeşidin bir durumuna benziyorsa onu önerir.
+    fn unknown_case(&mut self, name: &str, expect: Option<&Ty>, sp: Span) -> bool {
+        let Some(e) = self.expected_foreign(expect).filter(|_| name.starts_with(char::is_uppercase)) else { return false };
+        let en = &self.enums[e as usize];
+        let Some(c) = closest(name, en.variants.iter().map(|v| v.name.as_str())) else { return false };
+        let d = Diagnostic::error("T043", format!("'{}' çeşidinde '{name}' durumu yok", self.tn(&Ty::Enum(e))), sp)
+            .suggest(format!("'{c}' mi demek istediniz?"));
+        self.err(d);
+        true
     }
 
     /// Ad bu dosyada bir modülün erişim adı mı? (yerel değişken denetlenmeden)
@@ -2491,8 +2506,12 @@ impl Checker {
     /// Yalın durum adını çözer: aynı ad birden çok çeşitte varsa beklenen tipe bakılır,
     /// bağlam yoksa belirsizlik hatası verilir.
     fn pick_variant(&mut self, name: &str, eid: EnumId, tag: u32, expect: Option<&Ty>, sp: Span) -> (EnumId, u32) {
-        // Yalın durum adı yalnız bu dosyanın ve giriş modülünün çeşitlerinde aranır (öneri 002, 4.3).
+        // Beklenen tipin gösterdiği başka modül durumu seçilmiş gelir (`expected_case`); burada yalnız bu dosyanın ve giriş modülünün
+        // çeşitleri aranır (öneri 002, 4.3; öneri 046).
         let cur = self.cur();
+        if !matches!(self.enums[eid as usize].module, m if m == cur || m == PRELUDE) {
+            return (eid, tag);
+        }
         let cands: Vec<(EnumId, u32)> = self
             .variant_names
             .get(name)
@@ -2902,7 +2921,7 @@ impl Checker {
         let Some(h) = imzalar::throws(n) else { return ret };
         // Hata tipi önce giriş modülünde, sonra yerleşiğin ait olduğu modülde (AğHatası → web) aranır;
         // kimliği VM'e tabloyla geçer, çalışma anında adla aranmaz (öneri 001 uygulama turu #5).
-        let item = self.prelude_item(h).or_else(|| imzalar::owner(n).and_then(|_| self.own_items().get(h).cloned()));
+        let item = self.prelude_item(h).or_else(|| (!imzalar::owner(n).is_empty()).then(|| self.own_items().get(h).cloned()).flatten());
         match item {
             Some(Item::Enum(eid)) => {
                 self.native_errors.insert(h, eid);
@@ -3462,12 +3481,12 @@ impl Checker {
                     // Noktalı adın hatası (modül yok, gizli…) zaten verildi.
                     _ if name.contains('.') => Ty::Unknown,
                     _ => {
-                        let mut d = Diagnostic::error("T001", format!("'{name}' adında bir tip yok"), n.span);
-                        if let Some(q) = self.qualified_hint(name) {
-                            d = d.note("başka modülün tipi modül adıyla yazılır (öneri 002)").suggest(q.clone()).fix(n.span, q);
+                        let d = Diagnostic::error("T001", format!("'{name}' adında bir tip yok"), n.span);
+                        let (mut d, known) = self.with_qualified(d, name, n.span, true);
+                        if known {
                         } else if let Some(h) = crate::yabanci::int_type_hint(name) {
                             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}")).fix(n.span, h);
-                        } else if let Some(h) = crate::yabanci::hint(name) {
+                        } else if let Some(h) = crate::yabanci::hint(name).or_else(|| self.small_hint(name)) {
                             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}"));
                         } else {
                             let mut cands: Vec<String> = BUILTIN_TYPES.iter().map(|s| s.to_string()).collect();
@@ -4356,28 +4375,55 @@ impl Checker {
         v
     }
 
-    /// Ad, bu dosyanın kullandığı bir modülün açık adı ya da açık çeşidinin durumu mu? Öyleyse
-    /// modül adıyla yazımı (`m.ad`, `m.Tip.Durum`; öneri 002 4.3).
-    fn qualified_hint(&self, name: &str) -> Option<String> {
-        let cur = self.cur();
-        let mut imports: Vec<(String, ModuleId)> = self.modules[cur as usize].imports.iter().map(|(a, r)| (a.clone(), r.module)).collect();
+    /// Bu dosyanın kullandığı modüllerde `name` adlı açık tanımların ve açık çeşit durumlarının modül adıyla yazımı (`m.ad`,
+    /// `m.Tip.Durum`; öneri 002 4.3). `types`: yalnız tip aranıyor, durum sayılmaz.
+    fn qualified_names(&self, name: &str, types: bool) -> Vec<String> {
+        let mut imports: Vec<(&String, ModuleId)> = self.modules[self.cur() as usize].imports.iter().map(|(a, r)| (a, r.module)).collect();
         imports.sort();
-        for (a, m) in &imports {
-            let mi = &self.modules[*m as usize];
+        let (mut out, mut seen) = (Vec::new(), HashSet::new());
+        for (a, m) in imports {
+            if !seen.insert(m) {
+                continue;
+            }
+            let mi = &self.modules[m as usize];
             match mi.items.get(name) {
-                Some(Item::Variant(eid, _)) if self.enums[*eid as usize].public => {
-                    return Some(format!("{a}.{}.{name}", self.enums[*eid as usize].name));
-                }
-                Some(Item::Variant(..)) | Some(Item::GenericVariant(..)) => {}
-                Some(_) if mi.public.contains(name) => return Some(format!("{a}.{name}")),
+                Some(Item::Variant(..) | Item::GenericVariant(..)) | None => {}
+                Some(_) if mi.public.contains(name) => out.push(format!("{a}.{name}")),
                 _ => {}
             }
+            // Aynı adlı durum birkaç çeşitte olabilir; tablo yalnız sonuncuyu tutar.
+            if !types {
+                let own = self.variant_names.get(name).into_iter().flatten().map(|(e, _)| &self.enums[*e as usize]);
+                out.extend(own.filter(|e| e.module == m && e.public && !e.name.contains('<')).map(|e| format!("{a}.{}.{name}", e.name)));
+            }
         }
-        None
+        out
+    }
+
+    /// Bulunamayan ad kullanılan modüllerde varsa uzun yazımını önerir. Tek yazım varsa makine düzeltmesi de verilir; birden çoksa
+    /// seçmek kullanıcınındır. Doğru: öneri eklendi.
+    fn with_qualified(&self, d: Diagnostic, name: &str, sp: Span, types: bool) -> (Diagnostic, bool) {
+        let mut names = self.qualified_names(name, types);
+        let what =
+            if types { "başka modülün tipi modül adıyla yazılır" } else { "başka modülün adları modül adıyla yazılır" };
+        match names.len() {
+            0 => (d, false),
+            1 => {
+                let q = names.remove(0);
+                (d.note(what).suggest(q.clone()).fix(sp, q), true)
+            }
+            _ => (d.note(what).suggest(format!("hangisi olduğunu yazın: {}", names.join(" ya da "))), true),
+        }
     }
 
     fn unknown_name(&mut self, name: &str, span: Span) {
         self.unknown_target(name, span, false);
+    }
+
+    /// `Print`, `Değilse`: küçük harflisinin karşılığı; küçük harflisi programda tanımlıysa kastedilen odur.
+    fn small_hint(&self, name: &str) -> Option<&'static str> {
+        let small = crate::yabanci::small(name)?;
+        crate::yabanci::hint(&small).filter(|_| !self.all_names_in_scope().iter().any(|n| n.as_str() == small))
     }
 
     /// `assigned`: ada değer veriliyor (`ad = 5`); büyük olasılıkla tanım unutulmuştur.
@@ -4387,10 +4433,10 @@ impl Checker {
         if self.errors.iter().any(|d| d.suggestion.as_ref() == Some(&define)) {
             return;
         }
-        let mut d = Diagnostic::error("A001", format!("'{name}' tanımlı değil"), span).label("bu ad bulunamadı");
-        let hint = self.qualified_hint(name);
-        if let Some(q) = hint {
-            self.err(d.note("başka modülün adları modül adıyla yazılır (öneri 002)").suggest(q.clone()).fix(span, q));
+        let d = Diagnostic::error("A001", format!("'{name}' tanımlı değil"), span).label("bu ad bulunamadı");
+        let (mut d, known) = self.with_qualified(d, name, span, false);
+        if known {
+            self.err(d);
             return;
         }
         if self.outer_uniques.contains(name) && self.ctx.first().is_some_and(|c| !c.is_main) {
@@ -4407,7 +4453,9 @@ impl Checker {
                 "önce" => "'önce(x)' yalnız 'sağlar' satırında yazılır: sağlar d.uzunluk() == önce(d.uzunluk())".to_string(),
                 _ => format!("sözleşme ayraçsız, fonksiyonun ilk satırlarında yazılır: {name} n > 0"),
             });
-        } else if let Some(h) = crate::yabanci::hint(name).or_else(|| crate::yabanci::call_hint(name).filter(|_| called)) {
+        } else if let Some(h) =
+            crate::yabanci::hint(name).or_else(|| crate::yabanci::call_hint(name).filter(|_| called)).or_else(|| self.small_hint(name))
+        {
             d = d.suggest(format!("Entobi'de bunun karşılığı: {h}"));
             if called && h == crate::yabanci::PRINT && !matches!(name, "printf" | "console") {
                 d = d.fix(span, "yaz");
@@ -4646,7 +4694,14 @@ impl Checker {
     }
 
     pub(crate) fn stmt(&mut self, s: &Stmt, out: &mut Vec<S>) {
+        let outer = self.enter_stmt(match s {
+            Stmt::Let { .. } | Stmt::Assign { .. } | Stmt::Expr(_) | Stmt::Return(..) | Stmt::If { .. } | Stmt::Match { .. } => {
+                Some(s.span())
+            }
+            _ => None,
+        });
         self.stmt_inner(s, out);
+        self.enter_stmt(outer);
         if matches!(s, Stmt::Return(..) | Stmt::Throw(..)) && matches!(out.last(), Some(S::Return(_))) {
             self.close_tasks_before_return(out);
         }
@@ -5684,7 +5739,7 @@ impl Checker {
         !ty.is_unknown() && self.result_parts(&ty).is_none()
     }
 
-    /// Kalıpta durum adının önü: başka modülün çeşidinde `json.Değer.`, kendi ve giriş modülünde boş.
+    /// Uzun yazımda durum adının önü: başka modülün çeşidinde `json.Değer.`, kendi ve giriş modülünde boş.
     pub(crate) fn variant_prefix(&self, eid: EnumId) -> String {
         let en = &self.enums[eid as usize];
         if en.module == self.cur() || en.module == PRELUDE {
@@ -5935,10 +5990,8 @@ impl Checker {
                 return None;
             }
             _ => {
-                let mut d = Diagnostic::error("T043", format!("'{}' adlı hata tipi yok", tname.text), tname.span);
-                if let Some(q) = self.qualified_hint(&tname.text) {
-                    d = d.note("başka modülün tipi modül adıyla yazılır (öneri 002)").suggest(q.clone()).fix(tname.span, q);
-                }
+                let d = Diagnostic::error("T043", format!("'{}' adlı hata tipi yok", tname.text), tname.span);
+                let (d, _) = self.with_qualified(d, &tname.text, tname.span, false);
                 self.err(d);
                 return None;
             }
@@ -6055,7 +6108,6 @@ impl Checker {
             Ty::Optional(t) => self.case_name_in_binding(name, t),
             Ty::Enum(eid) => {
                 self.enums[*eid as usize].variants.iter().find(|v| v.name == name)?;
-                // Başka modülün çeşidinde kol modül ve tip adıyla (`zaman.TarihHatası.TarihBiçimi(girdi)`).
                 Some((format!("bir '{}' durumu", self.tn(ty)), self.case_arm(*eid, name, false)))
             }
             // Genel Hata her hata tipini taşır: ad bir hata tipi ya da bir hata tipinin durumu olabilir. Dış konumda
@@ -6111,12 +6163,11 @@ impl Checker {
         })
     }
 
-    /// Önerideki durum kolu: `Boş`, `Geçersiz(girdi, tip)`; başka modülün çeşidinde modül ve tip adıyla
-    /// (`zaman.TarihHatası.TarihBiçimi(girdi)`; yalın yazım A007 olurdu). `with_type`: genel Hata'da durum her
-    /// zaman tipiyle yazılır (`DosyaHatası.Bulunamadı(yol)`).
+    /// Önerideki durum kolu: `Boş`, `Geçersiz(girdi, tip)`. `with_type`: genel Hata'da durum her zaman tipiyle yazılır
+    /// (`DosyaHatası.Bulunamadı(yol)`, `zaman.TarihHatası.TarihBiçimi(girdi)`).
     fn case_arm(&self, eid: EnumId, vname: &str, with_type: bool) -> String {
         let en = &self.enums[eid as usize];
-        let mut pre = self.variant_prefix(eid);
+        let mut pre = if with_type { self.variant_prefix(eid) } else { String::new() };
         if pre.is_empty() && with_type {
             pre = format!("{}.", en.name.split('<').next().unwrap_or(""));
         }
@@ -6284,9 +6335,7 @@ impl Checker {
                 self.probe_enum(*eid, name.span);
                 self.mark_variant(*eid, name);
                 let en = self.enums[*eid as usize].clone();
-                if qual.is_none() {
-                    self.warn_foreign_variant(*eid, name);
-                } else if let Some(q) = qual {
+                if let Some(q) = qual {
                     self.mark_qual(q, *eid);
                 }
                 if let Some(q) = qual {
@@ -6313,7 +6362,6 @@ impl Checker {
                         return None;
                     }
                     let tn = self.tn(sty);
-                    let pre = self.variant_prefix(*eid);
                     let mut d = Diagnostic::error("T043", format!("'{tn}' seçeneğinde '{}' durumu yok", name.text), name.span);
                     if self.is_result_case(qual, name) {
                         let (d2, given) = self.result_case_notes(d, &tn, opened);
@@ -6325,14 +6373,13 @@ impl Checker {
                                 .take(3)
                                 .map(|v| {
                                     let f: Vec<&str> = v.fields.iter().map(|f| f.0.as_str()).collect();
-                                    if f.is_empty() { format!("{pre}{}", v.name) } else { format!("{pre}{}({})", v.name, f.join(", ")) }
+                                    if f.is_empty() { v.name.clone() } else { format!("{}({})", v.name, f.join(", ")) }
                                 })
                                 .collect();
                             d = d.suggest(format!("kollara '{tn}' durumlarını yazın: {} …", ex.join(", ")));
                         }
                     } else if let Some(c) = closest(&name.text, en.variants.iter().map(|v| v.name.as_str())) {
-                        // Başka modülün durumu nitelikli önerilir; yalın yazım A007 olurdu.
-                        d = d.suggest(format!("'{pre}{c}' mi demek istediniz?"));
+                        d = d.suggest(format!("'{c}' mi demek istediniz?"));
                     } else if qual.is_none() && bindings.is_empty() && name.text.starts_with(char::is_lowercase) {
                         d = d.suggest("kalan durumlar için: yoksa => …");
                     }
@@ -6839,7 +6886,9 @@ impl Checker {
             return Self::mk(EK::Nil, Ty::Unknown, sp);
         }
         // Sıra: dosyanın kendi adı, giriş modülü, yerleşik, geçiş kuralıyla başka modül.
+        let case = self.expected_case(name, expect);
         let item = match self.find(name) {
+            _ if case.is_some() => case,
             Some(it) => Some(it),
             None if name == "PI" || name == "E" || imzalar::GLOBAL_NAMES.contains(&name) => None,
             None => self.find_at(name, sp),
@@ -6919,6 +6968,9 @@ impl Checker {
                 Self::mk(EK::Nil, Ty::Unknown, sp)
             }
             None => {
+                if self.unknown_case(name, expect, sp) {
+                    return Self::mk(EK::Nil, Ty::Unknown, sp);
+                }
                 if name == "PI" {
                     return Self::mk(EK::Float(std::f64::consts::PI), Ty::Float, sp);
                 }
@@ -7863,7 +7915,7 @@ impl Checker {
             let mut d = Diagnostic::error("T064", format!("'{fname}' {} argüman alır, {given} verildi", params.len()), sp)
                 .note(format!("imza: {fname}({})", self.param_list(names, params)));
             if fname == "oku" && params.is_empty() {
-                d = d.suggest("soruyu ondan önce yazın: yazBitişik(\"Adınız: \")");
+                d = self.question(d, args, sp);
             } else if crate::supheli::comma_decimal(args) {
                 d = d.suggest("ondalık sayı virgülle değil noktayla yazılır (3.14)");
             } else if fname == "yuvarla" && given == 1 {
@@ -8072,7 +8124,9 @@ impl Checker {
                     return Self::mk(EK::Nil, Ty::Unknown, sp);
                 }
                 // Sıra: dosyanın kendi adı, giriş modülü, yerleşik, geçiş kuralıyla başka modül.
+                let case = self.expected_case(name, expect);
                 let item = match self.find(name) {
+                    _ if case.is_some() => case,
                     Some(it) => {
                         self.mark_name(name, callee.span, &it);
                         Some(it)
@@ -8085,6 +8139,9 @@ impl Checker {
                         self.find_at(name, callee.span)
                     }
                 };
+                if item.is_none() && self.unknown_case(name, expect, callee.span) {
+                    return Self::mk(EK::Nil, Ty::Unknown, sp);
+                }
                 if let Some(e) = self.call_item(name, item, callee.span, args, sp, expect) {
                     return e;
                 }
@@ -8375,10 +8432,9 @@ impl Checker {
             }
             _ => {
                 let sig = imzalar::global(name)?;
-                if let Some(m) = imzalar::owner(sig.native) {
-                    if self.modules[self.cur() as usize].name != m {
-                        return None;
-                    }
+                let owners = imzalar::owner(sig.native);
+                if !owners.is_empty() && !owners.contains(&self.modules[self.cur() as usize].name.as_str()) {
+                    return None;
                 }
                 let a = if matches!(sig.native, Native::DosyaParcaOku | Native::DosyaParcaYaz) {
                     let names = ["tampon", "no", "konum", "yol", "\0tampon.baş", "\0tampon.boy"].map(String::from);
@@ -8386,6 +8442,9 @@ impl Checker {
                 } else if matches!(sig.native, Native::UcOku | Native::UcYaz) {
                     let names = ["tampon", "no", "\0tampon.baş", "\0tampon.boy"].map(String::from);
                     self.check_args_d(self.cur(), name, &names, &sig.params, &[], &[sig.native == Native::UcOku], args, sp)
+                } else if sig.native == Native::UcProgramOku {
+                    let names = ["tampon", "no", "süre", "\0tampon.baş", "\0tampon.boy"].map(String::from);
+                    self.check_args_d(self.cur(), name, &names, &sig.params, &[], &[true], args, sp)
                 } else {
                     self.check_args(name, &[], &sig.params, args, sp)
                 };

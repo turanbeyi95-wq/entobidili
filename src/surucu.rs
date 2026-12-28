@@ -33,6 +33,9 @@ pub struct Session {
     loading: Vec<(PathBuf, String)>,
     /// Proje kökü (öneri 002, 4.1): `kullan "yol"` buna göre çözülür.
     root: PathBuf,
+    /// Kökün hata iletilerinde görünen yolu: ana dosyanın yolu nasıl yazıldıysa ona göre. Derlenen programa da bu girer; tam yol,
+    /// programı alan herkese yazanın kullanıcı adını gösterirdi.
+    shown_root: PathBuf,
     /// Kabuk girdileri tek bir modülü paylaşır.
     repl_module: Option<ModuleId>,
     /// Ana dosyanın modülü (`sına` yalnız onun testlerini toplar).
@@ -111,6 +114,26 @@ pub(crate) fn find_root(start: &Path) -> PathBuf {
     abs
 }
 
+/// `root`un, `dir`in yazıldığı biçimdeki yolu (`dir` çalışılan klasörse boş): `a/b` için `a`, `.` için `..`.
+fn shown_root(dir: &Path, root: &Path) -> PathBuf {
+    let real = |p: &Path| crate::ortam::real_path(if p.as_os_str().is_empty() { Path::new(".") } else { p }).ok();
+    let plain = |p: &Path| if p == Path::new(".") { PathBuf::new() } else { p.to_path_buf() };
+    if let Some(a) = dir.ancestors().find(|a| real(a).as_deref() == Some(root)) {
+        return plain(a);
+    }
+    // Yazılan yolda kök geçmiyor: gerçek klasörden yukarı çıkılır.
+    let up = real(dir).and_then(|d| Some(d.strip_prefix(root).ok()?.components().count()));
+    up.map_or_else(|| root.to_path_buf(), |n| plain(dir).join(vec![".."; n].join("/")))
+}
+
+/// Kökten yazılan modülün görünen yolu; ayırıcı, kökün yazıldığı ayırıcıdır (Windows'ta ikisi de olur).
+fn shown_path(root: &Path, rel: &str) -> String {
+    let root = root.display().to_string();
+    let sep = if cfg!(windows) && root.contains('\\') { "\\" } else { "/" };
+    let gap = if root.is_empty() || root.ends_with(['/', '\\']) { "" } else { sep };
+    format!("{root}{gap}{}.ent", rel.replace('/', sep))
+}
+
 /// Yol diskteki adlarla harfi harfine aynı mı? Değilse diskteki yazım (D006).
 fn disk_spelling(root: &Path, rel: &Path) -> Option<String> {
     let mut cur = root.to_path_buf();
@@ -163,6 +186,7 @@ impl Session {
             loading: Vec::new(),
             parts_loaded: [false; PARTS.len()],
             root: find_root(Path::new(".")),
+            shown_root: shown_root(Path::new("."), &find_root(Path::new("."))),
             repl_module: None,
             main_module: None,
             fixes: Vec::new(),
@@ -270,6 +294,7 @@ impl Session {
         let mut mains = Vec::new();
         let dir = path.parent().map(|d| if d.as_os_str().is_empty() { Path::new(".") } else { d });
         self.root = find_root(dir.unwrap_or(Path::new(".")));
+        self.shown_root = shown_root(dir.unwrap_or(Path::new(".")), &self.root);
         let canon = crate::ortam::real_path(path).unwrap_or_else(|_| path.to_path_buf());
         let short = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
         let display = path.display().to_string();
@@ -409,7 +434,7 @@ impl Session {
                 let short = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
                 Ok(Resolved {
                     key: canon,
-                    source_name: p.display().to_string(),
+                    source_name: shown_path(&self.shown_root, &rel),
                     text,
                     display,
                     short,
@@ -538,6 +563,7 @@ impl Session {
         }
         let from = self.checker.funcs.len();
         self.checker.trying = self.checker.test_mode && role == Role::Main;
+        self.checker.unit = Some(crate::soru::Unit::new(sid, src.clone()));
         let main = self.checker.check_program(&prog, sid, mid, role == Role::Imported);
         if self.checker.test_mode && role == Role::Main && self.checker.errors.len() == nerr {
             self.checker.add_trials(mid, &src.text);
@@ -659,7 +685,8 @@ impl Session {
         }
         if trace.len() > 1 {
             let _ = writeln!(out, "{bold}çağrı yığını{reset} (en son çağrı en üstte):");
-            for t in trace {
+            // Satırı olmayan, derleyicinin kurduğu ara fonksiyondur (`denetci.rs`, `value_adapter`).
+            for t in trace.iter().filter(|t| t.line != 0) {
                 let file = self.vm.prog.sources.get(t.source as usize).map_or("?", |s| s.name.as_str());
                 let name = if t.func == "<ana>" { "ana program" } else { t.func.as_str() };
                 let _ = writeln!(out, "  {name}  ({file}:{})", t.line);
@@ -800,6 +827,7 @@ pub fn run_tests(path: &Path, color: bool) -> Result<TestReport, String> {
             // Panik `kapanırken` koşmaz (öneri 006): kalan testlere açık dosya bırakılmaz.
             s.vm.files = Default::default();
             s.vm.sockets = Default::default();
+            s.vm.programs = Default::default();
         }
         match r {
             Ok(()) => {
@@ -888,6 +916,7 @@ pub const STANDART: &[(&str, &str)] = &[
     ("istek", include_str!("../standart/istek.ent")),
     ("json", include_str!("../standart/json.ent")),
     ("özet", include_str!("../standart/ozet.ent")),
+    ("program", include_str!("../standart/program.ent")),
     ("sıkıştırma", include_str!("../standart/sikistirma.ent")),
     ("matematik", include_str!("../standart/matematik.ent")),
     ("matris", include_str!("../standart/matris.ent")),
@@ -917,9 +946,20 @@ pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, target: Target,
         eprintln!("hata: {m}");
         1
     };
+    let windows = target == Target::Windows;
+    let exe = |n: &std::ffi::OsStr| {
+        let mut n = n.to_os_string();
+        n.push(".exe");
+        PathBuf::from(n)
+    };
     let out = match out {
+        // Windows yalnız `.exe` ile biten dosyayı program sayar.
+        Some(o) if windows && !o.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) => exe(o.as_os_str()),
         Some(o) => o.to_path_buf(),
-        None if path.extension().is_some_and(|x| x == "ent") => path.file_stem().unwrap().into(),
+        None if path.extension().is_some_and(|x| x == "ent") => {
+            let name = path.file_stem().unwrap();
+            if windows { exe(name) } else { name.into() }
+        }
         None => return fail(format!("'{}' adı '.ent' ile bitmiyor; çıktı adını yazın: -o program", path.display())),
     };
     if let Err(m) = check_output(&out) {
@@ -945,7 +985,8 @@ pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, target: Target,
         }
     };
     if let Err(e) = write_program(&out, &bytes) {
-        return fail(format!("'{}' yazılamadı: {}", out.display(), crate::hata::io_hata(&e)));
+        let open = if cfg!(windows) && out.is_file() { "; program hâlâ açıksa penceresini kapatıp yeniden deneyin" } else { "" };
+        return fail(format!("'{}' yazılamadı: {}{open}", out.display(), crate::hata::io_hata(&e)));
     }
     // Yalın ad kabukta komut olarak aranır; olduğu gibi çalıştırılabilecek yol gösterilir.
     let shown = if out.components().count() == 1 { Path::new(".").join(&out) } else { out };
@@ -955,11 +996,12 @@ pub fn build_file(path: &Path, out: Option<&Path>, kernel: bool, target: Target,
         return 0;
     }
     let (name, here) = match target {
-        Target::X86 => ("x86-64", cfg!(target_arch = "x86_64")),
-        Target::Arm => ("arm64", cfg!(target_arch = "aarch64")),
+        Target::X86 => ("x86-64 Linux", cfg!(target_arch = "x86_64")),
+        Target::Arm => ("arm64 Linux", cfg!(target_arch = "aarch64")),
+        Target::Windows => ("64 bit Windows", true),
     };
-    if !here || !cfg!(target_os = "linux") {
-        eprintln!("not: program {name} Linux içindir, bu bilgisayarda çalışmaz");
+    if !here || cfg!(windows) != windows {
+        eprintln!("not: program {name} içindir, bu bilgisayarda çalışmaz");
     }
     0
 }
@@ -979,7 +1021,7 @@ fn check_output(out: &Path) -> Result<(), String> {
     std::fs::File::open(out)
         .and_then(|f| f.take(4).read_to_end(&mut head))
         .map_err(|e| format!("'{}' okunamadı: {}", out.display(), crate::hata::io_hata(&e)))?;
-    if head.is_empty() || head == *b"\x7fELF" {
+    if head.is_empty() || head == *b"\x7fELF" || head.starts_with(b"MZ") {
         return Ok(());
     }
     Err(format!("'{}' var ve bir program değil; üzerine yazılmadı. Çıktı için başka bir ad yazın: -o program", out.display()))
@@ -1000,11 +1042,33 @@ fn write_program(out: &Path, bytes: &[u8]) -> std::io::Result<()> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o755);
     let mut f = o.open(&tmp)?;
-    let r = f.write_all(bytes).and_then(|_| std::fs::rename(&tmp, out));
+    let r = f.write_all(bytes);
+    // Windows açık dosyanın adını değiştirmez.
+    drop(f);
+    let r = r.and_then(|_| replace(&tmp, out));
     if r.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
     r
+}
+
+#[cfg(not(windows))]
+fn replace(tmp: &Path, out: &Path) -> std::io::Result<()> {
+    std::fs::rename(tmp, out)
+}
+
+/// Virüs denetimi yeni yazılan programı kısa süre açık tutabilir; o sırada ad değiştirmek "erişim engellendi" (5) ya da
+/// "kullanımda" (32) verir.
+#[cfg(windows)]
+fn replace(tmp: &Path, out: &Path) -> std::io::Result<()> {
+    let mut left = 10;
+    loop {
+        match std::fs::rename(tmp, out) {
+            Err(e) if left > 0 && matches!(e.raw_os_error(), Some(5 | 32)) => left -= 1,
+            r => return r,
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
 }
 
 /// Bir dosyayı derleyip çalıştırır; çıkış kodunu döndürür.

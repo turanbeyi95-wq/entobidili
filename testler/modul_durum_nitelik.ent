@@ -1,4 +1,29 @@
-// Öneri 002: başka modülün durumu ifadede modül adıyla yazılır
+// Öneri 046: başka modülün durumu, tip belliyken yalın yazılır; uzun yazım da geçerlidir
 kullan "moduller/m_a"
+fonksiyon adı(r: m_a.Renk) -> metin
+    eşle r
+        Kırmızı => döndür "kırmızı"
+        m_a.Renk.Mavi(t) => döndür "mavi {t}"
+    son
+son
+fonksiyon varsayılan(r: m_a.Renk? = Mavi(1)) -> m_a.Renk
+    döndür r ?? Kırmızı
+son
+// Bu dosyanın aynı adlı durumu: konduğu yerin tipi seçer.
+çeşit Kalem
+    Kırmızı
+    Yeşil
+son
 değişken r: m_a.Renk = Kırmızı
-//! hata: m_a.Renk.Kırmızı
+değişken k = Kırmızı
+yaz(adı(Mavi(7)), adı(r), varsayılan(), varsayılan(yok), r == Kırmızı, r == Mavi(7))
+eşle k
+    Kırmızı => yaz("kalem")
+    Yeşil => yaz("?")
+son
+değişken d: dizi<m_a.Renk> = [Mavi(2), m_a.Renk.Kırmızı]
+d.ekle(Mavi(3))
+yaz(d)
+//> mavi 7 kırmızı Mavi(1) Kırmızı doğru yanlış
+//> kalem
+//> [Mavi(2), Kırmızı, Mavi(3)]

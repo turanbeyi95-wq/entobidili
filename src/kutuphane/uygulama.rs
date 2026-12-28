@@ -50,7 +50,7 @@ pub fn atomic_write(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> 
         if let Ok(m) = std::fs::metadata(path) {
             std::fs::set_permissions(&tmp, m.permissions())?;
         }
-        std::fs::rename(&tmp, path)?;
+        super::klasor::rename(&tmp, path, true)?;
         // Yeniden adlandırmanın kendisi de kalıcı olsun (klasör girdisi).
         if let Ok(d) = std::fs::File::open(dir) {
             let _ = d.sync_all();
@@ -112,9 +112,14 @@ fn bytes_of(vm: &Vm, a: Val) -> Vec<u8> {
     vm.heap.array(a).iter().map(|&x| v2i(x) as u8).collect()
 }
 
+/// Dosya bekleyen işin hatası: yolda klasör varsa öyle söylenir.
 fn file_error(vm: &mut Vm, path: &str, e: &std::io::Error) -> Result<Val, Fault> {
     #[cfg(windows)]
-    let e = &crate::windows::clearer(path, e);
+    let e = &crate::windows::clearer(std::path::Path::new(path), e);
+    path_error(vm, path, e)
+}
+
+fn path_error(vm: &mut Vm, path: &str, e: &std::io::Error) -> Result<Val, Fault> {
     let y = vm.new_str(path.to_string());
     match e.kind() {
         std::io::ErrorKind::NotFound => fail(vm, "DosyaHatası", "Bulunamadı", vec![y]),
@@ -372,6 +377,7 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             }
             0
         }
+        WindowsYolu => cfg!(windows) as Val,
         DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi => {
             use super::klasor::*;
             let text = vm.heap.str(arg(vm, 0)).to_string();
@@ -383,7 +389,7 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
                 KlasorOku => list(p).map(|b| Some(b.into_iter().map(i64::from).collect())),
                 KlasorAc => done(std::fs::create_dir(p)),
                 YolSil if flag(vm, 1) => done(std::fs::remove_dir(p)),
-                YolSil => done(std::fs::remove_file(p)),
+                YolSil => done(remove_file(p)),
                 AgacSil => {
                     let [dir, name] = [1, 2].map(|i| vm.heap.str(arg(vm, i)).to_string());
                     done(remove_tree(&dir, &name))
@@ -396,7 +402,8 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             match r {
                 Ok(None) => 0,
                 Ok(Some(v)) => vm.heap.alloc(Obj::Array(v.into_iter().map(i2v).collect())),
-                Err(e) => return file_error(vm, &text, &e),
+                Err(e) if n == YolSil && !flag(vm, 1) => return file_error(vm, &text, &e),
+                Err(e) => return path_error(vm, &text, &e),
             }
         }
         DosyaAc => {
@@ -464,10 +471,39 @@ fn call_inner(vm: &mut Vm, n: Native, base: usize, ty: TyId) -> Result<Val, Faul
             let [no, what, x] = [0, 1, 2].map(|i| v2i(arg(vm, i)));
             i2v(vm.sockets.act(no, what, x))
         }
+        UcOrtam => {
+            let b = super::program::environment(v2i(arg(vm, 0)));
+            vm.heap.alloc(Obj::Array(b.into_iter().map(|x| i2v(x as i64)).collect()))
+        }
+        UcProgramAc => {
+            vm.flush();
+            let (packet, input) = (bytes_of(vm, arg(vm, 0)), bytes_of(vm, arg(vm, 5)));
+            let [paths, args, env, mode] = [1, 2, 3, 4].map(|i| v2i(arg(vm, i)));
+            i2v(vm.programs.open(&packet, [paths as usize, args as usize, env as usize], mode, &input))
+        }
+        // Argümanlar: dizi, no, süre, dilimin başı ve boyu.
+        UcProgramOku => {
+            let [no, ms, start, len] = [1, 2, 3, 4].map(|i| v2i(arg(vm, i)));
+            let mut b = vec![0; len as usize];
+            let k = vm.programs.read(no, ms, &mut b);
+            let n = if k < 0 { 0 } else { k as u32 as usize };
+            let to = &mut vm.heap.array_mut(arg(vm, 0))[start as usize..(start + len) as usize];
+            to.iter_mut().zip(&b[..n]).for_each(|(x, y)| *x = i2v(*y as i64));
+            i2v(k)
+        }
+        UcProgramIsi => {
+            let [no, what] = [0, 1].map(|i| v2i(arg(vm, i)));
+            i2v(vm.programs.act(no, what))
+        }
         UcKokIste => {
             vm.flush();
             let chain: Vec<u8> = vm.heap.array(arg(vm, 0)).iter().map(|x| v2i(*x) as u8).collect();
-            i2v(crate::ortam::ask_root(&chain, v2i(arg(vm, 1))) as i64)
+            let s = crate::ortam::ask_root(&chain, v2i(arg(vm, 1)));
+            vm.new_str(s)
+        }
+        UcSistem => {
+            let s = crate::ortam::network(v2i(arg(vm, 0)));
+            vm.new_str(s)
         }
         Tasi => unreachable!("sahiplik işareti koda ulaşmaz"),
         DosyaKapat => {

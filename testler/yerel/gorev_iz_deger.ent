@@ -1,0 +1,19 @@
+// Hata veren fonksiyon değer olarak verilince derleyici araya bir uyarlayıcı koyar: çağrı yığınında görünmez.
+fonksiyon çalış(f: fonksiyon(tam) -> tam fırlatır Hata) -> tam fırlatır Hata
+    döndür (dene f(3)) + 1
+son
+
+fonksiyon karşıla(i: tam) -> tam fırlatır Hata
+    eğer i == 3 ise
+        panik("bilinçli")
+    son
+    döndür i
+son
+
+fonksiyon işin(k: tam) -> tam
+    döndür çalış(karşıla) yakala _ => k
+son
+
+değişken g = başlat işin(4)
+yaz(g.sonuç())
+//! hata: panik: görev 'işin': bilinçli (karşıla, satır 8 ← çalış, satır 3 ← işin, satır 14)

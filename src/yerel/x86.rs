@@ -3,8 +3,7 @@
 use crate::tip::Num;
 
 use super::ara::Bit;
-use super::elf::CODE_OFF;
-use super::kod::{Code, Label, has_code};
+use super::kod::{Code, Label, To, has_code};
 use super::yazmac::Reg;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -160,12 +159,25 @@ impl Alu {
     }
 }
 
+/// Programın durumunun (sıfır dolu veri) başı.
+#[derive(Clone, Copy, PartialEq, Default)]
+pub enum Base {
+    /// Komuta göre uzaklık.
+    #[default]
+    Fixed,
+    /// `fs` tabanı durumun başıdır; değer, onu tutan sözcüğün uzaklığı.
+    Fs(u32),
+    /// r14. Windows `fs` tabanını saklamaz; r14'ü işletim sisteminin işlevleri korur.
+    R14,
+}
+
 #[derive(Default)]
 pub struct Asm {
     pub code: Code,
-    fixups: Vec<(usize, Label)>,
-    /// Görevli program: durum `fs` tabanına görelidir; değer, tabanı tutan sözcüğün uzaklığı (`gorev.rs`).
-    pub tls: Option<u32>,
+    /// Uzaklığın yeri, gösterdiği, ardından gelen bayt sayısı.
+    fixups: Vec<(usize, To, u8)>,
+    /// Görevli program: durumun yeri iş parçacığına bağlıdır (`gorev.rs`).
+    pub base: Base,
     /// Mutlak adres (32 bit) isteyen yerler.
     abs: Vec<(usize, Label)>,
 }
@@ -174,12 +186,12 @@ has_code!(Asm);
 
 impl Asm {
     pub fn finish(&mut self) {
-        for (at, l) in std::mem::take(&mut self.fixups) {
-            let rel = i32::try_from(self.addr(l) as i64 - (at as i64 + 4)).expect("iç hata: 2 GB'den uzak atlama");
+        for (at, to, tail) in std::mem::take(&mut self.fixups) {
+            let rel = i32::try_from(self.place(to) - (at as i64 + 4 + tail as i64)).expect("iç hata: 2 GB'den uzak atlama");
             self.buf[at..at + 4].copy_from_slice(&rel.to_le_bytes());
         }
         for (at, l) in std::mem::take(&mut self.abs) {
-            let to = (self.at.base + CODE_OFF) as u32 + self.addr(l) as u32;
+            let to = self.at.code as u32 + self.addr(l) as u32;
             self.buf[at..at + 4].copy_from_slice(&to.to_le_bytes());
         }
     }
@@ -195,7 +207,11 @@ impl Asm {
     }
 
     fn rel(&mut self, l: Label) {
-        self.fixups.push((self.buf.len(), l));
+        self.rel_to(To::Label(l), 0);
+    }
+
+    fn rel_to(&mut self, to: To, tail: u8) {
+        self.fixups.push((self.buf.len(), to, tail));
         self.i32(0);
     }
 
@@ -448,6 +464,12 @@ impl Asm {
         self.rel(l);
     }
 
+    /// `call [işlevin adresinin durduğu sözcük]` (Windows)
+    pub fn call_import(&mut self, slot: u32) {
+        self.b(&[0xff, 0x15]);
+        self.rel_to(To::Iat(slot), 0);
+    }
+
     pub fn call(&mut self, l: Label) {
         self.b(&[0xe8]);
         self.rel(l);
@@ -464,58 +486,56 @@ impl Asm {
         self.rel(l);
     }
 
-    /// Sabit adresli veri (`BSS + off`) için RIP'e göreli ModRM; `tail`: komutta ardından gelen bayt sayısı.
-    fn bss(&mut self, reg: u8, off: u32, tail: usize) {
-        if self.tls.is_some() {
-            self.b(&[0x04 | (reg & 7) << 3, 0x25]);
-            return self.i32((self.at.bss + off as u64) as i32);
+    /// Durumdaki sözcüğün komutu: 64 bit işlem kodu ve ModRM (yer: `off`); `tail`: ardından gelen bayt sayısı.
+    fn bss(&mut self, op: u8, reg: u8, off: u32, tail: u8) {
+        assert!(reg < 8, "iç hata: sabit adresli veri yalnız ilk sekiz yazmaçla");
+        match self.base {
+            Base::Fixed => {
+                self.b(&[0x48, op, 0x05 | reg << 3]);
+                self.rel_to(To::Bss(off), tail);
+            }
+            // `fs` ön eki REX'ten önce.
+            Base::Fs(_) => {
+                self.b(&[0x64, 0x48, op, 0x04 | reg << 3, 0x25]);
+                self.i32(off as i32);
+            }
+            Base::R14 => {
+                self.b(&[0x49, op, 0x86 | reg << 3]);
+                self.i32(off as i32);
+            }
         }
-        self.b(&[0x05 | reg << 3]);
-        let next = self.at.base + CODE_OFF + (self.buf.len() + 4 + tail) as u64;
-        // Çekirdeğin yalnız boy ölçülen ilk geçişinde veri koddan önce kalabilir: fark işaretlidir.
-        self.i32((self.at.bss + off as u64).wrapping_sub(next) as i32);
     }
 
-    /// Görevli programda `fs` ön eki (REX'ten önce).
-    fn seg(&mut self) {
-        if self.tls.is_some() {
-            self.b(&[0x64]);
-        }
+    /// `lea r, [rip+uzaklık]`: ana akışın verisi, hangi görev sorarsa sorsun.
+    pub fn lea_main(&mut self, r: R, off: u32) {
+        self.b(&[0x48 | (r as u8 >> 3) << 2, 0x8d, 0x05 | (r as u8 & 7) << 3]);
+        self.rel_to(To::Bss(off), 0);
     }
 
     pub fn lea_bss(&mut self, r: R, off: u32) {
-        if let Some(base) = self.tls {
+        if let Base::Fs(base) = self.base {
             self.load_bss(r, base);
-            return self.lea_m(r, r, (self.at.bss + off as u64) as i32);
+            return self.lea_m(r, r, off as i32);
         }
-        self.b(&[0x48, 0x8d]);
-        self.bss(r as u8, off, 0);
+        self.bss(0x8d, r as u8, off, 0);
     }
 
     pub fn load_bss(&mut self, r: R, off: u32) {
-        self.seg();
-        self.b(&[0x48, 0x8b]);
-        self.bss(r as u8, off, 0);
+        self.bss(0x8b, r as u8, off, 0);
     }
 
     pub fn store_bss(&mut self, off: u32, r: R) {
-        self.seg();
-        self.b(&[0x48, 0x89]);
-        self.bss(r as u8, off, 0);
+        self.bss(0x89, r as u8, off, 0);
     }
 
     pub fn store_bss_i(&mut self, off: u32, v: i32) {
-        self.seg();
-        self.b(&[0x48, 0xc7]);
-        self.bss(0, off, 4);
+        self.bss(0xc7, 0, off, 4);
         self.i32(v);
     }
 
     /// `cmp qword [BSS+off], 0`
     pub fn cmp_bss_0(&mut self, off: u32) {
-        self.seg();
-        self.b(&[0x48, 0x83]);
-        self.bss(7, off, 1);
+        self.bss(0x83, 7, off, 1);
         self.b(&[0]);
     }
 

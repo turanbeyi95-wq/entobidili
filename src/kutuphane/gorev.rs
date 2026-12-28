@@ -35,9 +35,9 @@ impl Moved {
         let r = self.0.call_value(f, &[]);
         let r = r.map_err(|e| match e {
             Fault::Panic(h) | Fault::Fail(h) | Fault::Unhandled(h) => {
-                // Görevin kendi çağrı yığını (en son çağrı önce); üretilen sarmalayıcı gösterilmez.
-                let own = self.0.last_trace.iter().filter(|t| t.func != "<görev>");
-                let at: Vec<String> = own.take(8).map(|t| format!("{}, satır {}", t.func, t.line)).collect();
+                // Görevin kendi çağrı yığını (en son çağrı önce); üretilen sarmalayıcılar gösterilmez.
+                let own = self.0.last_trace.iter().take(8).filter(|t| t.func != "<görev>" && t.line != 0);
+                let at: Vec<String> = own.map(|t| format!("{}, satır {}", t.func, t.line)).collect();
                 format!("{} ({})", self.0.error_message(h), at.join(" ← "))
             }
             Fault::Exit(_) => "görev içinde 'çık' kullanılamaz".into(),

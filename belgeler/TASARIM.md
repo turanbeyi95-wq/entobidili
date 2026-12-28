@@ -506,6 +506,9 @@ fib 2,6 kat, döngü 2,8 kat, sıralama 1,5 kat, mandelbrot 1,0 kat, 5 cisim 3,0
   QEMU'da otomatik test edilen küçük çekirdek. Dilin ölçütü budur.
   İlk adım (26.12.2026): açılır, ekrana Türkçe yazar (`standart/ekran.ent`), panikte ve işlemci hatasında iletiyle durur; örnek `ornekler/cekirdek/merhaba.ent`. Kalan: kesmeler, klavye, sayfa tablosu.
 - **E. Kendi kendini derleme**: Entobi derleyicisinin Entobi ile yazılması (olgunluk kanıtı).
+  İlk adım (28.12.2026): sözcükleyici, `ornekler/derleyici/sozcuk.ent`. Çıktısı Rust'takiyle bayt bayt aynı (`sinav/deney/sozcuk_bulanik.py`). Taşıma ölçütü: derlenmiş hâli Rust'tan
+  en çok 5 kat yavaş; aşarsa taşıma durur, önce dilin eksiği giderilir. İlk ölçüm 6,7 kattı, gösterdiği üç israf (`eşle`nin sırayla denenen kolları, alansız duruma yapılan bırakma çağrısı,
+  kolların ayrı ayrı geçici yeri) giderilince 3,2.
 
 Gerçekçi ölçek: A haftalar–aylar, tamamı aylar–yıllar (Rust 1.0 ~9, Zig ~10 yıl sürdü; burada hedef "küçük ama
 gerçek çekirdek"). Dil çekirdek yazmayı **mümkün** kılar; sürücüleri, dosya sistemi ve ağıyla kullanılır bir

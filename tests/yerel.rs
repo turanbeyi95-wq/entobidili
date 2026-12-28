@@ -46,6 +46,69 @@ fn yerel_ile_makine_ayni() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Programın adresini işletim sistemi seçer (ASLR): üç dosya biçiminde de sabit adres yoktur. Üretilen kodda mutlak adres kalsaydı öteki
+/// sınamalar çökerdi; burada yalnız dosyanın söylediği denetlenir.
+#[test]
+fn adres_her_aciliste_baska() {
+    let dir = std::env::temp_dir().join(format!("entobi-adres-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("a.ent");
+    std::fs::write(&src, "değişken m = dosyaOku(\"/proc/self/maps\") yakala _ => \"\"\nyaz(m.böl(\"-\")[0])\n").unwrap();
+    let u16_at = |b: &[u8], i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
+    for target in ["x86-64", "arm64", "windows"] {
+        let out = dir.join(if target == "windows" { "w.exe" } else { target });
+        let r = Command::new(ENTOBI).args(["derle", "--hedef", target]).arg(&src).arg("-o").arg(&out).output().unwrap();
+        assert!(r.status.success(), "{target}: {}", String::from_utf8_lossy(&r.stderr));
+        let b = std::fs::read(&out).unwrap();
+        if target == "windows" {
+            let pe = u16_at(&b, 60) as usize;
+            // RELOCS_STRIPPED yok; HIGH_ENTROPY_VA, DYNAMIC_BASE, NX_COMPAT var; yer düzeltme bölümü boş değil.
+            assert_eq!(u16_at(&b, pe + 22) & 1, 0);
+            assert_eq!(u16_at(&b, pe + 24 + 70) & 0x160, 0x160);
+            assert_eq!(u16_at(&b, pe + 24 + 112 + 5 * 8 + 4), 12);
+        } else {
+            assert_eq!((u16_at(&b, 16), &b[64 + 16..64 + 24]), (3, &[0; 8][..]), "{target}: ET_DYN, adresi 0");
+        }
+    }
+    if std::fs::read_to_string("/proc/sys/kernel/randomize_va_space").is_ok_and(|v| v.trim() == "2") {
+        let run = || Command::new(dir.join("x86-64")).output().unwrap().stdout;
+        let seen: std::collections::HashSet<_> = (0..8).map(|_| run()).collect();
+        assert_eq!(seen.len(), 8);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Windows programı (öneri 045): dosyanın biçimi, aynı kaynağa aynı baytlar. Gerçek Windows'ta koşusu
+/// `sinav/deney/windows_sina.py --derle`dedir.
+#[test]
+fn windows_programi() {
+    let dir = std::env::temp_dir().join(format!("entobi-pe-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let compile = |name: &str, code: &str| {
+        let (src, out) = (dir.join(format!("{name}.ent")), dir.join(name));
+        std::fs::write(&src, code).unwrap();
+        let r = Command::new(env!("CARGO_BIN_EXE_entobi"))
+            .args(["derle", "--hedef", "windows"])
+            .arg(&src)
+            .arg("-o")
+            .arg(&out)
+            .output()
+            .unwrap();
+        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+        std::fs::read(out.with_extension("exe")).unwrap()
+    };
+    let code = "yaz(\"selam\", argümanlar())\nyaz(oku() ?? \"\", geçenSüre() < 1.0)\n";
+    let (a, b) = (compile("bir", code), compile("iki", code));
+    assert_eq!(a.len(), b.len());
+    assert!(a.starts_with(b"MZ"));
+    let pe = u32::from_le_bytes(a[60..64].try_into().unwrap()) as usize;
+    assert_eq!(&a[pe..pe + 6], b"PE\0\0\x64\x86");
+    for name in ["WriteConsoleW", "ReadConsoleW", "GetCommandLineW", "ExitProcess", "kernel32.dll"] {
+        assert!(a.windows(name.len()).any(|w| w == name.as_bytes()), "{name} içe aktarılmamış");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Hata iletisi, ondan önce yazılan çıktının ardından görünür; aynı kaynak her derlemede aynı dosyayı verir.
 #[test]
 fn hata_ciktidan_sonra_ve_derleme_tekrarlanir() {

@@ -8,11 +8,13 @@ use super::arm_uret;
 use super::cekirdek;
 use super::deger::{ARGS, FIX, HEAP_WORDS, IN_TASK, LIVE, SEED, SELF, START, TEXT, TID};
 use super::dongu;
-use super::elf::{self, CODE_OFF, Layout, Sym};
+use super::elf::{self, Layout, Sym};
 use super::kod::{Code, Label};
 use super::ondalik;
+use super::pe::{self, Imports};
 use super::sistem::Target;
-use super::x86::{Alu, Asm, Cc, O, R, Sse};
+use super::windows::{self, Win};
+use super::x86::{Alu, Asm, Base, Cc, O, R, Sse};
 use super::yazmac::{self, Alloc};
 use super::yerine::{self, SITE};
 use super::yontem;
@@ -23,6 +25,8 @@ use std::ops::DerefMut;
 pub const MAX_FRAMES: i32 = 200_000;
 /// Yardımcıların ek payı: sınırda çağrılan yardımcı (yer ayırma gibi) kendi iletisini vermesin, bir sonraki çağrı versin.
 const HELPER_FRAMES: i32 = 1000;
+/// Sabit fonksiyon bloğunun boyu (`Gen::build_descs`).
+pub const DESC: u32 = 40;
 pub const TOO_DEEP: &str = "yığın taşması: çok derin özyineleme (sonlanmayan bir özyineleme olabilir)";
 pub const BUF_SIZE: i32 = 1 << 16;
 // Sıfır dolu verinin düzeni.
@@ -41,6 +45,8 @@ pub const MAP: u32 = 0x4022;
 pub const MAP_STACK: u32 = 0x2_0000;
 /// clone: VM | FS | FILES | SIGHAND | THREAD | SYSVSEM | SETTLS | PARENT_SETTID | CHILD_CLEARTID.
 pub const THREAD: i64 = 0x3d_0f00;
+/// clone: VM | VFORK | PIDFD, bitince SIGCHLD.
+pub const CHILD_PROCESS: i64 = 0x5100 | 17;
 
 pub struct Rt {
     pub write: Label,
@@ -62,7 +68,13 @@ pub struct Rt {
     pub chars: Label,
     /// Görevde panik sonu ve kısa yığın satırları (`table` ile aynı sırada).
     pub trace_task: Label,
+    /// Windows'ta yeni iş parçacığının başladığı yer.
+    pub thread: Label,
     pub short: Label,
+    /// Kodun başı: çizelgelerdeki yerler ona göredir, program her açılışta başka adrese yüklenir.
+    pub base: Label,
+    /// Sabit fonksiyon bloklarının kurulacağı çizelge.
+    pub descs: Label,
 }
 
 /// Fonksiyon sonuna konan soğuk panik kodu.
@@ -81,8 +93,8 @@ pub struct Gen<'a, A = Asm> {
     pub funcs: Vec<Label>,
     pub strs: Vec<Label>,
     pub tables: Vec<Label>,
-    /// Sabit fonksiyon blokları.
-    pub descs: Vec<Label>,
+    /// Sabit fonksiyon bloklarının sıfır dolu verideki başı; içlerindeki adresler başlangıçta yazılır, görevlerin hepsi aynı blokları görür.
+    pub descs: u32,
     /// Sabit metinler: program + üretilen iletiler.
     pub texts: Vec<String>,
     /// (dönüş adresi etiketi, yığın satırı metni, görevdeki kısa satır).
@@ -102,6 +114,8 @@ pub struct Gen<'a, A = Asm> {
     /// Çağrı derinliği sınırı ve yardımcıların ek payı.
     pub max_frames: i32,
     pub helper_frames: i32,
+    /// Windows programının içe aktardıkları.
+    pub imports: Option<Imports>,
 }
 
 pub fn emit(p: &mut Prog, target: Target) -> Vec<u8> {
@@ -119,7 +133,8 @@ pub fn emit(p: &mut Prog, target: Target) -> Vec<u8> {
         eprintln!("hızlı döngü: {} (kalan {})", fast[0], fast[1]);
         eprintln!("silinen yineleme: {}", fast[2]);
     }
-    let allocs: Vec<Alloc> = p.funcs.iter_mut().map(|f| yazmac::alloc(f, target.regs())).collect();
+    let regs = if p.win.is_some() && p.tasks.is_some() { &yazmac::X86_BASE } else { target.regs() };
+    let allocs: Vec<Alloc> = p.funcs.iter_mut().map(|f| yazmac::alloc(f, regs)).collect();
     let p = &*p;
     if target == Target::Arm {
         return arm_uret::emit(p, &allocs);
@@ -128,14 +143,14 @@ pub fn emit(p: &mut Prog, target: Target) -> Vec<u8> {
     if p.console.is_none() {
         return at(Layout::default(), 0).0;
     }
-    // Çekirdekte veri kodun ardındadır: kodun boyu ilk geçişte öğrenilir (adresler boyu değiştirmez).
+    // Çekirdeğin başlığında ve 32 bitlik girişinde adresler durur: kodun boyu ilk geçişte öğrenilir (adresler boyu değiştirmez).
     let (_, code) = at(cekirdek::layout(0), 0);
     let (out, again) = at(cekirdek::layout(code), code);
     assert_eq!(code, again, "iç hata: çekirdeğin kod boyu değişti");
     out
 }
 
-/// Dosyanın baytları ve kodun boyu.
+/// Dosyanın baytları ve kodun boyu; `code`: çekirdeğin önceki geçişte ölçülen boyu.
 pub fn emit_at<'a, A: DerefMut<Target = Code> + Default>(p: &'a Prog, allocs: &[Alloc], at: Layout, code: usize) -> Option<(Vec<u8>, usize)>
 where
     Gen<'a, A>: Machine,
@@ -157,10 +172,12 @@ where
         tables: Table::ALL.iter().map(|_| a.label()).collect(),
         chars: a.label(),
         trace_task: a.label(),
+        thread: a.label(),
         short: a.label(),
+        base: a.here(),
+        descs: a.label(),
     };
     let funcs = p.funcs.iter().map(|_| a.label()).collect();
-    let descs = p.descs.iter().map(|_| a.label()).collect();
     let tables = p.tables.iter().map(|_| a.label()).collect();
     let mut g = Gen {
         p,
@@ -169,7 +186,7 @@ where
         funcs,
         strs: vec![],
         tables,
-        descs,
+        descs: 0,
         texts: vec![],
         calls: vec![],
         cold: vec![],
@@ -183,20 +200,28 @@ where
         bss: 0,
         max_frames: MAX_FRAMES,
         helper_frames: HELPER_FRAMES,
+        imports: p.win.map(|_| windows::imports(p)),
     };
     let mut bss = GLOBALS;
     for (_, words) in &p.globals {
         g.globals.push(bss);
         bss += 8 + 8 * words;
     }
+    g.bss = (bss as i64 + 4095) & !4095;
+    g.descs = bss;
+    bss += DESC * p.descs.len() as u32;
     for s in &p.strs {
         g.text(s.clone());
     }
     let mut syms = Vec::new();
     // Yığın: en büyük çerçeve × derinlik sınırı kadar adres ayrılır; yalnız dokunulan sayfa bellek harcar.
-    let biggest = p.funcs.iter().zip(allocs).map(|(f, a)| frame_size(f, a)).max().unwrap_or(0) as i64 + 16;
-    g.stack = (biggest * ((MAX_FRAMES + HELPER_FRAMES) as i64 + 1) + (1 << 16) + 4095) & !4095;
-    g.bss = (bss as i64 + 4095) & !4095;
+    // Windows yordamları özyinelemez, hepsi dipte bir kez yer tutar; ardında sistem kütüphanesinin kendi kodu koşar.
+    let (mut biggest, mut spare) = (0, if p.win.is_some() { 1 << 18 } else { 1 << 16 });
+    for (f, a) in p.funcs.iter().zip(allocs) {
+        let n = frame_size(f, a) as i64 + 16;
+        if windows::is_shim(f) { spare += n } else { biggest = biggest.max(n) }
+    }
+    g.stack = (biggest * ((MAX_FRAMES + HELPER_FRAMES) as i64 + 1) + spare + 4095) & !4095;
     if p.console.is_some() {
         // Yığın gerçek bellektir: derinlik sınırı boyundan çıkar.
         g.stack = cekirdek::STACK.max(biggest * 64 + (2 << 16)) & !4095;
@@ -216,8 +241,18 @@ where
         syms.push(Sym { name, at, size: g.a.buf.len() - at });
     }
     g.data();
+    let size = g.a.buf.len();
+    g.a.at = match &g.imports {
+        Some(im) => pe::layout(size, im),
+        None if p.console.is_some() => at,
+        None => at.sized(size),
+    };
+    let at = g.a.at;
     if !g.finish() {
         return None;
+    }
+    if let Some(im) = &g.imports {
+        return Some((pe::write(&g.a.buf, im, bss as u64, at, g.stack as u64), g.a.buf.len()));
     }
     let size = if p.console.is_some() { cekirdek::data_size(bss, g.stack) } else { bss as u64 };
     Some((elf::write(&g.a.buf, size, &syms, at), g.a.buf.len()))
@@ -238,9 +273,15 @@ impl Machine for Gen<'_> {
     const FILL: u8 = 0xcc;
 
     fn begin(&mut self, bss: u32, code: usize) {
-        self.a.tls = self.p.tasks.map(|_| HEAP + 8 * SELF);
+        self.a.base = match (self.p.tasks, self.p.win) {
+            (None, _) => Base::Fixed,
+            (_, None) => Base::Fs(HEAP + 8 * SELF),
+            _ => Base::R14,
+        };
         if self.p.console.is_some() {
             self.kernel_start(bss, code);
+        } else if let Some(w) = self.p.win {
+            self.win_start(w);
         } else {
             self.start(self.stack);
         }
@@ -303,20 +344,20 @@ impl<A: DerefMut<Target = Code>> Gen<'_, A> {
             self.a.b(t);
         }
         self.a.pad(8, 0);
-        let abs = |a: &Code, l: Label| ((a.at.base + CODE_OFF + a.addr(l) as u64) as u32).to_le_bytes();
-        for (d, l) in self.p.descs.iter().zip(&self.descs) {
-            // Blok `[sayaç 0][kod][tanım]`, hemen ardından tanım `[bırakma yordamı][ad]` (`fonksiyon.rs`).
-            self.a.bind(*l);
-            let at = self.a.at.base + CODE_OFF + self.a.buf.len() as u64;
-            let abs = |l: Label| self.a.at.base + CODE_OFF + self.a.addr(l) as u64;
-            let drop = d.drop.map_or(0, |f| abs(self.funcs[f]));
-            let words = [0, abs(self.funcs[d.func]), at + 24, drop, abs(self.strs[d.name as usize])];
-            words.iter().for_each(|w| self.a.b(&w.to_le_bytes()));
+        // Kodun başına uzaklık (`Rt::base`); 0 "yok" demektir, orada başlangıç kodu durur.
+        let rel = |a: &Code, l: Label| (a.addr(l) as u32).to_le_bytes();
+        self.a.bind(self.rt.descs);
+        for d in &self.p.descs {
+            for w in [Some(self.funcs[d.func]), d.drop.map(|f| self.funcs[f]), Some(self.strs[d.name as usize])] {
+                let w = w.map_or([0; 4], |l| rel(&self.a, l));
+                self.a.b(&w);
+            }
         }
+        self.a.pad(8, 0);
         let calls = std::mem::take(&mut self.calls);
         self.a.bind(self.rt.table);
         for (ret, text, _) in &calls {
-            let (r, t) = (abs(&self.a, *ret), abs(&self.a, self.strs[*text as usize]));
+            let (r, t) = (rel(&self.a, *ret), rel(&self.a, self.strs[*text as usize]));
             self.a.b(&r);
             self.a.b(&t);
         }
@@ -324,7 +365,7 @@ impl<A: DerefMut<Target = Code>> Gen<'_, A> {
         self.a.bind(self.rt.short);
         if self.p.tasks.is_some() {
             for (.., short) in &calls {
-                let t = short.map_or(0, |k| self.a.at.base + CODE_OFF + self.a.addr(self.strs[k as usize]) as u64);
+                let t = short.map_or(0, |k| self.a.addr(self.strs[k as usize]) as u64);
                 self.a.b(&t.to_le_bytes());
             }
         }
@@ -362,7 +403,10 @@ impl<A: DerefMut<Target = Code>> Gen<'_, A> {
 
     /// Çağrı yığınının satırları: yerine açılmışsa önce açılan fonksiyonunki, sonra onu çağıranlarınki.
     pub fn stack_line(&self, f: &Func, line: u32) -> String {
-        let row = |name: &str, source: u32, line: u32| format!("  {name}  ({}:{line})\n", self.p.sources[source as usize].name);
+        let row = |name: &str, source: u32, line: u32| match line {
+            0 => String::new(),
+            _ => format!("  {name}  ({}:{line})\n", self.p.sources[source as usize].name),
+        };
         if line & SITE != 0 {
             let s = &f.sites[(line & !SITE) as usize];
             return row(&s.name, s.source, s.line) + &self.stack_line(f, s.outer);
@@ -372,11 +416,12 @@ impl<A: DerefMut<Target = Code>> Gen<'_, A> {
 
     /// Aynısı, görevin tek satırlık izinde.
     pub fn short_line(&self, f: &Func, line: u32) -> String {
+        let row = |name: &str, line: u32| if line == 0 { String::new() } else { format!(" ← {name}, satır {line}") };
         if line & SITE != 0 {
             let s = &f.sites[(line & !SITE) as usize];
-            return format!(" ← {}, satır {}{}", s.name, s.line, self.short_line(f, s.outer));
+            return row(&s.name, s.line) + &self.short_line(f, s.outer);
         }
-        format!(" ← {}, satır {line}", f.name)
+        row(&f.name, line)
     }
 
     /// Panik iletisinin kaynak satırını ve çağrı yığınının başını gösteren sonu.
@@ -385,7 +430,10 @@ impl<A: DerefMut<Target = Code>> Gen<'_, A> {
         let (source, line) = inner.map_or((f.source, c.line), |s| (s.source, s.line));
         let src = &self.p.sources[source as usize];
         let pad = " ".repeat(line.to_string().len());
-        let mut tail = format!("\n{pad}--> {}:{line}\n{pad} |\n{line} | {}\n{pad} |\n", src.name, src.line_text(line as usize));
+        let mut tail = match line {
+            0 => "\n".to_string(),
+            _ => format!("\n{pad}--> {}:{line}\n{pad} |\n{line} | {}\n{pad} |\n", src.name, src.line_text(line as usize)),
+        };
         if !f.is_main || inner.is_some() {
             tail += "çağrı yığını (en son çağrı en üstte):\n";
             tail += &self.stack_line(f, c.line);
@@ -431,6 +479,13 @@ impl Gen<'_> {
 
     fn start(&mut self, stack: i64) {
         self.a.b(&[0x31, 0xed]); // xor ebp, ebp: rbp zincirinin sonu
+        if let Base::Fs(own) = self.a.base {
+            // arch_prctl(ARCH_SET_FS, durumun başı)
+            self.a.lea_main(R::Si, 0);
+            self.a.imm(R::Di, 0x1002);
+            self.syscall(158);
+            self.a.store_bss(own, R::Si);
+        }
         self.a.store_bss(HEAP + 8 * ARGS, R::Sp);
         // ioctl(1, TCGETS, BUF): başarılıysa çıktı terminal.
         self.a.imm(R::Di, 1);
@@ -469,6 +524,7 @@ impl Gen<'_> {
 
     /// Ana programlar, sonra çıkış.
     pub fn mains(&mut self) {
+        self.build_descs();
         for m in &self.p.mains {
             self.a.b(&[0x41, 0xbf, 1, 0, 0, 0]); // mov r15d, 1
             self.a.call(self.funcs[*m]);
@@ -487,10 +543,47 @@ impl Gen<'_> {
         self.leave();
     }
 
+    /// Sabit fonksiyon blokları: `[sayaç 0][kod][tanım]`, hemen ardından tanım `[bırakma yordamı][ad]` (`fonksiyon.rs`).
+    fn build_descs(&mut self) {
+        if self.p.descs.is_empty() {
+            return;
+        }
+        self.a.lea(R::Si, self.rt.descs);
+        self.a.lea_main(R::Di, self.descs);
+        self.a.lea(R::Dx, self.rt.base);
+        self.a.imm(R::Cx, self.p.descs.len() as i64);
+        let (next, none) = (self.a.here(), self.a.label());
+        self.a.get32(R::Ax, O::M(R::Si, 0));
+        self.a.alu(Alu::Add, R::Ax, O::R(R::Dx));
+        self.a.store(R::Di, 8, R::Ax);
+        self.a.lea_m(R::Ax, R::Di, 24);
+        self.a.store(R::Di, 16, R::Ax);
+        self.a.get32(R::Ax, O::M(R::Si, 4));
+        self.a.test(R::Ax);
+        self.a.jcc(Cc::E, none);
+        self.a.alu(Alu::Add, R::Ax, O::R(R::Dx));
+        self.a.bind(none);
+        self.a.store(R::Di, 24, R::Ax);
+        self.a.get32(R::Ax, O::M(R::Si, 8));
+        self.a.alu(Alu::Add, R::Ax, O::R(R::Dx));
+        self.a.store(R::Di, 32, R::Ax);
+        self.a.alu_i(Alu::Add, O::R(R::Si), 12);
+        self.a.alu_i(Alu::Add, O::R(R::Di), DESC as i32);
+        self.a.alu_i(Alu::Sub, O::R(R::Cx), 1);
+        self.a.jcc(Cc::Ne, next);
+    }
+
     /// Program biter; çıkış kodu rdi.
     fn leave(&mut self) {
         if self.p.console.is_some() {
             return self.kernel_stop();
+        }
+        if let Some(w) = self.p.win {
+            self.a.mov(R::Bx, R::Di);
+            self.a.call(self.funcs[w.pause]);
+            self.a.mov(R::Cx, R::Bx);
+            self.a.b(&[0x48, 0x83, 0xe4, 0xf0, 0x48, 0x83, 0xec, 0x20]); // and rsp, -16 ; sub rsp, 32
+            return self.import(pe::Func::ExitProcess);
         }
         self.syscall(231); // exit_group: süren görevler de biter
     }
@@ -517,6 +610,11 @@ impl Gen<'_> {
         }
         if self.p.console.is_some() {
             self.kernel_flush();
+        } else if let Some(w) = self.p.win {
+            self.win_out(w);
+            if self.p.tasks.is_some() {
+                self.win_thread();
+            }
         } else {
             self.write_out();
         }
@@ -537,6 +635,134 @@ impl Gen<'_> {
         self.a.bind(done);
         self.a.store_bss_i(POS, 0);
         self.a.ret();
+    }
+
+    fn import(&mut self, f: pe::Func) {
+        let slot = self.imports.as_ref().expect("iç hata: Windows programı değil").slot(f);
+        self.a.call_import(slot);
+    }
+
+    /// Yığın Windows'undur, boyu başlıktadır (B39).
+    fn win_start(&mut self, w: Win) {
+        self.a.b(&[0x31, 0xed, 0x48, 0x83, 0xe4, 0xf0, 0x48, 0x83, 0xec, 0x20]); // xor ebp, ebp ; and rsp, -16 ; sub rsp, 32
+        self.a.b(&[0x41, 0xbf, 1, 0, 0, 0]); // mov r15d, 1
+        if self.a.base == Base::R14 {
+            self.a.lea_main(R::R14, 0);
+        }
+        self.a.store_i(R::Sp, 0, 1);
+        self.a.call(self.funcs[w.console]);
+        self.a.store_bss(TTY, R::Ax);
+        if let Some(f) = w.clock {
+            self.a.store_i(R::Sp, 0, 1);
+            self.a.lea_bss(R::Ax, HEAP + 8 * START);
+            self.a.store(R::Sp, 8, R::Ax);
+            self.a.call(self.funcs[f]);
+        }
+        if let Some(f) = w.random {
+            self.a.lea_bss(R::Ax, HEAP + 8 * SEED);
+            self.a.store(R::Sp, 0, R::Ax);
+            self.a.store_i(R::Sp, 8, 24);
+            self.a.call(self.funcs[f]);
+        }
+        self.mains();
+    }
+
+    /// Yeni iş parçacığının ilk komutları: rcx durumunun başıdır, koşacağı yordam `SELF` sözcüğündedir. Yığını Windows ayırır; boyu ana
+    /// akışınkidir (dosyanın başlığından).
+    fn win_thread(&mut self) {
+        self.a.bind(self.rt.thread);
+        self.a.mov(R::R14, R::Cx);
+        self.a.b(&[0x31, 0xed, 0x45, 0x31, 0xff]); // xor ebp, ebp ; xor r15d, r15d
+        self.a.b(&[0x48, 0x83, 0xe4, 0xf0]); // and rsp, -16
+        self.a.load_bss(R::Ax, HEAP + 8 * SELF);
+        self.a.b(&[0xff, 0xd0]); // call rax
+        self.win_thread_end();
+    }
+
+    fn win_thread_end(&mut self) {
+        self.a.b(&[0x48, 0x83, 0xe4, 0xf0, 0x48, 0x83, 0xec, 0x20, 0x31, 0xc9]); // and rsp, -16 ; sub rsp, 32 ; xor ecx, ecx
+        self.import(pe::Func::ExitThread);
+    }
+
+    /// Görevin iş parçacığı: tutamaç ya da eksi hata kodu.
+    fn win_spawn(&mut self, d: u32, to: usize, at: V) {
+        self.get(R::Ax, at);
+        self.a.lea(R::Cx, self.funcs[to]);
+        self.a.store(R::Ax, 8 * SELF as i32, R::Cx);
+        [R::R9, R::R10, R::Bx].into_iter().for_each(|r| self.a.push(r));
+        self.a.mov(R::Bx, R::Sp);
+        self.a.b(&[0x48, 0x83, 0xe4, 0xf0, 0x48, 0x83, 0xec, 0x30]); // and rsp, -16 ; sub rsp, 48
+        self.a.lea_m(R::R9, R::Ax, -(HEAP as i32));
+        self.a.lea(R::R8, self.rt.thread);
+        self.a.imm(R::Cx, 0);
+        self.a.imm(R::Dx, 0);
+        self.a.store_i(R::Sp, 32, 0);
+        self.a.store_i(R::Sp, 40, 0);
+        self.import(pe::Func::CreateThread);
+        let ok = self.a.label();
+        self.a.test(R::Ax);
+        self.a.jcc(Cc::Ne, ok);
+        self.import(pe::Func::GetLastError);
+        self.a.b(&[0x48, 0xf7, 0xd8]); // neg rax
+        self.a.bind(ok);
+        self.a.mov(R::Sp, R::Bx);
+        [R::Bx, R::R10, R::R9].into_iter().for_each(|r| self.a.pop(r));
+        self.set(d, R::Ax);
+    }
+
+    /// `write_out`un Windows'taki karşılığı.
+    fn win_out(&mut self, w: Win) {
+        [R::Bx, R::R12, R::R13].into_iter().for_each(|r| self.a.push(r));
+        self.a.alu_i(Alu::Sub, O::R(R::Sp), 24);
+        self.a.mov(R::R13, R::Di);
+        self.a.lea_bss(R::Bx, BUF);
+        self.a.load_bss(R::Ax, POS);
+        self.a.mov(R::R12, R::Ax);
+        let (again, done) = (self.a.here(), self.a.label());
+        self.a.test(R::R12);
+        self.a.jcc(Cc::Le, done);
+        [R::R13, R::Bx, R::R12].into_iter().enumerate().for_each(|(i, r)| self.a.store(R::Sp, 8 * i as i32, r));
+        self.a.call(self.funcs[w.write]);
+        self.a.test(R::Ax);
+        self.a.jcc(Cc::Le, done);
+        self.a.alu(Alu::Add, R::Bx, O::R(R::Ax));
+        self.a.alu(Alu::Sub, R::R12, O::R(R::Ax));
+        self.a.jmp(again);
+        self.a.bind(done);
+        self.a.alu_i(Alu::Add, O::R(R::Sp), 24);
+        [R::R13, R::R12, R::Bx].into_iter().for_each(|r| self.a.pop(r));
+        self.a.store_bss_i(POS, 0);
+        self.a.ret();
+    }
+
+    /// Windows işlevi. r9 ve r10 orada bozulur, bizde korunur; yığın 16'ya hizalanır, çağrılana 32 bayt bırakılır.
+    fn win_call(&mut self, d: u32, f: pe::Func, args: &[V]) {
+        [R::R9, R::R10].into_iter().for_each(|r| self.a.push(r));
+        for v in args {
+            let r = self.reg(R::Ax, *v);
+            self.a.push(r);
+        }
+        let n = args.len();
+        self.a.push(R::Bx);
+        self.a.mov(R::Bx, R::Sp);
+        self.a.alu_i(Alu::And, O::R(R::Sp), -16);
+        self.a.alu_i(Alu::Sub, O::R(R::Sp), 32 + 8 * n.saturating_sub(4).next_multiple_of(2) as i32);
+        for i in 0..n {
+            let from = 8 * (n - i) as i32;
+            match [R::Cx, R::Dx, R::R8, R::R9].get(i) {
+                Some(r) => self.a.load(*r, R::Bx, from),
+                None => {
+                    self.a.load(R::Ax, R::Bx, from);
+                    self.a.store(R::Sp, 8 * i as i32, R::Ax);
+                }
+            }
+        }
+        self.import(f);
+        self.a.mov(R::Sp, R::Bx);
+        self.a.pop(R::Bx);
+        self.a.alu_i(Alu::Add, O::R(R::Sp), 8 * n as i32);
+        [R::R10, R::R9].into_iter().for_each(|r| self.a.pop(r));
+        self.set(d, R::Ax);
     }
 
     fn numbers(&mut self) {
@@ -630,6 +856,8 @@ impl Gen<'_> {
         self.a.imm(R::Bx, 50);
         let (frame, find, hit) = (self.a.here(), self.a.label(), self.a.label());
         self.a.load(R::Ax, R::Bp, 8);
+        self.a.lea(R::Cx, self.rt.base);
+        self.a.alu(Alu::Sub, R::Ax, O::R(R::Cx));
         self.a.lea(R::Di, self.rt.table);
         self.a.bind(find);
         self.a.b(&[0x8b, 0x77, 0x04, 0x48, 0x85, 0xf6]); // mov esi, [rdi+4] ; test rsi, rsi
@@ -639,6 +867,7 @@ impl Gen<'_> {
         self.a.alu_i(Alu::Add, O::R(R::Di), 8);
         self.a.jmp(find);
         self.a.bind(hit);
+        self.a.alu(Alu::Add, R::Si, O::R(R::Cx));
         self.a.b(&[0x48, 0x8b, 0x16, 0x48, 0x83, 0xc6, 0x08]); // mov rdx, [rsi] ; add rsi, 8
         self.a.call(self.rt.write);
         self.a.load(R::Bp, R::Bp, 0);
@@ -683,6 +912,8 @@ impl Gen<'_> {
         self.a.imm(R::Bx, 7);
         let (frame, find, hit, end) = (self.a.here(), self.a.label(), self.a.label(), self.a.label());
         self.a.load(R::Ax, R::Bp, 8);
+        self.a.lea(R::Cx, self.rt.base);
+        self.a.alu(Alu::Sub, R::Ax, O::R(R::Cx));
         self.a.lea(R::Di, self.rt.table);
         self.a.bind(find);
         self.a.b(&[0x8b, 0x77, 0x04, 0x48, 0x85, 0xf6]); // mov esi, [rdi+4] ; test rsi, rsi
@@ -700,6 +931,8 @@ impl Gen<'_> {
         // Sarmalayıcının satırı yoktur: yığının sonu.
         self.a.test(R::Si);
         self.a.jcc(Cc::E, end);
+        self.a.lea(R::Cx, self.rt.base);
+        self.a.alu(Alu::Add, R::Si, O::R(R::Cx));
         self.a.b(&[0x48, 0x8b, 0x16, 0x48, 0x83, 0xc6, 0x08]); // mov rdx, [rsi] ; add rsi, 8
         self.a.call(self.rt.write);
         self.a.load(R::Bp, R::Bp, 0);
@@ -713,6 +946,9 @@ impl Gen<'_> {
             self.a.call(self.funcs[net]);
         }
         self.a.call(self.funcs[die]);
+        if self.p.win.is_some() {
+            return self.win_thread_end();
+        }
         self.a.imm(R::Di, 0);
         self.syscall(60);
     }
@@ -950,6 +1186,13 @@ impl Gen<'_> {
         self.a.bind(entry);
         self.a.push(R::Bp);
         self.a.mov(R::Bp, R::Sp);
+        if self.p.win.is_some() {
+            // Yığını koruma sayfası büyütür: bir sayfa ya da daha büyük çerçevede sayfalara sırayla dokunulur (B39).
+            for k in 1..=self.frame / 4096 {
+                self.a.b(&[0x85, 0x84, 0x24]); // test [rsp - 4096k], eax
+                self.a.b(&(-4096 * k).to_le_bytes());
+            }
+        }
         if self.frame > 0 {
             self.a.alu_i(Alu::Sub, O::R(R::Sp), self.frame);
         }
@@ -1058,7 +1301,7 @@ impl Gen<'_> {
             }
             Op::Desc(d, k) => {
                 let r = self.dst(*d, R::Ax);
-                self.a.lea(r, self.descs[*k as usize]);
+                self.a.lea_main(r, self.descs + DESC * k);
                 self.set(*d, r);
             }
             // `i += 1`: yerinde; taşarsa soğuk yol önce geri alır.
@@ -1343,6 +1586,7 @@ impl Gen<'_> {
                 self.syscall(11);
             }
             Op::Syscall(d, n, args) => {
+                assert!(self.p.win.is_none(), "iç hata: Windows karşılığı olmayan çağrı: {n:?}");
                 // r9 ve r10 değer taşıyor olabilir.
                 let keep = [(3, R::R10), (5, R::R9)].map(|(n, r)| (args.len() > n).then_some(r));
                 keep.iter().flatten().for_each(|r| self.a.push(*r));
@@ -1357,6 +1601,8 @@ impl Gen<'_> {
                 keep.iter().rev().flatten().for_each(|r| self.a.pop(*r));
                 self.set(*d, R::Ax);
             }
+            Op::Win(d, f, args) => self.win_call(*d, *f, args),
+            Op::NoMem => self.a.jmp(self.rt.nomem),
             Op::Flush => {
                 self.a.imm(R::Di, 1);
                 self.a.call(self.rt.flush);
@@ -1366,11 +1612,16 @@ impl Gen<'_> {
                 self.set(*d, R::Ax);
             }
             Op::SharedAddr(d) => {
-                self.a.imm(R::Ax, (self.a.at.bss + HEAP as u64) as i64);
+                self.a.lea_main(R::Ax, HEAP);
                 self.set(*d, R::Ax);
             }
             Op::FuncAddr(d, f) => {
                 self.a.lea(R::Ax, self.funcs[*f]);
+                self.set(*d, R::Ax);
+            }
+            // Yığınını Windows ayırır: yalnız durumun boyu (`gorev.rs`).
+            Op::TaskBlock(d) if self.p.win.is_some() => {
+                self.a.imm(R::Ax, self.bss);
                 self.set(*d, R::Ax);
             }
             Op::TaskBlock(d) => {
@@ -1382,11 +1633,12 @@ impl Gen<'_> {
                 self.a.alu(Alu::Add, R::Ax, O::R(R::Cx));
                 self.set(*d, R::Ax);
             }
+            Op::Spawn(d, to, at) if self.p.win.is_some() => self.win_spawn(*d, *to, *at),
             Op::Spawn(d, to, at) => {
-                // Yığın durumun hemen altındadır; taban: durumun adresleri ana akıştakilerle aynı uzaklıkta görünsün.
+                // Yığın durumun hemen altındadır; `fs` tabanı durumun başıdır.
                 self.get(R::Ax, *at);
                 self.a.lea_m(R::Si, R::Ax, -(HEAP as i32));
-                self.a.lea_m(R::R8, R::Si, -(self.a.at.bss as i32));
+                self.a.mov(R::R8, R::Si);
                 self.a.store(R::Ax, 8 * SELF as i32, R::R8);
                 self.a.lea_m(R::Dx, R::Ax, 8 * TID as i32);
                 self.a.push(R::R10);
@@ -1399,6 +1651,27 @@ impl Gen<'_> {
                 self.a.b(&[0x31, 0xed, 0x45, 0x31, 0xff]); // xor ebp, ebp ; xor r15d, r15d
                 self.a.call(self.funcs[*to]);
                 self.a.imm(R::Di, 0);
+                self.syscall(60);
+                self.a.bind(parent);
+                self.a.pop(R::R10);
+                self.set(*d, R::Ax);
+            }
+            Op::Child(d, to, top, handle) => {
+                // rsi ve rdi değer taşıyor olabilir; ikisi de okunmadan yazılmaz.
+                self.get(R::Ax, *top);
+                self.get(R::Dx, *handle);
+                self.a.mov(R::Si, R::Ax);
+                self.a.push(R::R10);
+                self.a.imm(R::R10, 0);
+                self.a.imm(R::R8, 0);
+                self.a.imm(R::Di, CHILD_PROCESS);
+                self.syscall(56);
+                let parent = self.a.label();
+                self.a.test(R::Ax);
+                self.a.jcc(Cc::Ne, parent);
+                self.a.b(&[0x31, 0xed, 0x45, 0x31, 0xff]); // xor ebp, ebp ; xor r15d, r15d
+                self.a.call(self.funcs[*to]);
+                self.a.imm(R::Di, 127);
                 self.syscall(60);
                 self.a.bind(parent);
                 self.a.pop(R::R10);

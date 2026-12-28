@@ -14,6 +14,7 @@ unsafe extern "system" {
 #[link(name = "kernel32", kind = "raw-dylib")]
 unsafe extern "system" {
     fn MoveFileExW(old: *const u16, new: *const u16, flags: u32) -> i32;
+    fn SetFileInformationByHandle(file: *mut c_void, class: i32, info: *const c_void, size: u32) -> i32;
     fn LockFileEx(h: *mut c_void, flags: u32, zero: u32, len_low: u32, len_high: u32, at: *mut Overlapped) -> i32;
     fn ReOpenFile(h: *mut c_void, access: u32, share: u32, flags: u32) -> *mut c_void;
     fn GetStdHandle(which: u32) -> *mut c_void;
@@ -24,6 +25,25 @@ unsafe extern "system" {
 #[link(name = "iphlpapi", kind = "raw-dylib")]
 unsafe extern "system" {
     fn GetNetworkParams(info: *mut u8, len: *mut u32) -> u32;
+}
+
+#[repr(C)]
+struct PollFd {
+    fd: u64,
+    want: i16,
+    got: i16,
+}
+
+#[link(name = "ws2_32", kind = "raw-dylib")]
+unsafe extern "system" {
+    fn WSAPoll(list: *mut PollFd, n: u32, ms: i32) -> i32;
+}
+
+/// Sokette `ms` içinde okunacak bir şey (veri, bitiş, hata) oldu mu; eksi süre sınırsızdır.
+pub fn readable(socket: u64, ms: i32) -> bool {
+    let mut p = PollFd { fd: socket, want: 0x100, got: 0 };
+    // SAFETY: `p` çağrı boyunca yaşar (POLLRDNORM). Çağrının kendi hatasını (-1) ardından gelen okuma bildirir.
+    unsafe { WSAPoll(&mut p, 1, ms) != 0 }
 }
 
 #[repr(C)]
@@ -102,6 +122,19 @@ fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
     s.encode_wide().chain([0]).collect()
 }
 
+/// Yolun tam ve sıfırla biten hâli; uzunsa başına 260 harflik sınırı kaldıran `\\?\` konur (ölçünlü kütüphanenin kendi çağrılarındaki gibi).
+pub fn wide_path(p: &Path) -> Vec<u16> {
+    let full = std::path::absolute(p).map_or_else(|_| wide(p.as_os_str()), |f| wide(f.as_os_str()));
+    let on = |head: &str, skip: usize| head.encode_utf16().chain(full[skip..].iter().copied()).collect();
+    let is = |i: usize, c: char| full.get(i) == Some(&(c as u16));
+    match () {
+        _ if full.len() < 248 => full,
+        _ if is(1, ':') && is(2, '\\') => on(r"\\?\", 0),
+        _ if is(0, '\\') && is(1, '\\') && !is(3, '\\') => on(r"\\?\UNC\", 2),
+        _ => full,
+    }
+}
+
 /// İşletim sisteminin rastgele 64 biti.
 pub fn random() -> Option<u64> {
     let mut b = [0; 8];
@@ -114,9 +147,47 @@ pub fn rename_new(old: &Path, new: &Path) -> Result<()> {
     if [old, new].iter().any(|p| p.as_os_str().encode_wide().any(|c| c == 0)) {
         return Err(ErrorKind::InvalidInput.into());
     }
-    let (old, new) = (wide(old.as_os_str()), wide(new.as_os_str()));
+    let (old, new) = (wide_path(old), wide_path(new));
     // SAFETY: iki işaretçi de çağrı boyunca yaşayan, sıfırla biten metinlerdir; çağrı yalnız okur.
     if unsafe { MoveFileExW(old.as_ptr(), new.as_ptr(), 0) } != 0 { Ok(()) } else { Err(Error::last_os_error()) }
+}
+
+/// Hedefi ezerek taşır. Hedef açıksa olağan taşıma "izin yok" der: o zaman POSIX anlamıyla yinelenir, ad değişir, açık tutamaç eski içeriği
+/// görür. Yerel karşılığı: `yerel/windows_dosya.rs`, `win_rename_body`.
+pub fn rename_over(old: &Path, new: &Path) -> Result<()> {
+    use std::os::windows::fs::OpenOptionsExt;
+    if [old, new].iter().any(|p| p.as_os_str().encode_wide().any(|c| c == 0)) {
+        return Err(ErrorKind::InvalidInput.into());
+    }
+    let (from, to) = (wide_path(old), wide_path(new));
+    // SAFETY: iki işaretçi de çağrı boyunca yaşayan, sıfırla biten metinlerdir; çağrı yalnız okur.
+    if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 1) } != 0 {
+        return Ok(());
+    }
+    let mut e = Error::last_os_error();
+    if e.raw_os_error() != Some(5) {
+        return Err(e);
+    }
+    // DELETE; klasörü ve bağlantının kendisini de açar.
+    if let Ok(f) = std::fs::OpenOptions::new().access_mode(0x1_0000).custom_flags(0x0220_0000).open(old) {
+        // FILE_RENAME_INFO: bayraklar (üzerine yaz, POSIX), klasör, ad boyu (16), ad (20).
+        let bytes = (to.len() - 1) * 2;
+        let mut info = vec![0u64; (bytes + 24).div_ceil(8)];
+        info[0] = 3;
+        info[2] = bytes as u64;
+        let h = std::os::windows::io::AsRawHandle::as_raw_handle(&f);
+        // SAFETY: ad, 20. bayttan sonra `bytes + 2` bayt tutar ve tamponda ona yer ayrılmıştır; tutamaç yaşayan dosyanındır.
+        let ok = unsafe {
+            std::ptr::copy_nonoverlapping(to.as_ptr().cast::<u8>(), info.as_mut_ptr().cast::<u8>().add(20), bytes + 2);
+            SetFileInformationByHandle(h, 22, info.as_ptr().cast(), (bytes + 24) as u32)
+        };
+        if ok != 0 {
+            return Ok(());
+        }
+        e = Error::last_os_error();
+    }
+    // Klasörün üzerine dosya: asıl neden söylenir.
+    Err(if is_dir(old) { e } else { clearer(new, &e) })
 }
 
 /// Kilit alındı mı? Windows kilitlenen baytları başkasına okutmaz; Linux'taki gibi yalnız ikinci kilidi durdursun diye dosyanın
@@ -179,29 +250,34 @@ pub fn plain_path(p: PathBuf) -> PathBuf {
     }
 }
 
-/// Klasörü dosya gibi açma isteğini Windows "izin yok" diye reddeder; asıl neden söylenir.
-pub fn clearer(p: &str, e: &Error) -> Error {
+/// Klasör ya da klasöre giden bağlantı mı; hedefine bakılmaz.
+pub fn is_dir(p: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    p.symlink_metadata().is_ok_and(|m| m.file_attributes() & 0x10 != 0)
+}
+
+/// Klasörü dosya gibi açma isteğini Windows "izin yok", yol "/" ile bitiyorsa "bulunamadı" diye reddeder; asıl neden söylenir.
+pub fn clearer(p: &Path, e: &Error) -> Error {
     match e.raw_os_error() {
-        _ if e.kind() == ErrorKind::PermissionDenied && Path::new(p).is_dir() => ErrorKind::IsADirectory.into(),
+        // Klasöre giden bağlantının hedefi yoksa neden odur.
+        _ if matches!(e.kind(), ErrorKind::PermissionDenied | ErrorKind::NotFound) && is_dir(p) => {
+            p.metadata().err().unwrap_or(ErrorKind::IsADirectory.into())
+        }
         Some(n) => Error::from_raw_os_error(n),
         None => e.kind().into(),
     }
 }
 
-/// Linux'un ağ ayarı dosyalarının Windows'taki karşılığı, aynı yazımla. `standart/bağlantı` iki sistemde de bu yolları okur.
-pub fn network_file(p: &str) -> Option<Result<Vec<u8>>> {
-    match p {
-        "/etc/hosts" => {
-            let r = std::fs::read(PathBuf::from(std::env::var_os("SystemRoot")?).join(r"System32\drivers\etc\hosts"));
-            Some(r.map(|b| b.into_iter().filter(|x| *x != b'\r').collect()))
-        }
-        "/etc/resolv.conf" => Some(name_servers()),
-        "/etc/ssl/certs/ca-certificates.crt" => Some(roots()),
-        _ => None,
+/// `ortam::network`. Okunamayan ayar boştur.
+pub fn network(what: i64) -> String {
+    match what {
+        0 => crate::ortam::WINDOWS_HOSTS.into(),
+        1 => name_servers().unwrap_or_default(),
+        _ => roots(),
     }
 }
 
-fn name_servers() -> Result<Vec<u8>> {
+fn name_servers() -> Result<String> {
     // FIXED_INFO: ad (132), etki alanı (132), işaretçi, sonra adres listesi: sonraki (8), adres (16), maske (16), bağlam (4).
     const FIRST: usize = 272;
     const NODE: usize = 48;
@@ -228,15 +304,12 @@ fn name_servers() -> Result<Vec<u8>> {
             node = node.cast::<*const u8>().read();
         }
     }
-    Ok(out.into_bytes())
+    Ok(out)
 }
 
-/// `ask_root`la gelen kökler (DER).
-static ASKED: std::sync::Mutex<Vec<Vec<u8>>> = std::sync::Mutex::new(Vec::new());
-
 /// Windows kök listesini baştan tutmaz: bir zincir sorulunca gereken kökü Microsoft'tan indirir. Zincir burada yalnız kökünü bulmak için
-/// sorulur; bağlantının sertifikasını yine `standart/iç/sertifika` denetler. Doğru: Windows'un güvendiği yeni bir kök geldi.
-pub fn ask_root(chain: &[u8], ms: u32) -> bool {
+/// sorulur; bağlantının sertifikasını yine `standart/iç/sertifika` denetler. Sonuç kökün kendisidir (PEM), bulunmazsa boş.
+pub fn ask_root(chain: &[u8], ms: u32) -> String {
     const X509: u32 = 1;
     const MEMORY: usize = 2;
     const ALWAYS: u32 = 4;
@@ -246,12 +319,12 @@ pub fn ask_root(chain: &[u8], ms: u32) -> bool {
     let mut rest = chain;
     while let [a, b, c, r @ ..] = rest {
         let n = u32::from_be_bytes([0, *a, *b, *c]) as usize;
-        let Some((x, r)) = r.split_at_checked(n) else { return false };
+        let Some((x, r)) = r.split_at_checked(n) else { return String::new() };
         certs.push(x);
         rest = r;
     }
     if certs.is_empty() || ms == 0 {
-        return false;
+        return String::new();
     }
     let server = [c"1.3.6.1.5.5.7.3.1".as_ptr()];
     let query = ChainQuery {
@@ -264,12 +337,12 @@ pub fn ask_root(chain: &[u8], ms: u32) -> bool {
         rest: [0; 2],
         rest2: [0; 3],
     };
-    let mut root = None;
+    let mut root = String::new();
     // SAFETY: bütün işaretçiler çağrı boyunca yaşar; Windows'un verdiği zincir bırakılana dek okunur, sayıları kendi içindedir.
     unsafe {
         let store = CertOpenStore(MEMORY, 0, 0, 0, null());
         if store.is_null() {
-            return false;
+            return root;
         }
         let mut leaf: *const Certificate = null();
         for (i, c) in certs.iter().enumerate() {
@@ -283,7 +356,7 @@ pub fn ask_root(chain: &[u8], ms: u32) -> bool {
                 let last = &**c.items.add(c.count as usize - 1).cast::<*const Chain>();
                 if last.count > 0 {
                     let e = &**last.items.add(last.count as usize - 1).cast::<*const ChainElement>();
-                    root = Some(std::slice::from_raw_parts((*e.cert).bytes, (*e.cert).len as usize).to_vec());
+                    pem(std::slice::from_raw_parts((*e.cert).bytes, (*e.cert).len as usize), &mut root);
                 }
             }
             CertFreeCertificateChain(found);
@@ -293,24 +366,17 @@ pub fn ask_root(chain: &[u8], ms: u32) -> bool {
         }
         CertCloseStore(store, 0);
     }
-    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
-    match root {
-        Some(r) if !asked.contains(&r) => {
-            asked.push(r);
-            true
-        }
-        _ => false,
-    }
+    root
 }
 
 /// Windows'un güvendiği kök sertifikalar, PEM yazımıyla.
-fn roots() -> Result<Vec<u8>> {
-    let mut out = Vec::new();
+fn roots() -> String {
+    let mut out = String::new();
     // SAFETY: depo açılıp kapanır; `CertEnumCertificatesInStore` öncekini bırakıp sonrakini verir, baytları o ana dek geçerlidir.
     unsafe {
         let store = CertOpenSystemStoreW(0, wide("ROOT".as_ref()).as_ptr());
         if store.is_null() {
-            return Err(Error::last_os_error());
+            return out;
         }
         let mut c: *const Certificate = null();
         loop {
@@ -322,21 +388,20 @@ fn roots() -> Result<Vec<u8>> {
         }
         CertCloseStore(store, 0);
     }
-    ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().for_each(|c| pem(c, &mut out));
-    Ok(out)
+    out
 }
 
-fn pem(der: &[u8], out: &mut Vec<u8>) {
+fn pem(der: &[u8], out: &mut String) {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    out.extend_from_slice(b"-----BEGIN CERTIFICATE-----\n");
+    out.push_str("-----BEGIN CERTIFICATE-----\n");
     for line in der.chunks(48) {
         for t in line.chunks(3) {
             let x = u32::from_be_bytes([0, t[0], *t.get(1).unwrap_or(&0), *t.get(2).unwrap_or(&0)]);
             for i in 0..4 {
-                out.push(if i > t.len() { b'=' } else { LETTERS[(x >> (18 - 6 * i)) as usize & 63] });
+                out.push(if i > t.len() { '=' } else { LETTERS[(x >> (18 - 6 * i)) as usize & 63] as char });
             }
         }
-        out.push(b'\n');
+        out.push('\n');
     }
-    out.extend_from_slice(b"-----END CERTIFICATE-----\n");
+    out.push_str("-----END CERTIFICATE-----\n");
 }

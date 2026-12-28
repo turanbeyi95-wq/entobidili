@@ -278,6 +278,8 @@ impl Tok {
 pub struct Token {
     pub tok: Tok,
     pub span: Span,
+    /// Satırın ilk simgesiyse girintisi. Yalnız hatalı bloğun hangi `son` ile bittiğini seçerken bakılır; girintinin anlamı yoktur.
+    pub indent: Option<u32>,
 }
 
 enum Mode {
@@ -350,7 +352,9 @@ impl<'a> Lexer<'a> {
         *self.bytes.get(self.pos + ahead).unwrap_or(&0)
     }
     fn push(&mut self, tok: Tok, start: usize) {
-        self.tokens.push(Token { tok, span: Span::new(start, self.pos) });
+        let blank = self.bytes[..start].iter().rev().take_while(|b| matches!(b, b' ' | b'\t')).count();
+        let first = start == blank || self.bytes[start - blank - 1] == b'\n';
+        self.tokens.push(Token { tok, span: Span::new(start, self.pos), indent: first.then_some(blank as u32) });
     }
     fn err(&mut self, d: Diagnostic) {
         self.errors.push(d);
@@ -388,7 +392,7 @@ impl<'a> Lexer<'a> {
         if p + 1 < self.bytes.len() && self.bytes[p] == b'.' && self.bytes[p + 1] != b'.' {
             return;
         }
-        self.tokens.push(Token { tok: Tok::Newline, span: Span::new(start, start + 1) });
+        self.tokens.push(Token { tok: Tok::Newline, span: Span::new(start, start + 1), indent: None });
     }
 
     /// Görünmez yön karakterleri metnin ekrandaki sırasını değiştirir: okunan kod çalışan kod olmaz (CVE-2021-42574).
@@ -456,9 +460,9 @@ impl<'a> Lexer<'a> {
         }
         let end = self.bytes.len();
         if !matches!(self.tokens.last(), None | Some(Token { tok: Tok::Newline, .. })) {
-            self.tokens.push(Token { tok: Tok::Newline, span: Span::new(end, end) });
+            self.tokens.push(Token { tok: Tok::Newline, span: Span::new(end, end), indent: None });
         }
-        self.tokens.push(Token { tok: Tok::Eof, span: Span::new(end, end) });
+        self.tokens.push(Token { tok: Tok::Eof, span: Span::new(end, end), indent: None });
         if !self.floor_comments.is_empty() {
             self.warn_floor_division();
         }

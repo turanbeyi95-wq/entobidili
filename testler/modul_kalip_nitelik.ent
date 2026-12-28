@@ -1,8 +1,7 @@
-// Öneri 002: başka modülün durumu kalıpta da modül adıyla yazılır (A007)
+// Öneri 046: beklenen tip yoksa başka modülün durumu uzun yazılır; benzer adlı değişken önerinin yerine geçmez
 kullan "moduller/m_a"
-değişken r = m_a.Renk.Kırmızı
-eşle r
-    Kırmızı => yaz("k")
-    yoksa => yaz("?")
-son
-//! hata: m_a.Renk.Kırmızı
+değişken mavi = 1
+değişken r = Mavi(3)
+yaz(mavi)
+//! hata: öneri: m_a.Renk.Mavi
+//! hata sayısı: 1

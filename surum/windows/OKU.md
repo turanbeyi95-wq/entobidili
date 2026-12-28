@@ -20,7 +20,7 @@ Dosyanın olduğu klasörde Komut İstemi'ni açıp `entobi selam.ent` ile çal�
 
 ## Bilinmesi gerekenler
 
-- `entobi derle` şimdilik yalnız Linux programı üretir; Windows'ta programlar `entobi program.ent` ile çalışır.
+- `entobi derle program.ent` tek dosyalık `program.exe` üretir; Entobi kurulu olmayan Windows'ta çalışır. Bu özellik yenidir: Windows 10'da denendi, Windows 11'de henüz denenmedi. Program imzalı olmadığı için Windows ilk açılışta uyarabilir.
 - Programda yolları `/` ile yazın: `"C:/Belgeler/liste.txt"`. Böyle yazılan program Linux'ta da çalışır.
 
 ## Pakettekiler

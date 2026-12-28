@@ -1,0 +1,7 @@
+// Öneri 046: bu dosyanın aynı adlı yapısı durumun önüne geçer
+kullan "moduller/m_a"
+yapı Mavi
+    ton: tam
+son
+değişken r: m_a.Renk = Mavi(3)
+//! hata: 'm_a.Renk' bekleniyordu, 'Mavi' bulundu

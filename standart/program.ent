@@ -1,0 +1,456 @@
+// Entobi standart kütüphanesi: program (başka program çalıştırma; öneri 047)
+//
+// Kullanım:
+//   kullan standart/program
+//   sabit ç = dene program.çalıştır("git", ["log", "--oneline", "-5"])
+//   yaz(dene ç.metni())
+//
+// Argümanlar programa yazıldığı gibi gider; araya kabuk girmez, boşluğun, tırnağın, `$` ve `;` işaretlerinin özel anlamı yoktur.
+// 0'dan başka kodla biten program hatadır (`Başarısız`): kodu ve çıktısı hatanın içindedir.
+
+açık sabit YÜZ_MB = 104_857_600
+// Hata çıktısından okunan parçanın boyuna eklenen.
+sabit HATADAN = 4_294_967_296
+// Bu sayıdan büyük hata kodu, programın klasörüne geçerken alınmıştır.
+sabit KLASÖR = 1_000_000
+sabit SÜRE_DOLDU = 110
+sabit KESİLDİ = 4
+sabit ÖLDÜR = 9
+sabit YOK = 2
+// Windows'un toplu iş dosyası (.bat, .cmd).
+sabit TOPLU_İŞ = 1000
+// Bu sayıdan büyük hata kodu Windows'un kendi kodudur.
+sabit WINDOWS = 10_000
+// Ayrı program olmayan, `cmd`nin kendi anladığı komutlar.
+sabit CMD_KOMUTLARI = " ASSOC CALL CD CHDIR CLS COPY DATE DEL DIR ECHO ERASE FTYPE MD MKDIR MKLINK MOVE RD REN RENAME RMDIR SET START TIME TITLE TYPE VER VOL "
+
+açık yapı Çıktı
+    // Ekrana yazdıkları ve hata çıktısı.
+    açık çıkan: dizi<bayt>
+    açık hata: dizi<bayt>
+
+    açık fonksiyon metni(öz) -> metin fırlatır MetinHatası
+        döndür dene öz.çıkan.metneÇevir()
+    son
+
+    açık fonksiyon hataMetni(öz) -> metin fırlatır MetinHatası
+        döndür dene öz.hata.metneÇevir()
+    son
+son
+
+açık çeşit ProgramHatası genişler uygula HataTürü
+    Bulunamadı(ad: metin)
+    Başlatılamadı(ad: metin, açıklama: metin)
+    // Eksi kod: programı durduran sinyal.
+    Başarısız(ad: metin, kod: tam, çıktı: Çıktı)
+    // Süre dolana dek yazdıklarıyla.
+    SüreDoldu(ad: metin, süre: tam, çıktı: Çıktı)
+    ÇokÇıktı(ad: metin, sınır: tam)
+
+    açık fonksiyon mesaj(öz) -> metin
+        eşle öz
+            Bulunamadı(ad) =>
+                eğer windowsYolu() ve CMD_KOMUTLARI.içerir(" " + katla(ad) + " ") ise
+                    döndür "'{ad}' ayrı bir program değil, 'cmd'nin komutudur: çalıştır(\"cmd\", [\"/d\", \"/c\", \"{ad}\"])"
+                son
+                döndür "'{ad}' adında bir program yok" + ayrıYaz(ad)
+            Başlatılamadı(ad, a) => döndür "'{ad}' başlatılamadı: {a}"
+            Başarısız(ad, kod, ç) =>
+                sabit s = sonSatır(ç.hata)
+                değişken neden = "'{ad}' {kod} koduyla bitti"
+                eğer kod < 0 ise
+                    neden = "'{ad}' yarıda kesildi (sinyal {-kod}{sinyalAdı(-kod)})"
+                yoksa eğer windowsYolu() ve kod >= ÇÖKTÜ ve kod < ÇÖKTÜ + 0x1000_0000 ise
+                    neden = "'{ad}' yarıda kesildi (kod 0x{kod.onaltılı().büyükHarf()}{çökmeAdı(kod - ÇÖKTÜ)})"
+                son
+                döndür eğer s.boşMu() ise neden yoksa neden + ": " + s son
+            SüreDoldu(ad, süre, _ç) => döndür "'{ad}' {süre} milisaniyede bitmedi, durduruldu"
+            ÇokÇıktı(ad, sınır) => döndür "'{ad}' izin verilen {sınır} bayttan çok çıktı verdi, durduruldu"
+        son
+    son
+son
+
+// "ls -l" gibi tek metinde yazılmış komutun doğrusu.
+fonksiyon ayrıYaz(ad: metin) -> metin
+    sabit p = ad.böl(" ").süz((x) => değil x.boşMu())
+    eğer p.uzunluk() < 2 ise
+        döndür ""
+    son
+    sabit kalan = p.dilim(1, p.uzunluk()).dönüştür((x) => "\"{x}\"").birleştir(", ")
+    döndür "; argümanlar ayrı yazılır: çalıştır(\"{p[0]}\", [{kalan}])"
+son
+
+fonksiyon sinyalAdı(n: tam) -> metin
+    eşle n
+        2 => döndür ": klavyeden durduruldu"
+        4 => döndür ": geçersiz komut"
+        6 => döndür ": program kendini durdurdu"
+        7, 11 => döndür ": geçersiz bellek erişimi"
+        8 => döndür ": hatalı işlem, örneğin sıfıra bölme"
+        9 => döndür ": zorla kapatıldı"
+        13 => döndür ": yazdığını okuyan kalmadı"
+        15 => döndür ": kapanması istendi"
+        yoksa => döndür ""
+    son
+son
+
+// Windows'ta çöken programın bitiş kodu bu sayıdan başlar (NTSTATUS, hata sınıfı).
+sabit ÇÖKTÜ = 0xc000_0000
+
+fonksiyon çökmeAdı(n: tam) -> metin
+    eşle n
+        0x5 => döndür ": geçersiz bellek erişimi"
+        0x1d => döndür ": geçersiz komut"
+        0x94, 0x8e => döndür ": sıfıra bölme"
+        0xfd => döndür ": yığın taştı"
+        0x135 => döndür ": istediği bir sistem dosyası yok"
+        0x13a => döndür ": klavyeden durduruldu"
+        0x142 => döndür ": başlarken istediği bir sistem parçası açılmadı"
+        0x374 => döndür ": bozulmuş bellek"
+        0x409 => döndür ": program kendini durdurdu"
+        yoksa => döndür ""
+    son
+son
+
+// Hata çıktısının son dolu satırı: programların çoğu nedeni orada söyler.
+fonksiyon sonSatır(b: dizi<bayt>) -> metin
+    sabit baş = enBüyük(0, b.uzunluk() - 4096)
+    değişken son_ = ""
+    her s satırlara(b.dilim(baş, b.uzunluk())) içinde
+        eğer değil s.kırp().boşMu() ise
+            son_ = s.kırp()
+        son
+    son
+    döndür son_
+son
+
+// Metin olmayan satırlar atlanır.
+fonksiyon satırlara(b: dizi<bayt>) -> dizi<metin>
+    değişken liste: dizi<metin> = []
+    değişken baş = 0
+    her i 0..b.uzunluk() + 1 içinde
+        eğer i == b.uzunluk() veya b[i] == 10 ise
+            liste.ekle(b.dilim(baş, i).metneÇevir() yakala _ => "")
+            baş = i + 1
+        son
+    son
+    döndür liste
+son
+
+fonksiyon açıkla(kod: tam) -> metin
+    eşle kod
+        1, 13 => döndür "çalıştırma izni yok"
+        7 => döndür "argümanlar ve ortam değişkenleri çok uzun"
+        8 => döndür "çalıştırılabilir bir dosya değil; betikse ilk satırı yorumlayıcısını söylemeli, örneğin #!/bin/sh"
+        11, 12 => döndür "bellek ya da program sayısı sınırı doldu"
+        23, 24 => döndür "açık dosya sınırı doldu"
+        26 => döndür "dosyaya şu anda yazılıyor"
+        36 => döndür "yolu çok uzun"
+        38 => döndür "bu sistemde program çalıştırılamıyor (Linux 5.4 ya da sonrası gerekir)"
+        10193, 10216 => döndür "çalıştırılabilir bir Windows programı değil"
+        10206 => döndür "argümanlar ve ortam değişkenleri çok uzun"
+        10225, 10226 => döndür "virüs koruması engelledi"
+        10740 => döndür "yönetici izni ister"
+        10008, 10014, 11455 => döndür "bellek ya da program sayısı sınırı doldu"
+        yoksa => döndür "işletim sistemi hatası (kod {eğer kod > WINDOWS ise kod - WINDOWS yoksa kod son})"
+    son
+son
+
+// Ortam değişkeni; tanımlı değilse `yok`.
+açık fonksiyon ortam(ad: metin) -> metin?
+    her satır ortamSatırları() içinde
+        sabit n = adınSonu(satır)
+        eğer aynıAd(satır.dilim(0, n), ad) ise
+            döndür satır.dilim(n + 1, satır.uzunluk()).metneÇevir() yakala _ => panik("program.ortam: '{ad}' değişkeninin değeri geçerli UTF-8 değil")
+        son
+    son
+    döndür yok
+son
+
+// "AD=değer" satırları; adı olmayan atlanır.
+fonksiyon ortamSatırları() -> dizi<dizi<bayt>>
+    sabit b = uçOrtam(0)
+    değişken liste: dizi<dizi<bayt>> = []
+    değişken baş = 0
+    her i, x b içinde
+        eğer x == 0 ise
+            sabit satır = b.dilim(baş, i)
+            eğer adınSonu(satır) > 0 ise
+                liste.ekle(satır)
+            son
+            baş = i + 1
+        son
+    son
+    döndür liste
+son
+
+// Adın ardındaki `=`in sırası; yoksa 0. Baştaki `=` addandır (Windows'un gizli değişkenleri).
+fonksiyon adınSonu(satır: dizi<bayt>) -> tam
+    her i 1..satır.uzunluk() içinde
+        eğer satır[i] == '=' ise
+            döndür i
+        son
+    son
+    döndür 0
+son
+
+fonksiyon aynıAd(a: dizi<bayt>, ad: metin) -> mantık
+    eğer a == ad.baytlar() ise
+        döndür doğru
+    son
+    döndür windowsYolu() ve katla(a.metneÇevir() yakala _ => "") == katla(ad)
+son
+
+// Windows ortam değişkeni adında büyük küçük harf ayırmaz: `Path`, `PATH`. Kuralı Türkçeninki değildir: `windir` ile `WINDIR` aynı, `ı` ile `I` ayrıdır.
+fonksiyon katla(ad: metin) -> metin
+    döndür ad.değiştir("i", "I").değiştir("ı", "\u{0}").büyükHarf()
+son
+
+fonksiyon sıfırlı(m: metin) -> mantık
+    döndür m.içerir("\u{0}")
+son
+
+fonksiyon ekle(değiştir paket: dizi<bayt>, m: metin)
+    paket.ekleHepsi(m.baytlar())
+    paket.ekle(0)
+son
+
+// Denenecek yollar. Yalın ad `PATH`in tam yollu klasörlerinde aranır; çalışılan klasörde aranmaz, oraya bırakılmış bir dosya başka programın yerine geçemez.
+fonksiyon adaylar(ad: metin, klasör: metin) -> dizi<metin>
+    eğer windowsYolu() ise
+        döndür windowsAdayları(ad)
+    son
+    eğer ad.içerir("/") ise
+        // Hangi dosyanın çalışacağı `klasör`e göre değişmez.
+        eğer klasör.boşMu() veya ad.ileBaşlar("/") ise
+            döndür [ad]
+        son
+        sabit burası = uçOrtam(1).metneÇevir() yakala _ => ""
+        döndür eğer burası.boşMu() ise [] yoksa [burası + "/" + ad] son
+    son
+    sabit yol = ortam("PATH") ?? "/bin:/usr/bin"
+    döndür yol.böl(":").süz((k) => k.ileBaşlar("/")).dönüştür((k) => k + "/" + ad)
+son
+
+// Windows'ta programın dosya adı `.exe` ya da `.com` ile biter, ama öyle yazılmaz. Yol yazan ad, `klasör`e değil bu programın klasörüne göredir.
+fonksiyon windowsAdayları(ad: metin) -> dizi<metin>
+    sabit yol = ad.içerir("/") veya ad.içerir("\\") veya ad.içerir(":")
+    değişken ekler = [".exe", ".com"]
+    eğer bitiyorMu(ad, [".exe", ".com", ".bat", ".cmd"]) ise
+        ekler = [""]
+    yoksa eğer yol ise
+        ekler.ekle("")
+    son
+    değişken klasörler = [""]
+    eğer değil yol ise
+        klasörler = (ortam("PATH") ?? (ortam("SystemRoot") ?? "C:\\Windows") + "\\System32").değiştir("\"", "").böl(";").süz(tamYolMu).dönüştür((k) => k + "\\")
+    son
+    değişken liste: dizi<metin> = []
+    her k klasörler içinde
+        her e ekler içinde
+            liste.ekle(k + ad + e)
+        son
+    son
+    döndür liste
+son
+
+fonksiyon bitiyorMu(ad: metin, ekler: dizi<metin>) -> mantık
+    sabit a = katla(ad)
+    döndür ekler.varMı((e) => a.ileBiter(katla(e)))
+son
+
+fonksiyon tamYolMu(k: metin) -> mantık
+    döndür k.ileBaşlar("\\\\") veya k.uzunluk() > 2 ve k[1] == ":" ve (k[2] == "\\" veya k[2] == "/")
+son
+
+// Windows'ta argümanlar tek metindir, onu her program kendisi böler. Yazım, Microsoft C kütüphanesinin ve `CommandLineToArgvW`nin böldüğü biçimdedir:
+// tırnağın önündeki ters bölüler ikişer yazılır, başka yerdekiler kendileridir.
+fonksiyon komutSatırı(ad: metin, argümanlar: dizi<metin>) -> metin
+    değişken parçalar = ["\"{ad}\""]
+    her a argümanlar içinde
+        parçalar.ekle(tırnakla(a))
+    son
+    döndür parçalar.birleştir(" ")
+son
+
+fonksiyon tırnakla(a: metin) -> metin
+    eğer değil a.boşMu() ve değil [" ", "\t", "\n", "\u{b}", "\""].varMı((x) => a.içerir(x)) ise
+        döndür a
+    son
+    değişken parçalar = ["\""]
+    değişken bölü = 0
+    her h a içinde
+        eğer h == "\\" ise
+            bölü += 1
+        yoksa
+            parçalar.ekle("\\".tekrarla(eğer h == "\"" ise 2 * bölü + 1 yoksa bölü son))
+            parçalar.ekle(h)
+            bölü = 0
+        son
+    son
+    parçalar.ekle("\\".tekrarla(2 * bölü) + "\"")
+    döndür parçalar.birleştir("")
+son
+
+// Programı çalıştırır, bitmesini bekler, yazdıklarını verir.
+//   girdi: programın klavye yerine okuyacağı baytlar; verilmezse boştur, program klavyeyi beklemez.
+//   klasör: programın çalışacağı klasör; verilmezse bu programınki.
+//   ortam: bu programınkilere eklenecek ortam değişkenleri.
+//   süre: en çok çalışma süresi (ms); dolunca program, başlattıklarıyla durdurulur. Verilmezse sınırsız.
+//   enÇok: toplanacak çıktının sınırı (bayt).
+//   ekran: `doğru` ise çıktı toplanmaz, program bu programın ekranını ve klavyesini kullanır.
+açık fonksiyon çalıştır(ad: metin, argümanlar: dizi<metin> = [], girdi: dizi<bayt> = [], klasör: metin = "", ortam: harita<metin, metin> = [:],
+    süre: tam? = yok, enÇok: tam = YÜZ_MB, ekran: mantık = yanlış) -> Çıktı fırlatır ProgramHatası
+    eğer süre != yok ve (süre < 1 veya süre > 2_147_483_647) ise
+        panik("program.çalıştır: süre 1 ile 2147483647 milisaniye arasında olmalı, {süre} verildi")
+    son
+    eğer enÇok < 0 ise
+        panik("program.çalıştır: enÇok eksi olamaz, {enÇok} verildi")
+    son
+    eğer ad.boşMu() ise
+        fırlat ProgramHatası.Bulunamadı(ad)
+    son
+    // Sıfır, işletim sisteminde metnin sonudur: içinde sıfır olan argüman kısalıp başka bir argüman olurdu.
+    eğer sıfırlı(ad) veya sıfırlı(klasör) veya argümanlar.varMı(sıfırlı) veya ortam.anahtarlar().varMı(sıfırlı) veya ortam.değerler().varMı(sıfırlı) ise
+        fırlat ProgramHatası.Başlatılamadı(ad, "adında, argümanlarında, ortamında ya da klasöründe sıfır baytı var")
+    son
+    sabit yollar = adaylar(ad, klasör)
+    değişken paket: dizi<bayt> = []
+    her y yollar içinde
+        ekle(değiştir paket, y)
+    son
+    değişken argümanSayısı = 1
+    eğer windowsYolu() ise
+        ekle(değiştir paket, komutSatırı(ad, argümanlar))
+    yoksa
+        ekle(değiştir paket, ad)
+        her a argümanlar içinde
+            ekle(değiştir paket, a)
+        son
+        argümanSayısı += argümanlar.uzunluk()
+    son
+    değişken satırlar = ortamSatırları()
+    eğer değil ortam.boşMu() ise
+        sabit adlar = ortam.anahtarlar()
+        satırlar = satırlar.süz((s) => değil adlar.varMı((k) => aynıAd(s.dilim(0, adınSonu(s)), k)))
+        her k, d ortam içinde
+            eğer k.boşMu() veya k.içerir("=") ise
+                fırlat ProgramHatası.Başlatılamadı(ad, "'{k}' ortam değişkeni adı olamaz")
+            son
+            satırlar.ekle((k + "=" + d).baytlar())
+        son
+        eğer windowsYolu() ise
+            satırlar = sıralı(satırlar)
+        son
+    son
+    her s satırlar içinde
+        paket.ekleHepsi(s)
+        paket.ekle(0)
+    son
+    ekle(değiştir paket, klasör)
+
+    // Süre sınırı varsa program kendi grubundadır: başlattıkları da durdurulabilsin. Ekranı kullanan, klavyeyi okuyabilsin diye bu gruptadır.
+    sabit kip = (eğer süre != yok ve değil ekran ise 1 yoksa 0 son) + (eğer ekran ise 2 yoksa 0 son)
+    sabit no = uçProgramAç(paket, yollar.uzunluk(), argümanSayısı, satırlar.uzunluk(), kip, girdi)
+    eğer no < 0 ise
+        fırlat başlamadı(ad, yollar, klasör, -no)
+    son
+    sabit başlangıç = geçenSüre()
+    değişken ç = Çıktı(çıkan: [], hata: [])
+    değişken durduruldu = yanlış
+    değişken çok = yanlış
+    değişken t: dizi<bayt> = [0; 65_536]
+    döngü
+        değişken bekle = -1
+        eğer süre != yok ve değil durduruldu ise
+            bekle = süre - ((geçenSüre() - başlangıç) * 1000.0).tam()
+            eğer bekle < 1 ise
+                uçProgramİşi(no, 0)
+                durduruldu = doğru
+                bekle = -1
+            son
+        son
+        sabit n = uçProgramOku(değiştir t, no, bekle)
+        eğer n == 0 ise
+            dur
+        yoksa eğer n < 0 ise
+            eğer n != -SÜRE_DOLDU ve n != -KESİLDİ ise
+                uçProgramİşi(no, 0)
+                uçProgramİşi(no, 1)
+                fırlat ProgramHatası.Başlatılamadı(ad, açıkla(-n))
+            son
+        yoksa eğer ç.çıkan.uzunluk() + ç.hata.uzunluk() + n % HATADAN > enÇok ise
+            uçProgramİşi(no, 0)
+            çok = doğru
+            dur
+        yoksa eğer n > HATADAN ise
+            ç.hata.ekleHepsi(t.dilim(0, n - HATADAN))
+        yoksa
+            ç.çıkan.ekleHepsi(t.dilim(0, n))
+        son
+    son
+    sabit kod = uçProgramİşi(no, 1)
+    eğer çok ise
+        fırlat ProgramHatası.ÇokÇıktı(ad, enÇok)
+    son
+    // Süre dolduğu anda kendisi bitmişse sonucu geçerlidir.
+    eğer durduruldu ve kod == -ÖLDÜR ise
+        fırlat ProgramHatası.SüreDoldu(ad, süre ?? 0, ç)
+    son
+    eğer kod != 0 ise
+        fırlat ProgramHatası.Başarısız(ad, kod, ç)
+    son
+    döndür ç
+son
+
+fonksiyon başlamadı(ad: metin, yollar: dizi<metin>, klasör: metin, kod: tam) -> ProgramHatası
+    eğer kod > KLASÖR ise
+        sabit neden = eşle kod - KLASÖR
+            2 => "'{klasör}' klasörü yok"
+            20 => "'{klasör}' klasör değil"
+            13 => "'{klasör}' klasörüne girilemedi: izin yok"
+            yoksa => "'{klasör}' klasörüne girilemedi: " + açıkla(kod - KLASÖR)
+        son
+        döndür ProgramHatası.Başlatılamadı(ad, neden)
+    son
+    // Windows: adda olamayacak bir harf var.
+    eğer kod == YOK veya kod == WINDOWS + 123 ise
+        eğer windowsYolu() ise
+            döndür eğer değil ad.içerir(".") ve yollar.varMı(topluİşMi) ise topluİş(ad) yoksa ProgramHatası.Bulunamadı(ad) son
+        son
+        // Dosya dururken de aynı kod gelir: betiğin ilk satırındaki yorumlayıcı ya da programın istediği sistem parçası yoktur.
+        eğer yollar.varMı((y) => dosyaVarMı(y)) ise
+            döndür ProgramHatası.Başlatılamadı(ad, "dosya var ama ilk satırındaki yorumlayıcı ya da istediği bir sistem dosyası yok")
+        son
+        döndür ProgramHatası.Bulunamadı(ad)
+    son
+    döndür eğer kod == TOPLU_İŞ ise topluİş(ad) yoksa ProgramHatası.Başlatılamadı(ad, açıkla(kod)) son
+son
+
+// Denenen `ad.exe`nin yanında `ad.cmd` ya da `ad.bat` var mı?
+fonksiyon topluİşMi(yol: metin) -> mantık
+    sabit gövde = yol.parça(0, enBüyük(0, yol.uzunluk() - 4))
+    döndür dosyaVarMı(gövde + ".cmd") veya dosyaVarMı(gövde + ".bat")
+son
+
+fonksiyon topluİş(ad: metin) -> ProgramHatası
+    döndür ProgramHatası.Başlatılamadı(ad, "toplu iş dosyası (.bat, .cmd); Windows onun argümanlarını kabuk komutu sayar. Argümanlara güveniyorsanız: çalıştır(\"cmd\", [\"/d\", \"/c\", \"{ad}\"])")
+son
+
+// Windows ortam değişkenlerini ada göre sıralı ister; sıra alfabeninki değil, harf kodlarınınkidir.
+fonksiyon sıralı(satırlar: dizi<dizi<bayt>>) -> dizi<dizi<bayt>>
+    sabit adlar = satırlar.dönüştür((s) => katla(s.dilim(0, adınSonu(s)).metneÇevir() yakala _ => "").baytlar())
+    değişken sıra = 0..satırlar.uzunluk()
+    sıra.sırala((a, b) => önceMi(adlar[a], adlar[b]))
+    döndür sıra.dönüştür((i) => satırlar[i])
+son
+
+fonksiyon önceMi(a: dizi<bayt>, b: dizi<bayt>) -> mantık
+    sabit n = enKüçük(a.uzunluk(), b.uzunluk())
+    her i 0..n içinde
+        eğer a[i] != b[i] ise
+            döndür a[i] < b[i]
+        son
+    son
+    döndür a.uzunluk() < b.uzunluk()
+son

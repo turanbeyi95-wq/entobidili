@@ -1,0 +1,66 @@
+// Sözcükleyicinin çıktısını düz metne döker: `simge_dok.rs` ile aynı biçim.
+//     entobi ornekler/derleyici/simge_dok.ent dosya.ent
+//     entobi ornekler/derleyici/simge_dok.ent --süre dosya.ent
+kullan "sozcuk"
+
+fonksiyon dök(kaynak: dizi<bayt>)
+    sabit s = sozcuk.sözcükle(kaynak)
+    her p s.parçalar içinde
+        sabit girinti = p.girinti?.metin() ?? "-"
+        yaz("{p.baş} {p.bitiş} {girinti} {p.simge.dökümü()}")
+    son
+    her t s.tanılar içinde
+        sabit tür = eğer t.uyarıMı ise "uyarı" yoksa "hata" son
+        yaz("{tür} {t.kod} {t.baş} {t.bitiş} {sozcuk.kaçışla(t.ileti)}")
+        sabit etiket = t.etiket
+        eğer etiket != yok ise
+            yaz("  etiket {sozcuk.kaçışla(etiket)}")
+        son
+        her n t.notlar içinde
+            yaz("  not {sozcuk.kaçışla(n)}")
+        son
+        sabit öneri = t.öneri
+        eğer öneri != yok ise
+            yaz("  öneri {sozcuk.kaçışla(öneri)}")
+        son
+        her d t.düzeltmeler içinde
+            yaz("  düzeltme {d.baş} {d.bitiş} {sozcuk.kaçışla(d.yeni)}")
+        son
+    son
+son
+
+fonksiyon süre(kaynak: dizi<bayt>)
+    değişken enİyi = 0.0
+    değişken s = sozcuk.sözcükle(kaynak)
+    her i 0..5 içinde
+        sabit t = geçenSüre()
+        s = sozcuk.sözcükle(kaynak)
+        sabit g = geçenSüre() - t
+        enİyi = eğer i == 0 ise g yoksa enKüçük(enİyi, g) son
+    son
+    yaz((enİyi * 1000000).yuvarla(), s.parçalar.uzunluk(), s.tanılar.uzunluk())
+son
+
+sabit a = argümanlar()
+eğer a.boşMu() ise
+    yaz("kullanım: simge_dok [--süre] dosya")
+    çık(2)
+son
+sabit veri = dene dosyaBaytOku(a.sonuncu())
+eğer a[0] == "--süre" ise
+    süre(veri)
+yoksa
+    // 0xFF, UTF-8'de geçmez: dosyada birden çok kaynak olabilir.
+    değişken baş = 0
+    değişken sıra = 0
+    döngü baş <= veri.uzunluk() iken
+        değişken bitiş = baş
+        döngü bitiş < veri.uzunluk() ve veri[bitiş] != 0xff iken
+            bitiş += 1
+        son
+        yaz("== {sıra}")
+        dök(veri.dilim(baş, bitiş))
+        baş = bitiş + 1
+        sıra += 1
+    son
+son

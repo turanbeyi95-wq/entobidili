@@ -11,23 +11,30 @@ pub fn real_path(p: &Path) -> std::io::Result<PathBuf> {
     Ok(r)
 }
 
-/// Zincirin (her sertifika: 3 bayt boy, DER) kökünü işletim sisteminden iste. Doğru: yeni bir kök geldi, liste yeniden okunmalı.
-pub fn ask_root(chain: &[u8], ms: i64) -> bool {
+/// Zincirin (her sertifika: 3 bayt boy, DER) kökünü işletim sisteminden iste: PEM, yoksa boş.
+pub fn ask_root(chain: &[u8], ms: i64) -> String {
     #[cfg(windows)]
     return crate::windows::ask_root(chain, ms as u32);
     #[cfg(not(windows))]
     {
         let _ = (chain, ms);
-        false
+        String::new()
     }
+}
+
+/// Windows'ta `hosts` dosyası; `SystemRoot` çekirdeğin kendi adıdır, Windows hangi sürücüde olursa olsun doğru yeri gösterir.
+pub const WINDOWS_HOSTS: &str = r"\\?\GLOBALROOT\SystemRoot\System32\drivers\etc\hosts";
+
+/// Ağ ayarları (`uçSistem`): 0 `hosts` dosyasının yolu, 1 ad sunucuları, 2 kök sertifikalar; son ikisini dosyada tutan sistemde boş.
+pub fn network(what: i64) -> String {
+    #[cfg(windows)]
+    return crate::windows::network(what);
+    #[cfg(not(windows))]
+    if what == 0 { "/etc/hosts".into() } else { String::new() }
 }
 
 /// Bütün dosya.
 pub fn read_file(p: &str) -> std::io::Result<Vec<u8>> {
-    #[cfg(windows)]
-    if let Some(r) = crate::windows::network_file(p) {
-        return r;
-    }
     std::fs::read(p)
 }
 

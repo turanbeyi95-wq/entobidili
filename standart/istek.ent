@@ -380,7 +380,7 @@ son
 // Süre her aşamada aynı hatayla biter.
 fonksiyon çevir(h: bağlantı.BağlantıHatası, adres: metin) -> İstekHatası
     döndür eşle h
-        bağlantı.BağlantıHatası.SüreDoldu(_) => İstekHatası.SüreDoldu(adres)
+        SüreDoldu(_) => İstekHatası.SüreDoldu(adres)
         yoksa => İstekHatası.Ulaşılamadı(h)
     son
 son
@@ -418,7 +418,7 @@ kopyasız yapı Okuyucu
             dene öz.süre()
             sabit j = enKüçük(i + 65_536, veri.uzunluk())
             öz.b.yaz(veri[i..j]) yakala h
-                bağlantı.BağlantıHatası.Koptu(_, _) => döndür
+                Koptu(_, _) => döndür
                 yoksa => fırlat çevir(h, öz.adres)
             son
             i = j
@@ -517,7 +517,7 @@ kopyasız yapı Okuyucu
             sabit kod = küçült(b.başlıklar.al("content-encoding") ?? "")
             eğer açılsın ve (kod == "gzip" veya kod == "x-gzip") ve değil gövde.boşMu() ise
                 gövde = sıkıştırma.gzipAç(gövde, i.enÇok) yakala h
-                    sıkıştırma.SıkıştırmaHatası.ÇokBüyük(_) => fırlat İstekHatası.ÇokBüyük(öz.adres, i.enÇok)
+                    ÇokBüyük(_) => fırlat İstekHatası.ÇokBüyük(öz.adres, i.enÇok)
                     yoksa => fırlat öz.bozuk(h.mesaj())
                 son
             son

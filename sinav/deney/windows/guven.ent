@@ -1,0 +1,6 @@
+// windows_sina.py --ağ: kökü Windows'ça tanınmayan sunucu geri çevrilir, kök listeye konunca aynı sunucuya bağlanılır. Adres girdiden gelir.
+kullan standart/istek
+eşle istek.al(oku() ?? "")
+    Tamam(y) => yaz(y.durum, y.metni() yakala _ => "?")
+    Hatalı(h) => yaz(h.mesaj())
+son

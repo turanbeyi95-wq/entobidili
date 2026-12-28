@@ -1,0 +1,47 @@
+// `windows_sina.py --ağ`: süresi dolan okuma yinelenir; karşı tarafın yolladığı hiçbir bayt yitmemeli, sırası da bozulmamalı.
+kullan standart/bağlantı
+
+fonksiyon dinle(kapı: tam) -> metin
+    değişken b = bağlantı.bağlan("127.0.0.1", kapı) yakala h => döndür h.mesaj()
+    b.süreVer(12)
+    değişken t: dizi<bayt> = [0; 64]
+    değişken n = 0
+    değişken boş = 0
+    değişken yanlışSıra = 0
+    döngü doğru iken
+        eşle b.oku(değiştir t)
+            Tamam(k) =>
+                eğer k == 0 ise
+                    döndür "{n} bayt, sırası bozuk {yanlışSıra}, süresi dolan okuma oldu mu {boş > 0}"
+                son
+                her i 0..k içinde
+                    eğer t[i].tam() != n % 256 ise
+                        yanlışSıra += 1
+                        n = t[i].tam()
+                    son
+                    n += 1
+                son
+            Hatalı(h) =>
+                eşle h
+                    bağlantı.BağlantıHatası.SüreDoldu(_) => boş += 1
+                    yoksa => döndür h.mesaj()
+                son
+        son
+    son
+    döndür ""
+son
+
+fonksiyon çok(kapı: tam, kaç: tam) -> dizi<metin>
+    eğer kaç == 1 ise
+        döndür [dinle(kapı)]
+    son
+    değişken g = başlat çok(kapı, kaç / 2)
+    değişken s = çok(kapı, kaç - kaç / 2)
+    döndür s + g.sonuç()
+son
+
+değişken say: harita<metin, tam> = [:]
+her x çok(argümanlar()[0].tam() yakala _ => 0, 8) içinde
+    say[x] = (say.al(x) ?? 0) + 1
+son
+yaz(say)

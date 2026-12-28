@@ -9,6 +9,7 @@ yaz(baskı)
 //! hata: Entobi'de bunun karşılığı: yaz(...)
 //! hata: Entobi'de bunun karşılığı: yaz(...)
 //! hata: Entobi'de bunun karşılığı: oku()
-//! hata: soruyu ondan önce yazın: yazBitişik("Adınız: ")
+//! hata: yazBitişik("Ad: ")
+//! hata: değişken b = oku()
 //! hata: bu adda bir fonksiyon yok; kendiniz yazabilirsiniz: fonksiyon topla(...) ... son
 //! hata: kullanmadan önce tanımlayın: değişken baskı = ...

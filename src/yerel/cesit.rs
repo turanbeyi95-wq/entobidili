@@ -355,14 +355,9 @@ impl Lower<'_> {
         let writes = |s: &Self, r| arms.iter().any(|(_, b)| body_writes(s.c, b, r, &s.gwrites));
         let (t, l) = (&subject.ty, self.view(tmp, subject, writes));
         let (x, end) = (self.tag(t, l), self.label());
-        for (pats, body) in arms {
-            let (hit, next) = (self.label(), self.label());
-            for p in pats {
-                let IrPat::Variant(tag, _) = p else { unreachable!("iç hata: çeşitte durum dışı kalıp") };
-                self.put(Op::Br(Cc::E, x, V::K(*tag as i64), hit));
-            }
-            self.put(Op::Jmp(next));
-            self.put(Op::Label(hit));
+        let far = self.dispatch(x, arms);
+        for (k, (pats, body)) in arms.iter().enumerate() {
+            let next = self.enter_arm(x, pats, far.as_ref().map(|f| f.0[k]));
             let save = self.free;
             for p in pats {
                 let IrPat::Variant(tag, binds) = p else { continue };
@@ -376,6 +371,9 @@ impl Lower<'_> {
             self.free = save;
             self.put(Op::Jmp(end));
             self.put(Op::Label(next));
+        }
+        if let Some((_, miss)) = far {
+            self.put(Op::Label(miss));
         }
         if let Some(b) = default {
             self.block(b);
@@ -401,9 +399,10 @@ impl Lower<'_> {
     /// Sözcükleri kopyalanmış çeşidin ya da kutunun yeni sahibi.
     pub fn copy_case(&mut self, t: &Ty, at: Loc) {
         if !self.on_heap(t) {
+            let skip = self.skip_plain(t, at);
             let p = self.addr(at);
             self.rt(Rt::CopyIn(t.clone()), vec![p]);
-            return;
+            return self.put(Op::Label(skip));
         }
         let (p, skip) = (self.load(at), self.label());
         self.put(Op::Br(Cc::B, p, V::K(SMALL), skip));
@@ -413,12 +412,34 @@ impl Lower<'_> {
         self.put(Op::Label(skip));
     }
 
+    /// Durumu, sahip taşıyan durumların aralığı dışındaysa verdiği etikete atlar: `Artı`, `yok` için işlev çağrılmaz.
+    fn skip_plain(&mut self, t: &Ty, at: Loc) -> u32 {
+        let skip = self.label();
+        let (lo, hi) = match t {
+            Ty::Optional(_) => (1, 1),
+            _ => {
+                let ks: Vec<i64> = self.case_handles(t).into_iter().map(|(k, _)| k).collect();
+                (ks.iter().copied().min().unwrap_or(0), ks.iter().copied().max().unwrap_or(0))
+            }
+        };
+        let k = self.load(at);
+        if lo == hi {
+            self.put(Op::Br(Cc::Ne, k, V::K(lo), skip));
+        } else {
+            // Tek işaretsiz karşılaştırma iki sınırı da tanır.
+            let k = if lo == 0 { k } else { self.calc(Bin::Sub, k, V::K(lo)) };
+            self.put(Op::Br(Cc::A, k, V::K(hi - lo), skip));
+        }
+        skip
+    }
+
     /// Değeri bırakır; sözcükleri çağıran sıfırlar.
     pub fn drop_case(&mut self, t: &Ty, at: Loc) {
         if !self.on_heap(t) {
+            let skip = self.skip_plain(t, at);
             let p = self.addr(at);
             self.rt(Rt::DropIn(t.clone()), vec![p]);
-            return;
+            return self.put(Op::Label(skip));
         }
         let (p, skip) = (self.load(at), self.label());
         self.put(Op::Br(Cc::B, p, V::K(SMALL), skip));

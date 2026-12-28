@@ -188,19 +188,22 @@ impl Lower<'_> {
             for x in [DIR, 8, 10] {
                 g.put(Op::Br(Cc::E, kind, V::K(x), known));
             }
-            g.put(Op::Br(Cc::E, kind, V::K(0), ask));
-            g.put(Op::Mov(k, V::K(1)));
-            g.put(Op::Jmp(known));
-            g.put(Op::Label(ask));
-            let (r, there) = (g.sys(Sys::Fstatat, vec![fd, name, st, V::K(NO_FOLLOW)]), g.label());
-            g.put(Op::Br(Cc::E, r, V::K(0), there));
-            // Arada silinmiş girdi artık yoktur; başka hata sessizce atlanmaz.
-            g.put(Op::Br(Cc::E, r, V::K(-NOT_FOUND), next));
-            g.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
-            g.put(Op::Jmp(close));
-            g.put(Op::Label(there));
-            let asked = g.mode_kind(st);
-            g.put(Op::Mov(k, asked));
+            // Windows türü hep yazar; başka tür de yoktur.
+            if !g.windows {
+                g.put(Op::Br(Cc::E, kind, V::K(0), ask));
+                g.put(Op::Mov(k, V::K(1)));
+                g.put(Op::Jmp(known));
+                g.put(Op::Label(ask));
+                let (r, there) = (g.sys(Sys::Fstatat, vec![fd, name, st, V::K(NO_FOLLOW)]), g.label());
+                g.put(Op::Br(Cc::E, r, V::K(0), there));
+                // Arada silinmiş girdi artık yoktur; başka hata sessizce atlanmaz.
+                g.put(Op::Br(Cc::E, r, V::K(-NOT_FOUND), next));
+                g.put(Op::Wrap(Bin::Sub, code, V::K(0), r));
+                g.put(Op::Jmp(close));
+                g.put(Op::Label(there));
+                let asked = g.mode_kind(st);
+                g.put(Op::Mov(k, asked));
+            }
             g.put(Op::Label(known));
             let (q, from, c, copy) = (g.tmp(), g.tmp(), g.tmp(), g.label());
             g.put(Op::Wrap(Bin::Add, q, V::R(out), V::R(n)));
@@ -243,14 +246,27 @@ impl Lower<'_> {
         let (d, p) = (self.path(dir, bad), self.path(name, bad));
         let fd = self.tmp();
         self.put(Op::Mov(fd, V::K(HERE)));
-        let len = self.load(Loc::Mem(dir, 0));
-        self.put(Op::Br(Cc::E, len, V::K(0), some));
-        let got = self.open_ok(d, V::K(self.target.directory() | FOR_PATH), V::K(0), code, none);
+        let (len, at) = (self.load(Loc::Mem(dir, 0)), self.tmp());
+        self.put(Op::Mov(at, d));
+        // Üst klasör yazılmamışsa çalışılan klasördür. Windows'ta o da açılır: ad açık klasöre göre verilince sondaki nokta ve boşluk
+        // atılmaz, listede görünen her ad silinir.
+        if self.windows {
+            let (given, dot, k) = (self.label(), self.tmp(), self.str("."));
+            self.put(Op::Br(Cc::Ne, len, V::K(0), given));
+            self.put(Op::Str(dot, k));
+            self.put(Op::Wrap(Bin::Add, at, V::R(dot), V::K(8)));
+            self.put(Op::Label(given));
+        } else {
+            self.put(Op::Br(Cc::E, len, V::K(0), some));
+        }
+        let got = self.open_ok(V::R(at), V::K(self.target.directory() | FOR_PATH), V::K(0), code, none);
         self.put(Op::Mov(fd, got));
         self.put(Op::Label(some));
         let r = self.rt(Rt::RemoveAt, vec![V::R(fd), p, V::K(1)]);
         self.put(Op::Mov(code, r));
-        self.put(Op::Br(Cc::E, len, V::K(0), none));
+        if !self.windows {
+            self.put(Op::Br(Cc::E, len, V::K(0), none));
+        }
         self.sys(Sys::Close, vec![V::R(fd)]);
         self.put(Op::Label(none));
         self.give(V::R(code));

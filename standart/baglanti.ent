@@ -10,7 +10,7 @@
 // `güvenliBağlan("ornek.com", 443)` aynı yöntemleri taşıyan, şifreli bağlantı verir (TLS 1.3): karşıdakinin gerçekten o ad olduğu
 // işletim sisteminin kök sertifikalarıyla denetlenir. Denetimi kapatan bir ayar yoktur.
 // Bağlantı kapsamdan çıkınca kendiliğinden kapanır. Her bekleyişin sınırı vardır.
-// Ad çözme RFC 1035'e göredir: önce /etc/hosts, sonra /etc/resolv.conf'taki sunucular.
+// Ad çözme RFC 1035'e göredir: önce `hosts` dosyası, sonra işletim sisteminin ad sunucuları (Linux'ta /etc/resolv.conf).
 kullan standart/iç/tls
 kullan standart/şifre
 
@@ -257,8 +257,12 @@ açık fonksiyon bağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> Bağlant
     fırlat BağlantıHatası.Bağlanılamadı(yer, açıkla(neden))
 son
 
-// Kök sertifikaların yeri: Debian, Arch; Fedora; openSUSE; Alpine.
+// Kök sertifikaları Windows kendisi verir; dosyada tutan sistemlerde yeri: Debian, Arch; Fedora; openSUSE; Alpine.
 fonksiyon kökler() -> metin?
+    sabit s = uçSistem(2)
+    eğer değil s.boşMu() ise
+        döndür s
+    son
     her yol ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"] içinde
         sabit m = dosyaOku(yol) yakala _ => ""
         eğer değil m.boşMu() ise
@@ -270,6 +274,11 @@ son
 
 // Şifreli bağlantı (TLS 1.3). Sertifika `ad` için verilmiş, süresi geçmemiş ve bilinen bir kurumdan olmalıdır; değilse `GüvenliDeğil`.
 açık fonksiyon güvenliBağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> Bağlantı fırlatır BağlantıHatası
+    döndür dene güvenliKur(ad, kapı, süre, "")
+son
+
+// `ek`: bu bağlantı için işletim sisteminden istenmiş kök.
+fonksiyon güvenliKur(ad: metin, kapı: tam, süre: tam, ek: metin) -> Bağlantı fırlatır BağlantıHatası
     sabit bitiş = geçenSüre() + süre.ondalık() / 1000.0
     değişken b = dene bağlan(ad, kapı, süre)
     sabit güvenilen = kökler()
@@ -281,7 +290,7 @@ açık fonksiyon güvenliBağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> 
     eğer kimlik.ileBiter(".") ise
         kimlik = kimlik.parça(0, kimlik.uzunluk() - 1)
     son
-    b.kanal = [tls.başla(kimlik, sayısal, güvenilen, şimdi().tam(), şifre.rastgeleBaytlar(96))]
+    b.kanal = [tls.başla(kimlik, sayısal, ek + güvenilen, şimdi().tam(), şifre.rastgeleBaytlar(96))]
     döngü değil b.kanal[0].kuruldu() iken
         eşle b.ilerlet(bitiş)
             Tamam(_t) =>
@@ -289,11 +298,15 @@ açık fonksiyon güvenliBağlan(ad: metin, kapı: tam, süre: tam = 10_000) -> 
                     fırlat BağlantıHatası.Koptu(b.yer, "karşı taraf bağlantıyı kurmadan kapattı")
                 son
             Hatalı(h) =>
-                // Windows kök sertifikaları ilk gerektiğinde indirir: kök gelirse baştan bağlanılır (aynı kök ikinci kez gelmez).
-                eğer b.kanal[0].tanınmayan.boşMu() veya uçKökİste(b.kanal[0].tanınmayan, kalanMs(bitiş)) == 0 ise
+                // Windows kök sertifikaları ilk gerektiğinde indirir: kök gelirse bir kez daha, baştan bağlanılır.
+                eğer b.kanal[0].tanınmayan.boşMu() veya değil ek.boşMu() ise
                     fırlat h
                 son
-                döndür dene güvenliBağlan(ad, kapı, enBüyük(kalanMs(bitiş), 1))
+                sabit kök = uçKökİste(b.kanal[0].tanınmayan, kalanMs(bitiş))
+                eğer kök.boşMu() ise
+                    fırlat h
+                son
+                döndür dene güvenliKur(ad, kapı, enBüyük(kalanMs(bitiş), 1), kök)
         son
     son
     dene b.boşalt(bitiş)
@@ -452,7 +465,7 @@ fonksiyon ara(ad: metin, tür: tam, bitiş: ondalık) -> dizi<dizi<bayt>> fırla
     son
     değişken r: dizi<dizi<bayt>> = []
     değişken burada = yanlış
-    her satır (dosyaOku("/etc/hosts") yakala _ => "").böl("\n") içinde
+    her satır (dosyaOku(uçSistem(0)) yakala _ => "").değiştir("\r", "").böl("\n") içinde
         sabit p = sözcükler(satır.böl("#")[0])
         eğer p.uzunluk() > 1 ve p.dilim(1, p.uzunluk()).içerir(soru) ise
             sabit a = adresOku(p[0])
@@ -599,7 +612,11 @@ son
 
 fonksiyon adSunucuları() -> dizi<dizi<bayt>>
     değişken r: dizi<dizi<bayt>> = []
-    her satır (dosyaOku("/etc/resolv.conf") yakala _ => "").böl("\n") içinde
+    değişken ayar = uçSistem(1)
+    eğer ayar.boşMu() ise
+        ayar = dosyaOku("/etc/resolv.conf") yakala _ => ""
+    son
+    her satır ayar.böl("\n") içinde
         sabit p = sözcükler(satır)
         eğer p.uzunluk() >= 2 ve p[0] == "nameserver" ve r.uzunluk() < 3 ise
             sabit a = adresOku(p[1])

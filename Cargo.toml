@@ -1,6 +1,6 @@
 [package]
 name = "entobi"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 description = "Entobi: tamamen Türkçe, statik tipli, hızlı bir programlama dili"
 license = "Apache-2.0" # ek izinle: LICENSE dosyasının sonu, Türkçe özeti LISANS
@@ -16,6 +16,11 @@ path = "src/main.rs"
 [lib]
 name = "entobi"
 path = "src/lib.rs"
+
+# Entobi ile yazılmış sözcükleyicinin sınaması (sinav/deney/sozcuk_bulanik.py); dağıtılan programa girmez.
+[[example]]
+name = "simge_dok"
+path = "ornekler/derleyici/simge_dok.rs"
 
 [profile.release]
 opt-level = 3

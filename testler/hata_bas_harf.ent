@@ -1,0 +1,18 @@
+// Baş harfi büyük yazılan sözcüğün ve başka dillerin adlarının karşılığı.
+//! hata sayısı: 6
+//! hata: Entobi'de bunun karşılığı: yaz(...)
+//! hata: Entobi'de bunun karşılığı: yoksa
+//! hata: 'count' mi demek istediniz?
+//! hata: Entobi'de bunun karşılığı: tam
+//! hata: Entobi'de bunun karşılığı: .uzunluk(...)
+//! hata: Entobi'de bunun karşılığı: .uzunluk(...)
+sabit count = 3
+Print("a")
+eğer count == 3 ise
+    yaz(1)
+Değilse
+    yaz(Count)
+son
+sabit n: Integer = 3
+yaz(küme([1, 2]).boy())
+yaz([1, 2].adet())

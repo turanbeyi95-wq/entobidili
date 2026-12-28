@@ -1,0 +1,22 @@
+// `windows_sina.py --ağ`: ilk bağlantısını aynı anda kuran görevler. Ağ kütüphanesi o sırada açılır; açılışı beklemeyen görev boş yere hata alıyordu (100 koşunun 17 kadarında).
+kullan standart/bağlantı
+
+fonksiyon bağlan(kapı: tam) -> metin
+    değişken b = bağlantı.bağlan("127.0.0.1", kapı) yakala h => döndür h.mesaj()
+    döndür "bağlandı"
+son
+
+fonksiyon çok(kapı: tam, kaç: tam) -> dizi<metin>
+    eğer kaç == 1 ise
+        döndür [bağlan(kapı)]
+    son
+    değişken g = başlat çok(kapı, kaç / 2)
+    değişken s = çok(kapı, kaç - kaç / 2)
+    döndür s + g.sonuç()
+son
+
+değişken say: harita<metin, tam> = [:]
+her x çok(9, 16) içinde
+    say[x] = (say.al(x) ?? 0) + 1
+son
+yaz(say)

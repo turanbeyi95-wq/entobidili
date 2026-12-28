@@ -1,0 +1,60 @@
+// Başlığı bozuk blok kendi `son`una kadar okunur: her yanlış yalnız kendi satırında görünür.
+//! hata sayısı: 13
+//! hata: koşulun önünde 'eğer' eksik
+//! hata: koşulun önünde 'döngü' eksik
+//! hata: 'yaz' çağrılırken değer ayraç içinde yazılır
+//! hata: büyük ve küçük harf ayrıdır: 'yaz'
+//! hata: 'yoksa' kolunun değerinden sonra 'son' bekleniyordu
+//! hata: tanımın adından sonra satır sonu bekleniyordu
+sabit x = 3
+eğer x == ) ise
+    yaz(1)
+yoksa
+    yaz(2)
+son
+döngü x < * 4 iken
+    eğer doğru ise
+        yaz(1)
+    son
+son
+x > 3 iken
+    yaz(1)
+son
+eğer x > 5 ise
+    yaz(1)
+yoksa x > 2 ise
+    yaz(2)
+yoksa
+    yaz(3)
+son
+fonksiyon f(x tam)
+    yaz(x)
+son
+fonksiyon iç()
+    her i ] 0..3 içinde
+        yaz(i)
+    son
+    yaz(2)
+son
+yapı A ?
+    x: tam
+    fonksiyon iki(öz) -> tam
+        döndür öz.x * 2
+    son
+son
+eşle x ? içinde
+    1 => yaz(1)
+    yoksa => yaz(2)
+son
+sabit y = eğer x == ) ise
+    1
+yoksa
+    2
+son
+sabit z = eğer x == 3 ise 1 yoksa 2 ] son
+sabit d = "3".tam() yakala h
+    + => 3
+    yoksa => 4
+son
+döndür x > 3 ise 1 yoksa 2 son
+Yaz "Merhaba"

@@ -222,6 +222,8 @@ pub struct Vm {
     /// `standart/dosya`nın açık dosyaları.
     pub files: crate::kutuphane::acik_dosya::Files,
     pub sockets: crate::kutuphane::soket::Sockets,
+    /// Çalıştırılan başka programlar (öneri 047).
+    pub programs: crate::kutuphane::program::Programs,
     /// Başlatılmış görevler (öneri 007).
     pub tasks: crate::kutuphane::gorev::Tasks,
 }
@@ -284,6 +286,7 @@ impl Vm {
             net: Default::default(),
             files: Default::default(),
             sockets: Default::default(),
+            programs: Default::default(),
             tasks: Default::default(),
         }
     }

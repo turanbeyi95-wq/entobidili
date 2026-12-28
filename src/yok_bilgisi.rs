@@ -396,11 +396,12 @@ impl Checker {
             self.cx().exits.push(Exits { lost: lost.clone(), ..Exits::default() });
             let mut tmp = Vec::new();
             let after = match s {
-                Stmt::While { cond, body, .. } => {
+                Stmt::While { cond, body, .. } if !matches!(cond.kind, ExprKind::Bool(true)) => {
                     self.at_head();
                     Some(self.while_once(cond, body, &mut tmp))
                 }
-                Stmt::Loop { body, .. } => {
+                // `döngü doğru iken`, koşulsuz `döngü`dür: ardına yalnız `dur` ile varılır.
+                Stmt::Loop { body, .. } | Stmt::While { body, .. } => {
                     let b = self.loop_body(Vec::new(), body);
                     let stops = self.cx().exits.last().unwrap().out.is_some();
                     tmp.push(S::Loop(b, stops));

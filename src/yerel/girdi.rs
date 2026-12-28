@@ -61,7 +61,7 @@ impl Lower<'_> {
         self.put(Op::Label(fill));
         self.put(Op::Mov(scan, n)); // sözcük adımı dolu kısmı aşmış olabilir
         let (p0, size, full, ready) = (self.load(pos), self.load(cap), self.label(), self.label());
-        let room = self.calc(Bin::Sub, size, V::K(8));
+        let room = self.calc(Bin::Sub, size, V::K(if self.windows { 24 } else { 8 }));
         self.put(Op::Br(Cc::Lt, n, room, ready));
         self.put(Op::Br(Cc::E, p0, V::K(0), full));
         let left = self.calc(Bin::Sub, n, p0);
@@ -69,6 +69,10 @@ impl Lower<'_> {
         self.store(pos, V::K(0));
         self.store(end, left);
         self.put(Op::Mov(scan, left));
+        if self.windows {
+            // Klavyeden okuma en az dokuz bayt yer ister (`windows.rs`).
+            self.put(Op::Br(Cc::Ge, left, room, full));
+        }
         self.put(Op::Jmp(ready));
         self.put(Op::Label(full));
         let (first, mapped, q) = (self.label(), self.label(), self.tmp());

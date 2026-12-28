@@ -1,0 +1,7 @@
+// Öneri 046: beklenen çeşitte olmayan ad, o çeşidin benzer durumunu önerir; benzeri yoksa ad bulunamadı denir
+kullan "moduller/m_a"
+değişken r: m_a.Renk = Mavş(3)
+değişken z: m_a.Renk = Zürafa
+//! hata: 'Mavi' mi demek istediniz
+//! hata: 'Zürafa' tanımlı değil
+//! hata sayısı: 2

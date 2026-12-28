@@ -21,8 +21,8 @@ düzenek) ve görev özeti olduğu için önce → sonra karşılaştırması ya
 
 Neden Python: Python dilin parçası değildir, hakemdir. Beklenen çıktı Entobi'den bağımsız bir uygulamadan gelmeli;
 Entobi'nin kendi sonucu beklenen sayılırsa Entobi'deki bir hata testte görünmez. Rust bu iş için bağımsız değildir
-(Entobi'nin Türkçe kuralları Rust'ta yazılı). Koşucu da şimdilik Python'dur, çünkü Entobi başka program başlatamıyor;
-bu yetenek gelince koşucunun Entobi'ye taşınması dilin gerçek bir işte sınanması olur (ACIK_ISLER). Dilin kendi
+(Entobi'nin Türkçe kuralları Rust'ta yazılı). Koşucu da şimdilik Python'dur; Entobi başka program başlatabildiğine göre
+(`standart/program`) koşucunun Entobi'ye taşınması dilin gerçek bir işte sınanması olur (ACIK_ISLER). Dilin kendi
 testleri (`cargo test`) Python gerektirmez.
 
 ## 2. Emsaller
@@ -281,7 +281,7 @@ Kararlar (§7):
    - S020;
    - S001;
    - T067 (`tam` üzerinde `.tam()`) ve T041 (kalıba uymayan kolda geçerli durum adları önerilsin).
-4. **S-1: açık kaldı.**
+4. **S-1: açık kaldı** (28.12.2026'da öneri 046 ile kapandı: tip belliyken yalın yazım).
    - (a) A008 hiç görülmedi.
    - (b) kural metnine göre tetiklendi: Haiku 4.5 modul_07 #2 K3'ü 3 A007 ile bitirdi. Bu yüzden seçmeli içe alma
      ya da `.Durum` yazımı için yazılı öneri gerekiyor.

@@ -38,6 +38,26 @@ KUMELER = {
         ["arm64_sina.py testler/yerel/", "arm64 yerel_bulanik.py 150 {n}", "arm64 sayi_bulanik.py 300 {n} --yerel", "arm64 karma_bulanik.py 3000 {n}",
          "arm64 gorev_bulanik.py 40 {n} --yerel", "arm64 aygit_bulanik.py 30 {n}", "arm64 dongu_bulanik.py 40 {n}", "arm64 matematik_bulanik.py 1000 {n} --yerel"],
     ),
+    # `eşle`nin kol seçimi ve kolların paylaştığı geçici yerler.
+    "esle": (
+        [("src/yerel/esle.rs", None), ("src/yerel/ara.rs", "pub fn block(")]
+        + [("src/yerel/cesit.rs", f"{f}(") for f in ("fn skip_plain", "pub fn match_case")]
+        + [("src/yerel/deger.rs", f"{f}(") for f in ("pub fn temp", "fn bare_value", "pub fn finish_owned")],
+        ["esle_arama.ent", "cesit*.ent"],
+        ["esle_bulanik.py 300 {n}"],
+    ),
+    # Başka modülün durumu, tip belliyken yalın (öneri 046).
+    "durum": (
+        [("src/denetci.rs", f"fn {f}(") for f in ("expected_case", "expected_foreign", "unknown_case", "qualified_names", "with_qualified", "pick_variant")],
+        ["modul_durum*.ent", "modul_kalip_nitelik.ent", "gerileme_b21*.ent"],
+        ["durum_bulanik.py 400 {n}"],
+    ),
+    # Başka program çalıştırma (öneri 047). Bozuk kod yanlış süreci durdurabilir: ölçüm ayrı süreç alanında koşar (`main` denetler).
+    "program": (
+        [("src/yerel/program.rs", None), ("standart/program.ent", None), ("src/yerel/uret.rs", "Op::Child(")],
+        ["modul_program*.ent"],
+        ["program_bulanik.py 400 {n}"],
+    ),
     "bicim": ([("src/bicimleyici.rs", None)], [], ["birim bicimleyici", "bicim_bulanik.py 400 {n}"]),
     # Yalnız okunan yerelin kaynağından okunması.
     "okuma": (
@@ -55,7 +75,7 @@ KUMELER = {
     # `toplam()` (öneri 026).
     "toplam": (
         [("src/matematik/toplam.rs", f"fn {f}<") for f in ("sum", "carry", "slow_sum", "divide", "rounded")]
-        + [("src/yerel/dizi.rs", "fn sum_body("), ("src/yerel/dizi.rs", "Native::DiziOrtalama =>")],
+        + [("src/yerel/dizi.rs", "fn sum_body("), ("src/yerel/dizi.rs", "fn long_sum("), ("src/yerel/dizi.rs", "Native::DiziOrtalama =>")],
         ["toplam.ent", "dizi_ortalama.ent"],
         ["toplam_bulanik.py 20000 {n}"],
     ),
@@ -432,6 +452,8 @@ def isci(k, is_, bulanik, desenler, sonuc):
 
 def main():
     bolgeler, desenler, bulanik = KUMELER[sys.argv[1]]
+    if sys.argv[1] == "program" and Path("/proc/1/comm").read_text().strip() not in ("bwrap", "python3"):
+        sys.exit("bu küme süreç durduran kodu bozar: bwrap --unshare-pid --proc /proc içinde koşulur")
     adet, tohum = int(sys.argv[2]), int(sys.argv[3])
     hepsi = list(adaylar(bolgeler))
     if k := os.environ.get("KALAN"):

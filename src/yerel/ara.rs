@@ -134,6 +134,9 @@ pub enum Op {
     TaskBlock(u32),
     /// Yeni iş parçacığı: sonuç (eksiyse hata kodu), yordam, durum bölgesi.
     Spawn(u32, usize, V),
+    /// Başka programa dönüşecek süreç (`program.rs`): numarası (eksiyse hata kodu), koşacağı yordam, yığınının sonu, tutamacının yazılacağı yer.
+    /// Bellek ortaktır; program başlayana ya da başlayamayana dek bu iş parçacığı bekler.
+    Child(u32, usize, V, V),
     /// Bölünmez değiş tokuş: önceki değer, adres, yeni değer.
     Xchg(u32, V, V),
     /// Bölünmez "eskiyse değiştir": oldu mu, adres, eski, yeni.
@@ -142,6 +145,10 @@ pub enum Op {
     LoadAcquire(u32, V),
     /// Sistem çağrısı: sonuç, ad, en çok altı argüman.
     Syscall(u32, super::sistem::Sys, Vec<V>),
+    /// Windows işlevi: sonuç (rax'in tamamı), işlev, argümanlar (`windows.rs`).
+    Win(u32, super::pe::Func, Vec<V>),
+    /// "Bellek yetmedi" paniği.
+    NoMem,
     /// Bekleyen çıktıyı yazar.
     Flush,
     /// Yardımcı fonksiyon çağrısı: çağrı yığınında görünmez.
@@ -264,6 +271,8 @@ pub struct Prog {
     pub net: Option<usize>,
     /// Çekirdekse `funcs` içindeki ekran yordamları: `bas`, sonra program başlamadan koşacaklar (`cekirdek.rs`).
     pub console: Option<(usize, Vec<usize>)>,
+    /// Windows programında başlangıç kodunun çağırdığı yordamlar.
+    pub win: Option<super::windows::Win>,
 }
 
 /// Üretilecek fonksiyon.
@@ -314,6 +323,7 @@ pub struct Lower<'a> {
     /// Altında işletim sistemi yok (öneri 016).
     pub kernel: bool,
     pub target: super::sistem::Target,
+    pub windows: bool,
     pub descs: Vec<Desc>,
     /// Yakalayan fonksiyonların yakaladığı tipler (kapanışın kurulduğu yerden).
     pub caps: HashMap<FuncId, Vec<Ty>>,
@@ -329,6 +339,9 @@ pub struct Lower<'a> {
     pub lends: crate::erisim::Lends,
     /// Dizi taşıyan bölgeler: girişte sıfırlanır, çıkışta bırakılır.
     pub owned: Vec<(Loc, Ty)>,
+    /// Bu blokta alınan geçici bölgeler ve bitmiş bloklardan kalan boşlar (`temp`).
+    pub taken: Vec<(Ty, Loc)>,
+    pub spare: Vec<(Ty, Loc)>,
     pub gwrites: Vec<crate::erisim::GlobalWrites>,
     pub loans: crate::erisim::Loans,
     /// Ödünç verilebilen küresel yerler (`odunc.rs`).
@@ -363,6 +376,7 @@ pub fn lower(
         errors,
         kernel: console.is_some(),
         target,
+        windows: target == super::sistem::Target::Windows,
         descs: vec![],
         caps: HashMap::new(),
         f,
@@ -372,6 +386,8 @@ pub fn lower(
         places,
         lends: crate::erisim::Lends::new(c, &[]),
         owned,
+        taken: vec![],
+        spare: vec![],
         gwrites,
         loan_places: super::odunc::places(&loans),
         loans,
@@ -382,9 +398,18 @@ pub fn lower(
     let main_ids: Vec<usize> = mains.iter().map(|m| l.func(*m)).collect();
     let console = console.map(|c| (l.func(c.print), c.mains.iter().chain([&c.ready]).map(|f| l.func(*f)).collect()));
     let tasks = l.has_tasks().then(|| (l.helper(Rt::TaskOut), l.helper(Rt::TaskDie)));
+    let mut win = l.windows.then(|| l.win_start());
     let mut funcs = Vec::new();
     let mut lent = 0;
-    while funcs.len() < l.queue.len() {
+    loop {
+        if funcs.len() == l.queue.len() {
+            if let Some(w) = &mut win {
+                l.win_late(w);
+            }
+            if funcs.len() == l.queue.len() {
+                break;
+            }
+        }
         let id = match l.queue[funcs.len()].clone() {
             Item::User(id) => id,
             Item::Rt(k) => {
@@ -431,9 +456,8 @@ pub fn lower(
     if !l.errors.is_empty() {
         return Err(l.errors);
     }
-    let seed = l.queue.iter().any(|i| matches!(i, Item::Rt(Rt::MapPut(..) | Rt::Rand)));
+    let (seed, clock) = (l.wants_seed(), l.wants_clock());
     let net = l.queue.iter().position(|i| *i == Item::Rt(Rt::NetFail));
-    let clock = l.queue.contains(&Item::Rt(Rt::Clock(true)));
     let mut strs = vec![String::new(); l.strs.len()];
     for (s, i) in std::mem::take(&mut l.strs) {
         strs[i as usize] = s;
@@ -446,6 +470,7 @@ pub fn lower(
     if !l.loan_places.is_empty() {
         globals.push((String::new(), 1 + l.loan_places.len() as u32));
     }
+    globals.extend(l.win_globals());
     Ok(Prog {
         descs: l.descs,
         funcs,
@@ -459,10 +484,19 @@ pub fn lower(
         tasks,
         net,
         console,
+        win,
     })
 }
 
 impl Lower<'_> {
+    pub fn wants_seed(&self) -> bool {
+        self.queue.iter().any(|i| matches!(i, Item::Rt(Rt::MapPut(..) | Rt::Rand)))
+    }
+
+    pub fn wants_clock(&self) -> bool {
+        self.queue.contains(&Item::Rt(Rt::Clock(true)))
+    }
+
     fn item(&mut self, i: Item) -> usize {
         *self.ids.entry(i.clone()).or_insert_with(|| {
             self.queue.push(i);
@@ -489,7 +523,11 @@ impl Lower<'_> {
         self.errors.push((self.f.source, d));
     }
 
+    /// 0: kaynakta karşılığı yok (derleyicinin kurduğu ara fonksiyon), çağrı yığınında görünmez.
     pub fn line(&self, sp: Span) -> u32 {
+        if sp == Span::default() {
+            return 0;
+        }
         self.sources[self.f.source as usize].line_col(sp.start).0 as u32
     }
 
@@ -503,6 +541,7 @@ impl Lower<'_> {
         if !self.nonneg.is_empty() {
             super::yazmac::visit(&op, |_, _| {}, |d| _ = self.nonneg.remove(d));
         }
+        let op = if self.windows { self.to_windows(op) } else { op };
         self.f.code.push(op);
     }
 
@@ -550,6 +589,7 @@ impl Lower<'_> {
     }
 
     pub fn block(&mut self, b: &[S]) {
+        let mark = self.taken.len();
         for (i, s) in b.iter().enumerate() {
             let save = self.free;
             match s {
@@ -558,6 +598,8 @@ impl Lower<'_> {
             }
             self.free = save;
         }
+        // Geçici değer bloğundan uzun yaşamaz (`lend`in verdiği ad da): `eşle`nin kolları aynı bölgeyi paylaşır.
+        self.spare.extend(self.taken.drain(mark..));
     }
 
     pub fn stmt(&mut self, s: &S) {
@@ -654,33 +696,15 @@ impl Lower<'_> {
             S::Match { subject, tmp, arms, default, .. } => {
                 self.expr_to(subject, *tmp);
                 let (x, end) = (V::R(*tmp), self.label());
-                for (pats, body) in arms {
-                    let (hit, next) = (self.label(), self.label());
-                    for p in pats {
-                        match p {
-                            IrPat::Int(n) => self.put(Op::Br(Cc::E, x, V::K(*n), hit)),
-                            IrPat::Bool(b) => self.put(Op::Br(Cc::E, x, V::K(*b as i64), hit)),
-                            IrPat::Variant(tag, _) => self.put(Op::Br(Cc::E, x, V::K(*tag as i64), hit)),
-                            IrPat::Range(lo, hi) => {
-                                let skip = self.label();
-                                self.put(Op::Br(Cc::Lt, x, V::K(*lo), skip));
-                                self.put(Op::Br(Cc::Le, x, V::K(*hi), hit));
-                                self.put(Op::Label(skip));
-                            }
-                            IrPat::Str(s) => {
-                                let (t, k) = (self.tmp(), self.str(s));
-                                self.put(Op::Str(t, k));
-                                let r = self.rt(Rt::StrEq, vec![x, V::R(t)]);
-                                self.put(Op::Br(Cc::Ne, r, V::K(0), hit));
-                            }
-                            IrPat::Float(f) => self.put(Op::FBr(FCc::Eq, x, num(*f), true, hit)),
-                        }
-                    }
-                    self.put(Op::Jmp(next));
-                    self.put(Op::Label(hit));
+                let far = self.dispatch(x, arms);
+                for (k, (pats, body)) in arms.iter().enumerate() {
+                    let next = self.enter_arm(x, pats, far.as_ref().map(|f| f.0[k]));
                     self.block(body);
                     self.put(Op::Jmp(end));
                     self.put(Op::Label(next));
+                }
+                if let Some((_, miss)) = far {
+                    self.put(Op::Label(miss));
                 }
                 if let Some(b) = default {
                     self.block(b);
@@ -1083,14 +1107,16 @@ impl Lower<'_> {
                 self.sys(super::sistem::Sys::Close, vec![fd]);
             }
             Native::GorevSonuc | Native::GorevKapat => return self.task_native(n, args, e).unwrap(),
-            Native::UcBaglan | Native::UcOku | Native::UcYaz | Native::UcIsi | Native::UcKokIste => {
+            Native::UcBaglan | Native::UcOku | Native::UcYaz | Native::UcIsi => {
                 return self.socket_native(n, args).unwrap();
             }
+            Native::UcProgramAc | Native::UcProgramOku | Native::UcProgramIsi => return self.program_native(n, args).unwrap(),
             _ if args.first().is_some_and(|a| matches!(a.ty, Ty::Array(..))) => return self.array_native(n, args, e),
             _ if args.first().is_some_and(|a| matches!(a.ty, Ty::Map(..))) => return self.map_native(n, args, e),
             _ => match self
                 .number_native(n, args, e)
                 .or_else(|| self.math_native(n, args, e))
+                .or_else(|| (n == Native::WindowsYolu).then_some(V::K(self.windows as i64)))
                 .or_else(|| self.clock_native(n, args, e))
                 .or_else(|| self.net_native(n, args))
                 .or_else(|| self.text_value(n, args, e))

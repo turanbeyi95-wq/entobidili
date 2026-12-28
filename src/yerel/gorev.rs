@@ -1,8 +1,9 @@
 //! Görevler (öneri 007): `başlat` ayrı iş parçacığı açar (`clone`), ortak bellek yoktur, sayaçlar atomik değildir.
 //!
 //! Durum: programın sıfır dolu verisinin tamamı (çıktı tamponu, ayırıcı, izler, küreseller) iş parçacığı başınadır. Görevli programda bu
-//! veriye `fs` tabanıyla erişilir; ana akışın tabanı 0'dır, görevinki kendi bloğunu gösterir (`x86.rs`, `Asm::tls`). Görev kullanmayan
+//! veriye `fs` tabanıyla erişilir; taban durumun başıdır, her görevin kendi bloğu vardır (`x86.rs`, `Base::Fs`). Görev kullanmayan
 //! programda ne ön ek ne ek denetim vardır. Blok: `[yığın][durum]`; kapanan görevinki başlatanın havuzuna girer.
+//! Windows'ta tabanın yerine r14 vardır (`Base::R14`), yığını işletim sistemi ayırır, `TID` tutamaçtır.
 //!
 //! Değişmezler:
 //! 1. Bir metin ya da kutu aynı anda en çok bir iş parçacığından ulaşılır. Başlatan, argümanları ve dokunulan sabitleri göreve vermeden
@@ -17,7 +18,9 @@
 
 use super::ara::{Bin, Bit, Lower, Op, Piece, V};
 use super::deger::*;
+use super::pe::Func;
 use super::sistem::Sys;
+use super::uret::HEAP;
 use super::x86::Cc;
 use crate::kutuphane::imzalar::Native;
 use crate::tip::*;
@@ -97,6 +100,9 @@ impl Lower<'_> {
         // Kodu olan her hata aynı biçimdedir (`hata.rs`, `io_hata`).
         let k = ["görev başlatılamadı: işletim sistemi hatası (kod ", ")"].map(|s| self.str(s));
         self.put(Op::PanicIf(Cc::Lt, V::R(d), V::K(0), vec![Piece::Lit(k[0]), Piece::Int(no), Piece::Lit(k[1])], line));
+        if self.windows {
+            self.store(at.at(TID), V::R(d));
+        }
         self.store(Loc::Frame(id), task);
     }
 
@@ -141,6 +147,11 @@ impl Lower<'_> {
         self.put(Op::Mov(t, p));
         self.put(Op::Br(Cc::Ne, p, V::K(0), some));
         self.put(Op::TaskBlock(t));
+        if self.windows {
+            // Burada yalnız durumun boyudur; yığını Windows ayırır.
+            let p = self.rt(Rt::Win(super::windows::Shim::Alloc), vec![V::R(t)]);
+            self.put(Op::Wrap(Bin::Add, t, p, V::K(HEAP as i64)));
+        }
         self.put(Op::Jmp(got));
         self.put(Op::Label(some));
         let at = Loc::Mem(V::R(t), 0);
@@ -199,15 +210,48 @@ impl Lower<'_> {
         self.rt(Rt::Donate, vec![]);
     }
 
+    /// Sözcük `v` olduğu sürece uyur; boşuna uyanabilir, çağıran yine bakar.
+    fn sleep_while(&mut self, at: V, v: V) {
+        if self.windows {
+            let same = self.scratch(1);
+            self.store(same, v);
+            let same = self.addr(same);
+            self.win(Func::WaitOnAddress, vec![at, same, V::K(8), V::K(0xffff_ffff)]);
+            return;
+        }
+        let d = self.tmp();
+        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(0), v, V::K(0)]));
+    }
+
+    /// Sözcükte uyuyanlardan birini uyandırır.
+    fn wake(&mut self, at: V) {
+        if self.windows {
+            self.win(Func::WakeByAddressSingle, vec![at]);
+            return;
+        }
+        let d = self.tmp();
+        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(1), V::K(1), V::K(0)]));
+    }
+
     /// İş parçacığının bitmesi: çekirdek `TID`yi sıfırlayıp bekleyeni uyandırır.
     fn join(&mut self, t: V) {
-        let (top, end, d) = (self.label(), self.label(), self.tmp());
+        if self.windows {
+            // Windows'ta `TID` tutamaçtır.
+            let (at, end) = (Loc::Mem(t, 0).at(TID), self.label());
+            let h = self.load(at);
+            self.put(Op::Br(Cc::E, h, V::K(0), end));
+            self.win(Func::WaitForSingleObject, vec![h, V::K(0xffff_ffff)]);
+            self.win(Func::CloseHandle, vec![h]);
+            self.store(at, V::K(0));
+            return self.put(Op::Label(end));
+        }
+        let (top, end) = (self.label(), self.label());
         self.put(Op::Label(top));
         let (at, tid) = (self.addr(Loc::Mem(t, 0).at(TID)), self.tmp());
         self.put(Op::LoadAcquire(tid, at));
         let tid = V::R(tid);
         self.put(Op::Br(Cc::E, tid, V::K(0), end));
-        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(0), tid, V::K(0)]));
+        self.sleep_while(at, tid);
         self.put(Op::Jmp(top));
         self.put(Op::Label(end));
     }
@@ -347,14 +391,14 @@ impl Lower<'_> {
         self.put(Op::Label(wait));
         self.put(Op::Xchg(d, at, V::K(2)));
         self.put(Op::Br(Cc::E, V::R(d), V::K(0), mine));
-        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(0), V::K(2), V::K(0)]));
+        self.sleep_while(at, V::K(2));
         self.put(Op::Jmp(wait));
         self.put(Op::Label(mine));
         let (v, bad) = self.rt2(Rt::ReadLine, vec![]);
         let free = self.label();
         self.put(Op::Xchg(d, at, V::K(0)));
         self.put(Op::Br(Cc::Ne, V::R(d), V::K(2), free));
-        self.put(Op::Syscall(d, Sys::Futex, vec![at, V::K(1), V::K(1), V::K(0)]));
+        self.wake(at);
         self.put(Op::Label(free));
         self.put(Op::Ret(v, bad));
     }

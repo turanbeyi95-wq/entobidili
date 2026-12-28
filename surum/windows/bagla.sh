@@ -17,7 +17,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
     -o) cikti=$2; shift ;;
     -*) ;;
-    *.o | *.rlib | *.a) nesneler+=("$1") ;;
+    *.o | *.rlib | *.a | *.lib) nesneler+=("$1") ;;
     esac
     shift
 done

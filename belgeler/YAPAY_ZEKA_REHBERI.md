@@ -280,6 +280,7 @@ Büyük/küçük harf Türkçe kuralladır: `"I".küçükHarf()` → `ı`, `"i".
 
 `açık` yazan tanımlar dışarıdan görünür; yapının alanları, yapının ve çeşidin yöntemleri de tek tek `açık` yazılır, yoksa gizli kalır. `açık` tanımı olan dosyada çalışan kod bulunmaz,
 yalnız tanım olur. Yol proje kökünden, uzantısız yazılır; adlar modül adıyla kullanılır. Dosya adı bir ad olamıyorsa (`kdv-hesap`) ad verilir: `kullan "moduller/kdv-hesap" olarak kdv`.
+Başka modülün çeşit durumu tipiyle yazılır (`json.Değer.Sayı(1)`); tip belliyse (argüman, `döndür`, tipi yazılmış değişken, `eşle` kolu) yalnız adı yeter: `Sayı(1)`.
 
 ```entobi
 // dosya: moduller/kdv.ent
@@ -308,7 +309,7 @@ yaz(kdv.fiş(50).toplam, kdv.fiş(1000).yazı(), kdv.ORAN)
 değişken j = dene json.çözümle("\{\"ad\": \"Ada\", \"notlar\": [90, 85]\}")
 yaz(j.al("ad").metinDeğeri() ?? "?", j.al("notlar").öğe(0).tamDeğeri() ?? 0)
 //> Ada 90
-yaz(json.metni(json.Değer.Nesne(["ad": json.Değer.Metin("Ada"), "yaş": json.Değer.Sayı(9)])))
+yaz(json.metni(Nesne(["ad": Metin("Ada"), "yaş": Sayı(9)])))
 //> {"ad":"Ada","yaş":9}
 değişken t = dene zaman.tarihÇözümle("28.02.2024")
 yaz(t.günEkle(2).biçimle("gg AY yyyy, GÜN"))
@@ -361,6 +362,7 @@ yaz((dene desen.yeni("boşluk+")).değiştir("a   b", " "), (dene desen.yeni("'e
 - Parola: `kullan standart/şifre`; `şifre.parolaKaydı(p)` saklanır, `dene şifre.parolaDoğruMu(p, kayıt)` denetler (özetle saklanmaz). Kilit: `şifre.kilitle(anahtar, baytlar)`, `dene şifre.aç(anahtar, kutu)`.
 - Zip, gzip: `kullan standart/sıkıştırma`; `sıkıştırma.zip(["a/b.txt": baytlar])`, `dene sıkıştırma.zipAç(veri, enÇok)` (`harita<metin, dizi<bayt>>`), `gzip` / `gzipAç`.
 - İnternetten veri: `kullan standart/istek`; `sabit y = dene istek.al("https://…")`, `y.durum`, `dene y.metni()`, `y.gövde` (`dizi<bayt>`); `dene istek.gönder(adres, m.baytlar(), "application/json")`. 404 hata değildir, `y.başarılıMı()`ya bakılır.
+- Başka program: `kullan standart/program`; `sabit ç = dene program.çalıştır("git", ["log", "-5"], süre: 30_000)`, `dene ç.metni()`. Argümanlar ayrı ayrı, kabuk yok. 0'dan başka kodla bitmek hatadır: `Hatalı(h) =>` ya da `yakala`. Ortam değişkeni: `program.ortam("PATH")` (`metin?`).
 - Kalıcı veri (veritabanı): `kullan standart/veritabanı`; `sabit t = veritabanı.tablo<metin, tam>("notlar")` (değer `Kaydedilebilir` olan her tip), `değişken vt = dene veritabanı.aç("a.vt")`, `dene t.yaz(değiştir vt, "Ali", 90)`, `dene t.al(vt, "Ali")` (`tam?`),
   `her k dene t.aralık(vt) içinde` (`k.anahtar`, `k.değer`). Birlikte: `değişken d = veritabanı.değişiklik()`, `t.koy(değiştir d, …)`, `t.sil(değiştir d, …)`, `dene vt.kaydet(d)`. SQL yoktur.
 

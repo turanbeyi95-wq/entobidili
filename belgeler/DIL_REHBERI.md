@@ -330,7 +330,7 @@ döngü n < 5 iken
     n += 1
 son
 
-// Sonsuz döngü: 'dur' ile çıkılır
+// Sonsuz döngü: 'dur' ile çıkılır (`döngü doğru iken` de aynıdır)
 döngü
     n -= 1
     eğer n == 0 ise
@@ -338,7 +338,7 @@ döngü
     son
 son
 ```
-`dur` döngüden çıkar, `devam` sonraki tura geçer. Döngü değişkenleri (`her` ile tanımlananlar) öğenin kopyasıdır,
+`dur` döngüden çıkar, `devam` sonraki tura geçer. `döngü (x ?? dur) > 3 iken` gibi koşulun içine yazılırsa dıştaki döngünündür. Döngü değişkenleri (`her` ile tanımlananlar) öğenin kopyasıdır,
 değiştirilemez; öğeleri yerinde değiştirmek için `her değiştir x d içinde` (§6).
 
 ---
@@ -505,6 +505,7 @@ son
 - `bellek<T>(adres, n)`: `adres`teki `n` öğe, kopyalanmadan. Yalnız `dilim<T>` bekleyen argümanda yazılır; `T` tam sayı, `ondalık` ya da `bitler` olur (T120). Yerleşimli
   yapı için `bellek<bayt>` verip `Tip.baytlardan(d, sıra)` ile okuyun. Eksi `n`, öğenin boyuna hizalı olmayan adres ve 64 bite sığmayan son paniktir; dilimin sınırları her zamanki gibi denetlenir.
 - `dosyaEşle(yol, konum, boy) -> doğal64` (`fırlatır DosyaHatası`): dosyanın o aralığını okunur ve yazılır biçimde belleğe eşler, adresini verir. Yazılan dosyaya geçer.
+  Eşleme program bitene dek sürer; Windows o süre boyunca dosyanın kısaltılmasına izin vermez.
 - Ham bellek kullanan program yalnız `entobi derle` ile çalışır; `entobi dosya.ent` onu çalıştırmaz.
 - `kapıOku8/16/32(kapı)`, `kapıYaz8/16/32(kapı, değer)`: x86'nın giriş/çıkış kapıları. `güvensiz` ister, yalnız `--çekirdek` ile derlenir (§16).
 - `entobi denetle --güvensiz dosya.ent`: programdaki ve modüllerindeki bütün gerekçeleri yerleriyle listeler.
@@ -1097,8 +1098,9 @@ yaz(para.kdvli(100), para.KDV_ORANI, zaman.artıkYılMı(2028))
 ```
 Erişim adını kendiniz de verebilirsiniz: `kullan "moduller/kdv-hesap" olarak kdv` (dosya adı bir ad olamıyorsa
 gereklidir).
-- **Erişim:** `para.kdvli(1)`, tipte `zaman.Tarih`, çeşit durumunda `json.Değer.Sayı(1)`, kalıpta
-  `json.Değer.Sayı(x) =>`. Alan ve yöntem değerin tipinden gelir: `t.günEkle(3)`. Erişim adı yolun son
+- **Erişim:** `para.kdvli(1)`, tipte `zaman.Tarih`, çeşit durumunda `json.Değer.Sayı(1)`. Tipin belli olduğu yerde
+  durumun yalnız adı yeter: `eşle`de `Sayı(x) =>`, argüman, alan, `döndür`, tipi yazılmış değişken ve kapta `Sayı(1)`,
+  `==` işlecinin sağında `d == Yok`. Tip belli değilse (`değişken k = Sayı(1)`) uzun yazılır; derleyici söyler, `entobi düzelt` yazar (öneri 046). Alan ve yöntem değerin tipinden gelir: `t.günEkle(3)`. Erişim adı yolun son
   parçasıdır (`para`); aynı adda yerel değişken tanımlamayın.
 - **Görünürlük:** varsayılan gizli. `açık` dışa açar: `fonksiyon`, `yapı`, `çeşit`, `arayüz`, `sabit`; yapının
   içinde alan ve yöntem tek tek (`açık ad: metin`). Gizli alanı olan yapı başka dosyada kurucuyla oluşturulamaz;
@@ -1303,7 +1305,7 @@ değişken j = dene json.çözümle("\{\"ad\": \"Ayşe\", \"puanlar\": [90, 85]\
 yaz(j.al("ad").metinDeğeri() ?? "?")            // Ayşe
 yaz(j.al("puanlar").öğe(0).tamDeğeri() ?? 0)     // 90
 
-değişken ürün = json.Değer.Nesne(["kod": json.Değer.Metin("K-01"), "fiyat": json.Değer.Sayı(12.5)])
+değişken ürün: json.Değer = Nesne(["kod": Metin("K-01"), "fiyat": Sayı(12.5)])
 yaz(json.metni(ürün))     // {"kod":"K-01","fiyat":12.5}
 yaz(json.güzel(ürün))     // iki boşluk girintili
 ```
@@ -1454,7 +1456,32 @@ yaz(sayfa("http://localhost:1/") yakala h => h.mesaj())     // localhost:1: bağ
 - `https://`: TLS 1.3, yalnız. Sertifika işletim sisteminin kök listesine karşı, adı ve tarihiyle denetlenir; denetimi kapatan ayar yoktur. Geçmezse `Ulaşılamadı`, nedeni iletidedir. `https`ten `http`ye yönlendirme izlenmez. İptal edilmiş sertifika anlaşılmaz; modül bağımsız bir güvenlik incelemesinden geçmedi.
 - Her istek ayrı bağlantıdır; çerez saklanmaz, vekil sunucu kullanılmaz.
 - `standart/bağlantı`, alt kat: `bağlan(ad, kapı, süre = 10_000)` → `kopyasız` `Bağlantı`: `oku(değiştir tampon) -> tam` (0: karşı taraf bitirdi), `yaz(veri)`, `yazmayıBitir()`, `süreVer(ms)`, `adres()`; `adresler(ad) -> dizi<metin>`. `güvenliBağlan(ad, kapı, süre = 10_000)` aynı `Bağlantı`yı şifreli verir (TLS 1.3).
-  `fırlatır BağlantıHatası`: `AdBulunamadı`, `Bağlanılamadı`, `SüreDoldu`, `Koptu`, `GüvenliDeğil(adres, açıklama)`. Adlar `/etc/hosts`, sonra `/etc/resolv.conf`taki sunuculardan çözülür; oradaki `search` satırı kullanılmaz.
+  `fırlatır BağlantıHatası`: `AdBulunamadı`, `Bağlanılamadı`, `SüreDoldu`, `Koptu`, `GüvenliDeğil(adres, açıklama)`. Adlar `hosts` dosyasından, sonra işletim sisteminin ad sunucularından çözülür (Linux'ta `/etc/resolv.conf`; oradaki `search` satırı kullanılmaz).
+
+### `program`
+Başka bir programı çalıştırır, bitmesini bekler, yazdıklarını verir:
+```entobi
+kullan standart/program
+
+sabit ç = dene program.çalıştır("sort", girdi: "kiraz\narmut\nelma\n".baytlar())
+yaz((dene ç.metni()).kırp().böl("\n").uzunluk())              // 3
+
+eşle program.çalıştır("ls -l")
+    Tamam(_ç) => yaz("çalıştı")
+    Hatalı(h) => yaz(h.mesaj())                              // 'ls -l' adında bir program yok; argümanlar ayrı yazılır: çalıştır("ls", ["-l"])
+son
+```
+- `program.çalıştır(ad, argümanlar: dizi<metin> = [], girdi: dizi<bayt> = [], klasör = "", ortam: harita<metin, metin> = [:], süre: tam? = yok, enÇok = program.YÜZ_MB, ekran = yanlış) -> program.Çıktı`.
+  `Çıktı`: `çıkan`, `hata` (`dizi<bayt>`: programın çıktısı ve hata çıktısı), `metni()`, `hataMetni()`.
+- Argümanlar yazıldığı gibi gider; araya kabuk girmez, `;`, `$`, `*`, tırnak özel değildir. Kabuk istenirse açıkça: `çalıştır("sh", ["-c", komut])`; `komut`a dışarıdan gelen metin konmaz.
+- 0'dan başka kod **hatadır**. `fırlatır program.ProgramHatası`: `Bulunamadı(ad)`, `Başlatılamadı(ad, açıklama)`, `Başarısız(ad, kod, çıktı)`, `SüreDoldu(ad, süre, çıktı)`, `ÇokÇıktı(ad, sınır)`.
+  Eksi kod, Linux'ta programı durduran sinyaldir. Kodla yanıt veren programda (`grep`: 1, bulunamadı) `Başarısız` kolunda koda bakılır.
+- `girdi` verilmezse boştur: program klavyeyi beklemez. `süre` (ms) dolunca program, başlattıklarıyla birlikte durdurulur. Bitince, geride bıraktığı alt programlar beklenmez.
+- `ekran: doğru`: çıktı toplanmaz, program bu programın ekranını ve klavyesini kullanır (düzenleyici, ilerleme çubuğu). O zaman `süre`, Linux'ta yalnız programın kendisini durdurur, başlattıklarını değil.
+- Yalın ad `PATH`in tam yollu klasörlerinde aranır, çalışılan klasörde **aranmaz**; oradaki program `./ad` yazılarak çalıştırılır. `klasör` programın çalışacağı yerdir, `ad`ın arandığı yer değildir.
+- Windows'ta `.exe` ve `.com` yazılmayabilir. `.bat` ve `.cmd` çalıştırılmaz (`Başlatılamadı`): argümanları kabuk komutu sayılır, güvenle yazılamaz. `dir`, `copy` gibi komutlar ayrı program değil, `cmd`nindir;
+  ileti nasıl yazılacağını söyler.
+- `program.ortam(ad) -> metin?`: ortam değişkeni.
 
 ### `desen`
 Metinde kalıpla arama. Desen Türkçe sözcüklerle yazılır, düz metin tek tırnaktadır, boşluk yalnız ayırır:
@@ -1524,7 +1551,8 @@ Hepsi `fırlatır DosyaHatası` (§12):
 
 `dosya.Tür`: `Dosya`, `Klasör`, `Bağlantı`, `Diğer`. Adı UTF-8 olmayan girdi atlanmaz: `listele` ve `gez` `Diğer` hatası verir.
 Yol işlevleri diske bakmaz: `dosya.birleştir("a", "b.txt")` → `a/b.txt`, `dosya.ad("a/b.txt")` → `b.txt`, `dosya.üst("a/b.txt")` → `a`,
-`dosya.uzantı("a/b.txt")` → `.txt` (`".ayar"` → boş).
+`dosya.uzantı("a/b.txt")` → `.txt` (`".ayar"` → boş). Yolu her sistemde `/` ile yazın. Windows'ta `\` ve sürücü de tanınır: `dosya.ad("C:\a\b.txt")` → `b.txt`,
+`dosya.üst("C:\a")` → `C:\`, `dosya.birleştir("a", "C:\b")` → `C:\b`. Linux'ta `\` olağan bir harftir.
 
 **Açık dosya** bütünü belleğe almadan, istenen yerden okur ve yazar:
 ```entobi
@@ -1798,8 +1826,9 @@ yaz(böl(10, 3))      // [4, 3, 3]
 |---|---|
 | `entobi dosya.ent [argümanlar]` | çalıştırır |
 | `entobi çalıştır dosya.ent` | çalıştırır |
-| `entobi derle dosya.ent [-o çıktı]` | tek başına çalışan program üretir (Linux; Entobi ya da kütüphane gerektirmez). `-o` yoksa adı, kaynağın `.ent`siz adıdır |
+| `entobi derle dosya.ent [-o çıktı]` | tek başına çalışan program üretir (Entobi ya da kütüphane gerektirmez): Linux'ta Linux, Windows'ta Windows programı. `-o` yoksa adı, kaynağın `.ent`siz adıdır (Windows'ta sonuna `.exe`) |
 | `entobi derle --hedef arm64 dosya.ent [-o çıktı]` | başka işlemci için üretir: `x86-64` ya da `arm64` (Raspberry Pi, telefon; 64 bit Linux). Yazılmazsa bu bilgisayarınki. `--çekirdek` ile kullanılmaz |
+| `entobi derle --hedef windows dosya.ent [-o çıktı]` | 64 bit Windows 10 ve 11 programı (`.exe`). Yerleşiklerin hepsi vardır. Çift tıklanınca pencere kapanmadan Enter bekler |
 | `entobi derle --çekirdek dosya.ent [-o çıktı]` | altında işletim sistemi olmadan, bilgisayarı kendisi açan program üretir (aşağıda) |
 | `entobi denetle dosya.ent` | yalnız hataları denetler |
 | `entobi denetle --güvensiz dosya.ent` | `güvensiz` gerekçelerini yerleriyle listeler |

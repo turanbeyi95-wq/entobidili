@@ -1,4 +1,4 @@
-// A1 önerilerinin harfiyen uygulanmış hâli (hata_kalip_ic_oneri.ent): başka modülün durumu modül ve tip adıyla,
+// A1 önerilerinin harfiyen uygulanmış hâli (hata_kalip_ic_oneri.ent): başka modülün durumu da yalın adla,
 // 'Renk?' alanında eşle'den önce daraltma. Beklenenler Python karşılıklarıyla üretildi ("x" biçime uymaz,
 // "2024-02-30" geçersiz tarih, "2024-02-03" geçerli; Dolu(yok) hiçbir şey yazmaz).
 kullan standart/zaman
@@ -15,12 +15,12 @@ her m ["x", "2024-02-30", "2024-02-03"] içinde
         Tamam(t) => yaz(t.iso())
         Hatalı(h) =>
             eşle h
-                zaman.TarihHatası.TarihBiçimi(girdi) => yaz("biçim {girdi}")
+                TarihBiçimi(girdi) => yaz("biçim {girdi}")
                 yoksa => yaz("başka")
             son
     son
     değişken v = zaman.tarihÇözümle(m) yakala h
-        zaman.TarihHatası.GeçersizTarih(girdi) => zaman.Tarih(2000, 1, 1, 0, 0, 0)
+        GeçersizTarih(girdi) => zaman.Tarih(2000, 1, 1, 0, 0, 0)
         yoksa => zaman.Tarih(2001, 1, 1, 0, 0, 0)
     son
     yaz(v.yıl)

@@ -14,6 +14,8 @@ use crate::tip::*;
 const SHORT: i64 = 48;
 /// Aralıktan kurulan dizinin sınırı (sanal makineyle aynı).
 const RANGE: i64 = 100_000_000;
+/// Bu kadar öğenin 32 bitlik yarıları 64 bitte taşmadan toplanır.
+const SUM_SPLIT: i64 = 1 << 31;
 
 impl Lower<'_> {
     /// Değiştirilen dizinin yeri: indisler, sonra `later` ifadeler, en son yer çözülür (`f` ötekileri hesaplar).
@@ -505,9 +507,65 @@ impl Lower<'_> {
         self.put(Op::Ret(V::K(-1), V::K(0)));
     }
 
-    /// Toplam ve taşma işareti.
+    /// Toplam ve taşma işareti: gerçek toplam s + w · 2^64, sonuç ancak w = 0 ise sığar.
     pub fn sum_body(&mut self, ty: &Ty, p: V, n: V) {
-        // Gerçek toplam s + w · 2^64: taşma w'yi bir artırır ya da azaltır, sonuç ancak w = 0 ise sığar.
+        let slow = self.label();
+        // Alt ve üst 32 bit ayrı toplanır: 2^31 öğeye dek ikisi de taşmaz, öğe başına denetim ve atlama gerekmez.
+        // Sınama kipinde uzun dizi yolu altıncı öğede başlar: yoksa 16 GB'lık dizi isterdi.
+        let split = if super::check_mode() { 5 } else { SUM_SPLIT };
+        self.put(Op::Br(Cc::Gt, n, V::K(split), slow));
+        let (lo, hi) = (self.tmp(), self.tmp());
+        self.put(Op::Mov(lo, V::K(0)));
+        self.put(Op::Mov(hi, V::K(0)));
+        let (narrow, size) = (Self::dense(ty).is_some(), self.size(ty));
+        // Dar öğe bölünmez: tekler ve çiftler iki toplamda birikir, biri ötekini beklemez.
+        let add = |g: &mut Self, at: Loc, k: i64| match at {
+            Loc::Mem(b, o) => {
+                let (l, h) = (g.load(Loc::Small(b, o, Num::U32)), g.load(Loc::Small(b, o + 4, Num::I32)));
+                g.step(lo, l);
+                g.step(hi, h);
+            }
+            _ => {
+                let x = g.load(at);
+                g.step(if k % 2 == 0 { lo } else { hi }, x);
+            }
+        };
+        // Dörder dörder, sonra kalanlar.
+        let (at, end, top, cont) = (self.tmp(), self.tmp(), self.label(), self.label());
+        self.put(Op::Mov(at, p));
+        let fours = self.bit(Bit::And, n, V::K(!3));
+        self.at_index(end, p, fours, size);
+        self.put(Op::Jmp(cont));
+        self.put(Op::Label(top));
+        for k in 0..4 {
+            let l = self.cell(ty, V::R(at), (k * size) as i32);
+            add(self, l, k);
+        }
+        self.step(at, V::K(4 * size));
+        self.put(Op::Label(cont));
+        self.put(Op::Br(Cc::B, V::R(at), V::R(end), top));
+        let rest = self.bit(Bit::And, n, V::K(3));
+        self.each_cell(ty, V::R(end), rest, |g, l| add(g, l, 0));
+        if narrow {
+            self.step(lo, V::R(hi));
+            self.put(Op::Ret(V::R(lo), V::K(0)));
+        } else {
+            // H = hi + lo / 2^32, toplam = H · 2^32 + lo mod 2^32; H'nin 32 biti aşan yanı w'dir.
+            let up = self.bit(Bit::Shr, V::R(lo), V::K(32));
+            self.step(hi, up);
+            let low = self.bit(Bit::And, V::R(lo), V::K(0xffff_ffff));
+            let high = self.bit(Bit::Shl, V::R(hi), V::K(32));
+            let s = self.bit(Bit::Or, high, low);
+            self.step(hi, V::K(1 << 31));
+            let w = self.bit(Bit::Sar, V::R(hi), V::K(32));
+            self.put(Op::Ret(s, w));
+        }
+        self.put(Op::Label(slow));
+        self.long_sum(ty, p, n);
+    }
+
+    /// Kaç öğe olursa olsun: her toplamada taşma w'yi bir artırır ya da azaltır.
+    fn long_sum(&mut self, ty: &Ty, p: V, n: V) {
         let (s, w, t) = (self.tmp(), self.tmp(), self.tmp());
         let (over, under, ok) = (self.label(), self.label(), self.label());
         self.put(Op::Mov(s, V::K(0)));

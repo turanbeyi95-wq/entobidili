@@ -132,17 +132,21 @@ impl Lower<'_> {
         // Sonraki kesinleştirme, kaybolan veriye karşın başarılı dönebilir (PostgreSQL, "Fsync Errors"). Numaranın yerine yalnız yol
         // tutan bir dosya konur: ondan sonraki her işlem 9 (geçersiz numara) verir, numara da başkasına geçmez.
         self.put(Op::Label(broken));
-        let root = self.str("/");
-        let s = self.tmp();
-        self.put(Op::Str(s, root));
-        let p = self.calc(Bin::Add, V::R(s), V::K(8));
-        let (skip, r) = (self.label(), self.tmp());
-        let o = self.sys(Sys::Openat, vec![V::K(HERE), p, V::K(PATH_ONLY), V::K(0)]);
-        self.put(Op::Mov(r, o));
-        self.put(Op::Br(Cc::Lt, V::R(r), V::K(0), skip));
-        self.sys(Sys::Dup3, vec![V::R(r), fd, V::K(CLOEXEC)]);
-        self.sys(Sys::Close, vec![V::R(r)]);
-        self.put(Op::Label(skip));
+        if self.windows {
+            self.rt(Rt::Win(super::windows::Shim::Break), vec![fd]);
+        } else {
+            let root = self.str("/");
+            let s = self.tmp();
+            self.put(Op::Str(s, root));
+            let p = self.calc(Bin::Add, V::R(s), V::K(8));
+            let (skip, r) = (self.label(), self.tmp());
+            let o = self.sys(Sys::Openat, vec![V::K(HERE), p, V::K(PATH_ONLY), V::K(0)]);
+            self.put(Op::Mov(r, o));
+            self.put(Op::Br(Cc::Lt, V::R(r), V::K(0), skip));
+            self.sys(Sys::Dup3, vec![V::R(r), fd, V::K(CLOEXEC)]);
+            self.sys(Sys::Close, vec![V::R(r)]);
+            self.put(Op::Label(skip));
+        }
         self.put(Op::Label(fail));
         self.put(Op::Ret(V::K(0), V::R(code)));
     }

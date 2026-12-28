@@ -152,7 +152,7 @@ son
 - **Çeşit durumları.** Yalın durum adı (`Sayı(x)`) yalnız **kendi modülünün** ve **giriş modülünün** çeşitleri için
   yazılır; kalıpta da ifadede de. Aynı yalın ad birden çok adayı gösteriyorsa beklenen tip seçer (bugünkü kural,
   `gerileme_b21_*`); beklenen tip yoksa kendi modülünün durumu giriş modülününkini gölgeler (kapsam kuralı, çeşit
-  sırası değil). **Başka modülün durumu her yerde nitelikli** yazılır: `json.Değer.Sayı(1)`, kalıpta
+  sırası değil). *(28.12.2026: öneri 046 bu kuralı gevşetti; tip belliyken yalın yazılır.)* **Başka modülün durumu her yerde nitelikli** yazılır: `json.Değer.Sayı(1)`, kalıpta
   `json.Değer.Sayı(x) =>`. Gerekçe:
   - ifadede beklenen tipe göre yalın çözüm bağlama bağlıdır (1. tur #3): genel çağrılarda argümanlar beklenen tipsiz
     denetleniyor (`denetci.rs` `slot_args`), `pick_variant` yalnız doğrudan çeşit ya da `çeşit?` beklentisini
@@ -514,7 +514,7 @@ gürültüsüne (%3–4) indi.
 
 ## 8. Açık sorular (1.0 öncesi kapanır)
 
-- **S-1** Ergonomi ölçümü: seçmeli içe alma (Gleam `.{…}`), başka modülün durumunun nitelikli yazımı
+- **S-1** (çözüldü: öneri 046) Ergonomi ölçümü: seçmeli içe alma (Gleam `.{…}`), başka modülün durumunun nitelikli yazımı
   (`json.Değer.Sayı(x) =>`) ve modül adı gölgeleme yasağı. LLM sınavı ve göçteki gerçek kod (sipariş paneli) sürtünmeyi
   ölçer: tip adı tekrarı (`zaman.Tarih`), `json.Değer.X` uzunluğu, yeniden adlandırılan yerel değişkenler. Adaylar: tip
   takma adı, seçmeli içe alma, Swift'in `.Durum` yazımı. Sonuç ayrı öneriyle kapatılır (gevşetmek kırmaz).

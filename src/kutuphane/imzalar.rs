@@ -200,6 +200,8 @@ natives! {
     YolSil = "yolSil",
     AgacSil = "ağaçSil",
     YolTasi = "yolTaşı",
+    // Yollar Windows'un mu: "\\" da ayırıcıdır, başta sürücü bulunur.
+    WindowsYolu = "windowsYolu",
     // Açık dosya: Ac(yol, kip: 0 okunur, 1 yazılır, 2 yoksa oluşturulur, 3 yeni ve yalnız sahibine açık) → numara; ParcaOku(değiştir tampon, no, konum, yol) → okunan;
     // ParcaYaz(veri, no, konum, yol); Isi(yol, no, ne: 0 boy, 1 boy değiştir, 2 kesinleştir, 3 izinleri numarası `değer` olan dosyadan al, değer) → boy ya da 0. Dilimlerin başı ve boyu sondadır.
     DosyaAc = "dosyaAç",
@@ -213,7 +215,19 @@ natives! {
     UcOku = "uçOku",
     UcYaz = "uçYaz",
     UcIsi = "uçİşi",
+    // Sistem(ne): 0 `hosts` dosyasının yolu; 1 ad sunucuları (`resolv.conf` yazımıyla), 2 kök sertifikalar (PEM): bunları dosyada tutan sistemde boş.
+    // KokIste(zincir, ms): zincirin gereken kökü (PEM) ya da boş.
+    UcSistem = "uçSistem",
     UcKokIste = "uçKökİste",
+    // Başka program (öneri 047). Ortam(ne): 0 ortam değişkenleri ("AD=değer", her birinin ardında sıfır), 1 çalışılan klasör; yoksa boş.
+    // Aç(paket, denenecek yol, argüman ve ortam sayısı, kip: 1 kendi grubu, 2 ekranı kullanır, girdi) → numara ya da eksi hata kodu. Paket: sıfırla
+    // biten metinler, sonuncusu klasör (boş: bu programınki); klasör açılamazsa kod 1_000_000 + hata.
+    // Oku(değiştir tampon, no, ms: eksi ise sınırsız) → okunan bayt (hata çıktısındansa + 2^32), 0: program bitti ve hepsi okundu, eksi: hata kodu (110 süre doldu).
+    // Isi(no, ne: 0 durdur, 1 bitmesini bekle ve bırak) → bitiş kodu; sinyalle durduysa eksi sinyal.
+    UcOrtam = "uçOrtam",
+    UcProgramAc = "uçProgramAç",
+    UcProgramOku = "uçProgramOku",
+    UcProgramIsi = "uçProgramİşi",
     // Sahiplik işareti: `taşı x` (öneri 006); `sahiplik.rs` siler, koda ulaşmaz.
     Tasi = "<taşı>",
 }
@@ -240,19 +254,21 @@ pub fn throws(n: Native) -> Option<&'static str> {
     }
 }
 
-/// Bir modüle ait yerleşik: yalnız o modülün içinde görünür (öneri 002, 4.8). Ağ katmanı `web`'in
+/// Yerleşiğin ait olduğu modüller (boş: herkesin): yalnız onların içinde görünür (öneri 002, 4.8). Ağ katmanı `web`'in
 /// gizli yerleşikleridir; kullanıcı onları `web` modülü üzerinden kullanır.
-pub fn owner(n: Native) -> Option<&'static str> {
+pub fn owner(n: Native) -> &'static [&'static str] {
     use Native::*;
     match n {
-        AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy => Some("standart/web"),
-        DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi => Some("standart/dosya"),
-        DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat => Some("standart/dosya"),
-        GercekRastgele => Some("standart/şifre"),
-        ToplamBolu => Some("standart/giriş"),
-        MatUstel | MatLog2 | MatLog10 | MatArcsin | MatArccos | MatAci => Some("standart/matematik"),
-        UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste => Some("standart/bağlantı"),
-        _ => None,
+        AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy => &["standart/web"],
+        DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi => &["standart/dosya"],
+        WindowsYolu => &["standart/dosya", "standart/program"],
+        UcOrtam | UcProgramAc | UcProgramOku | UcProgramIsi => &["standart/program"],
+        DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat => &["standart/dosya"],
+        GercekRastgele => &["standart/şifre"],
+        ToplamBolu => &["standart/giriş"],
+        MatUstel | MatLog2 | MatLog10 | MatArcsin | MatArccos | MatAci => &["standart/matematik"],
+        UcBaglan | UcOku | UcYaz | UcIsi | UcSistem | UcKokIste => &["standart/bağlantı"],
+        _ => &[],
     }
 }
 
@@ -383,6 +399,7 @@ pub fn global(name: &str) -> Option<Sig> {
         "yolSil" => sig(YolSil, vec![Str, Bool], Nil),
         "ağaçSil" => sig(AgacSil, vec![Str, Str, Str], Nil),
         "yolTaşı" => sig(YolTasi, vec![Str, Str, Bool], Nil),
+        "windowsYolu" => sig(WindowsYolu, vec![], Bool),
         "dosyaAç" => sig(DosyaAc, vec![Str, Int], Int),
         "dosyaParçaOku" => sig(DosyaParcaOku, vec![bytes_slice(), Int, Int, Str, Int, Int], Int),
         "dosyaParçaYaz" => sig(DosyaParcaYaz, vec![bytes_slice(), Int, Int, Str, Int, Int], Nil),
@@ -392,7 +409,12 @@ pub fn global(name: &str) -> Option<Sig> {
         "uçOku" => sig(UcOku, vec![bytes_slice(), Int, Int, Int], Int),
         "uçYaz" => sig(UcYaz, vec![bytes_slice(), Int, Int, Int], Int),
         "uçİşi" => sig(UcIsi, vec![Int, Int, Int], Int),
-        "uçKökİste" => sig(UcKokIste, vec![Ty::array(Num(crate::tip::Num::U8)), Int], Int),
+        "uçSistem" => sig(UcSistem, vec![Int], Str),
+        "uçKökİste" => sig(UcKokIste, vec![Ty::array(Num(crate::tip::Num::U8)), Int], Str),
+        "uçOrtam" => sig(UcOrtam, vec![Int], Ty::array(Num(U8))),
+        "uçProgramAç" => sig(UcProgramAc, vec![Ty::array(Num(U8)), Int, Int, Int, Int, Ty::array(Num(U8))], Int),
+        "uçProgramOku" => sig(UcProgramOku, vec![bytes_slice(), Int, Int, Int, Int], Int),
+        "uçProgramİşi" => sig(UcProgramIsi, vec![Int, Int], Int),
         "toplamBölü" => sig(ToplamBolu, vec![Ty::array(Float), Int], Float),
         "matÜstel" => sig(MatUstel, vec![Float], Float),
         "matLog2" => sig(MatLog2, vec![Float], Float),
@@ -697,7 +719,8 @@ pub fn needs_os(n: Native) -> bool {
     matches!(n, Oku | Rastgele | RastgeleOndalik | GercekRastgele | Simdi | Sayac | Uyu | Argumanlar | GorevBaslat)
         || matches!(n, DosyaOku | DosyaYaz | DosyaBaytOku | DosyaBaytYaz | DosyaEkle | DosyaYazGuvenli | DosyaVarMi | DosyaEsle)
         || matches!(n, DosyaBilgisi | KlasorOku | KlasorAc | YolSil | AgacSil | YolTasi)
-        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi | UcKokIste)
+        || matches!(n, UcOrtam | UcProgramAc | UcProgramOku | UcProgramIsi)
+        || matches!(n, UcBaglan | UcOku | UcYaz | UcIsi | UcSistem | UcKokIste)
         || matches!(n, DosyaAc | DosyaParcaOku | DosyaParcaYaz | DosyaIsi | DosyaKapat)
         || matches!(n, AgDinle | AgPort | AgBekle | AgYanitla | AgMetin | AgGovde | AgBoy)
 }

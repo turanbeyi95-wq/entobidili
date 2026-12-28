@@ -7,11 +7,11 @@ use super::ara::{Bin, Bit, Lower, Op, Piece, V};
 use super::deger::{ARGS, Dest, Loc, Rt};
 use super::sistem::{HERE, STAT_WORDS, Sys};
 use super::x86::Cc;
-use crate::hata::io_hata;
+use crate::hata::{io_hata, linux_hata, linux_kind};
 use crate::kutuphane::imzalar::Native;
 use crate::kutuphane::uygulama::ARGUMAN_UTF8;
 use crate::tip::*;
-use std::io::{Error, ErrorKind};
+use std::io::ErrorKind;
 
 /// Dosya geçerli UTF-8 değil; yol ya da ad kullanılamaz.
 const NOT_TEXT: i64 = 1000;
@@ -121,7 +121,7 @@ impl Lower<'_> {
         self.copy(&Ty::Str, l.at(1), Loc::Frame(p));
         for (kind, tag) in [(ErrorKind::NotFound, 0), (ErrorKind::PermissionDenied, 1), (ErrorKind::AlreadyExists, 3)] {
             self.store(l, V::K(tag));
-            for n in (1..=MAX_ERRNO).filter(|n| Error::from_raw_os_error(*n).kind() == kind) {
+            for n in (1..=MAX_ERRNO).filter(|n| linux_kind(*n) == kind) {
                 self.put(Op::Br(Cc::E, code, V::K(n as i64), end));
             }
         }
@@ -133,7 +133,7 @@ impl Lower<'_> {
 
     /// Hata kodunun metni (`io_hata`).
     pub fn error_text_body(&mut self, code: V) {
-        let known = (1..=MAX_ERRNO).map(|n| (n as i64, io_hata(&Error::from_raw_os_error(n)))).filter(|(n, s)| !s.contains(&n.to_string()));
+        let known = (1..=MAX_ERRNO).map(|n| (n as i64, linux_hata(n))).filter(|(n, s)| !s.contains(&n.to_string()));
         let own = [(NOT_TEXT, ErrorKind::InvalidData), (BAD_PATH, ErrorKind::InvalidInput)].map(|(n, k)| (n, io_hata(&k.into())));
         let short = [(TOO_SHORT, "dosya istenen aralıktan kısa".to_string())];
         for (n, s) in known.chain(own).chain(short) {
@@ -144,11 +144,17 @@ impl Lower<'_> {
             self.put(Op::Label(next));
         }
         // Metni olmayan kodlar: ileti kodun kendisini taşır.
-        let sample = io_hata(&Error::from_raw_os_error(MAX_ERRNO));
+        let sample = linux_hata(MAX_ERRNO);
         let (head, tail) = sample.split_once(&MAX_ERRNO.to_string()).expect("iç hata: kodlu ileti değil");
         let (head, tail) = (self.str(head), self.str(tail));
+        let code = if self.windows { self.calc(Bin::Sub, code, V::K(super::windows_dosya::RAW)) } else { code };
         let s = self.append(V::K(0), &[Piece::Lit(head), Piece::Int(code), Piece::Lit(tail)]);
         self.put(Op::Ret(s, V::K(0)));
+    }
+
+    /// Yolda klasörleri ayıran baytlar.
+    fn separators(&self) -> &'static [i64] {
+        if self.windows { &[b'/' as i64, b'\\' as i64] } else { &[b'/' as i64] }
     }
 
     /// Yolun ilk baytı; içinde sıfır bayt varsa `bad`.
@@ -286,8 +292,8 @@ impl Lower<'_> {
         let room = self.calc(Bin::Sub, size, at);
         self.put(Op::Br(Cc::Gt, len, room, close));
         self.put(Op::Label(fits));
-        // İşletim sistemi sayfa başından eşler.
-        let rest = self.bit(Bit::And, at, V::K(4095));
+        // İşletim sistemi sayfa başından eşler (Windows 64 KB'ın katından: "allocation granularity").
+        let rest = self.bit(Bit::And, at, V::K(if self.windows { 0xffff } else { 4095 }));
         let (from, whole) = (self.calc(Bin::Sub, at, rest), self.calc(Bin::Add, len, rest));
         let (rw, shared) = (V::K(3), V::K(1));
         let m = self.sys_ok(Sys::Mmap, vec![V::K(0), whole, rw, shared, fd, from], code, close);
@@ -355,11 +361,16 @@ impl Lower<'_> {
         self.put(Op::Br(Cc::E, V::R(end), first, bad_path));
         let (c, b) = (self.tmp(), self.tmp());
         self.put(Op::LoadB(c, V::R(end), -1));
-        self.put(Op::Br(Cc::E, V::R(c), V::K(b'/' as i64), cut));
+        for sep in self.separators() {
+            self.put(Op::Br(Cc::E, V::R(c), V::K(*sep), cut));
+        }
         self.put(Op::Br(Cc::Ne, V::R(c), V::K(b'.' as i64), named));
         let one = self.calc(Bin::Sub, V::R(end), V::K(1));
         self.put(Op::Br(Cc::E, one, first, bad_path));
         self.put(Op::LoadB(b, V::R(end), -2));
+        if self.windows {
+            self.put(Op::Br(Cc::E, V::R(b), V::K(b'\\' as i64), cut));
+        }
         self.put(Op::Br(Cc::Ne, V::R(b), V::K(b'/' as i64), named));
         self.put(Op::Label(cut));
         self.step(end, V::K(-1));
@@ -369,11 +380,23 @@ impl Lower<'_> {
         self.put(Op::Label(back));
         self.put(Op::Br(Cc::E, V::R(name), first, found));
         self.put(Op::LoadB(c, V::R(name), -1));
-        self.put(Op::Br(Cc::E, V::R(c), V::K(b'/' as i64), found));
+        for sep in self.separators() {
+            self.put(Op::Br(Cc::E, V::R(c), V::K(*sep), found));
+        }
+        if self.windows {
+            // `C:ad`: sürücünün çalışılan klasöründeki dosya.
+            let (at, no) = (self.calc(Bin::Sub, V::R(name), first), self.label());
+            self.put(Op::Br(Cc::Ne, at, V::K(2), no));
+            self.put(Op::Br(Cc::E, V::R(c), V::K(b':' as i64), found));
+            self.put(Op::Label(no));
+        }
         self.step(name, V::K(-1));
         self.put(Op::Jmp(back));
         self.put(Op::Label(found));
         let (n, usable) = (self.calc(Bin::Sub, V::R(end), V::R(name)), self.label());
+        if self.windows {
+            self.put(Op::Br(Cc::E, n, V::K(0), bad_path)); // "C:"
+        }
         self.put(Op::Br(Cc::Ne, n, V::K(2), usable));
         for i in 0..2 {
             self.put(Op::LoadB(c, V::R(name), i));
@@ -454,7 +477,7 @@ impl Lower<'_> {
     pub fn args_body(&mut self) {
         let h = self.tmp();
         self.put(Op::HeapAddr(h));
-        let sp = self.load(Loc::Mem(V::R(h), 0).at(ARGS));
+        let sp = if self.windows { self.rt(Rt::Win(super::windows::Shim::Args), vec![]) } else { self.load(Loc::Mem(V::R(h), 0).at(ARGS)) };
         let (argc, some) = (self.load(Loc::Mem(sp, 0)), self.label());
         self.put(Op::Br(Cc::Gt, argc, V::K(1), some));
         self.put(Op::Ret(V::K(0), V::K(0)));

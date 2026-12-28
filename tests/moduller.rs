@@ -341,3 +341,88 @@ fn duzelt_eksik_kisiti_yazar() {
     assert_eq!(String::from_utf8_lossy(&run.stdout), "yanlış yanlış [\"a\": 1] yanlış\n");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Modülün yolu, ana dosyanın yazıldığı yola göre gösterilir; tam yol ne iletiye ne derlenen programa girer: programı alan, yazanın kullanıcı
+/// adını ve klasörlerini görmesin, aynı kaynak her klasörde aynı dosyayı versin.
+#[test]
+fn modul_yolu_yazildigi_gibi() {
+    let d = tmp_dir("modul_yolu");
+    let ana = "kullan \"ortak/bol\"\nyaz(bol.bol(1, 0))\n";
+    for k in ["bir", "iki"] {
+        std::fs::create_dir_all(d.join(k).join("ortak")).unwrap();
+        std::fs::create_dir_all(d.join(k).join("uygulama")).unwrap();
+        std::fs::write(d.join(k).join("ortak/bol.ent"), "açık fonksiyon bol(a: tam, b: tam) -> tam\n    döndür a / b\nson\n").unwrap();
+        std::fs::write(d.join(k).join("entobi.paket"), "").unwrap();
+        std::fs::write(d.join(k).join("uygulama/ana.ent"), ana).unwrap();
+        std::fs::write(d.join(k).join("kok.ent"), ana).unwrap();
+    }
+    let run = |dir: &str, args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_entobi")).args(args).current_dir(d.join(dir)).output().unwrap();
+        String::from_utf8(o.stderr).unwrap()
+    };
+    let full = d.join("bir/uygulama/ana.ent");
+    for (dir, path, module) in [
+        ("bir", "kok.ent", "ortak/bol.ent:2"),
+        ("bir", "./kok.ent", "ortak/bol.ent:2"),
+        ("bir", "uygulama/ana.ent", "ortak/bol.ent:2"),
+        ("bir/uygulama", "ana.ent", "../ortak/bol.ent:2"),
+        ("bir/ortak", "../uygulama/ana.ent", "../ortak/bol.ent:2"),
+        ("iki", "../bir/uygulama/ana.ent", "../bir/ortak/bol.ent:2"),
+        ("iki", full.to_str().unwrap(), d.join("bir/ortak/bol.ent:2").to_str().unwrap()),
+    ] {
+        let e = run(dir, &[path]);
+        assert!(e.contains(&format!(" {module}\n")) || e.contains(&format!("({module})")), "{dir} {path}: {e}");
+    }
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        let build = |dir: &str| {
+            run(dir, &["derle", "uygulama/ana.ent", "-o", "p"]);
+            std::fs::read(d.join(dir).join("p")).unwrap()
+        };
+        let (a, b) = (build("bir"), build("iki"));
+        assert!(a == b, "aynı kaynak, başka klasörde başka program");
+        let whole = d.to_str().unwrap().as_bytes();
+        assert!(!a.windows(whole.len()).any(|w| w == whole), "programda yazanın klasörü var");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// T064: `oku("soru")` iki satıra ayrılır, program çalışır; sırası değişecek olana (döngü koşulu, `??` ardı, çok satırlı çağrı) dokunulmaz.
+#[test]
+fn duzelt_soruyu_ayirir() {
+    let d = std::env::temp_dir().join(format!("entobi-soru-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("a.ent");
+    let run = |args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_entobi"));
+        let mut c = c
+            .args(args)
+            .arg(&f)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(&mut c.stdin.take().unwrap(), "Ayşe\n7\n".as_bytes()).unwrap();
+        let o = c.wait_with_output().unwrap();
+        (o.status.success(), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+    };
+    std::fs::write(&f, "oku(\"isminiz nedir?\")\neğer doğru ise\n    değişken y = oku(\"Yaşın: \") ?? \"\"\n    yaz(y)\nson\n").unwrap();
+    assert!(run(&[]).2.contains("yazBitişik(\"isminiz nedir? \")\n           sabit cevap = oku()"), "{}", run(&[]).2);
+    assert!(run(&["düzelt"]).0);
+    let fixed = std::fs::read_to_string(&f).unwrap();
+    assert_eq!(
+        fixed,
+        "yazBitişik(\"isminiz nedir? \")\nsabit cevap = oku()\neğer doğru ise\n    yazBitişik(\"Yaşın: \")\n    değişken y = oku() ?? \"\"\n    yaz(y)\nson\n"
+    );
+    assert_eq!(run(&[]).1, "isminiz nedir? Yaşın: 7\n");
+    // Programda geçen ad seçilmez.
+    std::fs::write(&f, "sabit cevap = 1\nyaz(cevap)\noku(\"a \")\n").unwrap();
+    run(&["düzelt"]);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), "sabit cevap = 1\nyaz(cevap)\nyazBitişik(\"a \")\nsabit cevap2 = oku()\n");
+    let kept = "döngü oku(\"a\") != \"ç\" iken\nson\nyaz(1,\n    oku(\"b\"))\nyaz(oku() ?? oku(\"c\"))\n";
+    std::fs::write(&f, kept).unwrap();
+    run(&["düzelt"]);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), kept);
+    std::fs::remove_dir_all(&d).unwrap();
+}

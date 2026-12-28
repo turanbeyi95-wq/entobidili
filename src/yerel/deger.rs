@@ -24,7 +24,7 @@ const CHUNK: i64 = 1 << 22;
 /// Ayırıcının durumu: sınıf başına boş listesi (64), sonra sıradaki boş adres ve sonu; denetim kipinde canlı parça sayısı;
 /// sonra ondalık yazımının tamponu (boy + en çok 24 bayt) ve harf imleci.
 /// sonra harita özetinin iki gizli sözcüğü, standart girdinin tamponu (`girdi.rs`), en son hata izleri (`arayuz.rs`).
-pub const HEAP_WORDS: u32 = BUSY + 1;
+pub const HEAP_WORDS: u32 = CHILD + 1;
 pub const LIVE: u32 = 66;
 pub const TEXT: u32 = 67;
 /// Harf imleci: metin, harf sırası, o harfin adresi (`yontem.rs`).
@@ -60,6 +60,8 @@ pub const INPUT_LOCK: u32 = DEPOT + 64;
 pub const NET: u32 = INPUT_LOCK + 1;
 /// Çekirdekte ekran kodu koşarken 1 (`cekirdek.rs`).
 pub const BUSY: u32 = NET + 1;
+/// Başlatılmakta olan programa verilenlerin adresi (`program.rs`).
+pub const CHILD: u32 = BUSY + 1;
 
 /// Değerin yeri: çerçevede ardışık yazmaçlar ya da adres + uzaklık.
 #[derive(Clone, Copy, Debug)]
@@ -86,6 +88,8 @@ impl Loc {
 /// Üretilen yardımcı fonksiyonlar. `Ty` dizinin öğe tipidir.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Rt {
+    /// Windows'un karşılıkları (`windows.rs`).
+    Win(super::windows::Shim),
     /// Web sunucusu ve adres kodlaması (`ag.rs`).
     NetListen,
     NetError,
@@ -142,6 +146,12 @@ pub enum Rt {
     SockOpen,
     SockMove(bool),
     SockAct,
+    /// Başka programlar (`program.rs`).
+    ProcOpen,
+    ProcChild,
+    ProcRead,
+    ProcAct,
+    Environment,
     MakeDir,
     RemovePath,
     RemoveTree,
@@ -345,7 +355,7 @@ impl Lower<'_> {
     }
 
     /// Dizide sıkışık duran öğenin genişliği: dar sayılar ve `mantık` (bir bayt).
-    fn dense(t: &Ty) -> Option<Num> {
+    pub fn dense(t: &Ty) -> Option<Num> {
         match t {
             Ty::Num(n) | Ty::Bits(_, n) if n.bits() < 64 => Some(*n),
             Ty::Bool => Some(Num::U8),
@@ -606,9 +616,13 @@ impl Lower<'_> {
         l
     }
 
-    /// İfade için boş bir geçici bölge (döngünün önceki turundan kalan bırakılır).
+    /// İfade için boş bir geçici bölge: varsa bitmiş bir bloğunki. Döngünün önceki turundan ya da o bloktan kalan bırakılır.
     pub fn temp(&mut self, t: &Ty) -> Loc {
-        let l = self.region(t);
+        let l = match self.spare.iter().position(|(x, _)| x == t) {
+            Some(i) => self.spare.swap_remove(i).1,
+            None => self.region(t),
+        };
+        self.taken.push((t.clone(), l));
         self.drop(t, l);
         l
     }
@@ -636,6 +650,8 @@ impl Lower<'_> {
 
     /// Girişte sıfırlama ve tek çıkışta bırakma (değişmez 1).
     pub fn finish_owned(&mut self) {
+        self.taken.clear();
+        self.spare.clear();
         let owned = std::mem::take(&mut self.owned);
         if owned.is_empty() {
             return;
@@ -1035,6 +1051,16 @@ impl Lower<'_> {
             }
     }
 
+    /// Hiçbir yeri okumadan kurulan değer (`yok`, `Artı`): eskisi bırakılıp yerine yazılır, geçici bölge gerekmez.
+    fn bare_value(&self, e: &E) -> bool {
+        match &e.kind {
+            EK::Nil => matches!(e.ty, Ty::Optional(_)),
+            EK::Wrap(x) => self.bare_value(x),
+            EK::NewVariant(_, _, xs) => xs.is_empty(),
+            _ => false,
+        }
+    }
+
     /// Yerele atama (`Let` de: döngüde önceki turun değeri bırakılır).
     pub fn set_local(&mut self, id: LocalId, e: &E, fresh: bool) {
         if !self.check_ty(&e.ty, e.span) {
@@ -1050,7 +1076,7 @@ impl Lower<'_> {
             };
         }
         let l = self.local(id, &e.ty);
-        if fresh {
+        if fresh || self.bare_value(e) {
             self.drop(&e.ty, l);
             self.into(e, l);
         } else if !self.grow_text(&E { kind: EK::Local(id), ty: e.ty.clone(), span: e.span }, e) {
@@ -1178,7 +1204,7 @@ impl Lower<'_> {
                         self.no(&format!("dizinin '{}' yöntemi", n.name()), e.span);
                     }
                 }
-                n => match self.map_list(n, args).or_else(|| self.text_array(n, args)) {
+                n => match self.map_list(n, args).or_else(|| self.text_array(n, args)).or_else(|| self.program_array(n, args)) {
                     Some((p, n)) => [p, n, n].into_iter().enumerate().for_each(|(i, v)| self.store(dst.at(i as u32), v)),
                     None => self.no(&format!("'{}' yerleşiği", n.name()), e.span),
                 },
@@ -1548,6 +1574,7 @@ impl Lower<'_> {
 
     pub fn helper_func(&mut self, k: &Rt) -> Func {
         let (name, params) = match k {
+            Rt::Win(k) => (k.name().0.into(), k.name().1),
             Rt::Alloc => ("_ayır".into(), 1),
             Rt::StrEq => ("_eşit.metin".into(), 2),
             Rt::Free => ("_bırak".into(), 2),
@@ -1640,6 +1667,11 @@ impl Lower<'_> {
             Rt::SockOpen => ("_uç.bağlan".into(), 4),
             Rt::SockMove(w) => (if *w { "_uç.yaz" } else { "_uç.oku" }.into(), 3),
             Rt::SockAct => ("_uç.iş".into(), 3),
+            Rt::ProcOpen => ("_program.aç".into(), 1),
+            Rt::ProcChild => ("_program.çocuk".into(), 0),
+            Rt::ProcRead => ("_program.oku".into(), 4),
+            Rt::ProcAct => ("_program.iş".into(), 2),
+            Rt::Environment => ("_ortam".into(), 1),
             Rt::MakeDir => ("_klasör.aç".into(), 1),
             Rt::RemovePath => ("_yol.sil".into(), 2),
             Rt::RemoveTree => ("_ağaç.sil".into(), 2),
@@ -1777,6 +1809,11 @@ impl Lower<'_> {
             Rt::SockOpen => self.sock_open_body(a, b, c, e),
             Rt::SockMove(w) => self.sock_move_body(*w, a, b, c),
             Rt::SockAct => self.sock_act_body(a, b, c),
+            Rt::ProcOpen => self.proc_open_body(a),
+            Rt::ProcChild => self.proc_child_body(),
+            Rt::ProcRead => self.proc_read_body(a, b, c, e),
+            Rt::ProcAct => self.proc_act_body(a, b),
+            Rt::Environment => self.environment_body(a),
             Rt::MakeDir => self.make_dir_body(a),
             Rt::RemovePath => self.remove_body(a, b),
             Rt::RemoveTree => self.remove_tree_body(a, b),
@@ -1790,6 +1827,7 @@ impl Lower<'_> {
             Rt::IntPow => self.int_pow_body(a, b),
             Rt::Math(s) => self.math_body(*s),
             Rt::Utf8 => self.utf8_body(a, b),
+            Rt::Win(k) => self.shim_body(*k, a, b, c, e),
             Rt::NetListen => self.net_listen_body(a),
             Rt::NetError => self.net_error_body(a, b, c),
             Rt::NetWait => self.net_wait_body(a),
@@ -1891,8 +1929,9 @@ impl Lower<'_> {
         self.put(Op::Wrap(Bin::Add, new, V::R(p), size));
         let lim = self.load(end);
         self.put(Op::Br(Cc::Le, V::R(new), lim, room));
-        self.put(Op::Mmap(p, V::K(CHUNK)));
-        self.put(Op::Wrap(Bin::Add, new, V::R(p), V::K(CHUNK)));
+        let chunk = if self.windows && self.has_tasks() { self.win_chunk(size, CHUNK) } else { V::K(CHUNK) };
+        self.put(Op::Mmap(p, chunk));
+        self.put(Op::Wrap(Bin::Add, new, V::R(p), chunk));
         self.store(end, V::R(new));
         self.put(Op::Wrap(Bin::Add, new, V::R(p), size));
         self.put(Op::Label(room));

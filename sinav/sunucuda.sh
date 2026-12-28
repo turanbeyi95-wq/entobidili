@@ -13,6 +13,10 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 "$ENTOBI_SUNUCU")
 "${SSH[@]}" 'awk -v n="$(nproc)" "{ if (\$1 > n * 0.75) { print \"makine dolu, yük: \" \$1; exit 75 } }" /proc/loadavg'
 "${SSH[@]}" 'sed -n "1s/.*avg60=\([0-9]*\).*/\1/p" /proc/pressure/io | { read -r x; [ "$x" -lt 35 ] || { echo "disk dolu, bekleme: %$x"; exit 75; }; }'
 rsync -rlpt --checksum --exclude target --exclude .git --exclude .claude --exclude sinav/sonuclar --exclude __pycache__ ./ "$ENTOBI_SUNUCU:entobi-test/"
+# Burada silinen dosya orada kalır (betik silmez); testler/ altındaki, o testi düşürür.
+for d in src tests testler standart ornekler; do
+    rsync -rn --delete --itemize-changes --exclude __pycache__ "$d/" "$ENTOBI_SUNUCU:entobi-test/$d/" | sed -n "s|^\*deleting *|makinede fazla dosya: $d/|p"
+done
 {
     echo 'set -uo pipefail; cd ~/entobi-test; . ~/.cargo/env; export CARGO_BUILD_JOBS=2'
     echo 'cargo build --release 2>&1 | grep -E "^(error|warning)" -A9; [ "${PIPESTATUS[0]}" = 0 ] || exit 1'

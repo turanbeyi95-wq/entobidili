@@ -12,7 +12,8 @@ use super::deger::{ARGS, IN_TASK, LIVE, SEED, START, TEXT, TID};
 use super::elf::Layout;
 use super::kod::Label;
 use super::uret::{
-    BUF_SIZE, Cold, DIGITS_END, FAILED, Gen, HEAP, MAP, MAP_STACK, MAX_FRAMES, Machine, POS, THREAD, TOO_DEEP, TTY, emit_at, frame_size,
+    BUF_SIZE, CHILD_PROCESS, Cold, DIGITS_END, FAILED, Gen, HEAP, MAP, MAP_STACK, MAX_FRAMES, Machine, POS, THREAD, TOO_DEEP, TTY, emit_at,
+    frame_size,
 };
 use super::x86::Cc;
 use super::yazmac::Alloc;
@@ -192,6 +193,7 @@ impl G<'_> {
             self.a.imm(T[2], 0);
             self.syscall(Nr::Getrandom);
         }
+        self.build_descs();
         for m in &self.p.mains {
             self.a.imm(DEPTH, MAX_FRAMES as i64 - 1);
             self.a.call(self.funcs[*m]);
@@ -208,6 +210,35 @@ impl G<'_> {
         self.a.call(self.rt.flush);
         self.a.mov(T[0], KEEP);
         self.syscall(Nr::ExitGroup);
+    }
+
+    /// x86-64'teki `build_descs`in aynısı.
+    fn build_descs(&mut self) {
+        if self.p.descs.is_empty() {
+            return;
+        }
+        let [from, to, base, n, v, _] = T;
+        self.a.lea(from, self.rt.descs);
+        self.a.lea_bss(to, self.descs);
+        self.a.lea(base, self.rt.base);
+        self.a.imm(n, self.p.descs.len() as i64);
+        let (next, none) = (self.a.here(), self.a.label());
+        self.a.mem_post(W::W, false, v, from, 4);
+        self.a.op3(Op3::Add, v, v, base);
+        self.a.store(to, 8, v, FAR);
+        self.a.add_i(Op3::Add, v, to, 24);
+        self.a.store(to, 16, v, FAR);
+        self.a.mem_post(W::W, false, v, from, 4);
+        self.a.cbz(v, false, none);
+        self.a.op3(Op3::Add, v, v, base);
+        self.a.bind(none);
+        self.a.store(to, 24, v, FAR);
+        self.a.mem_post(W::W, false, v, from, 4);
+        self.a.op3(Op3::Add, v, v, base);
+        self.a.store(to, 32, v, FAR);
+        self.a.add_i(Op3::Add, to, to, super::uret::DESC);
+        self.a.add_i(Op3::Subs, n, n, 1);
+        self.a.jcc(Cc::Ne, next);
     }
 
     fn runtime(&mut self) {
@@ -408,10 +439,12 @@ impl G<'_> {
         self.a.ret();
     }
 
-    /// Çerçevenin dönüş adresinin çizelgedeki satırı x3'e; yoksa `end`.
+    /// Çerçevenin dönüş adresinin çizelgedeki satırı x3'e, metninin adresi x1'e, kodun başı x4'e; yoksa `end`.
     fn find_row(&mut self, end: Label) {
         let (find, hit) = (self.a.label(), self.a.label());
         self.a.load(T[0], FP, 8, FAR);
+        self.a.lea(T[4], self.rt.base);
+        self.a.op3(Op3::Sub, T[0], T[0], T[4]);
         self.a.lea(T[3], self.rt.table);
         self.a.bind(find);
         self.a.mem(W::W, false, T[1], T[3], 4, FAR);
@@ -422,6 +455,7 @@ impl G<'_> {
         self.a.add_i(Op3::Add, T[3], T[3], 8);
         self.a.jmp(find);
         self.a.bind(hit);
+        self.a.op3(Op3::Add, T[1], T[1], T[4]);
     }
 
     /// x1'deki metni yazar.
@@ -482,6 +516,7 @@ impl G<'_> {
         self.a.mem_x(W::X, false, T[1], T[1], T[3], false);
         // Sarmalayıcının satırı yoktur: yığının sonu.
         self.a.cbz(T[1], false, end);
+        self.a.op3(Op3::Add, T[1], T[1], T[4]);
         self.write_text();
         self.a.load(FP, FP, 0, FAR);
         self.a.add_i(Op3::Subs, KEEP, KEEP, 1);
@@ -851,7 +886,11 @@ impl G<'_> {
             }
             Op::Str(d, k) => self.lea(*d, self.strs[*k as usize]),
             Op::Items(d, k) => self.lea(*d, self.tables[*k as usize]),
-            Op::Desc(d, k) => self.lea(*d, self.descs[*k as usize]),
+            Op::Desc(d, k) => {
+                let r = self.dst(*d, T[0]);
+                self.a.lea_bss(r, self.descs + super::uret::DESC * k);
+                self.set(*d, r);
+            }
             Op::FuncAddr(d, f) => self.lea(*d, self.funcs[*f]),
             Op::Chars(d) => self.lea(*d, self.rt.chars),
             Op::Powers(d) => self.lea(*d, self.rt.powers),
@@ -1096,6 +1135,7 @@ impl G<'_> {
                 self.a.svc();
                 self.set(*d, T[0]);
             }
+            Op::Win(..) | Op::NoMem => unreachable!("iç hata: Windows işlemi"),
             Op::Flush => {
                 self.a.imm(T[0], 1);
                 self.a.call(self.rt.flush);
@@ -1126,6 +1166,23 @@ impl G<'_> {
                 self.a.imm(DEPTH, MAX_FRAMES as i64);
                 self.a.call(self.funcs[*to]);
                 self.a.imm(T[0], 0);
+                self.syscall(Nr::Exit);
+                self.a.bind(parent);
+                self.set(*d, T[0]);
+            }
+            Op::Child(d, to, top, handle) => {
+                self.get(T[1], *top);
+                self.get(T[2], *handle);
+                self.a.imm(T[3], 0);
+                self.a.imm(T[4], 0);
+                self.a.imm(T[0], CHILD_PROCESS);
+                self.syscall(Nr::Clone);
+                let parent = self.a.label();
+                self.a.cbz(T[0], true, parent);
+                self.a.imm(FP, 0);
+                self.a.imm(DEPTH, MAX_FRAMES as i64);
+                self.a.call(self.funcs[*to]);
+                self.a.imm(T[0], 127);
                 self.syscall(Nr::Exit);
                 self.a.bind(parent);
                 self.set(*d, T[0]);

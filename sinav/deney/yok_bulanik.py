@@ -281,9 +281,10 @@ class Kural:
             bas = h
             while True:
                 kayit = set(self.hata)
+                # Koşuldaki `dur`, `devam` dıştaki döngünündür.
+                evet, hayir = self.kosul(bas, s["c"], n) if k == "iken" else (None, None)
                 self.donguler.append({"dur": [], "devam": []})
                 if k == "iken":
-                    evet, hayir = self.kosul(bas, s["c"], n)
                     son = self.blok(evet, s["b"])
                     ardi = [hayir]
                 else:
@@ -500,7 +501,7 @@ class Yazici:
                 self.blok(s["yoksa"], der + 2)
             self.ek(der, "son")
         else:
-            bas = {"iken": lambda: f"döngü {self.kosul(s['c'])} iken", "döngü": lambda: "döngü", "her": lambda: f"her {s['ad']} 0..{2} içinde"}[k]()
+            bas = {"iken": lambda: f"döngü {self.kosul(s['c'])} iken", "döngü": lambda: "döngü" + " doğru iken" * (len(s["b"]) % 2), "her": lambda: f"her {s['ad']} 0..{2} içinde"}[k]()
             s["n"] = self.ek(der, bas)
             if k != "her":
                 self.ek(der + 1, f"{s['ad']} += 1")

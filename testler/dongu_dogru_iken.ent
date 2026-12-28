@@ -1,0 +1,45 @@
+// `döngü doğru iken`, koşulsuz `döngü` gibidir: ardından 'döndür' istenmez, `dur` varsa istenir.
+fonksiyon karekökÜstü(n: tam) -> tam
+    değişken i = 0
+    döngü doğru iken
+        i += 1
+        eğer i * i > n ise
+            döndür i
+        son
+    son
+son
+
+fonksiyon ilkBoşluk(m: metin) -> tam
+    değişken i = 0
+    döngü doğru iken
+        eğer i == m.uzunluk() ise
+            dur
+        son
+        eğer m[i] == " " ise
+            döndür i
+        son
+        i += 1
+    son
+    döndür -1
+son
+
+yaz(karekökÜstü(50))
+//> 8
+yaz(ilkBoşluk("ab cd"), ilkBoşluk("abcd"))
+//> 2 -1
+
+// Döngünün ardında `yok` olamayacağı, yalnız `dur`un bilgisiyle bilinir.
+fonksiyon bul(d: dizi<tam?>) -> tam
+    değişken x: tam? = yok
+    değişken i = 0
+    döngü doğru iken
+        x = d[i]
+        eğer x != yok ise
+            dur
+        son
+        i += 1
+    son
+    döndür x
+son
+yaz(bul([yok, yok, 7]))
+//> 7

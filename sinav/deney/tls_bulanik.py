@@ -522,10 +522,15 @@ def openssl_vaka(c, r, kl, bozuk):
     if bozuk:
         v = bytearray(v)
         i = r.randrange(len(v))
+        # Şifresiz kayıtların (karşılama, şifre değişimi bildirimi) sürümünün alt baytı anlamsızdır (§5.1).
+        k, serbest = 0, set()
+        while k + 5 <= len(v):
+            serbest |= {k + 2} if v[k] in (20, 22) else set()
+            k += 5 + int.from_bytes(v[k + 3 : k + 5], "big")
         v[i] ^= 1 << r.randrange(8)
         d = ver_al(c, r, bytes(v))[2]
-        # Karşılamadaki kayıt sürümünün alt baytı anlamsızdır (§5.1); boyu büyüten bozulma yalnız bekletir.
-        return None if d[4] or not d[2] or i == 2 else f"bozuk bayt {i} kabul edildi"
+        # Boyu büyüten bozulma yalnız bekletir.
+        return None if d[4] or not d[2] or i in serbest else f"bozuk bayt {i} kabul edildi"
     cik, gel, d = ver_al(c, r, v)
     if tur or ad != "ornek.com":
         return None if d[4] and not d[2] else f"kabul edildi {tur} {ad}"

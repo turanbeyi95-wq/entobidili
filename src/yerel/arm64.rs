@@ -2,8 +2,7 @@
 //! (`beklenen`); `llvm_ile_ayni` rastgele işlenenlerle karşılaştırır (`cargo test --release llvm_ile_ayni -- --ignored`).
 
 use super::ara::Bit;
-use super::elf::CODE_OFF;
-use super::kod::{Code, Label, has_code};
+use super::kod::{Code, Label, To, has_code};
 use super::x86::Cc;
 
 /// Yazmaç: 0–30 genel, 31 `sp` ya da sıfır (komuta göre), 32–63 ondalık (d0–d31).
@@ -126,7 +125,7 @@ enum Fix {
 #[derive(Default)]
 pub struct Asm {
     pub code: Code,
-    fixups: Vec<(usize, Label, Fix)>,
+    fixups: Vec<(usize, To, Fix)>,
 }
 
 pub fn cond(c: Cc) -> u32 {
@@ -175,14 +174,14 @@ impl Asm {
     /// Etiketlerin yerlerini yazar; koşullu atlama hedefine yetişmiyorsa yanlış (uzak kip gerekir).
     pub fn finish(&mut self) -> bool {
         let mut near = true;
-        let base = self.at.base + CODE_OFF;
-        for (at, l, fix) in std::mem::take(&mut self.fixups) {
-            let to = self.addr(l);
+        let base = self.at.code;
+        for (at, to, fix) in std::mem::take(&mut self.fixups) {
+            let to = self.place(to);
             let mut or = |at: usize, bits: u32| {
                 let w = u32::from_le_bytes(self.buf[at..at + 4].try_into().unwrap()) | bits;
                 self.buf[at..at + 4].copy_from_slice(&w.to_le_bytes());
             };
-            let d = (to as i64 - at as i64) >> 2;
+            let d = (to - at as i64) >> 2;
             match fix {
                 Fix::B26 => {
                     assert!((-(1 << 25)..1 << 25).contains(&d), "iç hata: 128 MB'den uzak atlama");
@@ -191,12 +190,12 @@ impl Asm {
                 Fix::B19 if (-(1 << 18)..1 << 18).contains(&d) => or(at, (d as u32 & 0x7_ffff) << 5),
                 Fix::B19 => near = false,
                 Fix::Page => {
-                    let (hi, lo) = page(base + at as u64, base + to as u64);
+                    let (hi, lo) = page(base + at as u64, base.wrapping_add_signed(to));
                     or(at, hi);
                     or(at + 4, lo << 10);
                 }
                 Fix::PageLoad => {
-                    let (hi, lo) = page(base + at as u64, base + to as u64);
+                    let (hi, lo) = page(base + at as u64, base.wrapping_add_signed(to));
                     debug_assert!(lo % 8 == 0);
                     or(at, hi);
                     or(at + 4, lo / 8 << 10);
@@ -432,31 +431,31 @@ impl Asm {
 
     /// Etiketin adresi (iki komut).
     pub fn lea(&mut self, d: A, l: Label) {
-        self.fixups.push((self.buf.len(), l, Fix::Page));
+        self.lea_to(d, To::Label(l));
+    }
+
+    fn lea_to(&mut self, d: A, to: To) {
+        self.fixups.push((self.buf.len(), to, Fix::Page));
         self.w(0x9000_0000 | d.n());
         self.w(0x9100_0000 | d.n() << 5 | d.n());
     }
 
     /// Etiketteki sekiz bayt; `t` adres için kullanılır.
     pub fn load_l(&mut self, r: A, l: Label, t: A) {
-        self.fixups.push((self.buf.len(), l, Fix::PageLoad));
+        self.fixups.push((self.buf.len(), To::Label(l), Fix::PageLoad));
         self.w(0x9000_0000 | t.n());
         self.load(r, t, 0, t);
     }
 
     /// Sıfır dolu verideki `off`un adresi.
     pub fn lea_bss(&mut self, d: A, off: u32) {
-        let (hi, lo) = page(self.at.base + CODE_OFF + self.buf.len() as u64, self.at.bss + off as u64);
-        self.w(0x9000_0000 | hi | d.n());
-        if lo != 0 {
-            self.add_i(Op3::Add, d, d, lo);
-        }
+        self.lea_to(d, To::Bss(off));
     }
 
     // ---- akış ----
 
     fn jump(&mut self, code: u32, l: Label, fix: Fix) {
-        self.fixups.push((self.buf.len(), l, fix));
+        self.fixups.push((self.buf.len(), To::Label(l), fix));
         self.w(code);
     }
 
