@@ -34,6 +34,11 @@ impl Checker {
     pub(crate) fn enter_stmt(&mut self, s: Option<Span>) -> Option<Span> {
         self.unit.as_mut().and_then(|u| std::mem::replace(&mut u.stmt, s))
     }
+    /// Verilen aralıktaki kaynak kodunu alır.
+    pub(crate) fn source_slice(&self, span: Span) -> Option<String> {
+        let u = self.unit.as_ref().filter(|u| u.id == self.source)?;
+        u.src.text.get(span.start as usize..span.end as usize).map(str::to_owned)
+    }
 
     /// `d`: fazla argüman iletisi; `sp`: `oku(…)` çağrısı.
     pub(crate) fn question(&mut self, d: Diagnostic, args: &[Arg], sp: Span) -> Diagnostic {

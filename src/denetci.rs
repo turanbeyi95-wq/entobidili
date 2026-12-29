@@ -3702,12 +3702,21 @@ impl Checker {
                     self.money_advice(&e.ty, to, d)
                 }
                 (Ty::Unit(_), _) | (_, Ty::Unit(_)) => self.unit_advice(&e.ty, to, d),
-                (Ty::Str, Ty::Int) => d.suggest("metni tam sayıya çevirmek için .tam() kullanın"),
-                (Ty::Str, Ty::Float) => d.suggest("metni ondalık sayıya çevirmek için .ondalık() kullanın"),
+                (Ty::Str, Ty::Int) => {
+                    let d = d.suggest("metni tam sayıya çevirmek için .tam() kullanın");
+                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("dene ({original}).tam()")) } else { d }
+                }
+                (Ty::Str, Ty::Float) => {
+                    let d = d.suggest("metni ondalık sayıya çevirmek için .ondalık() kullanın");
+                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("dene ({original}).ondalık()")) } else { d }
+                }
                 (Ty::Num(Num::U64), Ty::Float) => d.note("büyük 'doğal64' ondalığa tam sığmaz").suggest("açıkça çevirin: .ondalık()"),
                 (Ty::Float, Ty::Num(n)) => d.suggest(format!("önce tam sayıya çevirin: .tam().{0}() ya da .yuvarla().{0}()", n.name())),
                 (Ty::Str, Ty::Num(n)) => d.suggest(format!("önce tam sayıya çevirin: .tam() (hata döndürebilir), sonra .{}()", n.name())),
-                (Ty::Float, Ty::Int) => d.suggest("ondalığı tam sayıya çevirmek için .tam() ya da .yuvarla() kullanın"),
+                (Ty::Float, Ty::Int) => {
+                    let d = d.suggest("ondalığı tam sayıya çevirmek için .tam() kullanın");
+                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("({original}).tam()")) } else { d }
+                }
                 (Ty::Nil, t) => {
                     d.note(format!("'{want}' tipi 'yok' alamaz")).suggest(format!("'yok' olabilmesi için tipi '{}?' yazın", self.tn(t)))
                 }

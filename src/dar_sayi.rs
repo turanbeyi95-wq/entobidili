@@ -425,12 +425,16 @@ impl Checker {
         }
         let (want, got) = (self.int_name(to), self.int_name(&e.ty));
         let call = if node(&e) == Node::Leaf { format!(".{want}()") } else { format!("(...).{want}()") };
-        self.err(
-            Diagnostic::error("T002", "tip uyuşmazlığı", span)
-                .label(format!("'{want}' bekleniyordu, '{got}' bulundu"))
-                .note(format!("her '{got}' değeri '{want}' tipine sığmaz"))
-                .suggest(format!("açıkça çevirin: {call} (sığmazsa panik)")),
-        );
+        let mut d = Diagnostic::error("T002", "tip uyuşmazlığı", span)
+            .label(format!("'{want}' bekleniyordu, '{got}' bulundu"))
+            .note(format!("her '{got}' değeri '{want}' tipine sığmaz"))
+            .suggest(format!("açıkça çevirin: {call} (sığmazsa panik)"));
+
+        if let Some(original) = self.source_slice(sp) {
+            d = d.fix(sp, format!("({original}).{want}()"));
+        }
+
+        self.err(d);
         mk(EK::Nil, Ty::Unknown, sp)
     }
 
