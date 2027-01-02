@@ -2,15 +2,21 @@
 
 Katkı yalnız kod değildir: hata bildirmek, anlaşılmayan bir hata iletisini göstermek, belge düzeltmek, örnek yazmak da katkıdır. Türkçe yazın; programcı olmanız gerekmez.
 
+## Nereden başlamalı
+
+- **Sorunuz varsa:** [topluluğa](https://entobi.com/topluluk/#takildim) yazın, üyelik istemez.
+- **Küçük bir iş arıyorsanız:** [ilk katkı](https://github.com/turanbeyi95-wq/entobidili/issues?q=is%3Aissue+is%3Aopen+label%3A%22ilk+katk%C4%B1%22) etiketli kayıtlara bakın. Çoğu derleyici bilgisi istemez. Seçtiğinizin altına "bunu ben yapıyorum" yazın ki aynı işi iki kişi yapmasın.
+- **Hata ya da fikriniz varsa:** aşağıdaki bölüm.
+
 ## Hata bildirmek, fikir vermek
 
-Bu deponun **Issues** bölümünde yeni bir kayıt açın. GitHub hesabınız yoksa [topluluk sayfasına](https://entobi.com/topluluk/) yazın.
+Bu deponun **Issues** bölümünde yeni bir kayıt açın, form ne yazacağınızı sorar. GitHub hesabınız yoksa [topluluk sayfasına](https://entobi.com/topluluk/) yazın.
 
 Hata bildiriminde şunlar işimizi kolaylaştırır:
 
 - hatayı gösteren en kısa program
 - ne beklediğiniz ve ne olduğu (ekrandaki iletiyi olduğu gibi yapıştırın)
-- `entobi sürüm` çıktısı ve kullandığınız Linux dağıtımı
+- `entobi sürüm` çıktısı ve kullandığınız sistem (Windows 11, Ubuntu 24.04 gibi)
 
 Programınızda parola, kişisel bilgi ya da başkasına ait kod varsa paylaşmadan önce çıkarın.
 
@@ -23,6 +29,8 @@ Programınızda parola, kişisel bilgi ya da başkasına ait kod varsa paylaşma
 5. **Pull request** açın: neyi, neden değiştirdiğinizi birkaç cümleyle anlatın.
 
 Her öneri okunur ve sınanır, hepsi kabul edilmeyebilir. Kabul edilen değişiklik bir sonraki sürümle yayımlanır.
+
+Bu depo her sürümde geliştirme kopyamızdan yenilenir. Bu yüzden kabul edilen pull request burada "birleştirildi" yerine "kapatıldı" görünebilir: değişiklik önce bizim kopyamıza alınır, sonraki sürümle adınızla birlikte buraya gelir. Hangi sürümle geldiğini pull request'in altına yazarız.
 
 ## Kurallar
 
