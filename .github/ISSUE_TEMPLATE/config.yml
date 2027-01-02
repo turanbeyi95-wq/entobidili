@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Soru sor
+    url: https://entobi.com/topluluk/#takildim
+    about: Programınızda takıldıysanız topluluğa yazın, orada daha çabuk yanıt alırsınız.
+  - name: Yaptığınızı gösterin
+    url: https://entobi.com/topluluk/#ne-yaptim
+    about: Entobi ile yazdığınız programı toplulukta paylaşın.

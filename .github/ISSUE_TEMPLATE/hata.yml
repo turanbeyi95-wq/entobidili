@@ -1,0 +1,45 @@
+name: Hata bildir
+description: Program yanlış çalıştı, çöktü ya da hata iletisi anlaşılmadı
+labels: ["hata"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkür ederiz. Programcı olmanız gerekmez, gördüğünüzü yazmanız yeter.
+        Programınızda parola, kişisel bilgi ya da başkasına ait kod varsa önce çıkarın; burada yazılanı herkes görür.
+  - type: textarea
+    id: program
+    attributes:
+      label: Hatayı gösteren program
+      description: Olabildiğince kısa. Hata programla ilgili değilse (kurulum gibi) ne yaptığınızı yazın.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: olan
+    attributes:
+      label: Ne oldu?
+      description: Ekranda çıkan yazıyı olduğu gibi yapıştırın.
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Ne bekliyordunuz?
+    validations:
+      required: true
+  - type: input
+    id: surum
+    attributes:
+      label: Entobi sürümü
+      description: "`entobi sürüm` yazınca çıkan satır. entobi.com'da denediyseniz \"tarayıcı\" yazın."
+      placeholder: entobi 0.4.2
+    validations:
+      required: true
+  - type: input
+    id: sistem
+    attributes:
+      label: Bilgisayarınız ya da telefonunuz
+      placeholder: Windows 11, Ubuntu 24.04, Android 13
+    validations:
+      required: true

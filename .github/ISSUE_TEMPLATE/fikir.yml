@@ -1,0 +1,22 @@
+name: Fikir ver
+description: Entobi'de eksik bulduğunuz ya da başka türlü olmasını istediğiniz bir şey
+labels: ["fikir"]
+body:
+  - type: textarea
+    id: sorun
+    attributes:
+      label: Ne yapmak istiyorsunuz?
+      description: Hangi programı yazarken takıldınız, bugün bunu nasıl yapıyorsunuz?
+    validations:
+      required: true
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Nasıl olsun?
+      description: İstediğiniz yazımı örnek kodla gösterebilirsiniz. Emin değilseniz boş bırakın, birlikte düşünürüz.
+  - type: checkboxes
+    id: yapan
+    attributes:
+      label: Kendiniz yapmak ister misiniz?
+      options:
+        - label: Evet, üzerinde konuşulduktan sonra ben yapabilirim.
