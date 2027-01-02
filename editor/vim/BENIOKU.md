@@ -30,7 +30,29 @@ derleyici gerektirmez: bir `.ent` dosyası açıldığında renklendirme kendili
 **Vim Ekran Görüntüsü**;
 ![vim](img/vim.png)
 **Neovim Ekran Görüntüsü**;
-![neovim](img/neovim.png)
+
+*Hatanın altı çiziliyor;*
+
+![neovim_1](img/neovim_1.png)
+*Show Diagnostics* menü öğesi;
+
+![neovim_2](img/neovim_2.png)
+*Show Diagnostics* menü sonucu;
+
+![neovim_3](img/neovim_3.png)
+*Show All Diagnostics* menü sonucu;
+
+![neovim_4](img/neovim_4.png)
+
+**NeovimQT Ekran Görüntüleri**;
+
+*Hatanın altı çiziliyor;*
+![neovim_qt_1](img/neovim_qt_1.png)
+*Show Diagnostics* menü sonucu;
+![neovim_qt_2](img/neovim_qt_2.png)
+*Show All Diagnostics* menü sonucu;
+![neovim_qt_3](img/neovim_qt_3.png)
+
 ## Kurulum
 
 Dosyaları Vim'in `runtimepath` klasörlerinden birine kopyalayın; başka bir adım gerekmez.
