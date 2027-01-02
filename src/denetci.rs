@@ -3714,8 +3714,21 @@ impl Checker {
                 (Ty::Float, Ty::Num(n)) => d.suggest(format!("önce tam sayıya çevirin: .tam().{0}() ya da .yuvarla().{0}()", n.name())),
                 (Ty::Str, Ty::Num(n)) => d.suggest(format!("önce tam sayıya çevirin: .tam() (hata döndürebilir), sonra .{}()", n.name())),
                 (Ty::Float, Ty::Int) => {
-                    let d = d.suggest("ondalığı tam sayıya çevirmek için .tam() kullanın");
-                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("({original}).tam()")) } else { d }
+                    let d = d.suggest("ondalığı tam sayıya çevirmek için .tam() ya da .yuvarla() kullanın");
+                    if let Some(original) = self.source_slice(e.span) {
+                        d.editor_action(
+                            ".tam() ile dönüştür",
+                            e.span,
+                            format!("({original}).tam()"),
+                        )
+                        .editor_action(
+                            ".yuvarla() ile dönüştür",
+                            e.span,
+                            format!("({original}).yuvarla()"),
+                        )
+                    } else {
+                        d
+                    }
                 }
                 (Ty::Nil, t) => {
                     d.note(format!("'{want}' tipi 'yok' alamaz")).suggest(format!("'yok' olabilmesi için tipi '{}?' yazın", self.tn(t)))

@@ -259,6 +259,20 @@ fn diagnostics(doc: &Doc) -> Json {
         if here && !d.fixes.is_empty() && src.text == doc.text {
             v.push(("data".into(), d.fixes.iter().map(|(sp, t)| edit(src, *sp, t)).collect::<Vec<_>>().into()));
         }
+        // Kullanıcının seçerek uygulayacağı, yalnızca düzenleyiciye ait düzeltmeler.
+        // `fixes` alanından ayrı tutulur; `entobi düzelt` bunları uygulamaz.
+        if here && !d.editor_actions.is_empty() && src.text == doc.text {
+            v.push((
+                "editorActions".into(),
+                d.editor_actions
+                    .iter()
+                    .map(|(title, sp, text)| {
+                        obj([("title", title.as_str().into()), ("edit", edit(src, *sp, text))])
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            ));
+        }
         out.push(Json::Obj(v));
     }
     out.into()

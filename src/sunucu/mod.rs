@@ -452,26 +452,53 @@ fn capabilities() -> Json {
     obj([("capabilities", c), ("serverInfo", obj([("name", "entobi".into()), ("version", crate::SURUM.into())]))])
 }
 
-/// Tanıların taşıdığı düzeltmeler tek tıkla uygulanır (`entobi düzelt`in yaptığı).
+/// Tanıların taşıdığı otomatik ve kullanıcı seçimine bağlı düzeltmeler.
 fn fixes(p: &Json, uri: &str) -> Json {
     let mut out = Vec::new();
+
     for d in p.get("context").get("diagnostics").arr() {
+        // Mevcut otomatik düzeltmeler korunur.
         let edits = d.get("data").arr();
-        if edits.is_empty() {
-            continue;
+
+        if !edits.is_empty() {
+            let title = match edits {
+                [e] if e.get("newText").str() == Some("") => "Sil".to_string(),
+                [e] => format!(
+                    "Düzelt: {}",
+                    e.get("newText").str().unwrap_or("").trim()
+                ),
+                _ => "Düzelt".into(),
+            };
+
+            out.push(obj([
+                ("title", title.into()),
+                ("kind", "quickfix".into()),
+                ("diagnostics", vec![d.clone()].into()),
+                ("isPreferred", true.into()),
+                ("edit", obj([
+                    ("changes", obj([(uri, edits.to_vec().into())]))
+                ])),
+            ]));
         }
-        let title = match edits {
-            [e] if e.get("newText").str() == Some("") => "Sil".to_string(),
-            [e] => format!("Düzelt: {}", e.get("newText").str().unwrap_or("").trim()),
-            _ => "Düzelt".into(),
-        };
-        out.push(obj([
-            ("title", title.into()),
-            ("kind", "quickfix".into()),
-            ("diagnostics", vec![d.clone()].into()),
-            ("isPreferred", true.into()),
-            ("edit", obj([("changes", obj([(uri, edits.to_vec().into())]))])),
-        ]));
+
+        // Düzenleyiciye özel, kullanıcının seçtiği düzeltmeler.
+        for action in d.get("editorActions").arr() {
+            let Some(title) = action.get("title").str() else {
+                continue;
+            };
+
+            let edit = action.get("edit");
+
+            out.push(obj([
+                ("title", title.into()),
+                ("kind", "quickfix".into()),
+                ("diagnostics", vec![d.clone()].into()),
+                ("edit", obj([
+                    ("changes", obj([(uri, vec![edit.clone()].into())]))
+                ])),
+            ]));
+        }
     }
+
     out.into()
 }
