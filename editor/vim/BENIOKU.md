@@ -28,7 +28,9 @@ derleyici gerektirmez: bir `.ent` dosyası açıldığında renklendirme kendili
   - yorumlar: `// …` ve iç içe olabilen `/* … */` (dört düzeye kadar).
 
 **Vim Ekran Görüntüsü**;
-![vim](img/vim.png)
+
+![vim_1](img/vim_1.png)
+  
 **Neovim Ekran Görüntüsü**;
 
 *Hatanın altı çiziliyor;*
@@ -94,8 +96,12 @@ Kurulumdan sonra bir `.ent` dosyası açıp şunu kontrol edebilirsiniz:
 ## İsteğe bağlı: dil sunucusu (LSP)
 
 Yalnızca renklendirme için derleyici gerekmez. Hata gösterimi, tamamlama, tanıma gitme ve biçimlendirme
-istiyorsanız derleyicinin `entobi sunucu` komutunu (0.4.0 ve sonrası) bağlayabilirsiniz.
-Neovim 0.11 ve sonrası için `init.lua` içine (Neovim'in ana yapılandırma dosyası: ~/.config/nvim/init.lua) (eğer XDG_CONFIG_HOME ayarlıysa $XDG_CONFIG_HOME/nvim/init.lua). Dosya yoksa oluşturun; zaten varsa en altına ekleyin:
+istiyorsanız derleyicinin `entobi sunucu` komutunu (0.4.0 ve sonrası) bir LSP istemcisiyle bağlamanız gerekir.
+Bu eklentinin kendisi LSP istemcisi içermez: Vim'in yerleşik LSP desteği yoktur, Neovim'de ise 0.11 ve
+sonrasında yerleşik olarak gelir. Derleyici PATH'te değilse aşağıdaki komutlarda tam yolu yazın
+(örn. `"/yol/entobi/target/release/entobi"`).
+
+**Neovim 0.11+** — `~/.config/nvim/init.lua` (XDG_CONFIG_HOME ayarlıysa `$XDG_CONFIG_HOME/nvim/init.lua`):
 
 ```lua
 vim.lsp.config.entobi = {
@@ -106,7 +112,38 @@ vim.lsp.config.entobi = {
 vim.lsp.enable("entobi")
 ```
 
-Derleyici PATH'te değilse `cmd` içinde tam yolu yazın (örn. `"/yol/entobi/target/release/entobi"`).
+**Vim** — yerleşik LSP olmadığı için bir istemci eklentisi gerekir. Örneğin [vim-lsp](https://github.com/prabirshrestha/vim-lsp)
+kuruluysa `~/.vimrc` içine:
+
+```vim
+if executable('entobi')
+  augroup lsp_entobi
+    autocmd!
+    autocmd User lsp_setup call lsp#register_server({
+          \ 'name': 'entobi',
+          \ 'cmd': {server_info->['entobi', 'sunucu']},
+          \ 'whitelist': ['entobi'],
+          \ })
+  augroup END
+endif
+```
+
+Coc.nvim kullanıyorsanız `~/.config/coc/coc-settings.json` içine:
+
+```json
+{
+  "languageserver": {
+    "entobi": { "command": "entobi", "args": ["sunucu"], "filetypes": ["entobi"] }
+  }
+}
+```
+
+LSP bağlamadan da komut satırından hata görebilirsiniz: Vim içinde `:!entobi denetle %` çalıştırabilirsiniz;
+
+  ![vim_2](img/vim_2.png)
+*Hata Bildirimi;*
+
+  ![vim_3](img/vim_3.png)
 
 ## Denemek
 
