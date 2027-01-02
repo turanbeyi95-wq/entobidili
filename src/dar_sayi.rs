@@ -431,7 +431,7 @@ impl Checker {
             .suggest(format!("açıkça çevirin: {call} (sığmazsa panik)"));
 
         if let Some(original) = self.source_slice(sp) {
-            d = d.fix(sp, format!("({original}).{want}()"));
+            d = d.editor_action(format!(".{want}() ile dönüştür (sığmazsa panik)"), sp, format!("({original}).{want}()"));
         }
 
         self.err(d);

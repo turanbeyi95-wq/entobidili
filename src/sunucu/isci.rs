@@ -266,9 +266,7 @@ fn diagnostics(doc: &Doc) -> Json {
                 "editorActions".into(),
                 d.editor_actions
                     .iter()
-                    .map(|(title, sp, text)| {
-                        obj([("title", title.as_str().into()), ("edit", edit(src, *sp, text))])
-                    })
+                    .map(|(title, sp, text)| obj([("title", title.as_str().into()), ("edit", edit(src, *sp, text))]))
                     .collect::<Vec<_>>()
                     .into(),
             ));

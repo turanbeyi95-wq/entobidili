@@ -109,7 +109,7 @@ pub struct Diagnostic {
     /// sürücü tanıyı ve düzeltmesini o dosyaya göre çizer. `None`: birimin kendi kaynağı.
     pub source: Option<u32>,
     /// Yalnızca düzenleyicide kullanıcıya sunulan seçimli düzeltmeler.
-	pub editor_actions: Vec<(String, Span, String)>,
+    pub editor_actions: Vec<(String, Span, String)>,
 }
 
 impl Diagnostic {
@@ -154,16 +154,11 @@ impl Diagnostic {
         self.fixes.push((span, text.into()));
         self
     }
-	/// Düzenleyicide kullanıcıya sunulan seçimli düzeltme.
-	pub fn editor_action(
-		mut self,
-		title: impl Into<String>,
-		span: Span,
-		text: impl Into<String>,
-	) -> Self {
-		self.editor_actions.push((title.into(), span, text.into()));
-		self
-	}
+    /// Düzenleyicide kullanıcıya sunulan seçimli düzeltme.
+    pub fn editor_action(mut self, title: impl Into<String>, span: Span, text: impl Into<String>) -> Self {
+        self.editor_actions.push((title.into(), span, text.into()));
+        self
+    }
     /// Hatayı insan okunur metne çevirir. `color` açıksa ANSI renkleri kullanır.
     pub fn render(&self, src: &Source, color: bool) -> String {
         let (red, yellow, blue, bold, reset) =

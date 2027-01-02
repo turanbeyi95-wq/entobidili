@@ -3704,11 +3704,19 @@ impl Checker {
                 (Ty::Unit(_), _) | (_, Ty::Unit(_)) => self.unit_advice(&e.ty, to, d),
                 (Ty::Str, Ty::Int) => {
                     let d = d.suggest("metni tam sayıya çevirmek için .tam() kullanın");
-                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("dene ({original}).tam()")) } else { d }
+                    if let Some(original) = self.source_slice(e.span) {
+                        d.editor_action(".tam() ile dönüştür (dene)", e.span, format!("dene ({original}).tam()"))
+                    } else {
+                        d
+                    }
                 }
                 (Ty::Str, Ty::Float) => {
                     let d = d.suggest("metni ondalık sayıya çevirmek için .ondalık() kullanın");
-                    if let Some(original) = self.source_slice(e.span) { d.fix(e.span, format!("dene ({original}).ondalık()")) } else { d }
+                    if let Some(original) = self.source_slice(e.span) {
+                        d.editor_action(".ondalık() ile dönüştür (dene)", e.span, format!("dene ({original}).ondalık()"))
+                    } else {
+                        d
+                    }
                 }
                 (Ty::Num(Num::U64), Ty::Float) => d.note("büyük 'doğal64' ondalığa tam sığmaz").suggest("açıkça çevirin: .ondalık()"),
                 (Ty::Float, Ty::Num(n)) => d.suggest(format!("önce tam sayıya çevirin: .tam().{0}() ya da .yuvarla().{0}()", n.name())),
@@ -3716,12 +3724,7 @@ impl Checker {
                 (Ty::Float, Ty::Int) => {
                     let d = d.suggest("ondalığı tam sayıya çevirmek için .tam() ya da .yuvarla() kullanın");
                     if let Some(original) = self.source_slice(e.span) {
-                        d.editor_action(
-                            ".tam() ile dönüştür",
-                            e.span,
-                            format!("({original}).tam()"),
-                        )
-                        .editor_action(
+                        d.editor_action(".tam() ile dönüştür", e.span, format!("({original}).tam()")).editor_action(
                             ".yuvarla() ile dönüştür",
                             e.span,
                             format!("({original}).yuvarla()"),

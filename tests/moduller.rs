@@ -426,3 +426,23 @@ fn duzelt_soruyu_ayirir() {
     assert_eq!(std::fs::read_to_string(&f).unwrap(), kept);
     std::fs::remove_dir_all(&d).unwrap();
 }
+
+/// Seçimli tip dönüşümleri `entobi düzelt`le kendiliğinden uygulanmaz: dar sayıya çevirme
+/// çalışırken panik verebilir, metinden sayıya eklenen `dene` ise `fırlatır` yazmayan
+/// fonksiyonda T082 hatası verir. Bunlar yalnızca düzenleyicide kullanıcı seçer.
+#[test]
+fn duzelt_seçimli_tip_dönüşümlerini_uygulamaz() {
+    let d = tmp_dir("duzelt_secimli");
+    let dar = "değişken t: tam = 300\ndeğişken b: bayt = t\n";
+    let metin = "fonksiyon f(s: metin) -> tam\ndöndür s\nson\n";
+    std::fs::write(d.join("dar.ent"), dar).unwrap();
+    std::fs::write(d.join("metin.ent"), metin).unwrap();
+    for ad in ["dar.ent", "metin.ent"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_entobi")).arg("düzelt").arg(d.join(ad)).output().unwrap();
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stdout).contains("uygulanacak düzeltme yok"));
+    }
+    assert_eq!(std::fs::read_to_string(d.join("dar.ent")).unwrap(), dar);
+    assert_eq!(std::fs::read_to_string(d.join("metin.ent")).unwrap(), metin);
+    let _ = std::fs::remove_dir_all(&d);
+}

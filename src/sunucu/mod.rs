@@ -463,10 +463,7 @@ fn fixes(p: &Json, uri: &str) -> Json {
         if !edits.is_empty() {
             let title = match edits {
                 [e] if e.get("newText").str() == Some("") => "Sil".to_string(),
-                [e] => format!(
-                    "Düzelt: {}",
-                    e.get("newText").str().unwrap_or("").trim()
-                ),
+                [e] => format!("Düzelt: {}", e.get("newText").str().unwrap_or("").trim()),
                 _ => "Düzelt".into(),
             };
 
@@ -475,9 +472,7 @@ fn fixes(p: &Json, uri: &str) -> Json {
                 ("kind", "quickfix".into()),
                 ("diagnostics", vec![d.clone()].into()),
                 ("isPreferred", true.into()),
-                ("edit", obj([
-                    ("changes", obj([(uri, edits.to_vec().into())]))
-                ])),
+                ("edit", obj([("changes", obj([(uri, edits.to_vec().into())]))])),
             ]));
         }
 
@@ -493,9 +488,7 @@ fn fixes(p: &Json, uri: &str) -> Json {
                 ("title", title.into()),
                 ("kind", "quickfix".into()),
                 ("diagnostics", vec![d.clone()].into()),
-                ("edit", obj([
-                    ("changes", obj([(uri, vec![edit.clone()].into())]))
-                ])),
+                ("edit", obj([("changes", obj([(uri, vec![edit.clone()].into())]))])),
             ]));
         }
     }
